@@ -43,6 +43,11 @@ export function createArcher() {
     bowString: new THREE.LineBasicMaterial({ color: 0xf3f4f6 }),
     feather: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.7 }),
     eye: new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.3 }),
+    blondeHair: new THREE.MeshStandardMaterial({ color: 0xf7d060, roughness: 0.45, metalness: 0.12 }),
+    crownMat: new THREE.MeshStandardMaterial({ color: 0xffd740, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.85 }),
+    wingCore: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.35, side: THREE.DoubleSide }),
+    wingMid: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x1d4ed8, emissiveIntensity: 0.35, roughness: 0.4, side: THREE.DoubleSide }),
+    wingOuter: new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x0f172a, emissiveIntensity: 0.2, roughness: 0.5, side: THREE.DoubleSide }),
     skillGlow: new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
@@ -75,6 +80,28 @@ export function createArcher() {
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.065, 0.03), mats.gold);
   buckle.position.set(0, 0.05, 0.165);
   pelvis.add(buckle);
+
+  // Vestido élfico feminino (oculto no masculino)
+  const femDressGroup = new THREE.Group();
+  femDressGroup.visible = false;
+  const dressSkirt = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.155, 0.30, 0.46, 14, 1, true),
+    mats.clothGreen
+  );
+  dressSkirt.material = mats.clothGreen.clone();
+  dressSkirt.material.side = THREE.DoubleSide;
+  dressSkirt.position.y = -0.18;
+  dressSkirt.castShadow = true;
+  femDressGroup.add(dressSkirt);
+
+  const dressTrim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.295, 0.018, 6, 16),
+    mats.gold
+  );
+  dressTrim.rotation.x = Math.PI * 0.5;
+  dressTrim.position.y = -0.405;
+  femDressGroup.add(dressTrim);
+  pelvis.add(femDressGroup);
 
   // --- PERNAS ARTICULADAS ---
   function buildLeg(sideSign) {
@@ -177,6 +204,35 @@ export function createArcher() {
   capeMesh.castShadow = true;
   capePivot.add(capeMesh);
 
+  // Asas 3D nas costas
+  const wingsGroup = new THREE.Group();
+  wingsGroup.visible = false;
+  wingsGroup.position.set(0, 0.36, -0.15);
+  spine.add(wingsGroup);
+
+  function buildWingSide(dir) {
+    const wg = new THREE.Group();
+    wg.position.set(dir * 0.08, 0, 0);
+    const bladeSpecs = [
+      { w: 0.44, h: 0.16, y: 0.14, rz: dir * 0.42, mat: mats.wingOuter },
+      { w: 0.38, h: 0.14, y: 0.03, rz: dir * 0.18, mat: mats.wingMid },
+      { w: 0.30, h: 0.11, y: -0.07, rz: dir * -0.08, mat: mats.wingCore }
+    ];
+    bladeSpecs.forEach((sp, bi) => {
+      const geo = new THREE.PlaneGeometry(sp.w, sp.h);
+      geo.translate(dir * sp.w * 0.5, 0, 0);
+      const m = new THREE.Mesh(geo, sp.mat);
+      m.position.set(0, sp.y, -bi * 0.015);
+      m.rotation.z = sp.rz;
+      m.rotation.y = -dir * 0.28;
+      wg.add(m);
+    });
+    wingsGroup.add(wg);
+    return wg;
+  }
+  const leftWing = buildWingSide(-1);
+  const rightWing = buildWingSide(1);
+
   // --- CABEÇA & CAPUZ ---
   const neck = new THREE.Group();
   neck.position.y = 0.5;
@@ -217,6 +273,66 @@ export function createArcher() {
   hoodTip.rotation.x = -Math.PI * 0.58;
   hoodTip.position.set(0, 0.02, -0.14);
   head.add(hoodTip);
+
+  // Grupo feminino: orelhas de elfa + cabelo loiro esvoaçante
+  const femHeadGroup = new THREE.Group();
+  femHeadGroup.visible = false;
+
+  const hairCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.126, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    mats.blondeHair
+  );
+  hairCap.rotation.x = -0.25;
+  hairCap.position.set(0, 0.025, -0.01);
+  femHeadGroup.add(hairCap);
+
+  const hairBangsL = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.14, 8), mats.blondeHair);
+  hairBangsL.position.set(-0.085, 0.01, 0.06);
+  hairBangsL.rotation.z = -0.25;
+  hairBangsL.rotation.x = Math.PI;
+  femHeadGroup.add(hairBangsL);
+
+  const hairBangsR = hairBangsL.clone();
+  hairBangsR.position.x = 0.085;
+  hairBangsR.rotation.z = 0.25;
+  femHeadGroup.add(hairBangsR);
+
+  const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.34, 10), mats.blondeHair);
+  ponytail.position.set(0, -0.07, -0.13);
+  ponytail.rotation.x = -Math.PI * 0.84;
+  femHeadGroup.add(ponytail);
+
+  // Orelhas pontudas de elfa
+  const elfEarL = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.11, 7), mats.skin);
+  elfEarL.position.set(-0.135, 0.015, 0.0);
+  elfEarL.rotation.z = Math.PI * 0.42;
+  elfEarL.rotation.y = -0.25;
+  femHeadGroup.add(elfEarL);
+
+  const elfEarR = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.11, 7), mats.skin);
+  elfEarR.position.set(0.135, 0.015, 0.0);
+  elfEarR.rotation.z = -Math.PI * 0.42;
+  elfEarR.rotation.y = 0.25;
+  femHeadGroup.add(elfEarR);
+
+  // Tiara / Presilha dourada élfica
+  const elfTiara = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.01, 6, 16, Math.PI), mats.gold);
+  elfTiara.rotation.x = Math.PI * 0.55;
+  elfTiara.position.set(0, 0.065, 0.02);
+  femHeadGroup.add(elfTiara);
+  head.add(femHeadGroup);
+
+  // Coroa lendária (para skins lendárias)
+  const crownGroup = new THREE.Group();
+  crownGroup.visible = false;
+  crownGroup.position.set(0, 0.12, 0);
+  for (let ci = 0; ci < 5; ci++) {
+    const ca = (ci / 5) * Math.PI * 2;
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 6), mats.crownMat);
+    spike.position.set(Math.cos(ca) * 0.085, 0.02, Math.sin(ca) * 0.085);
+    crownGroup.add(spike);
+  }
+  head.add(crownGroup);
 
   // --- BRAÇOS & OMBREIRAS ---
   function buildArm(sideSign) {
@@ -361,7 +477,56 @@ export function createArcher() {
     nockedArrow.position.z = -pullAmount * 0.34;
   }
 
-  function update(delta, isMoving) {
+  let currentGender = 'male';
+  function setGender(gender) {
+    currentGender = gender === 'female' ? 'female' : 'male';
+    const isFem = currentGender === 'female';
+    hood.visible = !isFem;
+    hoodTip.visible = !isFem;
+    femHeadGroup.visible = isFem;
+    femDressGroup.visible = isFem;
+  }
+
+  function applySkin(skinObj) {
+    if (!skinObj) return;
+    if (skinObj.body) {
+      mats.clothGreen.color.set(skinObj.body);
+      dressSkirt.material.color.set(skinObj.body);
+    }
+    if (skinObj.theme) mats.capeGreen.color.set(skinObj.theme);
+    if (skinObj.accent) mats.leatherMid.color.set(skinObj.accent);
+    if (skinObj.pants) mats.leatherDark.color.set(skinObj.pants);
+    if (skinObj.skin) mats.skin.color.set(skinObj.skin);
+    if (skinObj.crown) {
+      mats.crownMat.color.set(skinObj.crown);
+      mats.crownMat.emissive.set(skinObj.theme || skinObj.crown);
+      crownGroup.visible = true;
+    } else {
+      crownGroup.visible = false;
+    }
+  }
+
+  function applyWing(wingObj) {
+    if (!wingObj) {
+      wingsGroup.visible = false;
+      return;
+    }
+    wingsGroup.visible = true;
+    if (wingObj.core) {
+      mats.wingCore.color.set(wingObj.core);
+      mats.wingCore.emissive.set(wingObj.core);
+    }
+    if (wingObj.mid) {
+      mats.wingMid.color.set(wingObj.mid);
+      mats.wingMid.emissive.set(wingObj.mid);
+    }
+    if (wingObj.outer) {
+      mats.wingOuter.color.set(wingObj.outer);
+      mats.wingOuter.emissive.set(wingObj.outer);
+    }
+  }
+
+  function update(delta, isMoving, isMounted = false) {
     const dt = Math.min(delta, 0.05);
     idleTime += dt;
 
@@ -374,8 +539,18 @@ export function createArcher() {
     let bowRotZ = 0;
     let pullAmount = 0;
 
-    // 1) MOVIMENTO DE PERNAS (Idle vs Corrida vs Esquiva)
-    if (dashAnimTimer > 0) {
+    // 1) MOVIMENTO DE PERNAS (Montado vs Esquiva vs Corrida vs Idle)
+    if (isMounted) {
+      const breath = Math.sin(idleTime * 2.4);
+      pelvisY = 0.86 + breath * 0.01;
+      spineRotX = 0.06;
+      leftLeg.hip.rotation.x = THREE.MathUtils.lerp(leftLeg.hip.rotation.x, -0.58, dt * 12);
+      leftLeg.knee.rotation.x = THREE.MathUtils.lerp(leftLeg.knee.rotation.x, 0.95, dt * 12);
+      rightLeg.hip.rotation.x = THREE.MathUtils.lerp(rightLeg.hip.rotation.x, -0.58, dt * 12);
+      rightLeg.knee.rotation.x = THREE.MathUtils.lerp(rightLeg.knee.rotation.x, 0.95, dt * 12);
+      capePivot.rotation.x = 0.25 + Math.sin(idleTime * 3.2) * 0.04;
+      mats.skillGlow.opacity = Math.max(0, mats.skillGlow.opacity - dt * 3);
+    } else if (dashAnimTimer > 0) {
       dashAnimTimer = Math.max(0, dashAnimTimer - dt);
       const p = 1 - dashAnimTimer / dashAnimDuration;
       const arch = Math.sin(p * Math.PI);
@@ -489,6 +664,11 @@ export function createArcher() {
         leftArm.elbow.rotation.set(-0.4, 0, 0);
         rightArm.shoulder.rotation.set(0.65, 0, 0.25);
         rightArm.elbow.rotation.set(-0.4, 0, 0);
+      } else if (isMounted) {
+        leftArm.shoulder.rotation.set(-0.22, 0, -0.14);
+        leftArm.elbow.rotation.set(-0.38, 0, 0);
+        rightArm.shoulder.rotation.set(0.05, 0, 0.14);
+        rightArm.elbow.rotation.set(-0.30, 0, 0);
       } else if (isMoving) {
         const swing = Math.sin(runTime);
         leftArm.shoulder.rotation.set(-swing * 0.45 - 0.15, 0, -0.12);
@@ -502,6 +682,12 @@ export function createArcher() {
         rightArm.shoulder.rotation.set(0.08 - sway, 0, 0.14);
         rightArm.elbow.rotation.set(-0.28, 0, 0);
       }
+    }
+
+    if (wingsGroup.visible) {
+      const flap = Math.sin(idleTime * 4.5) * 0.16;
+      leftWing.rotation.y = flap;
+      rightWing.rotation.y = -flap;
     }
 
     pelvis.position.y = pelvisY;
@@ -520,6 +706,9 @@ export function createArcher() {
 
   return {
     mesh,
+    setGender,
+    applySkin,
+    applyWing,
     triggerAttack,
     triggerDash,
     update,
