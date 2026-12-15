@@ -383,7 +383,6 @@ function triggerArcher3DAttack(ang, isMulti) {
   const fixedForward = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)).normalize();
   const skillType = isMulti ? 'multiShot' : 'basic';
   archer3d.archer.triggerAttack((origin) => {
-    spawn3DMuzzleBurst(origin, isMulti);
     if (isMulti) {
       const up = new THREE.Vector3(0, 1, 0);
       [-0.3, -0.15, 0, 0.15, 0.3].forEach((offset) => {
@@ -2224,7 +2223,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
         const a = ang + i * 0.15;
         state.projectiles.push({x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a, invisible: use3D});
       }
-      state.fx.push({type:'slash', x:entity.x, y:entity.y, ang, life:0.28, maxLife:0.28, color:'#b9f6ca', radius:52});
+      if (!use3D) state.fx.push({type:'slash', x:entity.x, y:entity.y, ang, life:0.28, maxLife:0.28, color:'#b9f6ca', radius:52});
       Audio.sfx.shoot();
       break;
     }
