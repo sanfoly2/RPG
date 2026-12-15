@@ -212,8 +212,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 .lobby-hero{background:transparent;border:none;border-radius:18px;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:240px;box-shadow:none;position:relative;overflow:hidden}
 @keyframes giftSway{0%,100%{transform:rotate(-5deg) translateY(0)}50%{transform:rotate(5deg) translateY(-2px)}}
 .lobby-hero-actions{position:absolute;top:4px;left:4px;z-index:6;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.lobby-icon-row{display:flex;align-items:center;gap:6px}
-.lobby-icon-btn{width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:rgba(14,28,20,0.76);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,0.22);border-radius:11px;cursor:pointer;font-size:22px;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,0.45);touch-action:manipulation;transition:transform .12s,background .15s}
+.lobby-icon-row{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.lobby-icon-btn{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:rgba(14,28,20,0.82);backdrop-filter:blur(6px);border:1.5px solid rgba(255,255,255,0.24);border-radius:11px;cursor:pointer;font-size:19px;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,0.48);touch-action:manipulation;transition:transform .12s,background .15s}
 .lobby-icon-btn.mounts{border-color:rgba(255,215,64,0.52)}
 .lobby-icon-btn.skins{border-color:rgba(167,139,250,0.6)}
 #quickSkinWingModal{position:fixed;top:54px;right:8px;bottom:8px;width:min(56vw,440px);z-index:120;display:none;flex-direction:column;background:linear-gradient(180deg,rgba(14,28,20,0.96),rgba(8,16,12,0.98));border:2px solid rgba(251,191,36,0.55);border-radius:16px;padding:10px 12px;box-shadow:0 12px 36px rgba(0,0,0,0.75);backdrop-filter:blur(8px)}
@@ -351,7 +351,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 .event-prog-track{width:100%;height:8px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden;margin-top:5px}
 .event-prog-fill{height:100%;background:linear-gradient(90deg,#ff9800,#ffd740);transition:width .2s}
 
-  .lobby-social-row{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:5px;flex-wrap:wrap;position:relative;z-index:5}
+  .lobby-social-row{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:4px;padding-left:44px;padding-right:4px;flex-wrap:wrap;position:relative;z-index:5}
   .lobby-social-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:10px;background:rgba(15,23,42,0.84);border:1.5px solid rgba(251,191,36,0.45);color:#f8fafc;font-size:11px;font-weight:800;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 10px rgba(0,0,0,0.45);transition:transform .1s,border-color .15s}
   .lobby-social-btn:active{transform:scale(.94)}
   .lobby-social-btn.rank{border-color:rgba(251,191,36,0.75);color:#fde047}
