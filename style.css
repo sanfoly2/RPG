@@ -4,7 +4,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 .camp-title{background:linear-gradient(180deg,#fff7ed 0%,#fde047 55%,#f59e0b 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 6px rgba(0,0,0,0.85))}
 .tower-card h3,.daily-boss-card h3,.online-card h3{text-shadow:0 2px 8px rgba(0,0,0,0.9)}
 .dock-btn span:last-of-type{color:#fef3c7;text-shadow:0 1px 4px rgba(0,0,0,0.95);letter-spacing:0.3px}
-#game{position:fixed;top:0;left:0;overflow:hidden;background:#0d1a0d;transform-origin:0 0}
+#game{position:fixed;top:0;left:0;width:100vw;height:100vh;width:100dvw;height:100dvh;overflow:hidden;background:#0d1a0d;transform-origin:0 0}
 #c{display:block;width:100%;height:100%}
 #c3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;display:none}
 #hud{position:absolute;top:0;left:0;right:0;padding:8px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;font-size:12px;gap:8px;z-index:12}
