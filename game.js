@@ -90,7 +90,8 @@ const Audio = (() => {
     click() { tone({freq: 900, dur: 0.05, type:'square', vol:0.22}); },
     trap() { tone({freq: 140, dur: 0.25, type:'sawtooth', vol:0.28, slideTo: 60}); noise({dur:0.2, vol:0.2, type:'lowpass', freq:400}); },
     bossSpawn() { tone({freq: 110, dur: 1.0, type:'sawtooth', vol:0.36}); tone({freq: 55, dur: 1.2, type:'sine', vol:0.42, delay:0.1}); noise({dur:0.8, vol:0.26, type:'lowpass', freq:300}); },
-    dash() { tone({freq: 320, dur: 0.12, type:'sine', vol:0.28, slideTo: 720}); noise({dur:0.12, vol:0.16, type:'highpass', freq:1500}); }
+    dash() { tone({freq: 320, dur: 0.12, type:'sine', vol:0.28, slideTo: 720}); noise({dur:0.12, vol:0.16, type:'highpass', freq:1500}); },
+    message() { tone({freq: 784, dur: 0.09, type:'sine', vol:0.24}); tone({freq: 1046, dur: 0.14, type:'sine', vol:0.22, delay:0.07}); }
   };
   const SCALE = [220.0, 246.94, 261.63, 293.66, 329.63, 349.23, 392.00];
   const PADS = [110.0, 164.81, 196.00];
@@ -423,12 +424,12 @@ const MOUNTS = {
   dragon_celestial:{name:'Dragão Celestial',    price:32000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:1050,hp:5800, def:360}, body:'#0b2545', mane:'#00e5ff', accent:'#ffd740', fx:'cosmic', wings:true, type:'dragon'},
   car_cyber:       {name:'Supercarro Cyber',    price:45000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:1500,hp:8500, def:520}, body:'#1a1a2e', mane:'#ffd740', accent:'#ff4081', fx:'cosmic', type:'car'},
   moto_infernal:   {name:'Moto Infernal (Evento)', price:0, currency:'special', exclusive:true, speedBonus:0.35, statBonus:{dmg:1500, hp:8500, def:520}, body:'#991b1b', mane:'#ff1744', accent:'#ffd740', fx:'fire', type:'moto'},
-  tower_broom:     {name:'Vassoura Voadora', price:1000, currency:'bossCoins', exclusive:true, speedBonus:0.35, statBonus:{dmg:450,  hp:2500, def:160}, body:'#7c4d2b', mane:'#ffd54f', accent:'#fbbf24', fx:'magic', type:'broom'},
-  tower_rocket:    {name:'Foguete Voador',  price:3000, currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e53935', mane:'#ff9800', accent:'#38bdf8', fx:'fire',  type:'rocket'},
-  tower_airplane:  {name:'Avião Voador',    price:3000, currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e2e8f0', mane:'#2563eb', accent:'#38bdf8', fx:'wind',  type:'airplane'},
-  tower_helicopter:{name:'Helicóptero',     price:3000, currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#15803d', mane:'#fbbf24', accent:'#86efac', fx:'wind',  type:'helicopter'},
-  tower_train:     {name:'Trem',            price:3000, currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#1e293b', mane:'#ef4444', accent:'#fbbf24', fx:'steam', type:'train'},
-  tower_mattress:  {name:'Colchão',         price:3000, currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#f8fafc', mane:'#818cf8', accent:'#38bdf8', fx:'magic', type:'mattress'},
+  tower_broom:     {name:'Vassoura Voadora', price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.35, statBonus:{dmg:450,  hp:2500, def:160}, body:'#7c4d2b', mane:'#ffd54f', accent:'#fbbf24', fx:'magic', type:'broom'},
+  tower_rocket:    {name:'Foguete Voador',  price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e53935', mane:'#ff9800', accent:'#38bdf8', fx:'fire',  type:'rocket'},
+  tower_airplane:  {name:'Avião Voador',    price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e2e8f0', mane:'#2563eb', accent:'#38bdf8', fx:'wind',  type:'airplane'},
+  tower_helicopter:{name:'Helicóptero',     price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#15803d', mane:'#fbbf24', accent:'#86efac', fx:'wind',  type:'helicopter'},
+  tower_train:     {name:'Trem',            price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#1e293b', mane:'#ef4444', accent:'#fbbf24', fx:'steam', type:'train'},
+  tower_mattress:  {name:'Colchão',         price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#f8fafc', mane:'#818cf8', accent:'#38bdf8', fx:'magic', type:'mattress'},
   three_tail_dog:  {name:'Cão de Três Caudas', price:0, currency:'checkin7',  exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde047', fx:'magic', type:'three_tail_dog'},
   clan_pony:       {name:'Pônei',              price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f472b6', mane:'#a855f7', accent:'#fbcfe8', fx:'magic', type:'pony'},
   clan_camel:      {name:'Camelo',             price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde68a', fx:null,    type:'camel'},
@@ -2413,7 +2414,7 @@ function returnToLobby(){
   document.getElementById('game').classList.remove('in-battle');
   showModePicker();
 }
-function openShopFromLobby(){ try{ renderShop(); renderSkins(); renderDiamondSkins(); }catch(e){ console.error(e); } openModal('shopModal'); }
+function openShopFromLobby(tab){ try{ renderShop(); renderSkins(); renderDiamondSkins(); if(tab) switchShopTab(tab); else switchShopTab('equip'); }catch(e){ console.error(e); } openModal('shopModal'); }
 function openEquipFromLobby(){ try{ renderEquip(); }catch(e){ console.error(e); } openModal('equipModal'); }
 function openForgeFromLobby(){ try{ renderForge(); }catch(e){ console.error(e); } openModal('forgeModal'); }
 function openCheckinFromLobby(){ try{ renderCheckin(); }catch(e){ console.error(e); } openModal('checkinModal'); }
@@ -5243,7 +5244,7 @@ function showClassPicker(){
   if(save.cls){ showModePicker(); return; }
   openModal('classPicker');
   const cpId = document.getElementById('classPickerId');
-  if(cpId) cpId.textContent = 'Seu ID da Conta: ' + getPlayerUniqueId();
+  if(cpId) cpId.style.display = 'none';
   pendingClass = null; pendingName = ''; pendingGender = 'male';
   const mb = document.getElementById('genMaleBtn'), fb = document.getElementById('genFemaleBtn');
   if(mb) mb.classList.add('active'); if(fb) fb.classList.remove('active');
@@ -5694,8 +5695,7 @@ function updateLobbyUI(){
   const sk = SKINS[save.equippedSkin] || SKINS.default;
   const uName = document.getElementById('lobbyUserName');
   if(uName){
-    const safeNm = String(name).replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    uName.innerHTML = `${safeNm} <span style="font-size:10px;color:#94a3b8;font-weight:700">• ID: ${getPlayerUniqueId()}</span>`;
+    uName.textContent = name;
   }
   const el = document.getElementById('modeWelcome');
   if(el) el.textContent = `${CLASSES[cls].name} • Lv ${save.level} • ⚡ ${calcPlayerPower().toLocaleString('pt-BR')} • 🏆 ${save.duelWins || 0}`;
@@ -8047,7 +8047,7 @@ async function refreshOnlineData(){
   }
   sortOnlineRankingCache();
   if(badge){
-    badge.textContent = serverOnline ? '🟢 Conectado ao Servidor Render' : '🟡 Servidor Offline — Ranking Local';
+    badge.textContent = serverOnline ? '🟢 Conectado' : '🟡 Offline — Ranking Local';
     badge.style.color = serverOnline ? '#69f0ae' : '#ffd54f';
   }
   renderOnlineRanking();
@@ -9078,49 +9078,119 @@ function bindArenaVKBInput(){
   if(el) el.removeAttribute('readonly');
 }
 
+let _arenaPreviewRaf = null;
+function startArenaHeroPreviews(){
+  if(_arenaPreviewRaf) cancelAnimationFrame(_arenaPreviewRaf);
+  const loop = () => {
+    const modal = document.getElementById('arenaRoomModal');
+    if(!modal || !modal.classList.contains('show')){
+      _arenaPreviewRaf = null;
+      return;
+    }
+    const t = performance.now() * 0.001;
+    const members = (currentArenaRoom && Array.isArray(currentArenaRoom.members)) ? currentArenaRoom.members : [getMyOnlineProfile()];
+    for(let idx = 0; idx < 3; idx++){
+      const m = members[idx];
+      const cv = document.getElementById('arenaHeroCanvas_' + idx);
+      if(!m || !cv) continue;
+      const c2 = cv.getContext('2d');
+      c2.clearRect(0, 0, cv.width, cv.height);
+      const cx = cv.width * 0.5;
+      const cy = cv.height * 0.56;
+      const mCls = m.cls || 'tank';
+      const mSkin = m.equippedSkin || 'default';
+      const mGen = m.gender || 'male';
+      const sk = getEffectiveSkin(mCls, mSkin, mGen);
+      const tOff = t + idx * 0.7;
+      const cycle = tOff % 2.8;
+      const isActing = cycle > 1.75 && cycle < 2.22;
+      const atkPhase = isActing ? (2.22 - cycle) * 0.72 : 0;
+      const lungeX = atkPhase > 0 ? Math.sin((atkPhase / 0.36) * Math.PI) * 7 : 0;
+      const hopY = atkPhase > 0 ? -Math.sin((atkPhase / 0.36) * Math.PI) * 4 : Math.sin(tOff * 4.2) * 1.5;
+      const swayFacing = Math.PI * 0.5 + Math.sin(tOff * 1.2) * 0.16;
+
+      c2.save();
+      const auraR = 46 + Math.sin(tOff * 3.5) * 4;
+      const auraG = c2.createRadialGradient(cx + lungeX, cy + hopY, 6, cx + lungeX, cy + hopY, auraR);
+      auraG.addColorStop(0, (sk.accent || '#38bdf8') + '44');
+      auraG.addColorStop(0.6, (sk.theme || '#0284c7') + '22');
+      auraG.addColorStop(1, 'rgba(0,0,0,0)');
+      c2.fillStyle = auraG;
+      c2.beginPath(); c2.arc(cx + lungeX, cy + hopY, auraR, 0, Math.PI * 2); c2.fill();
+      c2.restore();
+
+      drawHeroModel(c2, cx + lungeX, cy + hopY, 32, mCls, mSkin, tOff * 8.5, swayFacing, tOff, null, atkPhase, mGen, {
+        mountKey: m.equippedMount || null,
+        wingKey: m.equippedWing || null
+      });
+    }
+    _arenaPreviewRaf = requestAnimationFrame(loop);
+  };
+  _arenaPreviewRaf = requestAnimationFrame(loop);
+}
+
+function renderArenaRoomChat(chatList){
+  const box = document.getElementById('arenaRoomChatMsgs');
+  if(!box) return;
+  const list = Array.isArray(chatList) ? chatList : [];
+  const prevLen = Number(box.dataset.count || 0);
+  if(list.length === 0){
+    box.innerHTML = '<div style="color:#64748b;font-size:11px">Nenhuma mensagem na sala ainda.</div>';
+  } else {
+    box.innerHTML = list.map(m => `<div><b style="color:#7ce8ff">${String(m.name||'Herói').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('');
+  }
+  if(list.length !== prevLen){
+    box.dataset.count = String(list.length);
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+async function sendArenaRoomChat(){
+  if(!currentArenaRoom) return;
+  const inp = document.getElementById('arenaRoomChatInput');
+  if(!inp) return;
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value = '';
+  const me = getMyOnlineProfile();
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roomId: currentArenaRoom.id, id: me.id, name: me.name, text })
+    }, 3000);
+    if(res && res.ok){
+      currentArenaRoom.chat = res.chat || [];
+      renderArenaRoomChat(currentArenaRoom.chat);
+    }
+  } catch(e){}
+}
+
 function renderArenaRoomUI(){
   bindArenaVKBInput();
   const badge = document.getElementById('arenaRoomIdBadge');
-  const blueBox = document.getElementById('arenaBlueSlots');
-  const redBox = document.getElementById('arenaRedSlots');
+  const slotsBox = document.getElementById('arenaGroupSlots');
   const balTxt = document.getElementById('arenaPowerBalanceTxt');
   const matchBtn = document.getElementById('arenaMatchBtn');
   const cancelBtn = document.getElementById('arenaCancelSearchBtn');
-  if(!badge || !blueBox || !redBox) return;
+  if(!badge || !slotsBox) return;
 
   const isSearching = currentArenaRoom && currentArenaRoom.status === 'searching';
   const members = (currentArenaRoom && Array.isArray(currentArenaRoom.members)) ? currentArenaRoom.members : [getMyOnlineProfile()];
-  badge.textContent = 'ID: ' + (currentArenaRoom ? currentArenaRoom.id : 'ARENA-LOCAL');
+  const leaderId = (currentArenaRoom && currentArenaRoom.leaderId) ? currentArenaRoom.leaderId : members[0]?.id;
+  badge.textContent = 'ID: ' + (currentArenaRoom ? currentArenaRoom.id : 'ARENA-LOCAL') + ` (${members.length}/3)`;
 
-  blueBox.innerHTML = '';
-  for(let i = 0; i < 3; i++){
-    const m = members[i];
-    const div = document.createElement('div');
-    if(m){
-      div.className = 'arena-slot';
-      div.innerHTML = `<div><b style="color:#7ce8ff">${String(m.name).replace(/</g,'&lt;')}</b> ${i===0?'👑':''}<div style="font-size:10px;color:#94a3b8">${clsLabelShort(m.cls)} • Nv.${m.level||1}</div></div><div style="color:#fde047;font-weight:900">⚡${(m.power||0).toLocaleString('pt-BR')}</div>`;
-    } else {
-      div.className = 'arena-slot empty';
-      div.innerHTML = `<span>Vaga ${i+1} • Aguardando Player Real</span><span>👤</span>`;
-    }
-    blueBox.appendChild(div);
-  }
+  slotsBox.innerHTML = buildDungeonSlotsHtml(members, leaderId, 'arenaHeroCanvas');
+  startArenaHeroPreviews();
+  renderArenaRoomChat(currentArenaRoom ? (currentArenaRoom.chat || []) : []);
 
-  redBox.innerHTML = '';
-  for(let i = 0; i < 3; i++){
-    const div = document.createElement('div');
-    div.className = 'arena-slot empty';
-    div.innerHTML = `<span>Oponente ${i+1} (Player Real)</span><span style="color:#f87171;font-weight:800">${isSearching ? '🔍 Buscando' : '👤'}</span>`;
-    redBox.appendChild(div);
-  }
   if(matchBtn) matchBtn.style.display = isSearching ? 'none' : '';
   if(cancelBtn) cancelBtn.style.display = isSearching ? '' : 'none';
   if(balTxt){
     if(isSearching){
-      balTxt.textContent = `🔍 Procurando jogadores reais na fila (${arenaQueueCount}/6)... A partida começa automaticamente!`;
+      balTxt.textContent = `🔍 Pareando 3x3 (${arenaQueueCount}/6 jogadores reais na fila)... A batalha começa automaticamente!`;
       balTxt.style.color = '#7ce8ff';
     } else {
-      balTxt.textContent = `⚔️ 100% Jogadores Reais (sem bots) • Sem restrição de poder — 6 players pareiam automaticamente 3v3`;
+      balTxt.textContent = `⚔️ Pareamento aleatório 3x3 — jogue só ou em trio contra 3 oponentes reais`;
       balTxt.style.color = '#fde047';
     }
   }
@@ -9909,7 +9979,7 @@ function openDungeonChest(diff, count){
   toast(`🎁 Abriu ${n}x Baú ${diff === 'epic' ? 'Épico' : 'Normal'}: +${totalXp.toLocaleString('pt-BR')} XP • +${totalDias}💎 • +${totalGold}🪙 (${gemSummary(st)})`, '#fbbf24');
 }
 
-function buildDungeonSlotsHtml(members, leaderId){
+function buildDungeonSlotsHtml(members, leaderId, canvasPrefix = 'dungeonHeroCanvas'){
   return [0,1,2].map(idx => {
     const m = members[idx];
     if(!m){
@@ -9927,7 +9997,7 @@ function buildDungeonSlotsHtml(members, leaderId){
     const mntObj = m.equippedMount && MOUNTS[m.equippedMount] ? MOUNTS[m.equippedMount] : null;
     return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:178px;padding:8px 6px;border-radius:12px;background:linear-gradient(180deg,rgba(30,41,59,0.92),rgba(15,23,42,0.96));border:1.5px solid ${isLdr?'rgba(251,191,36,0.75)':'rgba(56,189,248,0.45)'};text-align:center;position:relative">
       <div style="font-size:11px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${isLdr?'👑 ':''}${String(m.name||'Herói').replace(/</g,'&lt;')}</div>
-      <canvas id="dungeonHeroCanvas_${idx}" width="160" height="140" style="width:108px;height:95px;display:block;margin:0 auto"></canvas>
+      <canvas id="${canvasPrefix}_${idx}" width="160" height="140" style="width:108px;height:95px;display:block;margin:0 auto"></canvas>
       <div style="font-size:9px;color:${skObj.accent||'#7ce8ff'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${skObj.name||'Padrão'}${mntObj?' • 🐎':''}</div>
       <div style="font-size:9.5px;color:#94a3b8;font-weight:700">${CLASSES[mCls]?.name||'Herói'} • Lv ${m.level||1}</div>
       <div style="font-size:10.5px;font-weight:900;color:#fbbf24">⚡ ${Number(m.power||0).toLocaleString('pt-BR')}</div>
@@ -10012,13 +10082,43 @@ function renderDungeonLobby(){
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${count < 3 ? `<button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px;border-color:#38bdf8;color:#7ce8ff" onclick="pairDungeonGroup()">🔍 Parear</button>` : ''}
-        <button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px" onclick="inviteDungeonInChat()">📢 Chat</button>
+        <button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px" onclick="inviteDungeonInChat()">📢 Chat Global</button>
         <button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px;border-color:#4ade80;color:#86efac" onclick="openFriendsToInvite('dungeon')">👥 Chamar Amigo</button>
         ${isLeader ? `<button type="button" class="btn-primary" style="flex:1;padding:8px 10px;font-size:11.5px" onclick="startDungeonGroup()">⚔️ Iniciar (${count}/3)</button>` : `<div style="flex:1;text-align:center;font-size:11px;color:#cbd5e1;align-self:center">Aguardando líder iniciar...</div>`}
         <button type="button" class="btn-secondary" style="padding:8px 10px;font-size:11.5px;border-color:#ef4444;color:#fca5a5" onclick="leaveDungeonRoom()">🚪 Sair</button>
       </div>
+      <div style="background:rgba(2,6,23,0.62);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:10.5px;font-weight:800;color:#7ce8ff">💬 Chat da Sala (só quem está no grupo vê)</div>
+        <div id="dungeonRoomChatMsgs" style="height:64px;overflow-y:auto;font-size:11.5px;color:#e2e8f0;display:flex;flex-direction:column;gap:3px">${(r.chat && r.chat.length) ? r.chat.map(m => `<div><b style="color:#7ce8ff">${String(m.name||'Herói').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('') : '<div style="color:#64748b;font-size:11px">Nenhuma mensagem no grupo ainda.</div>'}</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input id="dungeonRoomChatInput" type="text" maxlength="200" placeholder="Conversar no grupo..." style="flex:1;padding:6px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(15,23,42,0.92);color:#fff;font-size:11.5px" onkeydown="if(event.key==='Enter')sendDungeonRoomChat()">
+          <button type="button" class="btn-primary" style="padding:6px 11px;font-size:11px" onclick="sendDungeonRoomChat()">Enviar</button>
+        </div>
+      </div>
     </div>`;
+  const dBox = document.getElementById('dungeonRoomChatMsgs');
+  if(dBox) dBox.scrollTop = dBox.scrollHeight;
   startDungeonHeroPreviews();
+}
+
+async function sendDungeonRoomChat(){
+  if(!myDungeonRoom) return;
+  const inp = document.getElementById('dungeonRoomChatInput');
+  if(!inp) return;
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value = '';
+  const me = getMyOnlineProfile();
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roomId: myDungeonRoom.id, id: me.id, name: me.name, text })
+    }, 3000);
+    if(res && res.ok){
+      myDungeonRoom.chat = res.chat || [];
+      renderDungeonLobby();
+    }
+  } catch(e){}
 }
 
 let _dungeonPreviewRaf = null;
@@ -10186,7 +10286,17 @@ function startDungeonRoomPoll(){
           enterDungeonBattle(res.room);
           return;
         }
-        if(document.getElementById('otab-dungeon')?.classList.contains('active')) renderDungeonLobby();
+        if(document.getElementById('otab-dungeon')?.classList.contains('active')){
+          if(document.activeElement && document.activeElement.id === 'dungeonRoomChatInput'){
+            const dBox = document.getElementById('dungeonRoomChatMsgs');
+            if(dBox && Array.isArray(res.room.chat)){
+              dBox.innerHTML = res.room.chat.length ? res.room.chat.map(m => `<div><b style="color:#7ce8ff">${String(m.name||'Herói').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('') : '<div style="color:#64748b;font-size:11px">Nenhuma mensagem no grupo ainda.</div>';
+              dBox.scrollTop = dBox.scrollHeight;
+            }
+          } else {
+            renderDungeonLobby();
+          }
+        }
       }
     } catch(e){}
   }, 1500);
@@ -10316,6 +10426,18 @@ function startDungeonReadyFlow(roomId){
         body: JSON.stringify({ roomId, playerId: getPlayerUniqueId() })
       }, 2500);
       if(!res || !res.ok) return;
+    _unreadFriendIds = Array.isArray(res.unreadFriendIds) ? res.unreadFriendIds : [];
+    const totalUnread = Number(res.unreadMessageTotal || 0);
+    const fDot = document.getElementById('lobbyFriendsDot');
+    if(fDot) fDot.style.display = totalUnread > 0 ? 'block' : 'none';
+    if(totalUnread > _lastUnreadFriendMsgTotal){
+      try { if(Audio && Audio.sfx && Audio.sfx.message) Audio.sfx.message(); } catch(e){}
+      if(document.getElementById('friendsModal')?.classList.contains('show')){
+        if(_activeDmFriendId) loadFriendDm(_activeDmFriendId);
+        else renderOnlineFriends();
+      }
+    }
+    _lastUnreadFriendMsgTotal = totalUnread;
       if(!res.allReady){
         if(subEl) subEl.textContent = `Jogadores ativos: ${res.activeCount || 1}/${res.totalCount || 3}`;
         return;
@@ -10539,6 +10661,10 @@ async function fetchAndRenderFriends(){
   renderOnlineFriends();
 }
 
+let _unreadFriendIds = [];
+let _lastUnreadFriendMsgTotal = 0;
+let _activeDmFriendId = null;
+
 function renderOnlineFriends(){
   const listEl = document.getElementById('onlineFriendsList');
   if(!listEl) return;
@@ -10548,14 +10674,17 @@ function renderOnlineFriends(){
   }
   listEl.innerHTML = myFriendsCache.map(f => {
     const safeName = String(f.name || 'Herói').replace(/</g,'&lt;');
+    const safeNameJs = String(f.name || 'Herói').replace(/'/g, '');
     const safeId = String(f.id || '').replace(/'/g, '');
+    const hasUnread = _unreadFriendIds.includes(safeId);
     const statusDot = f.online ? '<span style="color:#4ade80">🟢 Online</span>' : '<span style="color:#94a3b8">⚫ Offline</span>';
-    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.86);border:1px solid rgba(56,189,248,0.28);flex-wrap:wrap">
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.86);border:1px solid ${hasUnread?'rgba(239,68,68,0.65)':'rgba(56,189,248,0.28)'};flex-wrap:wrap">
       <div style="min-width:130px;flex:1">
-        <div style="font-size:12.5px;font-weight:900;color:#fff">${safeName}</div>
+        <div style="font-size:12.5px;font-weight:900;color:#fff">${safeName}${hasUnread?' <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-left:4px;vertical-align:middle"></span>':''}</div>
         <div style="font-size:10px;color:#cbd5e1">${statusDot} • ${CLASSES[f.cls]?.name||'Herói'} Lv ${f.level||1} • ⚡ ${Number(f.power||0).toLocaleString('pt-BR')}</div>
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button type="button" class="btn-secondary" style="padding:6px 9px;font-size:10.5px;position:relative;border-color:${hasUnread?'#ef4444':'#38bdf8'};color:#7ce8ff" onclick="openFriendDm('${safeId}','${safeNameJs}')">💬 Mensagem${hasUnread?' •':''}</button>
         <button type="button" class="btn-primary" style="padding:6px 9px;font-size:10.5px" onclick="inviteFriendToMode('${safeId}','dungeon')">🏰 Masmorra</button>
         <button type="button" class="btn-secondary" style="padding:6px 9px;font-size:10.5px;border-color:#fbbf24;color:#fde68a" onclick="inviteFriendToMode('${safeId}','arena3v3')">⚔️ 3v3</button>
         <button type="button" class="btn-secondary" style="padding:6px 8px;font-size:10.5px" onclick="openPlayerProfile('${safeId}')">👤</button>
@@ -10563,6 +10692,73 @@ function renderOnlineFriends(){
       </div>
     </div>`;
   }).join('');
+}
+
+async function openFriendDm(friendId, friendName){
+  _activeDmFriendId = friendId;
+  _unreadFriendIds = _unreadFriendIds.filter(id => id !== friendId);
+  const dot = document.getElementById('lobbyFriendsDot');
+  if(dot && _unreadFriendIds.length === 0) dot.style.display = 'none';
+  const lv = document.getElementById('friendsListView');
+  const dm = document.getElementById('friendDmPanel');
+  const tt = document.getElementById('friendDmTitle');
+  if(lv) lv.style.display = 'none';
+  if(dm) dm.style.display = 'flex';
+  if(tt) tt.textContent = '💬 ' + (friendName || 'Amigo');
+  await loadFriendDm(friendId);
+}
+
+function closeFriendDm(){
+  _activeDmFriendId = null;
+  const lv = document.getElementById('friendsListView');
+  const dm = document.getElementById('friendDmPanel');
+  if(dm) dm.style.display = 'none';
+  if(lv) lv.style.display = 'block';
+  renderOnlineFriends();
+}
+
+async function loadFriendDm(friendId){
+  if(!friendId) return;
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends/messages?playerId=' + encodeURIComponent(getPlayerUniqueId()) + '&friendId=' + encodeURIComponent(friendId), {}, 3000);
+    if(res && res.ok){
+      const box = document.getElementById('friendDmMsgs');
+      if(!box) return;
+      const myId = getPlayerUniqueId();
+      const msgs = res.messages || [];
+      if(msgs.length === 0){
+        box.innerHTML = '<div style="color:#64748b;text-align:center;margin-top:40px">Nenhuma mensagem ainda. Diga oi!</div>';
+      } else {
+        box.innerHTML = msgs.map(m => {
+          const mine = m.fromId === myId;
+          return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:82%;padding:5px 9px;border-radius:9px;background:${mine?'rgba(37,99,235,0.45)':'rgba(30,41,59,0.9)'};border:1px solid ${mine?'rgba(96,165,250,0.45)':'rgba(148,163,184,0.25)'}">
+            <div style="font-size:10px;font-weight:800;color:${mine?'#93c5fd':'#fbbf24'}">${String(m.fromName||'').replace(/</g,'&lt;')}</div>
+            <div style="color:#f8fafc;word-break:break-word">${String(m.text||'').replace(/</g,'&lt;')}</div>
+          </div>`;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+  } catch(e){}
+}
+
+async function sendFriendDm(){
+  if(!_activeDmFriendId) return;
+  const inp = document.getElementById('friendDmInput');
+  if(!inp) return;
+  const text = inp.value.trim();
+  if(!text) return;
+  inp.value = '';
+  const me = getMyOnlineProfile();
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends/send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fromId: me.id, fromName: me.name, toId: _activeDmFriendId, text })
+    }, 3000);
+    if(res && res.ok){
+      await loadFriendDm(_activeDmFriendId);
+    }
+  } catch(e){ toast('Erro ao enviar mensagem.', '#ff6b6b'); }
 }
 
 async function addFriendById(targetId){
@@ -11308,6 +11504,11 @@ Object.assign(window, {
   openPlayerProfile,
   openQuickSkinWingModal,
   pairDungeonGroup,
+  sendDungeonRoomChat,
+  sendArenaRoomChat,
+  openFriendDm,
+  closeFriendDm,
+  sendFriendDm,
   toggleSanctuaryRewards,
   openShopFromLobby,
   openTowerModal,
