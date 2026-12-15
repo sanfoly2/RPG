@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createArcher } from './archer.js';
+import { createArcher, createArrow3DModel } from './archer.js';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -281,6 +281,8 @@ function shouldUseArcher3D(p) {
 }
 
 function build3DArrowGroup(isMulti) {
+  const fbArrow = createArrow3DModel(isMulti);
+  if (fbArrow) return fbArrow;
   const grp = new THREE.Group();
   const shaft = new THREE.Mesh(archer3d.arrowGeo, isMulti ? archer3d.arrowMatMulti : archer3d.arrowMatBasic);
   const tip = new THREE.Mesh(archer3d.arrowTipGeo, archer3d.arrowTipMat);
@@ -318,16 +320,25 @@ function world2Dto3D(x2d, y2d) {
 
 function spawn3DMuzzleBurst(origin, isMulti) {
   if (!archer3d.ready || !archer3d.scene) return;
-  const geo = new THREE.RingGeometry(0.12, 0.24, 18);
+  const col = isMulti ? 0x34d399 : 0xfbbf24;
+  const geo = new THREE.RingGeometry(0.10, 0.26, 22);
   const mat = new THREE.MeshBasicMaterial({
-    color: isMulti ? 0x34d399 : 0xfbbf24,
-    transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+    color: col,
+    transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
   });
   const m = new THREE.Mesh(geo, mat);
   m.position.copy(origin);
   m.rotation.x = -Math.PI * 0.5;
   archer3d.scene.add(m);
-  archer3d.effects.push({ type: 'burst', mesh: m, life: 0.22, maxLife: 0.22 });
+  archer3d.effects.push({ type: 'burst', mesh: m, life: 0.24, maxLife: 0.24 });
+
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(isMulti ? 0.16 : 0.11, 10, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  core.position.copy(origin);
+  archer3d.scene.add(core);
+  archer3d.effects.push({ type: 'burst', mesh: core, life: 0.14, maxLife: 0.14 });
 }
 
 function spawn3DTrapVFX(x2d, y2d) {
@@ -437,9 +448,9 @@ function initArcherPreview3D() {
     const rimL = new THREE.DirectionalLight(0x60a5fa, 0.85);
     rimL.position.set(-5, 4, -5);
     scene.add(rimL);
-    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
-    camera.position.set(0, 1.15, 3.18);
-    camera.lookAt(0, 0.90, 0);
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+    camera.position.set(0, 1.12, 3.58);
+    camera.lookAt(0, 0.98, 0);
     const archer = createArcher();
     scene.add(archer.mesh);
     archerPreview3d.canvas = cv;
@@ -467,7 +478,7 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
   inst.update(dt, false, !!opts.isMounted);
   archerPreview3d.renderer.render(archerPreview3d.scene, archerPreview3d.camera);
-  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * 0.62, sizePx, sizePx);
+  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * 0.56, sizePx, sizePx);
   return true;
 }
 
@@ -2168,6 +2179,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
   }
   if(hasAim || t) entity.facing = ang;
   const aimDistRatio = hasAim ? Math.max(0.25, Math.min(1, aimOverride.distRatio || 0.75)) : 0.75;
+  const use3D = (entity === state.player && shouldUseArcher3D(entity));
   switch(id){
     case 'bash': {
       const dashDist = hasAim ? Math.round(90 + 150 * aimDistRatio) : (t ? Math.max(0, Math.min(240, dist(entity, t) - 40)) : 160);
@@ -2207,7 +2219,6 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       break;
     }
     case 'multishot': {
-      const use3D = (entity === state.player && shouldUseArcher3D(entity));
       if (use3D) triggerArcher3DAttack(ang, true);
       for(let i = -2; i <= 2; i++){
         const a = ang + i * 0.15;
@@ -5910,7 +5921,7 @@ function startLobbyHeroAnim(){
       if(mount){
         drawHeroModel(c2, cx, cy, 52, cls, activeLobbySkin, t * 5.2, swayFacing, t, null, 0, save.gender || 'male', { mountOnly: true });
       }
-      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 16, 250, {
+      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 8, 250, {
         gender: save.gender || 'female',
         skinKey: activeLobbySkin,
         wingKey: lobbyWing,
