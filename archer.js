@@ -27,11 +27,14 @@ const _shared = {
   clipPromises: {},
 };
 
-function sanitizeClip(rawClip, name) {
+const UPPER_BODY_RE = /spine|neck|head|shoulder|arm|hand|thumb|index|middle|ring|pinky/i;
+
+function sanitizeClip(rawClip, name, upperBodyOnly = false) {
   if (!rawClip) return null;
   const tracks = [];
   for (const track of rawClip.tracks) {
     const tName = track.name || '';
+    if (upperBodyOnly && !UPPER_BODY_RE.test(tName)) continue;
     // Remove root motion horizontal (X e Z) do Hips para o personagem não sair do centro
     if (/Hips\.position$/i.test(tName)) {
       const values = Float32Array.from(track.values);
@@ -134,6 +137,9 @@ function ensureClip(key) {
     .then((fbx) => {
       if (fbx && fbx.animations && fbx.animations.length > 0) {
         _shared.clips[key] = sanitizeClip(fbx.animations[0], key);
+        if (key === 'shoot') {
+          _shared.clips.shootUpper = sanitizeClip(fbx.animations[0], 'shootUpper', true);
+        }
       }
       return _shared.clips[key] || null;
     })
@@ -303,6 +309,8 @@ export function createArcher() {
   let actions = {};
   let activeAction = null;
   let activeState = 'idle';
+  let upperAttackAction = null;
+  let isCurrentlyMoving = false;
   let handBone = null;
   let spineBone = null;
   let headBone = null;
@@ -331,7 +339,7 @@ export function createArcher() {
   function bindAction(key, clip) {
     if (!mixer || !clip || actions[key]) return actions[key];
     const act = mixer.clipAction(clip);
-    if (key === 'shoot' || key === 'draw' || key === 'recoil' || key === 'hit' || key === 'death') {
+    if (key === 'shoot' || key === 'shootUpper' || key === 'draw' || key === 'recoil' || key === 'hit' || key === 'death') {
       act.setLoop(THREE.LoopOnce, 1);
       act.clampWhenFinished = (key === 'death');
     } else {
@@ -512,7 +520,26 @@ export function createArcher() {
     pendingReleaseCb = typeof onReleaseCallback === 'function' ? onReleaseCallback : null;
     combatTimer = 3.5;
 
-    // Toca animação real de tiro FBX acelerada para responder instantaneamente ao combate
+    // Se estiver correndo, anima apenas a parte superior do corpo para não travar as pernas
+    if (isCurrentlyMoving && mixer) {
+      if (!actions.shootUpper && _shared.clips.shootUpper) {
+        bindAction('shootUpper', _shared.clips.shootUpper);
+      }
+      if (actions.shootUpper) {
+        upperAttackAction = actions.shootUpper;
+        upperAttackAction.reset();
+        upperAttackAction.setEffectiveTimeScale(2.2);
+        upperAttackAction.setEffectiveWeight(1);
+        upperAttackAction.fadeIn(0.05);
+        upperAttackAction.play();
+        return;
+      }
+    }
+    if (upperAttackAction) {
+      upperAttackAction.fadeOut(0.06);
+      upperAttackAction = null;
+    }
+    // Parada: toca animação completa de tiro FBX
     if (!playState('shoot', 0.06, 2.2, true)) {
       ensureClip('shoot');
     }
@@ -558,6 +585,7 @@ export function createArcher() {
 
   function update(dt, isMoving = false, isMounted = false, moveIntensity = 1) {
     const safeDt = Math.min(0.08, Math.max(0.001, dt || 0.016));
+    isCurrentlyMoving = !!isMoving && !isMounted;
     idleTime += safeDt;
     if (combatTimer > 0) combatTimer = Math.max(0, combatTimer - safeDt);
 
@@ -581,6 +609,10 @@ export function createArcher() {
         }
       }
       if (attackTimer <= 0 && !isDead) {
+        if (upperAttackAction) {
+          upperAttackAction.fadeOut(0.12);
+          upperAttackAction = null;
+        }
         if (isMoving) {
           playState('run', 0.12, 1.15);
         } else {
@@ -614,8 +646,9 @@ export function createArcher() {
       hitAnimTimer = Math.max(0, hitAnimTimer - safeDt);
     }
 
-    // Máquina de estados das animações FBX
-    if (!isDead && attackTimer <= 0 && hitAnimTimer <= 0 && mixer) {
+    // Máquina de estados das animações FBX (mantém pernas correndo mesmo atirando em movimento)
+    const fullBodyBusy = (attackTimer > 0 && !upperAttackAction);
+    if (!isDead && !fullBodyBusy && hitAnimTimer <= 0 && mixer) {
       if (dashAnimTimer > 0) {
         playState('run', 0.06, 2.2);
       } else if (isMoving && !isMounted) {
