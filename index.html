@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -180,6 +181,11 @@
           <span>1ª Recarga</span>
         </button>
         </div>
+        <div class="lobby-social-row">
+          <button type="button" class="lobby-social-btn rank" onclick="openRankingModal()"><span>🏆</span><span>Ranking</span></button>
+          <button type="button" class="lobby-social-btn friends" onclick="openFriendsModal()"><span>👥</span><span>Amigos</span></button>
+          <button type="button" class="lobby-social-btn chat" onclick="openChatModal()"><span>💬</span><span>Chat</span></button>
+        </div>
         <canvas id="lobbyHeroCanvas" width="320" height="270"></canvas>
         <div class="lobby-hero-meta">
           <div style="font-size:12px;font-weight:800;color:#fff" id="lobbyHeroClass">Guerreiro</div>
@@ -206,7 +212,7 @@
           <div class="online-card" onclick="openOnlineModal()">
             <div style="margin-bottom:2px"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAhNUlEQVR42uW7Wcxl13Wg96299znnzve//zzVXyNZRRZNShxFGRTlSIol292xgRCN2N0BAhhI0kCjg35KHtKEHwIkyEsSBAmC5CEO0mjASmAkcRpWy2ZESzIlkZQ5Fmuu+ufx/ne+Z9pDHlhtU7QGSpbbDrKBgwPcc4Fz1rfXWnvvNcC/viEPrn811Mee/Y2Mf10v1oB7cBfAfOQ3gOIBEP/g+v88APUX9/UIdmJoaaplhRA0VB+8NwiqKFDK4r1BKUsUFQD0esWD7ysfgAoPrr/VABQQA4bZWUWW1YmihBB0JDITvI6C0EScI6iIgEGkwIkTcRZAdBiWzmXYaILKLcbkDIfFAxDFg/eEv20A/kLwRqOKyAwhRGhd0ehZDc2AnnEAWtoqSBIUVQniwAe8OFTIJPgJgvPO91EhxatcQjmyVizKTRlH+9DLH4Dwf1sAGNrtBoMBtNuzhDCn0bMoFaug5oPIShBdQ5hBq1kRSRAaIiomoAI+J5ADE3yYBiHH+bHgegSxOD/y2L6EMHJIl1D2UeqQ4XAKZH+TAASIabXqlGUFYxoa/XDQegZkVpt4TVCrntAQo2dEdAclsyKmjZYIEQVBSRDvg7d4HMGleHccnDsJgT7BjQIywfuRBH/qg92VEMbOh0NstkmajoHhX8UkzF9B+IRGo0me101cWwlK1kX0IiraEGMeCUo9ipg5E5k4iGjROlEmQowGrRCl/tyaQ/BJcA5vbQtrl4J1mfeuwNkj8W4XpcYhhIl4vSKuvIn2DqqeJD6grgOnp9lH/MNfOwDDAhWG7UWDWglJtSnCig9hDR1tKGMewpink9n5RmVmjrTfR7RCaY2KoyCRAaMQEQkIhEAINgTrwVp8YcUXZcXbohIK26Isz3tXnkpwu976TlBSU87NSyjel1hjrTXQOYaeB+xfNwAF1Bk0VnSVNa/NOoVfDrXKQ9Va/SmHrClt2hIlcTw7G5KFRUIUIcaIV4IniFeglUFFGqU0IXhcUYhzFuctUloi6wlFGVyWSygKLaVdcEW+oFTZDWWuvaDQccVjZ7RXh67mm0zb92Ew+Wk14acBoIEKtVrNqGjeS7QcXLhUW1r4pUqn/Xw2mijlQHSMqTWC6Fjy8RQXV4hrdWZXl5hfWaGxMI9pNBBjQATvLGGaY8cp0+GQ3uEO3b0d0kFfpFLBlJaAoI0h3d2Z86Kew+b1YKXllZ7ByjUtLnPNcsqofQQD/5F9w88NgKbdbmJtYpQ667W5KKIuR/XqlzoXzj89PDjA2+BVUheV1EVqTSlKod5q8PBzT/HQM08ws7KCUwmj4ZjBtGA8nRBcSWQ0STPQPtvmQr2FHw4oTg442tvi7p0bHN67S8gKAqDqjYDWdXL9rCdblTJ/R3RkRSl0qWLXzEFawnDY/6QA5BM7vHq9ZbQ+6yV5TLS5qox5NJlpf7mztko6mUJUERc1sBIR1+o8+rlnufylzxG1Zij6I8pJiisyIuOxRpMbjQ+BbFxSZBYQlDZIKXS0oZaXmBA4PNzl7e/8CYf372CCQJEHb3MJweMn44kdjzb9dPrHSsLrwefXreQnDPJjYPxJ1fonCa+Zm0uAs6joUTHmsujoYV1LnlZR3IxbLZpLi2Jac6QkLD90iX/jH/59Vj/3NKOTMemdQyq5paEczdmYhbkKKh0joynp/gmDnWOK/gSfW6z1iBLyWJNWY4YHI2o24dLVp6jMdDju7qOiSEwSY5I4RNVGXF9aWgiKS/l4mmvFQDljvZYMaz/RZkl/AhNJiON5LeZhhbkkUXRBGXPZJMkFiaqSF0GcrpIR89QXP8/n/+HfY5oIB2/cRW31WE9izjYTlM1IJxmj3S7TvVN69w443TkhPeqRnvTIjvuUgzEiBlU1hNkasrHIYKfL6MYBF88/ypmLl9k52CEbjQjTqWS9XtD1Kmuf/nQtHQwvl8PBthbpKS+lj7SnLPOPHLh+agCKdruJ1Dra6EtKy2qQaF20uqyi+FGd1Gq60qA2tyJSb/HMr32JJ3/ryxzuH5DePKEzVvzyI2f5yhPneebCCldWFzjaOeH0oEdxMmByPCSMc4wNJHGCLy35cEw2GGLTKWUoiM/MYs4tUY4Lhte3WGyscvXJZ9k8uE+eZzTmWpL1ekKt5tvra/F4Z6ctzl732g98CIGiGD/wBf5nAZCgVMtE5kxQclYkWleRuSpR/Gzc7MwmnSVRzY6UKuLpv/slHvt3/k16mzsspIZlVeW3n32Y5y+voCPNoLRYozk9HtI7GRFXmlSqM7hhSrBQbTTQcULwoMVjy5QCj2sYFs51SBZbpHsjRveO6MTzXHni09zevgHBQZmTD8bSPn8+ZKfd+WIwOAqwbYTUi3iszR8cpH4qAIpms4XIvER6WaFX0dFVSSpfqi+dWagurmDRknvh4jOf4ol/7ze4+eZN5CDDnhb8/eev8Phim4M0pVtaMmO4v9vlvbdvkztD6oVhXjIKmqkoxtMxwYG3jiLPyNOUtDcky3PcfI3aXI3xyRi7PyAfTlhurLB28Rxv/dk3kSwleE/r/Fm8LdR4b88Ype977zHo1CcmpyjKH6UF+kfafhTVTRyvB2/OKqM3go6eq8wvXpy7/DjTaS6F9bRXVvjcP/532do8Imz28adTfu0zj7E812B/mjFygVxptg76vP6nH5DmgYmCvcGIk0mKb88g7RougA0BRFHagsKV6E4dObPEdDBmuH9MXK8yudel1m5SjCacXbmCr8HO7h2SWpNopk05GknZH1R8nt0TYRCwXa+UpVZzZFnx0+wDBJGOR68qxVzQ5gxKXawurat4fiEUe4d4FfPs3/u7TLwmvdfHd0d89tFzXDozx1F3gLWWSBsmhSUzEevPPcob17fpjYaUF1exk4witTQqVTCC7Q1woxQzt0pFAn42xuWW6bX7TCNH9Nxj5ImjPx5Rna+zefceTz72Rba3bzAa9zGNluSjCWLialD6LM5vBa0XKIoMkckDWctPAsDQaLQibxLnpRaM7ihtLoqJ214CtfVVMTuHrG+ss/bkY1z/1geosWW1WeMXH7+AcZZQlORpSS8bcdCd4KtVuolhcmEJn6xRSxSzFU02TBmeTuGkj5nroAclTAqyvU0mb93G4zFzLdCGPEspopLT/QPi1gyF93R6Oc++8Ct8890/IWm0cXmBKGIVRWec85eC9wMj0dS6vP9JASiggtZNr/UcQk1Er6DNmo4Tk48HIerUpX12nU9/+fMM9waYqac622I98iw0EgTP8cmI3ihl4j15XOGgN+F+avHLbawJJEtNlpdaNOcbHG94do/a6Mxhj0f0376LThQ6jgh5+qFWLLWJahVSCvLBIZNsjdq5C/SGJzz0+BUOao7dd/4Ml6VBiRZEzYjWcxLCrMIP0PE2cVxhMMg/7gvUxwB8+ND7COUrSlRdlFoCWVCVCsZoBr0T1p98hMVL5+jePWLhoVVMIgxHU4YYdgc5J9OMExRHSYVQE4qWxm3M4KpgWjFWBa5tHfO9u/t0B0OSWCiGQ+LZCo1nLhJtrBA1m8S1KpHRlHnG3OIMIZ3ifEY27RFmhLBeQxF47PIVBvuHH4YYRFBazYqW+SBq3ioVR9AhBPkkPkDRbkdYqeCl4hTNOIrnk5mZatBRSOpNGe7t86lf+yLDLEcihV6qML5xiu1PeOuDTQpr2dw74tRaRlHCynwNWZxhcjxEG02iEvIsJfeBRruKz3JcZIhbMZOdY8JMg3ijQ1R7hOnWNpPDE2qzdWLnKE56aK0JOErGJBdW6efQiGPsaIRKEglFimjVVGKWg/YLYlU7eB1h08oDeYsfowELNYqiaiI6EmTRiETBhUo5zcSWJWma4kZj4iD4Uog6LcaDFDLP0XGf1965yQdbBxykGVlk6O3t80E/ZXNS4JynMd+mojUUHpSmTAx5ZMjKEj1Tg3qFWqSIFJSlEJptrMDqpTX8YIIbZSgNIhZvSqaJJ1uMKIlptGbwSkEUISYyoqQjohcQ5oP28xhTZ3a28qPC1x+OjtXEcSV4FaN1AGkjoR4AHcdIVCGOa+TOMJ7khERRFA5nHe31NYp6i6PeEK81/f6YFIF2lX6asXp5mXojYqQ89TMtLj60wKWFFpc7LRZaTabaEDoNlLXMnZnHTYb4wYDmxizNlTajgz71epN6s43FUpuvsXJ+jj6W0f6ApY3zWBOhkwpiYpHIzKJCLaA7Skz9wcoWfpwJKFTPY5saowzQQOs1UXpRGQMmJghUOi0yiekdHVOrG5ZmYk42FtBOIeMTGonnuD9gEjRmbQVaDeYXZrBaOBlPmN1Y4JlmjVmlKYJnIjAbJewGz17pybojtIkxrRphOGTh3DwSa9LjMa35RbQNjBOFn23S90L39h7SDyxtbHCtWoXgUWZC0CZRomc9vkLwlUipemmteSCz/eEa0MUBiqDigG6LUm2MqZUuoH0h+XRMqNbI80DWHTI5HtCoRMw9ssLe/j6D0x5OQ4FgqxWihTbnLq2gY+j1h6h2laUk4lFT4QkxvGgqnAuaflawLorFmTpZNWEwmKCaFdRCg/WNOSgDo94UGyzWeKLVGaZGsXlnl9DrEapQW5old4Irc6zzISgloqUtKjRc0BKcNHFOfzwE8HEnGEVKVZ1IRUtIlFb10jr5whOd8t/+5UeivZHnD4Bx5vGTMYVOOLQpMYG8sBzlQq/nQCnSwlJtROiapjxJqc/UKbXmvInBO7YFrPPUlGJeBC1C4QJZEhEPpxRa0bq0QqUW0d/tg4lJBwOSxRmSs2ukN/dpNuoYBa4m2GD5rRfO8tzcKn/4R9/nj95LcaJikKCBgHici3+cDxDabaEEDQpEu4CvxBKePpfo1//0barliN96vM5o6z6OgKnHnE5Sdo56CIFiPCU/7ZKOxtRnqszOVRgMRowmJWnqiZznchyz7yzve8fbZcEbRc45o1jQmpPBmLI/xpYOMZ75jTmy1HJ6MAYPtlojn12mOC3wB0Pq1YhAyWme8Ugr41evtvnua+9wZSFmvalcUfqgEHE6KJTLHviA6KNyq7+UvY3Q7sNgtVUB40Tp128N1HcPNL/3yj3iw/usTbZIgyKIohhkZOOSce+U9OSQbDhitlXhySuLlJtb+PGUbOwY7Q4gdUwU3ExT9rKUqgqcNYZaHPPWdMywPyJynmI6JlmbJWkYtjZPmPanJBtnaT79GerLZ3HdKbV2i9lIKK1HScFGscu/+MPv8fU9zTtHjtPMKa2UR0KknGoFkSY+MbTb8Uc3Qz/oBL1XQUTE+9xrECEIim9vFoRmlTM1ze69bTqzMyizRBkUIYP8ZILkGd5byjIjz0dMh4ccvr/F5U6duWqD/Z0p+VyV+6VlXDjuFwW12RZKBb4xGXO3N0J7j6dk5vw8zXPzDDf3GeQRl55/Cj+zSDouyHb2SWbaLKwvM+52KU1EU6b0b1xju1vQj1q8unssvtQYhbgPpzYI4pHMo1P/YLLDxwEERIJ1qtAGEDwETyBoEfGiMHGETS0yGRAvaGKXMywEqyr4INgiJ8Yz7HXZP6lSDEsGt3d59lMP8cquY3TQZ/PMHBv1OkdZyr3RiA9KOO2P8YXFp2PmVma4fH6FVvBM51dZ+cJ5coTeYZ/h0QGue8rc+gImHWFPjjFLG/jxLr3NXfLSgXUogSCBgJ8SyCT4sScoQkVzmpY/eh/gvUa5HFxPApMQGAVvS+c9QSA2Gu0LDI6o3ubc7nf5B3yPjgzRC3OYxODyKVESk6WWYjRlf3dMLRvzS+sRbu+EO9f3yILj+YVZVk2CTAtaxrC4OMvlKxf4/MVznPcR4ThHpp6D23vc/sPX2f79Vxi/8Q61WBOFgs+O3uPy7jcJCSCOkE6IKQllgViLeB/wPpcP84ciymfoIvt4iOyjGuCoVlNSp1wgNoGc4DOCn0CIfQihHjlpRJqZxNBqtHi/+SmeHvwxL3Us/8Wwio8TwiSl5R1OG6JGzPiwy9e/Z/js46s8t9Hg2m6P65FmeaXNYi1mYWmWoXOMgtCoJfSGOXeubzM96JJ1Jwxu7uB7fSwBmW1gmzXOZvdZnNzlXyw/gV9cpHr/Tdx0Sst4VDEl2AKsLUMIfYI98fi+8qogOP3xOoMfNIHjY0u7nSGSoYIhBBcCJcGDK1muRaiyoBwcEuddzOpFvvHaH/Glwff57aVVOk+c5f9+fcLNowGNxy9RO5swfv0G23cM/8fhhIvnlum05nG9lCMfuJMXxFpQtQjdaXJ8OmR8Ywe/dYgxmnT7GIZDQhyxWM/5jWcU4+OvsULGG9t9hl95iZorqY0HTEZj5qpVojILuXUSCEXw4SQEUkSKsrQZStkHQaDyhwMAyHNrqlXvnR8pIZfgs+AdqsjZmGkzKTIGwyOWHz/haByTnnSZTHv4MCUfdPlP/87zvPy1PaYSUWiPtQ6dZuQebry3TaXdZ/bcGow1hQjxwgzNKMJMHNM7B2Tv3QZRjEZjQp4SryyiyfiPv7DK7huv8s633iStGHbGCvP5IaYKfneb3HkurTeZu5+zPXTo4Hsh+AEh5C4wwkVjkmAfHIZ+qBP88Dgs4oL3ETANwffE+xOxdt1Zr25uHnN1tUr3JOPK4C6JU1RHJ9zsTXht6TncIKF85U/5wtmL/O6dA5afvsxwdZGmMpRiCF4jlTq9YUpcj9B4Jv0+YxcIuUeVOU4XiA9Mhz0qszP4Vp1H4xGH73yL30tXSH/rn7L9z/5bVvr3SQ53mK9scHJ3i0UVcdBL6U2dqODxLkyDJw/BHZpQTqyyOYNp/pNigoEoahjvFVrX0XpexKyLktlgoth7WI1z9kYWKVIWF5tw63WyxjyTx77Iuf51kqNbFEmTO+osXoT21YeQzOMLBTrG5SPCdEgYjUgP9sn297GnJ0wO92nVLcvrTXZubeNFQ7UKsWGhPKC88T2sB3n4MiapMHP/Gnb9IsnmHXa//y5rDcXmaRludkvRtsh8UdwL1t3WuAMR9n0IA4oi/Xje8C/HA5SypVJTDUGcPxZx3WClr11ZP8pMODhNpY5m684OjzffIoo1NhaqzSp1XSL1Dn+WL1NdbKEGE1x1gLm0zOT9u7jNTXw2otJuUpiIEoU2Cp/neGfxecnJ7hBv6lQXFohm2qycbdForzIebVM9PaZMqtRaNeLZOepvf4dub0zsMpyrc7fvvPdeK1f2QuBYgu96F06chBFRVD44BIUfrwFlqajVYuWZU4rIo2dEqY4WmSsl0ooQNpJShjnBTkZUikxakaN46Cq76y+wpc8xaSwQtQznP3WRne9ew00K4rkWUaNCsJ6QZxAb1qIRhdc4FVOp1ZmUQikJc2fW6KzPc/5im856m8r8PNWnXuTw0RcgqbO++Rblzg7D7ojj7pC1Ohym4t87cUrZklAUe7609yW4G4HyKOSqy7jXfzD78pPC4oJIVWuRgKlqTYJSiyBNpakPrHJt44pFU5juMMc7ZDb2zDYUk3NXGacgCK5iWHtig0YjYe/tGzBJCYkiWZhD2rN0woiXn4u5fdgnm79Au15nZnGO5sIMlcUWzz++yuX1FmKqzDVnuNUbMSViYfNdWh+8xv7dPXrjkhnjwCT+jUMb8sIpybOhs/ZWcH7Tu2JHOXpe2X2KovhhabIfnhewdfGRj5VIlSDVgG4gJEKoeh3XtwfWx+WYGbE6zUvy3PILC5rOYovTxQsEZSiyks5cm6c+8ym6LmfSG9CabdCcbVBG8OuNTR6rTNm5cZ3i0WeonD+PadeI1+b51CPrXF1dYKbaZiap8W53xEQi5k82OXf9G9z71hvs7vZQwYLW4bv7uQxKpXSZFr60m9762+KKm4Rw4EJ5D62H5Hn+w5IjPwxAgBy0VsYo5ZWqyYcFfC0EY4vc/eqT841f+/xDZnmuQS0SxpOCk8MeL5yN6czWOawvQKNF93RAGXsWLp+hNAnKeTIUT08/4FcqR3z33UP697ZompTsF54mmavx8MYcy50O/VK4OZryvdMRIFzs77Bx44+5+bVvcPPGAfNzTZ54dJGrV5blzGyNm/eOR2lme8HZm8HZeyHYGxLccRDpEQ3HpD+8ouxHZYY81uKTxCi8CkHpSOt2njr39MX66N//9UcuvPPupnv7+jEhKJltVEkzy81rd/nMIjy5LIycY6iqHJymTCY5c8tz1Oc7PDS8zVcmb7O1m/Je/QLZZExz9zZJPaZ4+Em6VnPtZMy10xG7gz5z432ePX2P1bvf4fXf/5dcv7bLTKtGUo047E3pnQzC559el8V2bf/bb269H8d6N7jyFs7tOMcRwZ4yKH9kJdmPzw4rZUyIAsYbrSSyozx74VMrS2lveP6fvbrTvxc68d2RSHeUSc14ylJ45+07cLTFZxp9rsRDlmRKu0hpj05YuvM6T2x/j/17h2zWN7j52V/nNJ2wPDwk3L6JOj0C71lID7k0uMOnj7/PhVuvcvrat/jmH7zGwe6IKIk5ChXeG0XhRtf6D3bHwfX7LHSq9tvvH35blAy8KzdVsFu+zHqk6cmPS47+qNRYAApqtVFpbUKQkfJ+n0hFt3eGvdVGR1YWmsnCYpXb40juDR3WZqwzCuK0/Ml3t3nr2iG/8MgKq4stVms1TnpTBqcDvrbXp3nxIcbPPcOvPPcM/9PxEZt7dylvvUXr5Gs0v/cK6+tzGOU4OBlzb2fE4cGYitJIErNn2mwWVZSf8MJaore6fpTEUfP+Tm8PZ3cEmYj4UxvCkLx+CnnxsxdIpGkgioQQgidYE+vWbi+z7WpSfWy9td6MjbpxOCUrg4xKzcRiW4kQiygXFHsnE+5kCe9OYnZ2ugQX6FThxuGYOxee4drpmP7BKf7+HTame3htuDaMuJ3F7O6POD5KOZ162rGmRDioLHC/SJA8h3Rcnm3Qe3Sp0ixsOP3W9d4rk9SeiPhdm7tNxB9SDCY/qUrkJ1WIeIrCE0XgjRJCokSqNw+nJ/eOp8NrB1M3yPysCk6JdwzzoNsVNV2uq8gQRCuFMppkpkO+dpG9lauMt7d5uFFwmAd2Hn8Bc7jLp6//MdPBmOsXP0dx8XFqoy7tMmUynFDBE2yB7sxybagJeQFFii1LuXs4+v7uyfQ7724P/2V3nN8zmq4P/ihYdqiYMWma/qRiqZ8EAMBSqVRwhdNKnEKCjkxrUojLrS+1hEDw1eBDnITy6LPnGtWFdiXKpilWFJsDwXT3mTndphos3RSke8DFWsFpa5Wzt79D6+afsZlVaFc0zfe+jd3f485IYYKn5gua7QZzjYjjYUZ/kiNFbimLreDd7nBa3nLeT4ymG2x2y+XZFhUzoN/PPknh5CcBAEXhqNXEF8qKst4jEyXBG8F6HxQh9PG+CEiyM8grg1HG8kxVhSJn11a5VrSZlIG50RGtrM+9nT5nOoaZvZusjfa4fuOAulZEgxNuTmJu+kWKIGxEYyqx5igTvrNThEFm8bbEl8WWt/YOzm0qyrsBu423e05kG0gZjSYPHF/4+QAAR54Lida+1LkxvgwB7QJOiUwCIYcgQaSaSjR/WigWK9CMkGlh0ZUKG/NVgoIizZxG1HSS8fzlGfa2jznqFjRaDXpeSBp1hEBcjMO5hkhmvX/nxGf9wkS4UiiK3WDLD/D2VnDujg++623YCuJ38X7MZDIG8k9aTv9JAXxoCmVZMNvKfYoLIUyCdgFUiLWKResGSEXjKUs3uLRYzzt11fBFGZZqIkWWsTcO7I58utaOrc+LqNOqhs2dU5nrzLrrfT/ul5I0KFmpOjqqlFYtZpq7cnvgdlxZWHHlffHujhF/Jzh7zwW/q1y460u/j7gxk8ngQQm9/LwrRf9iaTw+/jB7VKs5ikirmh+lRwc9qJbR0lxDQekn2d1Obf7pRlUt4ad+9zTz18faZk4lOFWriT262qlWXn97R2qVmJFXx7d6WVNMxW+NQrHeKLnScLFRqHo1VlHIr6VFUQ3K38sH002yyTGt1lQLR7ac7hFHE0aTwUds/hM3U/ws1eIemDKdlu12OxucnLT/8X/4b32GoBb+h//9tetO4rNa3GihJfOTYRHSaaavrLb0+dV42p06OyqkbyejgziW2YVOLQqiuTfMNi/N1xZna6Y510qkIa456fXVaDgNs3NNvVAn9Ibulrf5jV/+xcutq1c2Hv9ff//bXz/a696r1XQxHY3GP6ke8OdhAj8AIbz8sv9Pvva1/B/95i/+N4+dm/0n45OTpzvViPff3fq/XnzqzOd+4ezMlVt3j+V4Em5ZZ+18Xc2tzyTJWkO3K6FYq1e0PrNYZZq5kKf5+pWlWmelpWvGlrVuf+wP+vldl5XN5fmGmW3Wau/dOnzl7GJz7vGN5j9taPvsY2daz6eF/59bsydHx8d/+Zz/1wrgZVC/9Oqr/vzq/EOPnZv7H7/9+vv9d24clePCvnJmdSb5yjNnfmNz69jc2k//5PtHxT/fG/qDg2Fx42RUHPRH+eF4kg0vLNXnzm901HRSylZ3erA/sDu7w/LejaPJm7dO8te2+8Ubgr9bU/LpjZVGe3GuHt/dH7zp8rzx7gdbbCw3z3rU5p++efztl156SV27du1nAvAzdYz8zgParXplsrPfy66cW2md2VB7tSR6bK4Rf2br/iHv3+9/9939ycsaO+MlzvZPy/Z+N93BE1pNo1/64uxFIah6VYuqNV57663DD0h0jnNdFSlJNGHrpPxOzahxZNQ/Or/SemHtF8+u59ZfK9Pm491+ynCc7QMcHR39zK0/P6sJ8NJLL+lXvvmdwfLczNQW9sudqmkF69bfv3nA7YP0n79/OP6P7CRPJTE9XHkUwWmtYjKbZqMvPLO68eyjc8+bSNvu0UCbKDl+54M7/1WrVTt14rYFdxRKfxgnMjnY738jiiv3BqPpMzqE1ViFhyepTbqj4quvysx/9vL+Pr+7uel+Vjn+ql1jAoSr59aeiFV43gelS6c+uLa19SrQoFarYUydHCKjalEtUkXvOPrd//I3/7u5untq48pF/7/9L19XkyIevX9/8OU/eP3OdlyttoqyLClUibHTplJuNBp1Vy+unpkJ6otaUVVaX3v7xuY3PvoNf2Ntcy+/jPqd3/nBZeepp4jefPPPMzAGZhNa1jD0qrMYrfwHv/rom4tNotNR4bZ2eq7Zbsdb3eKf/J//z7v/9dLS0vzh4WH2YDPjAPfSS6ivfvUHvXwAkZ9DA+XPpXHyZVDfePFFBbD46qvhqz9iSVpfX6/u7OyUn760/NvPXFn+7yviGFnFTj/7va+/duMfvPTSS+6rX/2q/9iM/qsZlhdffFEDLC6+Gj4O5G/z+AHILz5wvJ97+tLf+c0vXn3vK5+9/J9/5E/C/x/Gyy//eVY6+psW/v8Fpxwsj2ONf5wAAAAASUVORK5CYII=" alt="" style="width:28px;height:28px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.75))"></div>
             <h3>ONLINE</h3>
-            <p id="onlineLobbySub">Ranking • Duelo • Chat</p>
+            <p id="onlineLobbySub">Masmorra • Duelo • 3x3</p>
           </div>
         </div>
         <div class="lobby-dock">
@@ -273,66 +279,103 @@
   </div>
 
   <div class="modal" id="onlineModal">
-    <h1>🌐 MODO ONLINE</h1>
-    <p>Ranking Mundial de Poder, Sala de Duelo e Chat</p>
-    <div id="onlineStatusBadge" style="font-size:11px;font-weight:800;color:#7ce8ff;margin-bottom:8px;text-align:center">Conectando...</div>
-    <div id="duelInviteBanner" style="display:none;width:100%;max-width:440px;margin:0 auto 8px;background:linear-gradient(90deg,rgba(185,28,28,0.88),rgba(124,45,18,0.92));border:1.5px solid #fbbf24;border-radius:12px;padding:9px 12px;align-items:center;justify-content:space-between;gap:8px"></div>
-    <div class="tabs">
-      <div class="tab active" data-otab="ranking" onclick="switchOnlineTab('ranking')">🏆 Ranking</div>
-      <div class="tab" data-otab="duel" onclick="switchOnlineTab('duel')">⚔️ Duelo</div>
-      <div class="tab" data-otab="dungeon" onclick="switchOnlineTab('dungeon')">🏰 Masmorra</div>
-      <div class="tab" data-otab="sanctuary" onclick="switchOnlineTab('sanctuary')">⛩️ Santuário</div>
-      <div class="tab" data-otab="friends" onclick="switchOnlineTab('friends')">👥 Amigos</div>
-      <div class="tab" data-otab="profiles" onclick="switchOnlineTab('profiles')">👤 Perfis</div>
-      <div class="tab" data-otab="chat" onclick="switchOnlineTab('chat')">💬 Chat Global</div>
-    </div>
-    <div class="tab-pane active" id="otab-ranking">
-      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">
-        <button type="button" class="cfg-pill active" id="rkTabPower" onclick="switchRankingMode('power')">⚡ Rank de Poder</button>
-        <button type="button" class="cfg-pill" id="rkTabLevel" onclick="switchRankingMode('level')">⭐ Rank de Level (EXP)</button>
+    <div style="display:flex;align-items:center;justify-content:space-between;width:100%;max-width:720px;margin:0 auto 6px;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <button type="button" id="onlineBackBtn" class="btn-secondary" style="display:none;padding:6px 12px;font-size:12px" onclick="backToOnlineGrid()">← Voltar</button>
+        <h1 style="margin:0;font-size:22px">🌐 ONLINE</h1>
       </div>
-      <div class="event-list" id="onlineRankingList" style="max-height:265px;overflow-y:auto"></div>
+      <div id="onlineStatusBadge" style="font-size:11px;font-weight:800;color:#7ce8ff;text-align:right">Conectando...</div>
     </div>
-    <div class="tab-pane" id="otab-duel">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-        <button type="button" class="btn-primary" id="enterBattleArenaBtn" onclick="openArenaRoom()" style="padding:9px 16px;font-size:12.5px">⚔️ Criar Sala Arena 3v3</button>
-        <button type="button" class="btn-secondary" id="duelLobbyToggleBtn" onclick="toggleDuelLobby()" style="padding:8px 12px;font-size:11.5px">🤝 Sala 1v1</button>
-        <span id="duelLobbyStatusTxt" style="font-size:11px;color:#cbd5e1;font-weight:700">Entre na sala para desafiar e aceitar duelos</span>
+    <div id="duelInviteBanner" style="display:none;width:100%;max-width:720px;margin:0 auto 8px;background:linear-gradient(90deg,rgba(185,28,28,0.88),rgba(124,45,18,0.92));border:1.5px solid #fbbf24;border-radius:12px;padding:9px 12px;align-items:center;justify-content:space-between;gap:8px"></div>
+
+    <div id="onlineModeGrid" class="online-mode-grid">
+      <div class="online-mode-card om-dungeon" onclick="openOnlineSubView('dungeon')">
+        <div class="om-icon">🏰</div>
+        <h3>MASMORRA</h3>
+        <p>Co-op em equipe</p>
       </div>
-      <div class="event-list" id="onlineDuelList" style="max-height:240px;overflow-y:auto"></div>
+      <div class="online-mode-card om-duel1" onclick="openOnlineSubView('duel')">
+        <div class="om-icon">⚔️</div>
+        <h3>DUELO 1v1</h3>
+        <p>Desafie jogadores</p>
+      </div>
+      <div class="online-mode-card om-duel3" onclick="openArenaRoom()">
+        <div class="om-icon">🔥</div>
+        <h3>DUELO 3x3</h3>
+        <p>Arena em equipe</p>
+      </div>
+      <div class="online-mode-card om-sanctuary" onclick="openOnlineSubView('sanctuary')">
+        <div class="om-icon">⛩️</div>
+        <h3>SANTUÁRIO</h3>
+        <p>Zona livre online</p>
+      </div>
     </div>
-    <div class="tab-pane" id="otab-dungeon">
-      <div id="dungeonLobbyWrap" style="display:flex;flex-direction:column;gap:8px"></div>
+
+    <div id="onlineSubView" style="display:none;width:100%;max-width:720px;margin:0 auto">
+      <div class="tab-pane" id="otab-duel">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+          <button type="button" class="btn-secondary" id="duelLobbyToggleBtn" onclick="toggleDuelLobby()" style="padding:8px 14px;font-size:12px">🤝 Entrar na Sala 1v1</button>
+          <span id="duelLobbyStatusTxt" style="font-size:11px;color:#cbd5e1;font-weight:700">Entre na sala para desafiar</span>
+        </div>
+        <div class="event-list" id="onlineDuelList" style="max-height:240px;overflow-y:auto"></div>
+      </div>
+      <div class="tab-pane" id="otab-dungeon">
+        <div id="dungeonLobbyWrap" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="tab-pane" id="otab-sanctuary">
+        <div id="sanctuaryLobbyWrap" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
     </div>
-    <div class="tab-pane" id="otab-sanctuary">
-      <div id="sanctuaryLobbyWrap" style="display:flex;flex-direction:column;gap:8px"></div>
+
+    <div class="action-row"><button class="btn-secondary" onclick="closeOnlineModal()">Fechar</button></div>
+  </div>
+
+  <div class="modal" id="rankingModal">
+    <h1 style="margin-bottom:4px">🏆 RANKING MUNDIAL</h1>
+    <p style="margin-bottom:8px">Todos os jogadores cadastrados por Poder e Nível</p>
+    <div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px;flex-wrap:wrap">
+      <button type="button" class="cfg-pill active" id="rkTabPower" onclick="switchRankingMode('power')">⚡ Poder</button>
+      <button type="button" class="cfg-pill" id="rkTabLevel" onclick="switchRankingMode('level')">⭐ Nível</button>
+      <button type="button" class="cfg-pill" id="rkTabProfiles" onclick="switchRankingMode('profiles')">👤 Buscar Jogador</button>
     </div>
-    <div class="tab-pane" id="otab-friends">
+    <div id="rkPaneRanking" style="width:100%;max-width:760px;margin:0 auto">
+      <div class="event-list" id="onlineRankingList" style="max-height:270px;overflow-y:auto"></div>
+    </div>
+    <div id="rkPaneProfiles" style="display:none;width:100%;max-width:760px;margin:0 auto">
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
-        <input id="friendAddIdInput" type="text" maxlength="48" placeholder="Colar ID do amigo para adicionar..." style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12.5px">
-        <button type="button" class="btn-primary" style="padding:9px 12px;font-size:12px" onclick="addFriendByInput()">➕ Adicionar</button>
-      </div>
-      <div class="event-list" id="onlineFriendsList" style="max-height:245px;overflow-y:auto"></div>
-    </div>
-    <div class="tab-pane" id="otab-chat">
-      <div id="onlineChatTopBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex:0 0 auto">
-        <span style="font-size:12.5px;font-weight:900;color:#7ce8ff">💬 Chat Global</span>
-        <button type="button" id="onlineChatCloseBtn" onclick="closeOnlineModal()" aria-label="Fechar chat" style="width:32px;height:32px;border-radius:10px;border:1.5px solid rgba(255,110,110,0.65);background:rgba(185,28,28,0.45);color:#fff;font-size:16px;font-weight:900;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">✕</button>
-      </div>
-      <div id="onlineChatList" style="max-height:225px;min-height:130px;overflow-y:auto;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
-      <div id="onlineChatBar" style="display:flex;gap:6px;align-items:center">
-        <input id="onlineChatInput" type="text" readonly maxlength="120" autocomplete="off" placeholder="Toque para digitar no teclado horizontal..." style="flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:13px">
-        <button type="button" class="btn-primary" style="padding:10px 16px;font-size:12.5px" onpointerdown="event.preventDefault();sendOnlineChat();" onclick="sendOnlineChat()">Enviar</button>
-      </div>
-    </div>
-    <div class="tab-pane" id="otab-profiles">
-      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
-        <input id="onlineProfileSearch" type="text" readonly maxlength="32" autocomplete="off" placeholder="Buscar jogador por nome ou ID..." style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12.5px">
+        <input id="onlineProfileSearch" type="text" maxlength="32" autocomplete="on" autocorrect="on" placeholder="Buscar jogador por nome ou ID..." style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12.5px">
         <button type="button" class="btn-secondary" style="padding:8px 11px;font-size:11.5px" onclick="clearProfileSearch()">Limpar</button>
       </div>
-      <div class="event-list" id="onlineProfilesList" style="max-height:245px;overflow-y:auto"></div>
+      <div class="event-list" id="onlineProfilesList" style="max-height:240px;overflow-y:auto"></div>
     </div>
-    <div class="action-row"><button class="btn-secondary" onclick="closeOnlineModal()">Fechar</button></div>
+    <div class="action-row"><button class="btn-secondary" onclick="closeModal('rankingModal')">Fechar</button></div>
+  </div>
+
+  <div class="modal" id="friendsModal">
+    <h1 style="margin-bottom:4px">👥 AMIGOS</h1>
+    <p style="margin-bottom:8px">Adicione amigos pelo ID e convide para jogar</p>
+    <div style="width:100%;max-width:720px;margin:0 auto">
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
+        <input id="friendAddIdInput" type="text" maxlength="48" autocomplete="off" placeholder="Colar ID do amigo para adicionar..." style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12.5px">
+        <button type="button" class="btn-primary" style="padding:9px 12px;font-size:12px" onclick="addFriendByInput()">➕ Adicionar</button>
+      </div>
+      <div class="event-list" id="onlineFriendsList" style="max-height:255px;overflow-y:auto"></div>
+    </div>
+    <div class="action-row"><button class="btn-secondary" onclick="closeModal('friendsModal')">Fechar</button></div>
+  </div>
+
+  <div class="modal" id="chatModal">
+    <div style="width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;flex:1;min-height:0">
+      <div id="onlineChatTopBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex:0 0 auto">
+        <span style="font-size:15px;font-weight:900;color:#7ce8ff">💬 Chat Global</span>
+        <button type="button" id="onlineChatCloseBtn" onclick="closeModal('chatModal')" aria-label="Fechar chat" style="width:32px;height:32px;border-radius:10px;border:1.5px solid rgba(255,110,110,0.65);background:rgba(185,28,28,0.45);color:#fff;font-size:16px;font-weight:900;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">✕</button>
+      </div>
+      <div id="onlineChatList" style="flex:1 1 auto;min-height:120px;max-height:260px;overflow-y:auto;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px;margin-bottom:8px"></div>
+      <div id="onlineChatBar" style="display:flex;gap:6px;align-items:center;flex:0 0 auto">
+        <input id="onlineChatInput" type="text" maxlength="120" autocomplete="on" autocorrect="on" spellcheck="true" placeholder="Digite sua mensagem no Chat Global..." style="flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:13px" onkeydown="if(event.key==='Enter'){event.preventDefault();sendOnlineChat();}">
+        <button type="button" class="btn-primary" style="padding:10px 16px;font-size:12.5px" onclick="sendOnlineChat()">Enviar</button>
+      </div>
+    </div>
   </div>
 
   <div class="modal" id="playerProfileModal" style="z-index:125">
@@ -377,7 +420,7 @@
       <div class="arena-id-bar">
         <div class="arena-id-pill" id="arenaRoomIdBadge">ID: ARENA-0000</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-          <input id="arenaJoinCodeInput" type="text" readonly maxlength="12" placeholder="Código (ARENA-...)" style="width:128px;padding:6px 9px;border-radius:9px;border:1px solid rgba(251,191,36,0.45);background:rgba(15,23,42,0.9);color:#fff;font-size:11.5px;text-transform:uppercase">
+          <input id="arenaJoinCodeInput" type="text" maxlength="12" placeholder="Código (ARENA-...)" style="width:128px;padding:6px 9px;border-radius:9px;border:1px solid rgba(251,191,36,0.45);background:rgba(15,23,42,0.9);color:#fff;font-size:11.5px;text-transform:uppercase">
           <button type="button" class="btn-secondary" onclick="joinArenaRoomByInput()" style="padding:6px 10px;font-size:11px">Entrar por ID</button>
         </div>
       </div>
@@ -616,6 +659,8 @@
     <p>Ajustes do jogo</p>
     <div class="cfg-row"><label>🔊 Som</label><div class="switch" id="cfgSoundSwitch"></div></div>
     <div class="cfg-row"><label>🔈 Volume</label><input type="range" id="cfgVolume" min="0" max="100" value="70"></div>
+    <div class="cfg-row"><label>🕹️ Visibilidade do Analógico</label><div style="display:flex;align-items:center;gap:8px"><input type="range" id="cfgJoyOpacity" min="10" max="100" value="100"><span id="cfgJoyOpacityTxt" style="min-width:36px;text-align:right;font-size:12px;font-weight:800;color:#8bd48b">100%</span></div></div>
+    <div class="cfg-row"><label>⚔️ Visibilidade das Habilidades</label><div style="display:flex;align-items:center;gap:8px"><input type="range" id="cfgSkillsOpacity" min="10" max="100" value="100"><span id="cfgSkillsOpacityTxt" style="min-width:36px;text-align:right;font-size:12px;font-weight:800;color:#8bd48b">100%</span></div></div>
     <div class="cfg-row"><label>👤 Gênero</label>
       <div class="cfg-pills" id="cfgGenderPills">
         <button type="button" class="cfg-pill" data-val="male" onclick="setCfgGender('male')">♂ Masculino</button>
@@ -665,15 +710,6 @@
     </div>
   </div>
 
-  <div id="vkb">
-    <div class="vkb-bar">
-      <span class="vkb-label" id="vkbLabel">Texto</span>
-      <div class="vkb-preview" id="vkbPreview"></div>
-      <button class="vkb-close" id="vkbDoneBtn">✓ OK</button>
-    </div>
-    <div id="vkbRows"></div>
-  </div>
-
   <div id="splash">
     <div class="company">FOLY GAMES</div>
     <div class="tagline" id="splashTagline">APRESENTA</div>
@@ -687,3 +723,4 @@
 <script type="module" src="./game.js"></script>
 </body>
 </html>
+```
