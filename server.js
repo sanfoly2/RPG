@@ -27,9 +27,8 @@ app.use((req, res, next) => {
   res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://rpg-xi0v.onrender.com https://www.googleapis.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com;"
+    res.setHeader('Content-Security-Policy',
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://rpg-xi0v.onrender.com https://www.googleapis.com https://accounts.google.com https://graph.facebook.com https://unpkg.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com;"
   );
   next();
 });
@@ -94,6 +93,9 @@ const CATALOG = {
 
 app.get('/health', (req, res) => {
   res.json({ ok: true, service: 'Épicos RPG PIX API', configured: Boolean(MP_ACCESS_TOKEN) });
+});
+app.get('/online/ping', (req, res) => {
+  res.json({ ok: true, ts: Date.now() });
 });
 
 // Cria um pagamento PIX no Mercado Pago e devolve o QR Code + Copia e Cola
