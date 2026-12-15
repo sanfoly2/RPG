@@ -2423,7 +2423,6 @@ function update(dt){
   state.time += dt;
   const p = state.player;
   if(!p || state.gameOver) return;
-  renderArcher3D(shakeX, shakeY);
   if((state.mode === 'brawl' || state.mode === 'duel') && (state.arenaGathering || state.arenaCountdown > 0)){
     p.vx = 0; p.vy = 0; p.dashing = 0;
     if(!state.arenaGathering && state.arenaCountdown > 0){
@@ -4814,6 +4813,7 @@ function render(){
   ctx2d.save();
   try {
   ctx2d.translate(shakeX, shakeY);
+  renderArcher3D(shakeX, shakeY);
   drawWorld();
   drawAmbient();
   for(const t of state.traps) drawTrap(t);
