@@ -1128,6 +1128,7 @@ const ENEMY_TYPES = {
   mageE:   { hp:340, dmg:12, speed:80,  xp:40, color:'#c88bff', body:'#6a3a9a', accent:'#e0b8ff', r:20, name:'Mago',      ranged:true, projSpeed:260, projDmgRatio:0.28, projColor:'#d88bff', atkRange:380, atkCd:2.6, stoneDrop:{w:0.14, g:0.040, y:0.008, r:0},     gemChance:0.050 },
   orc:     { hp:600, dmg:12, speed:85,  xp:50, color:'#ff6b6b', body:'#c94a4a', accent:'#ffa8a8', r:26, name:'Orc',       ranged:false, stoneDrop:{w:0.18, g:0.060, y:0.015, r:0},     gemChance:0.065 },
   demon:   { hp:1000,dmg:18, speed:110, xp:80, color:'#ff3366', body:'#c91a4a', accent:'#ff88a8', r:30, name:'Demônio',   ranged:false, stoneDrop:{w:0.24, g:0.090, y:0.030, r:0.005}, gemChance:0.085 },
+  puller:  { hp:780, dmg:16, speed:92,  xp:70, color:'#38bdf8', body:'#0e7490', accent:'#a5f3fc', r:24, name:'Puxador',   ranged:true, isPuller:true, projSpeed:320, projDmgRatio:0.18, projColor:'#38bdf8', atkRange:390, atkCd:3.0, stoneDrop:{w:0.22, g:0.080, y:0.025, r:0.004}, gemChance:0.075 },
   boss:    { hp:2200,dmg:15, speed:60,  xp:500,color:'#b8001a', body:'#8a0014', accent:'#ff4060', r:50, name:'CHEFE',     ranged:true, projSpeed:240, projDmgRatio:0.22, projColor:'#ff4060', atkRange:400, atkCd:3.2, stoneDrop:{w:1.0,  g:0.65,  y:0.25,  r:0.07},  gemChance:0.85 },
 };
 
@@ -1462,10 +1463,23 @@ function createEnemy(type, x, y, phase){
   const lv40Hp = pLvl >= 40 ? (1 + (pLvl - 39) * 0.06) : 1;
   const lv40Dmg = pLvl >= 40 ? (1 + (pLvl - 39) * 0.045) : 1;
   const lv40Spd = pLvl >= 40 ? Math.min(1.65, 1.30 + (pLvl - 40) * 0.01) : 1;
-  const hp = Math.round(t.hp * phaseHpScale(phase) * lv40Hp);
+  let hp = Math.round(t.hp * phaseHpScale(phase) * lv40Hp);
+  if(type === 'boss') hp = Math.round(hp * 0.78);
+  let dmg = t.dmg * phaseDmgScale(phase) * lv40Dmg;
+  if(type === 'boss' && phase >= 10) dmg *= 2;
+  let atkCooldown = t.atkCd || 2.0;
+  let projSpeed = t.projSpeed || 0;
+  if(t.ranged){
+    if(type === 'boss'){
+      if(phase >= 40) atkCooldown = Math.max(1.6, atkCooldown * 0.68);
+    } else {
+      if(phase >= 40){ atkCooldown = Math.max(0.85, atkCooldown * 0.52); projSpeed = Math.round(projSpeed * 1.32); }
+      else if(phase >= 20){ atkCooldown = Math.max(1.05, atkCooldown * 0.70); projSpeed = Math.round(projSpeed * 1.18); }
+    }
+  }
   x = Math.max(MAP_BOUNDS.minX + 80, Math.min(MAP_BOUNDS.maxX - 80, x));
   y = Math.max(MAP_BOUNDS.minY + 80, Math.min(MAP_BOUNDS.maxY - 80, y));
-  return { type, x, y, r:t.r, hp, maxHp:hp, dmg:t.dmg * phaseDmgScale(phase) * lv40Dmg, speed:Math.round(t.speed * lv40Spd), xp:Math.max(1, Math.round(t.xp * 0.28 * (1 + (phase-1)*0.06))), color:t.color, body:t.body, accent:t.accent, name:t.name, atkCd:0, hitFlash:0, stun:0, slow:0, summonCd:8, walkAnim:0, facing:0, ranged: !!t.ranged, atkRange: t.atkRange || 0, atkCooldown: t.atkCd || 2.0, projSpeed: t.projSpeed || 0, projDmgRatio: t.projDmgRatio || 0, projColor: t.projColor || '#ff4444' };
+  return { type, x, y, r:t.r, hp, maxHp:hp, dmg, speed:Math.round(t.speed * lv40Spd), xp:Math.max(1, Math.round(t.xp * 0.28 * (1 + (phase-1)*0.06))), color:t.color, body:t.body, accent:t.accent, name:t.name, atkCd:0, hitFlash:0, stun:0, slow:0, summonCd:8, walkAnim:0, facing:0, ranged: !!t.ranged, isPuller: !!t.isPuller, atkRange: t.atkRange || 0, atkCooldown, projSpeed, projDmgRatio: t.projDmgRatio || 0, projColor: t.projColor || '#ff4444' };
 }
 
 /* UTILS */
@@ -2299,9 +2313,19 @@ function updateEnemy(e, dt){
     if(e.atkCd >= e.atkCooldown && d < e.atkRange){
       e.atkCd = 0;
       const a = Math.atan2(target.y - e.y, target.x - e.x);
-      const projDmg = (target.maxHp || 500) * e.projDmgRatio;
+      let projDmg = (target.maxHp || 500) * e.projDmgRatio;
+      if(e.type === 'boss' && state.phase >= 10) projDmg *= 2.0;
       const isFire = e.projColor === '#d88bff' || e.projColor === '#ff4060';
-      state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: isFire ? 12 : 7, dmg: projDmg, color: e.projColor, life: 3.0, isFire });
+      if(e.type === 'boss' && state.phase >= 10){
+        for(const off of [-0.26, 0, 0.26]){
+          const ang = a + off;
+          state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * e.projSpeed, vy: Math.sin(ang) * e.projSpeed, r: 12, dmg: projDmg, color: e.projColor, life: 3.0, isFire: true });
+        }
+      } else if(e.isPuller){
+        state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: 10, dmg: projDmg, color: e.projColor, life: 2.2, isPullHook: true, owner: e });
+      } else {
+        state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: isFire ? 12 : 7, dmg: projDmg, color: e.projColor, life: 3.0, isFire });
+      }
       particle(e.x, e.y, e.projColor, 10, 150, 0.4);
     }
     return;
@@ -2334,7 +2358,7 @@ function updateEnemy(e, dt){
 }
 
 /* FASES */
-function getPhasePool(phase){ if(phase <= 2) return ['slime']; if(phase <= 3) return ['slime','bat']; if(phase <= 5) return ['bat','skeleton','archer']; if(phase <= 8) return ['skeleton','archer','mageE']; if(phase <= 12) return ['skeleton','archer','mageE','orc']; if(phase <= 20) return ['orc','demon','archer','mageE']; return ['demon','orc','archer','mageE']; }
+function getPhasePool(phase){ if(phase <= 2) return ['slime']; if(phase <= 3) return ['slime','bat']; if(phase <= 5) return ['bat','skeleton','archer']; if(phase <= 8) return ['skeleton','archer','mageE']; if(phase <= 12) return ['skeleton','archer','mageE','orc']; if(phase <= 24) return ['orc','demon','archer','mageE']; return ['demon','orc','archer','mageE','puller']; }
 function isBossPhase(phase){ return phase % 5 === 0; }
 function phaseEnemyCount(phase){ return Math.min(15 + phase * 3, 50); }
 function spawnTraps(phase){
@@ -2580,6 +2604,15 @@ function update(dt){
       Audio.sfx.playerHurt();
       damageNum(p.x, p.y - 30, Math.round(actual), '#ff4444');
       particle(pr.x, pr.y, pr.color, 15, 180, 0.5);
+      if(pr.isPullHook && pr.owner && pr.owner.hp > 0){
+        const oldPx = p.x, oldPy = p.y;
+        const pullX = p.x + (pr.owner.x - p.x) * 0.55;
+        const pullY = p.y + (pr.owner.y - p.y) * 0.55;
+        const cl = clampToMap(pullX, pullY, p.r || 18);
+        p.x = cl.x; p.y = cl.y;
+        state.fx.push({ type:'dash', from:{x:oldPx, y:oldPy}, to:{x:p.x, y:p.y}, life:0.3, maxLife:0.3, color:'#38bdf8' });
+        floatText(p.x, p.y - 45, '🪝 PUXADO!', '#38bdf8');
+      }
       state.camera.shake = Math.max(state.camera.shake, 8);
       state.enemyProjectiles.splice(i,1);
       if(p.hp <= 0){ playerDeath(); return; }
@@ -4531,6 +4564,11 @@ function drawEnemy(e){
       ctx2d.beginPath(); ctx2d.moveTo(x - e.r*0.3, baseY - e.r*0.4); ctx2d.lineTo(x - e.r*0.15, baseY - e.r*0.25); ctx2d.lineTo(x - e.r*0.2, baseY - e.r*0.4); ctx2d.fill();
       ctx2d.beginPath(); ctx2d.moveTo(x + e.r*0.3, baseY - e.r*0.4); ctx2d.lineTo(x + e.r*0.15, baseY - e.r*0.25); ctx2d.lineTo(x + e.r*0.2, baseY - e.r*0.4); ctx2d.fill();
     }
+    if(e.type === 'puller'){
+      ctx2d.strokeStyle = '#a5f3fc'; ctx2d.lineWidth = 2.5;
+      ctx2d.beginPath(); ctx2d.moveTo(x - e.r*0.5, baseY - e.r*0.7); ctx2d.quadraticCurveTo(x - e.r*1.1, baseY - e.r*1.2, x - e.r*0.7, baseY - e.r*1.45); ctx2d.stroke();
+      ctx2d.beginPath(); ctx2d.moveTo(x + e.r*0.5, baseY - e.r*0.7); ctx2d.quadraticCurveTo(x + e.r*1.1, baseY - e.r*1.2, x + e.r*0.7, baseY - e.r*1.45); ctx2d.stroke();
+    }
     if(e.type === 'boss'){
       ctx2d.fillStyle = acc;
       ctx2d.beginPath(); ctx2d.moveTo(x - e.r*0.6, baseY - e.r*0.9); ctx2d.lineTo(x - e.r*0.3, baseY - e.r*1.4); ctx2d.lineTo(x - e.r*0.1, baseY - e.r*0.9); ctx2d.fill();
@@ -5710,14 +5748,10 @@ function updateLobbyUI(){
   const hc = document.getElementById('lobbyHeroClass');
   const clsLabel = save.gender === 'female' ? ({tank:'Tanque (Mulher)', archer:'Arqueira', mage:'Maguinha'}[cls] || CLASSES[cls].name) : CLASSES[cls].name;
   if(hc) hc.textContent = `${name} (${clsLabel})`;
-  const hs = document.getElementById('lobbyHeroSkin');
-  if(hs){ hs.textContent = `Skin: ${sk.name}`; hs.style.color = sk.accent; }
-  const hm = document.getElementById('lobbyHeroMount');
-  if(hm){
-    const mt = getActiveMount();
-    if(mt){ hm.textContent = `🐎 ${mt.name} (+${Math.round(mt.speedBonus*100)}% Vel.)`; hm.style.color = mt.accent; }
-    else if(save.level < MOUNT_UNLOCK_LEVEL){ hm.textContent = '🔒 Montaria: Nv.40 (ou Torre)'; hm.style.color = '#90a4ae'; }
-    else { hm.textContent = '🐎 Sem montaria (Loja)'; hm.style.color = '#9cd4ff'; }
+  const hpEl = document.getElementById('lobbyHeroPower');
+  if(hpEl){
+    const valEl = hpEl.querySelector('.lhp-val');
+    if(valEl) valEl.textContent = calcPlayerPower().toLocaleString('pt-BR');
   }
   const dot = document.getElementById('lobbyCheckinDot');
   if(dot) dot.style.display = canClaimCheckinToday() ? 'block' : 'none';
