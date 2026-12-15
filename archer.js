@@ -45,9 +45,14 @@ export function createArcher() {
     eye: new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.3 }),
     blondeHair: new THREE.MeshStandardMaterial({ color: 0xf7d060, roughness: 0.45, metalness: 0.12 }),
     crownMat: new THREE.MeshStandardMaterial({ color: 0xffd740, emissive: 0xb45309, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.85 }),
-    wingCore: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.35, side: THREE.DoubleSide }),
-    wingMid: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x1d4ed8, emissiveIntensity: 0.35, roughness: 0.4, side: THREE.DoubleSide }),
-    wingOuter: new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x0f172a, emissiveIntensity: 0.2, roughness: 0.5, side: THREE.DoubleSide }),
+    wingCore: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.95, roughness: 0.2, side: THREE.DoubleSide }),
+    wingMid: new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x1d4ed8, emissiveIntensity: 0.65, roughness: 0.25, side: THREE.DoubleSide }),
+    wingOuter: new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x1e3a8a, emissiveIntensity: 0.42, roughness: 0.3, side: THREE.DoubleSide }),
+    haloMat: new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.94 }),
+    auraRingMat: new THREE.MeshBasicMaterial({ color: 0xffd740, transparent: true, opacity: 0.45, side: THREE.DoubleSide }),
+    backHaloMat: new THREE.MeshBasicMaterial({ color: 0xffd740, transparent: true, opacity: 0.82, side: THREE.DoubleSide }),
+    backFlameMat: new THREE.MeshBasicMaterial({ color: 0xff9100, transparent: true, opacity: 0.85 }),
+    wingEmberMat: new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.92 }),
     skillGlow: new THREE.MeshBasicMaterial({
       color: 0x38bdf8,
       transparent: true,
@@ -246,14 +251,54 @@ export function createArcher() {
   legendAuraGroup.visible = false;
   legendAuraGroup.position.set(0, 0.28, 0);
   const auraOrbs = [];
-  for (let oi = 0; oi < 4; oi++) {
-    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.048, 0), mats.crownMat);
+  for (let oi = 0; oi < 6; oi++) {
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.052, 0), mats.crownMat);
     legendAuraGroup.add(orb);
-    auraOrbs.push({ orb, offset: (oi / 4) * Math.PI * 2 });
+    auraOrbs.push({ orb, offset: (oi / 6) * Math.PI * 2 });
   }
+  let auraOrbCount = 4;
   spine.add(legendAuraGroup);
 
-  // Asas 3D Flamejantes Épicas nas costas (curvas e brilhantes)
+  // Anel / Roda Arcana nas costas para skins caras (Radiante, 12.5k, 25k, 50k)
+  const backHaloGroup = new THREE.Group();
+  backHaloGroup.visible = false;
+  backHaloGroup.position.set(0, 0.36, -0.20);
+  const backRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.016, 8, 28), mats.backHaloMat);
+  backHaloGroup.add(backRing);
+  for (let ri = 0; ri < 6; ri++) {
+    const ra = (ri / 6) * Math.PI * 2;
+    const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), mats.backHaloMat);
+    rune.position.set(Math.cos(ra) * 0.35, Math.sin(ra) * 0.35, 0);
+    backHaloGroup.add(rune);
+  }
+  spine.add(backHaloGroup);
+
+  // Anel luminoso no chão para skins lendárias / radiante
+  const groundAuraRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.50, 28), mats.auraRingMat);
+  groundAuraRing.rotation.x = -Math.PI * 0.5;
+  groundAuraRing.position.y = 0.035;
+  groundAuraRing.visible = false;
+  mesh.add(groundAuraRing);
+
+  // Rastro de foguinho nas costas ao andar
+  const backParticles = [];
+  const backParticleGeo = new THREE.OctahedronGeometry(0.055, 0);
+  for (let bi = 0; bi < 14; bi++) {
+    const pm = new THREE.Mesh(backParticleGeo, mats.backFlameMat);
+    pm.visible = false;
+    mesh.add(pm);
+    backParticles.push({
+      mesh: pm,
+      life: (bi / 14) * 0.55,
+      maxLife: 0.55,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: 0.75 + Math.random() * 0.55,
+      vz: -0.45 - Math.random() * 0.35,
+    });
+  }
+  let trailEnabled = false;
+
+  // Asas 3D Flamejantes Épicas nas costas (visíveis frente e costas + faíscas)
   const wingsGroup = new THREE.Group();
   wingsGroup.visible = false;
   wingsGroup.position.set(0, 0.42, -0.17);
@@ -271,22 +316,43 @@ export function createArcher() {
     return new THREE.ShapeGeometry(s, 10);
   }
 
+  const wingEmbers = [];
   function buildWingSide(dir) {
     const wg = new THREE.Group();
     wg.position.set(dir * 0.06, 0, 0);
     wg.rotation.y = -dir * 0.30;
 
     const outerMesh = new THREE.Mesh(createFlameWingGeo(dir, 1.08), mats.wingOuter);
-    outerMesh.position.z = -0.02;
+    outerMesh.position.z = 0;
     wg.add(outerMesh);
 
-    const midMesh = new THREE.Mesh(createFlameWingGeo(dir, 0.84), mats.wingMid);
-    midMesh.position.set(dir * 0.02, 0.02, -0.005);
-    wg.add(midMesh);
+    const midGeo = createFlameWingGeo(dir, 0.84);
+    const midMeshF = new THREE.Mesh(midGeo, mats.wingMid);
+    midMeshF.position.set(dir * 0.02, 0.02, 0.012);
+    wg.add(midMeshF);
+    const midMeshB = new THREE.Mesh(midGeo, mats.wingMid);
+    midMeshB.position.set(dir * 0.02, 0.02, -0.012);
+    wg.add(midMeshB);
 
-    const coreMesh = new THREE.Mesh(createFlameWingGeo(dir, 0.56), mats.wingCore);
-    coreMesh.position.set(dir * 0.03, 0.03, 0.01);
-    wg.add(coreMesh);
+    const coreGeo = createFlameWingGeo(dir, 0.56);
+    const coreMeshF = new THREE.Mesh(coreGeo, mats.wingCore);
+    coreMeshF.position.set(dir * 0.03, 0.03, 0.024);
+    wg.add(coreMeshF);
+    const coreMeshB = new THREE.Mesh(coreGeo, mats.wingCore);
+    coreMeshB.position.set(dir * 0.03, 0.03, -0.024);
+    wg.add(coreMeshB);
+
+    for (let ei = 0; ei < 5; ei++) {
+      const ember = new THREE.Mesh(new THREE.OctahedronGeometry(0.034, 0), mats.wingEmberMat);
+      wg.add(ember);
+      wingEmbers.push({
+        mesh: ember,
+        dir,
+        baseX: dir * (0.28 + ei * 0.13),
+        baseY: 0.05 + ei * 0.11,
+        phase: ei * 1.25 + (dir > 0 ? 0 : 0.7),
+      });
+    }
 
     wingsGroup.add(wg);
     return wg;
@@ -394,6 +460,15 @@ export function createArcher() {
     crownGroup.add(spike);
   }
   head.add(crownGroup);
+
+  // Auréola angelical brilhante (skin Radiante)
+  const haloGroup = new THREE.Group();
+  haloGroup.visible = false;
+  haloGroup.position.set(0, 0.27, 0);
+  const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.017, 10, 28), mats.haloMat);
+  haloRing.rotation.x = Math.PI * 0.5;
+  haloGroup.add(haloRing);
+  head.add(haloGroup);
 
   // --- BRAÇOS & OMBREIRAS ---
   function buildArm(sideSign) {
@@ -564,18 +639,47 @@ export function createArcher() {
     if (skinObj.skin) mats.skin.color.set(skinObj.skin);
 
     const hasFx = !!skinObj.fx;
-    const isUpgraded = (skinObj.price && skinObj.price >= 2000) || hasFx;
-    chestGem.visible = isUpgraded;
-    legendAuraGroup.visible = hasFx;
-    mats.clothGreen.emissive.set(hasFx ? (skinObj.theme || skinObj.body) : '#000000');
-    mats.clothGreen.emissiveIntensity = hasFx ? 0.25 : 0;
-    skirtMat.emissive.set(hasFx ? (skinObj.theme || skinObj.body) : '#000000');
-    skirtMat.emissiveIntensity = hasFx ? 0.22 : 0;
+    const isRadiant = skinObj.key === 'radiant';
+    const price = skinObj.price || 0;
+    const isDiamond = skinObj.currency === 'diamond' || hasFx;
+    const isHighTier = (isDiamond && price >= 12000) || isRadiant;
+    const isGoldPlus = price >= 2000 && !isDiamond;
 
-    if (skinObj.crown || hasFx) {
+    chestGem.visible = isGoldPlus || hasFx || isRadiant;
+    haloGroup.visible = isRadiant;
+    legendAuraGroup.visible = hasFx || isRadiant;
+    auraOrbCount = (price >= 25000) ? 6 : 4;
+    for (let oi = 0; oi < auraOrbs.length; oi++) {
+      auraOrbs[oi].orb.visible = oi < auraOrbCount;
+    }
+    backHaloGroup.visible = isHighTier;
+    groundAuraRing.visible = hasFx || isRadiant;
+    trailEnabled = hasFx || isRadiant || price >= 3500;
+
+    const glowCol = skinObj.theme || skinObj.accent || skinObj.body || '#ffd740';
+    const armorEmissive = hasFx ? (isHighTier ? 0.52 : 0.36) : (isRadiant ? 0.38 : (isGoldPlus ? 0.14 : 0));
+
+    mats.clothGreen.emissive.set(armorEmissive > 0 ? glowCol : '#000000');
+    mats.clothGreen.emissiveIntensity = armorEmissive;
+    skirtMat.emissive.set(armorEmissive > 0 ? glowCol : '#000000');
+    skirtMat.emissiveIntensity = armorEmissive;
+    mats.capeGreen.emissive.set(armorEmissive > 0 ? glowCol : '#000000');
+    mats.capeGreen.emissiveIntensity = armorEmissive * 0.85;
+    mats.leatherMid.emissive.set((hasFx || isRadiant) ? (skinObj.accent || glowCol) : '#000000');
+    mats.leatherMid.emissiveIntensity = isHighTier ? 0.45 : ((hasFx || isRadiant) ? 0.25 : 0);
+    skirtTrimMat.emissive.set((hasFx || isRadiant) ? (skinObj.accent || glowCol) : '#000000');
+    skirtTrimMat.emissiveIntensity = isHighTier ? 0.55 : 0.25;
+
+    const fxCol = skinObj.accent || skinObj.theme || '#ffd740';
+    mats.auraRingMat.color.set(fxCol);
+    mats.backHaloMat.color.set(fxCol);
+    mats.backFlameMat.color.set(skinObj.theme || fxCol);
+
+    if (skinObj.crown || hasFx || isRadiant) {
       const crCol = skinObj.crown || skinObj.accent || '#ffd740';
       mats.crownMat.color.set(crCol);
       mats.crownMat.emissive.set(skinObj.theme || crCol);
+      mats.crownMat.emissiveIntensity = isHighTier ? 0.9 : 0.55;
       crownGroup.visible = !!skinObj.crown;
     } else {
       crownGroup.visible = false;
@@ -591,6 +695,7 @@ export function createArcher() {
     if (wingObj.core) {
       mats.wingCore.color.set(wingObj.core);
       mats.wingCore.emissive.set(wingObj.core);
+      mats.wingEmberMat.color.set(wingObj.core);
     }
     if (wingObj.mid) {
       mats.wingMid.color.set(wingObj.mid);
@@ -764,6 +869,56 @@ export function createArcher() {
       const flap = Math.sin(idleTime * 4.2) * 0.18;
       leftWing.rotation.y = 0.28 + flap;
       rightWing.rotation.y = -0.28 - flap;
+      for (let ei = 0; ei < wingEmbers.length; ei++) {
+        const em = wingEmbers[ei];
+        const t = (idleTime * 2.2 + em.phase) % 1;
+        em.mesh.position.set(
+          em.baseX + Math.sin(idleTime * 6 + em.phase) * 0.04,
+          em.baseY + t * 0.26,
+          Math.cos(idleTime * 5 + em.phase) * 0.03
+        );
+        const s = Math.sin(t * Math.PI) * 1.1;
+        em.mesh.scale.setScalar(Math.max(0.01, s));
+      }
+    }
+    if (haloGroup.visible) {
+      haloGroup.position.y = 0.27 + Math.sin(idleTime * 3.0) * 0.022;
+      haloGroup.rotation.z = Math.sin(idleTime * 1.8) * 0.06;
+    }
+    if (backHaloGroup.visible) {
+      backHaloGroup.rotation.z = idleTime * 1.1;
+      const hs = 0.96 + Math.sin(idleTime * 3.2) * 0.06;
+      backHaloGroup.scale.setScalar(hs);
+    }
+    if (groundAuraRing.visible) {
+      const gs = 0.94 + Math.sin(idleTime * 3.6) * 0.08;
+      groundAuraRing.scale.setScalar(gs);
+    }
+    const showTrail = (isMoving && !isMounted) && (trailEnabled || wingsGroup.visible);
+    for (let bi = 0; bi < backParticles.length; bi++) {
+      const bp = backParticles[bi];
+      if (!showTrail && bp.life >= bp.maxLife) {
+        bp.mesh.visible = false;
+        continue;
+      }
+      bp.life += dt;
+      if (bp.life >= bp.maxLife) {
+        if (showTrail) {
+          bp.life = 0;
+          bp.mesh.position.set((Math.random() - 0.5) * 0.26, 0.72 + Math.random() * 0.35, -0.22);
+          bp.mesh.visible = true;
+        } else {
+          bp.mesh.visible = false;
+        }
+      } else {
+        bp.mesh.visible = true;
+        bp.mesh.position.x += bp.vx * dt;
+        bp.mesh.position.y += bp.vy * dt;
+        bp.mesh.position.z += bp.vz * dt;
+        bp.mesh.rotation.y += dt * 4;
+        const sc = Math.max(0.01, 1 - bp.life / bp.maxLife);
+        bp.mesh.scale.setScalar(sc);
+      }
     }
     if (femDressGroup.visible) {
       const moveAmp = isMoving ? 1 : 0;
@@ -781,10 +936,10 @@ export function createArcher() {
       }
     }
     if (legendAuraGroup.visible) {
-      for (let oi = 0; oi < auraOrbs.length; oi++) {
+      for (let oi = 0; oi < auraOrbCount; oi++) {
         const ao = auraOrbs[oi];
-        const oa = idleTime * 2.4 + ao.offset;
-        ao.orb.position.set(Math.cos(oa) * 0.42, Math.sin(idleTime * 3.5 + ao.offset) * 0.14, Math.sin(oa) * 0.42);
+        const oa = idleTime * 2.6 + (oi / auraOrbCount) * Math.PI * 2;
+        ao.orb.position.set(Math.cos(oa) * 0.44, Math.sin(idleTime * 3.5 + oa) * 0.16, Math.sin(oa) * 0.44);
         ao.orb.rotation.y = oa;
       }
     }
