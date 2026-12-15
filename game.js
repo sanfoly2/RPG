@@ -2714,7 +2714,7 @@ function update(dt){
 
   document.getElementById('phaseNum').textContent = state.mode === 'dailyBoss' ? 'CHEFÃO DIÁRIO' : state.mode === 'tower' ? ('TORRE PISO ' + state.phase) : state.mode === 'sanctuary' ? '⛩️ SANTUÁRIO ONLINE' : state.mode === 'dungeon' ? ('MASMORRA ONDA ' + (state.dungeonWave || 1) + '/20') : state.mode === 'brawl' ? 'ARENA DE BATALHA' : state.mode === 'duel' ? 'ARENA ONLINE' : ('FASE ' + state.phase);
   const _b3 = state.mode === 'brawl' ? getArena3v3AliveCounts() : null;
-  document.getElementById('phaseInfo').textContent = state.mode === 'dailyBoss' ? 'Dano em 1 min' : state.mode === 'sanctuary' ? ('💀 ' + getSanctuaryKillsToday() + '/10 hoje • 👥 ' + ((state.sanctuaryOthers ? state.sanctuaryOthers.length : 0) + 1) + ' no mapa') : state.mode === 'dungeon' ? ((state.dungeonDiff === 'epic' ? '🔥 ÉPICA' : '🛡️ NORMAL') + ' • 👥 ' + getDungeonAliveCount() + '/' + (state.enemies.filter(e => e.isDungeonAlly).length + 1) + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'brawl' ? ('🔵 ' + _b3.blueAlive + '/3 × ' + _b3.redAlive + '/3 🔴' + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'duel' ? 'Duelo 1v1' : ('Inimigos: ' + state.enemies.length);
+  document.getElementById('phaseInfo').textContent = state.mode === 'dailyBoss' ? 'Dano em 1 min' : state.mode === 'sanctuary' ? ('💀 ' + getSanctuaryKillsToday() + '/50 hoje • 👥 ' + ((state.sanctuaryOthers ? state.sanctuaryOthers.length : 0) + 1) + ' no mapa') : state.mode === 'dungeon' ? ((state.dungeonDiff === 'epic' ? '🔥 ÉPICA' : '🛡️ NORMAL') + ' • 👥 ' + getDungeonAliveCount() + '/' + (state.enemies.filter(e => e.isDungeonAlly).length + 1) + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'brawl' ? ('🔵 ' + _b3.blueAlive + '/3 × ' + _b3.redAlive + '/3 🔴' + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'duel' ? 'Duelo 1v1' : ('Inimigos: ' + state.enemies.length);
   updateHUD();
   updateDashButton();
   updateAttackButton();
@@ -8856,9 +8856,9 @@ function renderClanUI(){
       const membersHtml = (clan.members || []).map(m => {
         const isMemLeader = m.id === clan.leaderId;
         const isMemVice = !isMemLeader && (m.role === 'vice' || viceList.includes(m.id));
-        const roleTag = isMemLeader ? '👑 Líder' : (isMemVice ? '🛡️ Vice-Líder' : '');
+        const roleTag = isMemLeader ? 'Líder' : (isMemVice ? 'Vice-Líder' : '');
         const roleBtns = (isLeader && !isMemLeader)
-          ? `<button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px;border-color:#38bdf8;color:#7ce8ff" onclick="setClanMemberRole('${escapeHtml(m.id)}','${isMemVice ? 'member' : 'vice'}')">${isMemVice ? 'Rebaixar' : '⭐ Vice-Líder'}</button>
+          ? `<button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px;border-color:#38bdf8;color:#7ce8ff" onclick="setClanMemberRole('${escapeHtml(m.id)}','${isMemVice ? 'member' : 'vice'}')">${isMemVice ? 'Rebaixar' : 'Vice-Líder'}</button>
              <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px;border-color:#f87171;color:#fca5a5" onclick="kickClanMember('${escapeHtml(m.id)}')">Expulsar</button>`
           : ((isVice && !isMemLeader && !isMemVice)
               ? `<button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px;border-color:#f87171;color:#fca5a5" onclick="kickClanMember('${escapeHtml(m.id)}')">Expulsar</button>`
@@ -8866,14 +8866,14 @@ function renderClanUI(){
         return `
         <div class="clan-member-row">
           <div style="flex:1;min-width:0">
-            <strong style="color:${isMemLeader ? '#fbbf24' : (isMemVice ? '#38bdf8' : '#fff')}">${isMemLeader ? '👑 ' : (isMemVice ? '🛡️ ' : '')}${escapeHtml(m.name)}</strong>
-            ${roleTag ? `<span style="font-size:9.5px;margin-left:4px;color:${isMemLeader ? '#fde047' : '#7ce8ff'};font-weight:800">(${roleTag})</span>` : ''}
+            <strong style="color:${isMemLeader ? '#fbbf24' : (isMemVice ? '#38bdf8' : '#fff')}">${escapeHtml(m.name)}</strong>
+            ${roleTag ? `<span style="font-size:9.5px;margin-left:5px;color:${isMemLeader ? '#fde047' : '#7ce8ff'};font-weight:800">[${roleTag}]</span>` : ''}
             <div style="font-size:10px;color:#94a3b8">ID: ${escapeHtml(m.id)} • Nv.${m.level || 1}</div>
           </div>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
-            <div style="font-weight:900;color:#7ce8ff;font-size:12px">⚡ ${(m.power || 0).toLocaleString('pt-BR')}</div>
-            <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px" onclick="openPlayerProfile('${escapeHtml(m.id)}')">👤</button>
-            <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px" onclick="copyPlayerId('${escapeHtml(m.id)}')">📋</button>
+            <div style="font-weight:900;color:#7ce8ff;font-size:12px">${(m.power || 0).toLocaleString('pt-BR')} Poder</div>
+            <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px" onclick="openPlayerProfile('${escapeHtml(m.id)}')">Perfil</button>
+            <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px" onclick="copyPlayerId('${escapeHtml(m.id)}')">ID</button>
             ${roleBtns}
           </div>
         </div>`;
@@ -8882,31 +8882,31 @@ function renderClanUI(){
         <div class="clan-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
             <div>
-              <div style="font-size:16px;font-weight:900;color:#fbbf24">🛡️ ${escapeHtml(clan.name)}</div>
+              <div style="font-family:'Cinzel','Exo 2',serif;font-size:16px;font-weight:900;color:#fbbf24;letter-spacing:.8px">${escapeHtml(clan.name)}</div>
               <div style="font-size:11px;color:#cbd5e1">Líder: ${escapeHtml(clan.leaderName || me.name)} • ${clan.memberCount || 1}/${clan.maxMembers || MAX_CLAN_MEMBERS} membro(s)</div>
             </div>
             <div style="text-align:right">
               <div style="font-size:10px;color:#94a3b8">Poder Total do Clã</div>
-              <div style="font-size:16px;font-weight:900;color:#7ce8ff">⚡ ${(clan.totalPower || 0).toLocaleString('pt-BR')}</div>
+              <div style="font-size:16px;font-weight:900;color:#7ce8ff">${(clan.totalPower || 0).toLocaleString('pt-BR')}</div>
             </div>
           </div>
           ${(isLeader || isVice) ? `
           <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
             <input id="clanInviteInput" type="text" maxlength="32" placeholder="ID do jogador..." style="flex:1;min-width:130px;padding:9px 10px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12px">
-            <button type="button" class="btn-primary" style="padding:9px 11px;font-size:11.5px" onclick="addMemberToClan()">➕ Adicionar</button>
-            <button type="button" class="btn-secondary" style="padding:9px 11px;font-size:11.5px" onclick="inviteToClan()">📩 Convidar</button>
+            <button type="button" class="btn-primary" style="padding:9px 11px;font-size:11.5px" onclick="addMemberToClan()">Adicionar</button>
+            <button type="button" class="btn-secondary" style="padding:9px 11px;font-size:11.5px" onclick="inviteToClan()">Convidar</button>
           </div>` : ''}
-          <div style="font-size:12px;font-weight:800;color:#e2e8f0;margin-bottom:6px">👥 Membros do Clã</div>
+          <div style="font-family:'Cinzel','Exo 2',serif;font-size:12px;font-weight:800;color:#e2e8f0;margin-bottom:6px;letter-spacing:.6px">Membros do Clã</div>
           <div style="max-height:175px;overflow-y:auto">${membersHtml || '<div style="font-size:12px;color:#94a3b8">Nenhum membro encontrado.</div>'}</div>
           <div style="margin-top:8px;text-align:right">
-            <button type="button" class="btn-secondary" style="border-color:rgba(248,113,113,0.5);color:#fca5a5;padding:7px 12px;font-size:11px" onclick="leaveClan()">🚪 Sair do Clã</button>
+            <button type="button" class="btn-secondary" style="border-color:rgba(248,113,113,0.5);color:#fca5a5;padding:7px 12px;font-size:11px" onclick="leaveClan()">Sair do Clã</button>
           </div>
         </div>`;
     } else {
       const invHtml = (clanStateCache.invites || []).map(inv => `
         <div class="clan-member-row">
           <div>
-            <strong style="color:#fbbf24">🛡️ ${escapeHtml(inv.clanName)}</strong>
+            <strong style="color:#fbbf24">${escapeHtml(inv.clanName)}</strong>
             <div style="font-size:10px;color:#94a3b8">Convite de ${escapeHtml(inv.fromName || 'Líder')}</div>
           </div>
           <div style="display:flex;gap:6px">
@@ -8916,15 +8916,15 @@ function renderClanUI(){
         </div>`).join('');
       myPane.innerHTML = `
         <div class="clan-card">
-          <div style="font-size:15px;font-weight:900;color:#fbbf24;margin-bottom:4px">${rpgIcon('clan',18)} Criar Novo Clã</div>
-          <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px">Custo: <strong style="color:#7ce8ff">${rpgIcon('diamond',14)} 1.000 Diamantes</strong> • Junte membros para disputar o Top 1!</div>
+          <div style="font-family:'Cinzel','Exo 2',serif;font-size:15px;font-weight:900;color:#fbbf24;margin-bottom:4px;letter-spacing:.8px">Criar Novo Clã</div>
+          <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px">Custo: <strong style="color:#7ce8ff">1.000 Diamantes</strong> • Junte membros para disputar o Top 1.</div>
           <div style="display:flex;gap:6px;align-items:center">
             <input id="clanNameInput" type="text" maxlength="22" placeholder="Toque para digitar o nome do clã..." style="flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(251,191,36,0.65);background:rgba(15,23,42,0.94);color:#fff;font-size:13px">
-            <button type="button" class="btn-primary" style="padding:10px 14px;font-size:12px" onclick="createClan()">Criar Clã (1.000 ${rpgIcon('diamond',13)})</button>
+            <button type="button" class="btn-primary" style="padding:10px 14px;font-size:12px" onclick="createClan()">Criar (1.000 💎)</button>
           </div>
         </div>
         <div class="clan-card">
-          <div style="font-size:13px;font-weight:800;color:#e2e8f0;margin-bottom:6px">📩 Convites Recebidos</div>
+          <div style="font-family:'Cinzel','Exo 2',serif;font-size:13px;font-weight:800;color:#e2e8f0;margin-bottom:6px;letter-spacing:.6px">Convites Recebidos</div>
           ${invHtml || '<div style="font-size:12px;color:#94a3b8">Nenhum convite pendente. Seu ID: <strong style="color:#fff">' + escapeHtml(me.id) + '</strong></div>'}
         </div>`;
     }
@@ -8933,7 +8933,7 @@ function renderClanUI(){
   if(rankPane){
     const rList = (clanStateCache.ranking || []).filter(c => c && (c.memberCount || (c.members && c.members.length) || 0) > 0);
     rankPane.innerHTML = `<div class="clan-card">
-      <div style="font-size:13.5px;font-weight:900;color:#fbbf24;margin-bottom:8px">🏆 Ranking de Poder dos Clãs (Máx. ${MAX_CLAN_MEMBERS}/clã)</div>
+      <div style="font-family:'Cinzel','Exo 2',serif;font-size:13.5px;font-weight:900;color:#fbbf24;margin-bottom:8px;letter-spacing:.8px">Ranking de Poder dos Clãs (Máx. ${MAX_CLAN_MEMBERS}/clã)</div>
       ${rList.length ? rList.map((c, idx) => {
         const mc = c.memberCount || 1;
         const maxM = c.maxMembers || MAX_CLAN_MEMBERS;
@@ -8949,11 +8949,11 @@ function renderClanUI(){
         return `
         <div class="clan-member-row">
           <div style="flex:1;min-width:0">
-            <strong style="color:${idx===0?'#fbbf24':idx===1?'#e2e8f0':idx===2?'#f59e0b':'#fff'}">#${idx+1} 🛡️ ${escapeHtml(c.name)}</strong>
+            <strong style="color:${idx===0?'#fbbf24':idx===1?'#e2e8f0':idx===2?'#f59e0b':'#fff'}">#${idx+1} ${escapeHtml(c.name)}</strong>
             <div style="font-size:10px;color:#94a3b8">${mc}/${maxM} membro(s) • Líder: ${escapeHtml(c.leaderName || '')}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <div style="font-weight:900;color:#7ce8ff">⚡ ${(c.totalPower || 0).toLocaleString('pt-BR')}</div>
+            <div style="font-weight:900;color:#7ce8ff">${(c.totalPower || 0).toLocaleString('pt-BR')}</div>
             ${joinBtn}
           </div>
         </div>`;
@@ -8965,21 +8965,21 @@ function renderClanUI(){
     const _td = getTodayStr();
     const killsToday = (save.clanDailyDate === _td) ? (save.clanDailyKills || 0) : 0;
     actPane.innerHTML = clan ? `<div class="clan-card">
-      <div style="font-size:14px;font-weight:900;color:#fbbf24;margin-bottom:6px">${rpgIcon('power',16)} Atividade Diária do Clã</div>
-      <div style="font-size:12px;color:#e2e8f0;margin-bottom:10px">Cada mob derrotado em batalha concede automaticamente <strong style="color:#fde047">+1 ${rpgIcon('clan',14)} Moeda do Clã</strong>!</div>
+      <div style="font-family:'Cinzel','Exo 2',serif;font-size:14px;font-weight:900;color:#fbbf24;margin-bottom:6px;letter-spacing:.7px">Atividade Diária do Clã</div>
+      <div style="font-size:12px;color:#e2e8f0;margin-bottom:10px">Cada mob derrotado em batalha concede automaticamente <strong style="color:#fde047">+1 Moeda do Clã</strong>.</div>
       <div class="clan-member-row"><span>Mobs abatidos hoje</span><strong style="color:#8bd48b">${killsToday.toLocaleString('pt-BR')}</strong></div>
       <div class="clan-member-row"><span>Total de Moedas do Clã</span><strong style="color:#fde047">${(save.clanCoins || 0).toLocaleString('pt-BR')}</strong></div>
     </div>` : `<div class="clan-card" style="text-align:center;padding:18px">
-      <div style="font-size:14px;font-weight:900;color:#fbbf24;margin-bottom:6px">🔒 Atividade Bloqueada</div>
-      <div style="font-size:12px;color:#cbd5e1">Você precisa criar ou entrar em um Clã para ganhar Moedas do Clã ao derrotar mobs!</div>
+      <div style="font-family:'Cinzel','Exo 2',serif;font-size:14px;font-weight:900;color:#fbbf24;margin-bottom:6px;letter-spacing:.7px">Atividade Bloqueada</div>
+      <div style="font-size:12px;color:#cbd5e1">Você precisa criar ou entrar em um Clã para ganhar Moedas do Clã ao derrotar mobs.</div>
     </div>`;
   }
   const shopPane = document.getElementById('ctab-shop');
   if(shopPane){
     if(!clan){
       shopPane.innerHTML = `<div class="clan-card" style="text-align:center;padding:20px">
-        <div style="font-size:15px;font-weight:900;color:#fbbf24;margin-bottom:6px">🔒 Loja Exclusiva do Clã</div>
-        <div style="font-size:12.5px;color:#e2e8f0">Você precisa estar em um Clã para visualizar e comprar as montarias exclusivas da Loja do Clã!</div>
+        <div style="font-family:'Cinzel','Exo 2',serif;font-size:15px;font-weight:900;color:#fbbf24;margin-bottom:6px;letter-spacing:.8px">Loja Exclusiva do Clã</div>
+        <div style="font-size:12.5px;color:#e2e8f0">Você precisa estar em um Clã para visualizar e comprar as montarias exclusivas da Loja do Clã.</div>
       </div>`;
     } else {
       const clanMountKeys = Object.keys(MOUNTS).filter(k => MOUNTS[k].currency === 'clanCoins');
@@ -8992,23 +8992,23 @@ function renderClanUI(){
           ? `<button type="button" class="btn-secondary" style="padding:7px 10px;font-size:11px;width:100%" onclick="unequipMount();renderClanUI()">Desmontar</button>`
           : owned
             ? `<button type="button" class="btn-primary" style="padding:7px 10px;font-size:11px;width:100%" onclick="equipMount('${k}');renderClanUI()">Montar</button>`
-            : `<button type="button" class="btn-primary" style="padding:7px 10px;font-size:11px;width:100%" onclick="buyClanMount('${k}')">Comprar (2.000 ${rpgIcon('clan',12)})</button>`;
+            : `<button type="button" class="btn-primary" style="padding:7px 10px;font-size:11px;width:100%" onclick="buyClanMount('${k}')">Comprar (2.000 Moedas)</button>`;
         return `<div class="shop-card" style="margin:0">
           <div>
             <div class="swatch" style="color:${m.mane}">${mountSprite(k)}</div>
             <h4 style="color:#fde047">${m.name}</h4>
-            <div class="card-power">💨 +${Math.round(m.speedBonus*100)}% Vel. • ⚡ +${pwr.toLocaleString('pt-BR')} Poder</div>
+            <div class="card-power">+${Math.round(m.speedBonus*100)}% Vel. • +${pwr.toLocaleString('pt-BR')} Poder</div>
           </div>
           <div>
-            <div class="price" style="color:#fde047">${rpgIcon('clan',13)} ${m.price.toLocaleString('pt-BR')}</div>
+            <div class="price" style="color:#fde047">${m.price.toLocaleString('pt-BR')} Moedas</div>
             ${btnHtml}
           </div>
         </div>`;
       }).join('');
       shopPane.innerHTML = `<div class="clan-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-          <div style="font-size:14px;font-weight:900;color:#fbbf24">${rpgIcon('shop',16)} Loja Exclusiva do Clã</div>
-          <div style="font-size:12px;color:#fde047;font-weight:900">${rpgIcon('clan',14)} ${(save.clanCoins || 0).toLocaleString('pt-BR')} Moedas</div>
+          <div style="font-family:'Cinzel','Exo 2',serif;font-size:14px;font-weight:900;color:#fbbf24;letter-spacing:.7px">Loja Exclusiva do Clã</div>
+          <div style="font-size:12px;color:#fde047;font-weight:900">${(save.clanCoins || 0).toLocaleString('pt-BR')} Moedas</div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px">${cardsHtml}</div>
       </div>`;
@@ -9016,7 +9016,6 @@ function renderClanUI(){
   }
   bindClanVKBInputs();
 }
-
 
 let _mlKillBannerTimer = null;
 function triggerMLKillEffect(victimName){
@@ -9910,65 +9909,17 @@ function openDungeonChest(diff, count){
   toast(`🎁 Abriu ${n}x Baú ${diff === 'epic' ? 'Épico' : 'Normal'}: +${totalXp.toLocaleString('pt-BR')} XP • +${totalDias}💎 • +${totalGold}🪙 (${gemSummary(st)})`, '#fbbf24');
 }
 
-function renderDungeonLobby(){
-  const wrap = document.getElementById('dungeonLobbyWrap');
-  if(!wrap) return;
-  const myId = getPlayerUniqueId();
-  if(!myDungeonRoom){
-    const nSt = getDungeonBossStats('normal', 1);
-    const eSt = getDungeonBossStats('epic', 1);
-    wrap.innerHTML = `
-      <div style="background:rgba(15,23,42,0.85);border:1.5px solid rgba(56,189,248,0.35);border-radius:12px;padding:10px">
-        <div style="font-size:13px;font-weight:900;color:#7ce8ff;margin-bottom:4px">🏰 Masmorra em Grupo (3 Jogadores • 20 Ondas)</div>
-        <div style="font-size:11px;color:#cbd5e1;line-height:1.4">Jogue <b>sozinho (1P), em dupla (2P) ou trio (3P)</b> contra 20 chefões (<b>1 Baú por rodada = até 20 Baús</b>). Abra os baús na Mochila para ganhar <b>10.000 XP/rodada</b> (Normal) ou <b>20.000 XP/rodada</b> (Épica)!</div>
-        <div style="margin-top:6px;padding:6px 8px;border-radius:8px;font-size:10.5px;font-weight:800;background:${isDungeonDailyRewardAvailable()?'rgba(22,163,74,0.22)':'rgba(217,119,6,0.22)'};border:1px solid ${isDungeonDailyRewardAvailable()?'rgba(74,222,128,0.45)':'rgba(251,191,36,0.45)'};color:${isDungeonDailyRewardAvailable()?'#86efac':'#fde68a'}">
-          ${isDungeonDailyRewardAvailable()
-            ? '🎁 Recompensa Diária Disponível (1/1 hoje) — Baús + 2× XP ativos!'
-            : '🤝 Modo Ajuda (Recompensa diária já resgatada hoje) — Você pode entrar para ajudar outros jogadores sem ganhar baús/XP.'}
-        </div>
-        <div style="display:flex;gap:6px;margin-top:8px">
-          <button type="button" class="cfg-pill ${myDungeonDifficulty==='normal'?'active':''}" style="flex:1" onclick="setDungeonDifficulty('normal')">🛡️ Normal (100k+)</button>
-          <button type="button" class="cfg-pill ${myDungeonDifficulty==='epic'?'active':''}" style="flex:1" onclick="setDungeonDifficulty('epic')">🔥 Épica (Torre+)</button>
-        </div>
-        <div style="font-size:10.5px;color:${myDungeonDifficulty==='epic'?'#fda4af':'#93c5fd'};margin-top:6px;font-weight:700">
-          ${myDungeonDifficulty==='epic'
-            ? `🔥 Épica • Onda 1: ${eSt.hp.toLocaleString('pt-BR')} HP • Muito rápido & dano letal (desvie!). Baú Épico (~120 💎 + Pedras Raras)`
-            : `🛡️ Normal • Onda 1: ${nSt.hp.toLocaleString('pt-BR')} HP • 100k+ no Piso 1, ~1M passa até o 20. Baú Normal (~50 💎 + Pedras)`}
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(30,41,59,0.9);border:1.5px solid ${isDungeonXpBoostActive()?'#4ade80':'rgba(251,191,36,0.5)'};border-radius:10px;padding:8px 10px">
-        <div style="font-size:11px;line-height:1.35">
-          <b style="color:${isDungeonXpBoostActive()?'#86efac':'#fbbf24'}">⚡ Bônus XP 200% na Masmorra</b><br>
-          <span style="color:#cbd5e1">${isDungeonXpBoostActive()?'ATIVO hoje! Normal: 20.000 XP/baú • Épica: 40.000 XP/baú':'Dobra o XP dos baús hoje (Normal: 20k • Épica: 40k)'}</span>
-        </div>
-        ${isDungeonXpBoostActive()
-          ? '<span style="font-size:11px;font-weight:900;color:#86efac;padding:6px 10px;border-radius:8px;background:rgba(22,163,74,0.25)">✅ ATIVO</span>'
-          : '<button type="button" class="btn-primary" style="padding:7px 11px;font-size:11px;white-space:nowrap" onclick="buyDungeonXpBoost()">⚡ Ativar (500 💎)</button>'}
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <button type="button" class="btn-primary" style="flex:1;padding:10px 14px;font-size:12.5px" onclick="createDungeonRoom()">🏰 Criar Grupo (1–3P)</button>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center">
-        <input id="dungeonCodeInput" type="text" maxlength="12" placeholder="Código (ex: MASM-1234)" style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.92);color:#fff;font-size:12.5px;text-transform:uppercase">
-        <button type="button" class="btn-secondary" style="padding:9px 14px;font-size:12px" onclick="joinDungeonRoomByInput()">Entrar</button>
-      </div>`;
-    return;
-  }
-
-  const r = myDungeonRoom;
-  const isLeader = r.leaderId === myId;
-  const members = r.members || [];
-  const count = members.length;
-  const slotsHtml = [0,1,2].map(idx => {
+function buildDungeonSlotsHtml(members, leaderId){
+  return [0,1,2].map(idx => {
     const m = members[idx];
     if(!m){
       return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:178px;padding:10px 6px;border-radius:12px;border:1.5px dashed rgba(148,163,184,0.35);background:rgba(15,23,42,0.55);color:#64748b;text-align:center;gap:6px">
         <div style="width:52px;height:52px;border-radius:50%;border:1.5px dashed rgba(148,163,184,0.35);display:flex;align-items:center;justify-content:center;font-size:22px;opacity:0.65">?</div>
         <div style="font-size:10.5px;font-weight:800">Vaga ${idx+1}/3</div>
-        <div style="font-size:9.5px;opacity:0.8">Aguardando...</div>
+        <div style="font-size:9.5px;opacity:0.8">Aguardando aliado...</div>
       </div>`;
     }
-    const isLdr = m.id === r.leaderId;
+    const isLdr = leaderId && m.id === leaderId;
     const mCls = m.cls || 'tank';
     const mSkin = m.equippedSkin || 'default';
     const mGen = m.gender || 'male';
@@ -9977,16 +9928,71 @@ function renderDungeonLobby(){
     return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:178px;padding:8px 6px;border-radius:12px;background:linear-gradient(180deg,rgba(30,41,59,0.92),rgba(15,23,42,0.96));border:1.5px solid ${isLdr?'rgba(251,191,36,0.75)':'rgba(56,189,248,0.45)'};text-align:center;position:relative">
       <div style="font-size:11px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${isLdr?'👑 ':''}${String(m.name||'Herói').replace(/</g,'&lt;')}</div>
       <canvas id="dungeonHeroCanvas_${idx}" width="160" height="140" style="width:108px;height:95px;display:block;margin:0 auto"></canvas>
-      <div style="font-size:9px;color:${skObj.accent||'#7ce8ff'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${skObj.name||'Padrão'}${mntObj?' • 🐴':''}</div>
+      <div style="font-size:9px;color:${skObj.accent||'#7ce8ff'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${skObj.name||'Padrão'}${mntObj?' • 🐎':''}</div>
       <div style="font-size:9.5px;color:#94a3b8;font-weight:700">${CLASSES[mCls]?.name||'Herói'} • Lv ${m.level||1}</div>
       <div style="font-size:10.5px;font-weight:900;color:#fbbf24">⚡ ${Number(m.power||0).toLocaleString('pt-BR')}</div>
     </div>`;
   }).join('');
+}
+
+function renderDungeonLobby(){
+  const wrap = document.getElementById('dungeonLobbyWrap');
+  if(!wrap) return;
+  const myId = getPlayerUniqueId();
+  if(!myDungeonRoom){
+    const nSt = getDungeonBossStats('normal', 1);
+    const eSt = getDungeonBossStats('epic', 1);
+    const meProf = getMyOnlineProfile();
+    const previewSlotsHtml = buildDungeonSlotsHtml([meProf], meProf.id);
+    wrap.innerHTML = `
+      <div style="background:rgba(15,23,42,0.88);border:1.5px solid rgba(56,189,248,0.4);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+          <div style="font-family:'Cinzel','Exo 2',serif;font-size:13.5px;font-weight:900;color:#7ce8ff;letter-spacing:.6px">MASMORRA EM GRUPO (3P • 20 ONDAS)</div>
+          <span style="font-size:10px;font-weight:800;color:${isDungeonDailyRewardAvailable()?'#86efac':'#fde68a'}">${isDungeonDailyRewardAvailable()?'🎁 Recompensa 1/1':'🤝 Modo Ajuda'}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${previewSlotsHtml}</div>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="cfg-pill ${myDungeonDifficulty==='normal'?'active':''}" style="flex:1" onclick="setDungeonDifficulty('normal')">🛡️ Normal (100k+)</button>
+          <button type="button" class="cfg-pill ${myDungeonDifficulty==='epic'?'active':''}" style="flex:1" onclick="setDungeonDifficulty('epic')">🔥 Épica (Torre+)</button>
+        </div>
+        <div style="font-size:10.5px;color:${myDungeonDifficulty==='epic'?'#fda4af':'#93c5fd'};font-weight:700">
+          ${myDungeonDifficulty==='epic'
+            ? `🔥 Épica • Onda 1: ${eSt.hp.toLocaleString('pt-BR')} HP • Baú Épico (~120 💎 + Pedras Raras)`
+            : `🛡️ Normal • Onda 1: ${nSt.hp.toLocaleString('pt-BR')} HP • Baú Normal (~50 💎 + Pedras)`}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(30,41,59,0.9);border:1.5px solid ${isDungeonXpBoostActive()?'#4ade80':'rgba(251,191,36,0.5)'};border-radius:10px;padding:7px 10px">
+        <div style="font-size:11px;line-height:1.35">
+          <b style="color:${isDungeonXpBoostActive()?'#86efac':'#fbbf24'}">⚡ Bônus XP 200% na Masmorra</b><br>
+          <span style="color:#cbd5e1">${isDungeonXpBoostActive()?'ATIVO hoje! Normal: 20k XP • Épica: 40k XP':'Dobra o XP dos baús hoje (Normal: 20k • Épica: 40k)'}</span>
+        </div>
+        ${isDungeonXpBoostActive()
+          ? '<span style="font-size:11px;font-weight:900;color:#86efac;padding:6px 10px;border-radius:8px;background:rgba(22,163,74,0.25)">✅ ATIVO</span>'
+          : '<button type="button" class="btn-primary" style="padding:7px 11px;font-size:11px;white-space:nowrap" onclick="buyDungeonXpBoost()">⚡ Ativar (500 💎)</button>'}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn-primary" style="flex:1.2;padding:10px 12px;font-size:12px" onclick="pairDungeonGroup()">🔍 Parear Grupo (3P)</button>
+        <button type="button" class="btn-secondary" style="flex:1;padding:10px 12px;font-size:12px;border-color:#4ade80;color:#86efac" onclick="openFriendsToInvite('dungeon')">👥 Chamar Amigo</button>
+        <button type="button" class="btn-secondary" style="flex:1;padding:10px 12px;font-size:12px" onclick="createDungeonRoom()">🏰 Criar Sala</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="dungeonCodeInput" type="text" maxlength="12" placeholder="Código (ex: MASM-1234)" style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.4);background:rgba(15,23,42,0.92);color:#fff;font-size:12.5px;text-transform:uppercase">
+        <button type="button" class="btn-secondary" style="padding:9px 14px;font-size:12px" onclick="joinDungeonRoomByInput()">Entrar</button>
+      </div>`;
+    startDungeonHeroPreviews();
+    return;
+  }
+
+  const r = myDungeonRoom;
+  const isLeader = r.leaderId === myId;
+  const members = r.members || [];
+  const count = members.length;
+  const slotsHtml = buildDungeonSlotsHtml(members, r.leaderId);
 
   wrap.innerHTML = `
     <div style="background:rgba(15,23,42,0.9);border:1.5px solid #38bdf8;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-        <div style="font-size:13px;font-weight:900;color:#7ce8ff">🏰 Grupo: <span style="color:#fbbf24">${r.id}</span> (${count}/3)</div>
+        <div style="font-family:'Cinzel','Exo 2',serif;font-size:13px;font-weight:900;color:#7ce8ff">GRUPO: <span style="color:#fbbf24">${r.id}</span> (${count}/3)</div>
         <div style="display:flex;gap:4px">
           ${isLeader ? `
             <button type="button" class="cfg-pill ${r.difficulty==='normal'?'active':''}" style="padding:4px 8px;font-size:10.5px" onclick="setDungeonDifficulty('normal')">🛡️ Normal</button>
@@ -10005,6 +10011,7 @@ function renderDungeonLobby(){
           : '<button type="button" class="btn-primary" style="padding:5px 9px;font-size:10.5px" onclick="buyDungeonXpBoost()">500 💎</button>'}
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${count < 3 ? `<button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px;border-color:#38bdf8;color:#7ce8ff" onclick="pairDungeonGroup()">🔍 Parear</button>` : ''}
         <button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px" onclick="inviteDungeonInChat()">📢 Chat</button>
         <button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px;border-color:#4ade80;color:#86efac" onclick="openFriendsToInvite('dungeon')">👥 Chamar Amigo</button>
         ${isLeader ? `<button type="button" class="btn-primary" style="flex:1;padding:8px 10px;font-size:11.5px" onclick="startDungeonGroup()">⚔️ Iniciar (${count}/3)</button>` : `<div style="flex:1;text-align:center;font-size:11px;color:#cbd5e1;align-self:center">Aguardando líder iniciar...</div>`}
@@ -10020,12 +10027,12 @@ function startDungeonHeroPreviews(){
   const loop = () => {
     const modal = document.getElementById('onlineModal');
     const pane = document.getElementById('otab-dungeon');
-    if(!modal || !modal.classList.contains('show') || !pane || !pane.classList.contains('active') || !myDungeonRoom){
+    if(!modal || !modal.classList.contains('show') || !pane || !pane.classList.contains('active')){
       _dungeonPreviewRaf = null;
       return;
     }
     const t = performance.now() * 0.001;
-    const members = myDungeonRoom.members || [];
+    const members = myDungeonRoom ? (myDungeonRoom.members || []) : [getMyOnlineProfile()];
     for(let idx = 0; idx < 3; idx++){
       const m = members[idx];
       const cv = document.getElementById('dungeonHeroCanvas_' + idx);
@@ -10064,6 +10071,25 @@ function startDungeonHeroPreviews(){
     _dungeonPreviewRaf = requestAnimationFrame(loop);
   };
   _dungeonPreviewRaf = requestAnimationFrame(loop);
+}
+
+async function pairDungeonGroup(){
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/pair', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ player: getMyOnlineProfile(), difficulty: myDungeonDifficulty })
+    }, 4000);
+    if(res && res.ok && res.room){
+      myDungeonRoom = res.room;
+      startDungeonRoomPoll();
+      renderDungeonLobby();
+      if(res.paired){
+        toast(`🔍 Pareado no grupo ${res.room.id} (${(res.room.members||[]).length}/3)!`, '#8bd48b');
+      } else {
+        toast(`🔍 Grupo ${res.room.id} aberto na fila! Aguardando aliados...`, '#7ce8ff');
+      }
+    }
+  } catch(e){ toast('Erro ao parear grupo da Masmorra.', '#ff6b6b'); }
 }
 
 async function createDungeonRoom(){
@@ -10586,9 +10612,8 @@ async function removeFriendById(targetId){
 
 function openFriendsToInvite(mode){
   pendingRoomInviteType = mode;
-  closeModal('arenaRoomModal');
-  openModal('onlineModal');
-  switchOnlineTab('friends');
+  if(mode !== 'dungeon') closeModal('arenaRoomModal');
+  openFriendsModal();
 }
 
 async function inviteFriendToMode(friendId, mode){
@@ -10624,6 +10649,11 @@ async function inviteFriendToMode(friendId, mode){
       })
     }, 3500);
     toast(`📨 Convite de ${mode === 'dungeon' ? 'Masmorra' : 'Arena 3v3'} enviado!`, '#8bd48b');
+    if(mode === 'dungeon'){
+      closeModal('friendsModal');
+      openModal('onlineModal');
+      openOnlineSubView('dungeon');
+    }
   } catch(e){ toast('Erro ao enviar convite.', '#ff6b6b'); }
 }
 
@@ -10689,7 +10719,7 @@ if(!_globalInviteTimer){
 }
 
 
-// === SANTUÁRIO ONLINE (MINI MUNDO ABERTO • 5 ZONAS • 150 MONSTROS • 10/DIA) ===
+// === SANTUÁRIO ONLINE (MINI MUNDO ABERTO • 5 ZONAS • 150 MONSTROS • 50/DIA) ===
 const SANCTUARY_ZONES = [
   { id:'green',  name:'Zona Verde (20k+)',    x:-1150, y:-1050, r:400, color:'#22c55e', hp:14000,   dmg:2250,   speed:95,  mobR:18, drop:1,  gem:'green',  count:30 },
   { id:'blue',   name:'Zona Azul (20k+)',     x: 1150, y:-1050, r:400, color:'#38bdf8', hp:14000,   dmg:2250,   speed:95,  mobR:18, drop:1,  gem:'white',  count:30 },
@@ -10708,23 +10738,35 @@ function getSanctuaryKillsToday(){
   return save.sanctuaryDailyKills || 0;
 }
 
+let _sanctuaryRewardsOpen = false;
+function toggleSanctuaryRewards(){
+  _sanctuaryRewardsOpen = !_sanctuaryRewardsOpen;
+  const panel = document.getElementById('sanctuaryRewardsPanel');
+  if(panel) panel.style.display = _sanctuaryRewardsOpen ? 'flex' : 'none';
+}
+
 function renderSanctuaryLobby(){
   const wrap = document.getElementById('sanctuaryLobbyWrap');
   if(!wrap) return;
   const kills = getSanctuaryKillsToday();
   wrap.innerHTML = `
-    <div style="background:rgba(15,23,42,0.88);border:1.5px solid rgba(56,189,248,0.4);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px">
-      <div style="font-size:13.5px;font-weight:900;color:#7ce8ff">⛩️ Santuário — Mini Mundo Aberto Online</div>
-      <div style="font-size:11px;color:#cbd5e1;line-height:1.45">Encontre outros jogadores na Praça Segura, converse no Chat Global e cace monstros nas <b>5 Zonas de Perigo</b> (150 monstros no mapa). Eles <b>só atacam dentro da zona</b> e não seguem se você sair!</div>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:10.5px">
-        <div style="padding:6px 8px;border-radius:8px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#86efac">🟢 <b>Verde (20k+):</b> 30 mobs • x1 💎 + x1 de cada pedra</div>
-        <div style="padding:6px 8px;border-radius:8px;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7ce8ff">🔵 <b>Azul (20k+):</b> 30 mobs • x1 💎 + x1 de cada pedra</div>
-        <div style="padding:6px 8px;border-radius:8px;background:rgba(249,115,22,0.16);border:1px solid #f97316;color:#fdba74">🟠 <b>Laranja (100k+):</b> 30 mobs • x3 💎 + x3 de cada pedra</div>
-        <div style="padding:6px 8px;border-radius:8px;background:rgba(168,85,247,0.16);border:1px solid #a855f7;color:#d8b4fe">🟣 <b>Roxo (400k+):</b> 30 mobs • x5 💎 + x5 de cada pedra</div>
+    <div style="background:rgba(15,23,42,0.88);border:1.5px solid rgba(56,189,248,0.4);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div style="font-family:'Cinzel','Exo 2',serif;font-size:15px;font-weight:900;color:#7ce8ff;letter-spacing:1px">SANTUÁRIO</div>
+        <div style="padding:4px 10px;border-radius:8px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.45);color:#fde68a;font-size:11px;font-weight:900">💀 ${kills}/50 hoje</div>
       </div>
-      <div style="padding:6px 8px;border-radius:8px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;font-size:10.5px;text-align:center">🔴 <b>Vermelho (1M+ Poder):</b> 30 monstros • x10 💎 + x10 de cada pedra</div>
-      <div style="padding:6px 8px;border-radius:8px;background:rgba(251,191,36,0.14);border:1px solid rgba(251,191,36,0.45);color:#fde68a;font-size:11px;font-weight:900;text-align:center">💀 Limite diário de abates com drop: ${kills}/10 monstros hoje</div>
-      <button type="button" class="btn-primary" style="padding:11px;font-size:13px" onclick="enterSanctuary()">⛩️ Entrar no Santuário</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn-primary" style="flex:1.4;padding:11px;font-size:13px" onclick="enterSanctuary()">⛩️ Entrar no Santuário</button>
+        <button type="button" class="btn-secondary" style="flex:1;padding:11px;font-size:12.5px;border-color:#fbbf24;color:#fde047" onclick="toggleSanctuaryRewards()">🎁 Recompensas</button>
+      </div>
+      <div id="sanctuaryRewardsPanel" style="display:${_sanctuaryRewardsOpen?'flex':'none'};flex-direction:column;gap:6px;padding-top:4px;border-top:1px solid rgba(255,255,255,0.1)">
+        <div style="font-size:11px;font-weight:800;color:#cbd5e1">Drop por abate em cada área (máx. 50 abates/dia):</div>
+        <div style="padding:6px 8px;border-radius:8px;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#86efac;font-size:11px">🟢 <b>Mob Verde (20k+):</b> +1 💎 + 1 de cada pedra</div>
+        <div style="padding:6px 8px;border-radius:8px;background:rgba(56,189,248,0.16);border:1px solid #38bdf8;color:#7ce8ff;font-size:11px">🔵 <b>Mob Azul (20k+):</b> +1 💎 + 1 de cada pedra</div>
+        <div style="padding:6px 8px;border-radius:8px;background:rgba(249,115,22,0.16);border:1px solid #f97316;color:#fdba74;font-size:11px">🟠 <b>Mob Laranja (100k+):</b> +3 💎 + 3 de cada pedra</div>
+        <div style="padding:6px 8px;border-radius:8px;background:rgba(168,85,247,0.16);border:1px solid #a855f7;color:#d8b4fe;font-size:11px">🟣 <b>Mob Roxo (400k+):</b> +5 💎 + 5 de cada pedra</div>
+        <div style="padding:6px 8px;border-radius:8px;background:rgba(239,68,68,0.18);border:1px solid #ef4444;color:#fca5a5;font-size:11px">🔴 <b>Mob Vermelho (1M+):</b> +10 💎 + 10 de cada pedra</div>
+      </div>
     </div>`;
 }
 
@@ -10757,7 +10799,7 @@ function spawnSingleSanctuaryMob(zone){
 
 function handleSanctuaryMobKill(e){
   const kills = getSanctuaryKillsToday();
-  if(kills < 10){
+  if(kills < 50){
     save.sanctuaryDailyDate = getTodayStr();
     save.sanctuaryDailyKills = kills + 1;
     const qty = e.sancDrop || 1;
@@ -10767,9 +10809,9 @@ function handleSanctuaryMobKill(e){
     persist();
     updateHUD();
     floatText(e.x, e.y - 44, `+${qty}💎 +${qty} de cada pedra`, '#fbbf24');
-    toast(`⛩️ Abate ${save.sanctuaryDailyKills}/10 hoje • +${qty}💎 e +${qty} de cada pedra!`, '#86efac');
+    toast(`⛩️ Abate ${save.sanctuaryDailyKills}/50 hoje • +${qty}💎 e +${qty} de cada pedra!`, '#86efac');
   } else {
-    toast('⚠️ Limite de 10 monstros/dia no Santuário atingido!', '#fbbf24');
+    toast('⚠️ Limite de 50 monstros/dia no Santuário atingido!', '#fbbf24');
   }
   const z = e.sancZone;
   if(z){
@@ -10942,9 +10984,9 @@ function drawSingleSanctuaryOther(op){
 }
 
 function drawSanctuaryMinimap(){
-  const size = 114;
-  const mx = W - size - 14;
-  const my = 76;
+  const size = Math.min(90, Math.max(72, Math.round(H * 0.21)));
+  const mx = W - size - 10;
+  const my = 44;
   ctx2d.save();
   ctx2d.fillStyle = 'rgba(2,6,23,0.78)';
   ctx2d.strokeStyle = 'rgba(56,189,248,0.65)';
@@ -11257,6 +11299,8 @@ Object.assign(window, {
   openChatModal,
   openPlayerProfile,
   openQuickSkinWingModal,
+  pairDungeonGroup,
+  toggleSanctuaryRewards,
   openShopFromLobby,
   openTowerModal,
   openVKB,
