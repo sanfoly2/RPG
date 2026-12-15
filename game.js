@@ -386,23 +386,23 @@ function tryFullscreen(){
 /* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */
 const SKINS = {
   default:    {name:'Aventureiro', price:0,     currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'},
-  shadow:     {name:'Sombra',      price:750,   currency:'gold', statBonus:{dmg:8,   hp:45,  def:3,  atkSpd:1}, theme:'#4a3a6e', accent:'#9d7bff', body:'#2e2347', pants:'#1a1429', skin:'#c4a882'},
-  fire:       {name:'Fogo',        price:2250,  currency:'gold', statBonus:{dmg:14,  hp:80,  def:5,  atkSpd:2}, theme:'#ff7a00', accent:'#ffd23f', body:'#c92a2a', pants:'#5a1f1f', skin:'#ffd8a8'},
-  ice:        {name:'Gelo',        price:2750,  currency:'gold', statBonus:{dmg:18,  hp:100, def:7,  atkSpd:2}, theme:'#5bc0ff', accent:'#d4f1ff', body:'#4a8ec9', pants:'#2a4a6a', skin:'#ffd8a8'},
-  nature:     {name:'Natureza',    price:3500,  currency:'gold', statBonus:{dmg:24,  hp:130, def:9,  atkSpd:3}, theme:'#52b788', accent:'#b8ff8b', body:'#3d7a3d', pants:'#2a4a2a', skin:'#ffd8a8'},
-  ocean:      {name:'Oceano',      price:5000,  currency:'gold', statBonus:{dmg:32,  hp:180, def:12, atkSpd:4}, theme:'#0a6dc9', accent:'#7fd4ff', body:'#0a4a8a', pants:'#0a2a4a', skin:'#ffd8a8'},
-  void:       {name:'Vazio',       price:7500,  currency:'gold', statBonus:{dmg:44,  hp:240, def:16, atkSpd:5}, theme:'#2b2b4a', accent:'#7a5cff', body:'#1a1a2e', pants:'#0a0a1a', skin:'#c4a882'},
-  radiant:    {name:'Radiante',    price:12000, currency:'gold', statBonus:{dmg:60,  hp:340, def:22, atkSpd:6}, theme:'#ffd700', accent:'#fff8b8', body:'#c9a020', pants:'#8a6a10', skin:'#ffd8a8'},
-  emerald:    {name:'Esmeralda',   price:16000, currency:'gold', statBonus:{dmg:76,  hp:430, def:28, atkSpd:7}, theme:'#00c853', accent:'#69f0ae', body:'#008838', pants:'#004a1a', skin:'#ffd8a8'},
-  dragon:     {name:'Dragão',      price:25000, currency:'gold', statBonus:{dmg:100, hp:580, def:38, atkSpd:9}, theme:'#c62828', accent:'#ffb84d', body:'#8a1a1a', pants:'#4a0a0a', skin:'#ffb84d'},
+  shadow:     {name:'Sombra',      price:750,   currency:'gold', statBonus:{dmg:80,   hp:450,  def:30,  atkSpd:10}, theme:'#4a3a6e', accent:'#9d7bff', body:'#2e2347', pants:'#1a1429', skin:'#c4a882'},
+  fire:       {name:'Fogo',        price:2250,  currency:'gold', statBonus:{dmg:140,  hp:800,  def:50,  atkSpd:20}, theme:'#ff7a00', accent:'#ffd23f', body:'#c92a2a', pants:'#5a1f1f', skin:'#ffd8a8'},
+  ice:        {name:'Gelo',        price:2750,  currency:'gold', statBonus:{dmg:180,  hp:1000, def:70,  atkSpd:20}, theme:'#5bc0ff', accent:'#d4f1ff', body:'#4a8ec9', pants:'#2a4a6a', skin:'#ffd8a8'},
+  nature:     {name:'Natureza',    price:3500,  currency:'gold', statBonus:{dmg:240,  hp:1300, def:90,  atkSpd:30}, theme:'#52b788', accent:'#b8ff8b', body:'#3d7a3d', pants:'#2a4a2a', skin:'#ffd8a8'},
+  ocean:      {name:'Oceano',      price:5000,  currency:'gold', statBonus:{dmg:320,  hp:1800, def:120, atkSpd:40}, theme:'#0a6dc9', accent:'#7fd4ff', body:'#0a4a8a', pants:'#0a2a4a', skin:'#ffd8a8'},
+  void:       {name:'Vazio',       price:7500,  currency:'gold', statBonus:{dmg:440,  hp:2400, def:160, atkSpd:50}, theme:'#2b2b4a', accent:'#7a5cff', body:'#1a1a2e', pants:'#0a0a1a', skin:'#c4a882'},
+  radiant:    {name:'Radiante',    price:12000, currency:'gold', statBonus:{dmg:600,  hp:3400, def:220, atkSpd:60}, theme:'#ffd700', accent:'#fff8b8', body:'#c9a020', pants:'#8a6a10', skin:'#ffd8a8'},
+  emerald:    {name:'Esmeralda',   price:16000, currency:'gold', statBonus:{dmg:760,  hp:4300, def:280, atkSpd:70}, theme:'#00c853', accent:'#69f0ae', body:'#008838', pants:'#004a1a', skin:'#ffd8a8'},
+  dragon:     {name:'Dragão',      price:25000, currency:'gold', statBonus:{dmg:1000, hp:5800, def:380, atkSpd:90}, theme:'#c62828', accent:'#ffb84d', body:'#8a1a1a', pants:'#4a0a0a', skin:'#ffb84d'},
 
   /* SKINS LENDÁRIAS DE DIAMANTE (COM PODER PROPORCIONAL AO PREÇO) */
-  inferno:      {name:'Inferno Vivo',      price:2500,  currency:'diamond', statBonus:{dmg:140,  hp:750,   def:45,  atkSpd:8},  fx:'fire',      theme:'#ff3d00', accent:'#ffea00', body:'#5c0000', pants:'#260000', skin:'#ffcfb3', crown:'#ff9100'},
-  lightning:    {name:'Senhor dos Raios',  price:6000,  currency:'diamond', statBonus:{dmg:280,  hp:1500,  def:95,  atkSpd:14}, fx:'lightning', theme:'#00e5ff', accent:'#ffffff', body:'#0d3b66', pants:'#051b33', skin:'#e0f7fa', crown:'#40c4ff'},
-  darklord:     {name:'Imperador Sombrio', price:12500, currency:'diamond', statBonus:{dmg:520,  hp:2800,  def:180, atkSpd:20}, fx:'darkfire',  theme:'#d500f9', accent:'#ff4081', body:'#1a002b', pants:'#0b0014', skin:'#d1c4e9', crown:'#ea80fc'},
-  solarphoenix: {name:'Fênix Solar',       price:25000, currency:'diamond', statBonus:{dmg:950,  hp:5200,  def:330, atkSpd:28}, fx:'phoenix',   theme:'#ffab00', accent:'#fff59d', body:'#bf360c', pants:'#4e1505', skin:'#ffe0b2', crown:'#ffd740'},
-  cosmicgod:    {name:'Deus Cósmico',      price:50000, currency:'diamond', statBonus:{dmg:1800, hp:10000, def:620, atkSpd:40}, fx:'cosmic',    theme:'#7c4dff', accent:'#80d8ff', body:'#12005e', pants:'#06002b', skin:'#ede7f6', crown:'#fff59d'},
-  first_recharge_f: {name:'Fúria Foly (1ª Recarga)', price:0, currency:'special', statBonus:{dmg:180, hp:950, def:60, atkSpd:12}, isFirstRecharge:true, fx:'fire', theme:'#ff1744', accent:'#ffd740', body:'#7f0000', pants:'#2b0008', skin:'#ffe0b2', crown:'#ffd740'}
+  inferno:      {name:'Inferno Vivo',      price:2500,  currency:'diamond', statBonus:{dmg:1400,  hp:7500,   def:450,  atkSpd:80},  fx:'fire',      theme:'#ff3d00', accent:'#ffea00', body:'#5c0000', pants:'#260000', skin:'#ffcfb3', crown:'#ff9100'},
+  lightning:    {name:'Senhor dos Raios',  price:6000,  currency:'diamond', statBonus:{dmg:2800,  hp:15000,  def:950,  atkSpd:140}, fx:'lightning', theme:'#00e5ff', accent:'#ffffff', body:'#0d3b66', pants:'#051b33', skin:'#e0f7fa', crown:'#40c4ff'},
+  darklord:     {name:'Imperador Sombrio', price:12500, currency:'diamond', statBonus:{dmg:5200,  hp:28000,  def:1800, atkSpd:200}, fx:'darkfire',  theme:'#d500f9', accent:'#ff4081', body:'#1a002b', pants:'#0b0014', skin:'#d1c4e9', crown:'#ea80fc'},
+  solarphoenix: {name:'Fênix Solar',       price:25000, currency:'diamond', statBonus:{dmg:9500,  hp:52000,  def:3300, atkSpd:280}, fx:'phoenix',   theme:'#ffab00', accent:'#fff59d', body:'#bf360c', pants:'#4e1505', skin:'#ffe0b2', crown:'#ffd740'},
+  cosmicgod:    {name:'Deus Cósmico',      price:50000, currency:'diamond', statBonus:{dmg:18000, hp:100000, def:6200, atkSpd:400}, fx:'cosmic',    theme:'#7c4dff', accent:'#80d8ff', body:'#12005e', pants:'#06002b', skin:'#ede7f6', crown:'#fff59d'},
+  first_recharge_f: {name:'Fúria Foly (1ª Recarga)', price:0, currency:'special', statBonus:{dmg:1800, hp:9500, def:600, atkSpd:120}, isFirstRecharge:true, fx:'fire', theme:'#ff1744', accent:'#ffd740', body:'#7f0000', pants:'#2b0008', skin:'#ffe0b2', crown:'#ffd740'}
 };
 function calcSkinPower(s){
   if(!s || !s.statBonus) return 0;
@@ -968,6 +968,7 @@ const DEFAULT_SAVE = {
   clanName: '',
   clanSnapshot: null,
   clanCoins: 0,
+  clanTotalCoinsEarned: 0,
   clanDailyKills: 0,
   clanDailyDate: null,
   duelWins: 0,
@@ -1121,14 +1122,14 @@ const CLASSES = {
 
 /* INIMIGOS (DROP DE PEDRAS E GEMAS BEM MAIS DIFÍCIL) */
 const ENEMY_TYPES = {
-  slime:   { hp:150, dmg:5,  speed:70,  xp:12, color:'#7fff7f', body:'#5ec95e', accent:'#a8ffa8', r:16, name:'Slime',     ranged:false, stoneDrop:{w:0.06, g:0,     y:0,     r:0},     gemChance:0.025 },
-  bat:     { hp:120, dmg:4,  speed:180, xp:15, color:'#c07fff', body:'#8a4ac9', accent:'#d8a8ff', r:12, name:'Morcego',   ranged:false, stoneDrop:{w:0.08, g:0.015, y:0,     r:0},     gemChance:0.030 },
-  skeleton:{ hp:320, dmg:8,  speed:100, xp:28, color:'#e8e8e8', body:'#c9c9c9', accent:'#f0f0f0', r:20, name:'Esqueleto', ranged:false, stoneDrop:{w:0.11, g:0.025, y:0,     r:0},     gemChance:0.040 },
-  archer:  { hp:280, dmg:10, speed:95,  xp:32, color:'#b8ff8b', body:'#4a7a3a', accent:'#7aff8b', r:18, name:'Arqueiro',  ranged:true, projSpeed:280, projDmgRatio:0.25, projColor:'#8aff9a', atkRange:340, atkCd:2.2, stoneDrop:{w:0.12, g:0.030, y:0,     r:0},     gemChance:0.045 },
-  mageE:   { hp:340, dmg:12, speed:80,  xp:40, color:'#c88bff', body:'#6a3a9a', accent:'#e0b8ff', r:20, name:'Mago',      ranged:true, projSpeed:260, projDmgRatio:0.28, projColor:'#d88bff', atkRange:380, atkCd:2.6, stoneDrop:{w:0.14, g:0.040, y:0.008, r:0},     gemChance:0.050 },
-  orc:     { hp:600, dmg:12, speed:85,  xp:50, color:'#ff6b6b', body:'#c94a4a', accent:'#ffa8a8', r:26, name:'Orc',       ranged:false, stoneDrop:{w:0.18, g:0.060, y:0.015, r:0},     gemChance:0.065 },
-  demon:   { hp:1000,dmg:18, speed:110, xp:80, color:'#ff3366', body:'#c91a4a', accent:'#ff88a8', r:30, name:'Demônio',   ranged:false, stoneDrop:{w:0.24, g:0.090, y:0.030, r:0.005}, gemChance:0.085 },
-  puller:  { hp:780, dmg:16, speed:92,  xp:70, color:'#38bdf8', body:'#0e7490', accent:'#a5f3fc', r:24, name:'Puxador',   ranged:true, isPuller:true, projSpeed:320, projDmgRatio:0.18, projColor:'#38bdf8', atkRange:390, atkCd:3.0, stoneDrop:{w:0.22, g:0.080, y:0.025, r:0.004}, gemChance:0.075 },
+  slime:   { hp:150, dmg:5,  speed:70,  xp:12, color:'#7fff7f', body:'#5ec95e', accent:'#a8ffa8', r:16, name:'Slime',     ranged:false, stoneDrop:{w:0.08, g:0.03,  y:0.06,  r:0.04},  gemChance:0.025 },
+  bat:     { hp:120, dmg:4,  speed:180, xp:15, color:'#c07fff', body:'#8a4ac9', accent:'#d8a8ff', r:12, name:'Morcego',   ranged:false, stoneDrop:{w:0.10, g:0.04,  y:0.07,  r:0.045}, gemChance:0.030 },
+  skeleton:{ hp:320, dmg:8,  speed:100, xp:28, color:'#e8e8e8', body:'#c9c9c9', accent:'#f0f0f0', r:20, name:'Esqueleto', ranged:false, stoneDrop:{w:0.12, g:0.05,  y:0.08,  r:0.05},  gemChance:0.040 },
+  archer:  { hp:280, dmg:10, speed:95,  xp:32, color:'#b8ff8b', body:'#4a7a3a', accent:'#7aff8b', r:18, name:'Arqueiro',  ranged:true, projSpeed:280, projDmgRatio:0.25, projColor:'#8aff9a', atkRange:340, atkCd:2.2, stoneDrop:{w:0.14, g:0.06,  y:0.09,  r:0.055}, gemChance:0.045 },
+  mageE:   { hp:340, dmg:12, speed:80,  xp:40, color:'#c88bff', body:'#6a3a9a', accent:'#e0b8ff', r:20, name:'Mago',      ranged:true, projSpeed:260, projDmgRatio:0.28, projColor:'#d88bff', atkRange:380, atkCd:2.6, stoneDrop:{w:0.16, g:0.07,  y:0.10,  r:0.06},  gemChance:0.050 },
+  orc:     { hp:600, dmg:12, speed:85,  xp:50, color:'#ff6b6b', body:'#c94a4a', accent:'#ffa8a8', r:26, name:'Orc',       ranged:false, stoneDrop:{w:0.20, g:0.09,  y:0.12,  r:0.07},  gemChance:0.065 },
+  demon:   { hp:1000,dmg:18, speed:110, xp:80, color:'#ff3366', body:'#c91a4a', accent:'#ff88a8', r:30, name:'Demônio',   ranged:false, stoneDrop:{w:0.26, g:0.12,  y:0.16,  r:0.09},  gemChance:0.085 },
+  puller:  { hp:780, dmg:16, speed:92,  xp:70, color:'#38bdf8', body:'#0e7490', accent:'#a5f3fc', r:24, name:'Puxador',   ranged:true, isPuller:true, projSpeed:320, projDmgRatio:0.18, projColor:'#38bdf8', atkRange:390, atkCd:3.0, stoneDrop:{w:0.22, g:0.10,  y:0.14,  r:0.08},  gemChance:0.075 },
   boss:    { hp:2200,dmg:15, speed:60,  xp:500,color:'#b8001a', body:'#8a0014', accent:'#ff4060', r:50, name:'CHEFE',     ranged:true, projSpeed:240, projDmgRatio:0.22, projColor:'#ff4060', atkRange:400, atkCd:3.2, stoneDrop:{w:1.0,  g:0.65,  y:0.25,  r:0.07},  gemChance:0.85 },
 };
 
@@ -1139,13 +1140,13 @@ function phaseHpScale(phase){ if(phase <= 5) return 1 + (phase-1) * 0.22; return
 function phaseDmgScale(phase){ if(phase <= 5) return 1 + (phase-1) * 0.18; return 1.72 + (phase - 5) * 0.38; }
 
 const LEVEL_BRACKETS = [
-  { id:'b1',  idx:0, label:'Nv.1-20',  name:'Recruta',     levelMin:1,  bossHp:100000,  mult:1.0,  costMult:1.0 },
-  { id:'b20', idx:1, label:'Nv.20-30', name:'Veterano',    levelMin:20, bossHp:240000,  mult:2.0,  costMult:1.4 },
-  { id:'b30', idx:2, label:'Nv.30-40', name:'Guerreiro',   levelMin:30, bossHp:480000,  mult:3.9,  costMult:1.9 },
-  { id:'b40', idx:3, label:'Nv.40-50', name:'Campeão',     levelMin:40, bossHp:900000,  mult:7.6,  costMult:2.5 },
-  { id:'b50', idx:4, label:'Nv.50-60', name:'Mestre',      levelMin:50, bossHp:1600000, mult:14.8, costMult:3.2 },
-  { id:'b60', idx:5, label:'Nv.60-70', name:'Grão-Mestre', levelMin:60, bossHp:2800000, mult:28.8, costMult:4.0 },
-  { id:'b70', idx:6, label:'Nv.70-80', name:'Supremo',     levelMin:70, bossHp:4500000, mult:56.0, costMult:5.0 },
+  { id:'b1',  idx:0, label:'Nv.1-20',  name:'Recruta',     levelMin:1,  bossHp:100000,  mult:1.0,     costMult:1.0 },
+  { id:'b20', idx:1, label:'Nv.20-30', name:'Veterano',    levelMin:20, bossHp:240000,  mult:12.0,    costMult:1.4 },
+  { id:'b30', idx:2, label:'Nv.30-40', name:'Guerreiro',   levelMin:30, bossHp:480000,  mult:135.0,   costMult:1.9 },
+  { id:'b40', idx:3, label:'Nv.40-50', name:'Campeão',     levelMin:40, bossHp:900000,  mult:1500.0,  costMult:2.5 },
+  { id:'b50', idx:4, label:'Nv.50-60', name:'Mestre',      levelMin:50, bossHp:1600000, mult:16500,   costMult:3.2 },
+  { id:'b60', idx:5, label:'Nv.60-70', name:'Grão-Mestre', levelMin:60, bossHp:2800000, mult:180000,  costMult:4.0 },
+  { id:'b70', idx:6, label:'Nv.70-80', name:'Supremo',     levelMin:70, bossHp:4500000, mult:1950000, costMult:5.0 },
 ];
 function getBracketForLevel(lvl){
   let res = LEVEL_BRACKETS[0];
@@ -1187,11 +1188,11 @@ const ALL_SLOTS = ['weapon','armor','ornament','helmet','necklace','ring'];
 /* TODOS OS 6 EQUIPAMENTOS DÃO ATAQUE, DEFESA, MAGIA (MP), VIDA E VELOCIDADE DE ATAQUE */
 const TIER_STATS = {
   white:  { dmg:20,  def:8,   mp:22,  hp:60,   atkSpd:8 },
-  yellow: { dmg:27,  def:11,  mp:30,  hp:82,   atkSpd:11 },
-  purple: { dmg:36,  def:15,  mp:40,  hp:110,  atkSpd:15 },
-  red:    { dmg:48,  def:20,  mp:54,  hp:150,  atkSpd:20 },
-  green:  { dmg:23,  def:9,   mp:25,  hp:70,   atkSpd:9 },
-  orange: { dmg:72,  def:30,  mp:80,  hp:220,  atkSpd:26 },
+  yellow: { dmg:46,  def:18,  mp:50,  hp:135,  atkSpd:14 },
+  purple: { dmg:98,  def:39,  mp:108, hp:290,  atkSpd:22 },
+  red:    { dmg:210, def:84,  mp:230, hp:620,  atkSpd:34 },
+  green:  { dmg:30,  def:12,  mp:33,  hp:90,   atkSpd:10 },
+  orange: { dmg:340, def:135, mp:370, hp:1000, atkSpd:46 },
 };
 
 /* GEMAS DE ATRIBUTO (ATÉ NÍVEL 10) */
@@ -1618,6 +1619,7 @@ function killEntity(e, killer){
     if(save.clanDailyDate !== _td){ save.clanDailyDate = _td; save.clanDailyKills = 0; }
     save.clanDailyKills = (save.clanDailyKills || 0) + 1;
     save.clanCoins = (save.clanCoins || 0) + 1;
+    save.clanTotalCoinsEarned = Math.max(save.clanTotalCoinsEarned || 0, (save.clanCoins || 0) - 1) + 1;
     floatText(e.x, e.y - 84, '+1 🛡️ Moeda do Clã', '#fbbf24');
   }
   if(Math.random() < 0.55) save.gold += Math.max(1, Math.round(rand(1, 2) * (1 + (save.level - 1) * 0.06)));
@@ -5972,15 +5974,18 @@ function buyTowerMount(key){
   if(!m || m.currency !== 'bossCoins') return;
   if((save.ownedMounts || []).includes(key)){ equipMount(key); renderTowerShop(); return; }
   if((save.bossCoins || 0) < m.price){ toast(`Moedas do Chefão insuficientes! Precisa de ${m.price.toLocaleString('pt-BR')}.`, '#ff6b6b'); return; }
-  save.bossCoins -= m.price;
-  if(!Array.isArray(save.ownedMounts)) save.ownedMounts = [];
-  save.ownedMounts.push(key);
-  save.equippedMount = key;
-  if(state.player) recalcPlayerStats();
-  persist(); Audio.sfx.purchase();
-  toast(`${m.name} adquirida e equipada!`, '#ffd54f');
-  renderTowerModal(); renderTowerShop(); updateHUD();
-  if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${m.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${m.price.toLocaleString('pt-BR')} ${bossCoinSVG(13)}</span>`, () => {
+    if((save.ownedMounts || []).includes(key) || (save.bossCoins || 0) < m.price) return;
+    save.bossCoins -= m.price;
+    if(!Array.isArray(save.ownedMounts)) save.ownedMounts = [];
+    save.ownedMounts.push(key);
+    save.equippedMount = key;
+    if(state.player) recalcPlayerStats();
+    persist(); Audio.sfx.purchase();
+    toast(`${m.name} adquirida e equipada!`, '#ffd54f');
+    renderTowerModal(); renderTowerShop(); updateHUD();
+    if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  });
 }
 function renderTowerModal(){
   const floor = save.towerFloor || 1;
@@ -6378,24 +6383,30 @@ function buyStoneWithDia(stoneKey, qty){
   const unitP = STONE_DIA_PRICES[stoneKey] || 50;
   const cost = unitP * qty;
   if((save.diamonds || 0) < cost){ toast(`Precisa de ${cost.toLocaleString('pt-BR')} ${diaIconSVG(13)}`, '#ff6b6b'); return; }
-  spendDiamonds(cost);
-  save.gems[stoneKey] = (save.gems[stoneKey] || 0) + qty;
-  persist(); Audio.sfx.purchase();
   const names = { white:'Pedra Branca', green:'Pedra Verde', yellow:'Pedra Amarela', red:'Pedra Vermelha' };
-  toast(`+${qty}x ${names[stoneKey]} comprada!`, '#7ce8ff');
-  renderStoneGemShop(); updateHUD();
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${qty}x ${names[stoneKey]}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${cost.toLocaleString('pt-BR')} ${diaIconSVG(13)}</span>`, () => {
+    if((save.diamonds || 0) < cost) return;
+    spendDiamonds(cost);
+    save.gems[stoneKey] = (save.gems[stoneKey] || 0) + qty;
+    persist(); Audio.sfx.purchase();
+    toast(`+${qty}x ${names[stoneKey]} comprada!`, '#7ce8ff');
+    renderStoneGemShop(); updateHUD();
+  });
 }
 
 function buyAttrGemWithDia(level, type){
   const gp = GEM_LEVEL_PRICES.find(g => g.level === level);
   if(!gp) return;
   if((save.diamonds || 0) < gp.price){ toast(`Precisa de ${gp.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}`, '#ff6b6b'); return; }
-  spendDiamonds(gp.price);
-  addAttrGem(type, level, 1);
-  persist(); Audio.sfx.purchase();
   const info = ATTR_GEMS[type];
-  toast(`${info.icon} ${info.name} Nv.${level} comprada!`, info.color);
-  renderStoneGemShop(); updateHUD();
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${info.icon} ${info.name} Nv.${level}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${gp.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}</span>`, () => {
+    if((save.diamonds || 0) < gp.price) return;
+    spendDiamonds(gp.price);
+    addAttrGem(type, level, 1);
+    persist(); Audio.sfx.purchase();
+    toast(`${info.icon} ${info.name} Nv.${level} comprada!`, info.color);
+    renderStoneGemShop(); updateHUD();
+  });
 }
 
 function renderBuyDiamonds(){
@@ -6486,19 +6497,28 @@ function buyMount(key){
   if(m.currency === 'special'){ toast('Montaria limitada ao evento de 1ª Recarga!', '#ffd54f'); return; }
   if(m.currency === 'diamond'){
     if((save.diamonds || 0) < m.price){ toast('Diamantes insuficientes!', '#ff6b6b'); return; }
-    spendDiamonds(m.price);
   } else {
     if(save.gold < m.price){ toast('Ouro insuficiente!', '#ff6b6b'); return; }
-    save.gold -= m.price;
   }
-  if(!Array.isArray(save.ownedMounts)) save.ownedMounts = [];
-  save.ownedMounts.push(key);
-  save.equippedMount = key;
-  if(state.player) recalcPlayerStats();
-  persist(); Audio.sfx.purchase();
-  toast('Montaria comprada e poder somado!', '#8bd48b');
-  renderMounts(); updateHUD();
-  if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  const costHtml = m.currency === 'diamond' ? `${m.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}` : `${m.price.toLocaleString('pt-BR')} ${coinIconSVG(13)}`;
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${m.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${costHtml}</span>`, () => {
+    if((save.ownedMounts || []).includes(key)) return;
+    if(m.currency === 'diamond'){
+      if((save.diamonds || 0) < m.price) return;
+      spendDiamonds(m.price);
+    } else {
+      if(save.gold < m.price) return;
+      save.gold -= m.price;
+    }
+    if(!Array.isArray(save.ownedMounts)) save.ownedMounts = [];
+    save.ownedMounts.push(key);
+    save.equippedMount = key;
+    if(state.player) recalcPlayerStats();
+    persist(); Audio.sfx.purchase();
+    toast('Montaria comprada e poder somado!', '#8bd48b');
+    renderMounts(); updateHUD();
+    if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  });
 }
 function equipMount(key){
   const m = MOUNTS[key];
@@ -6710,15 +6730,18 @@ function buyWing(key){
   const w = WINGS[key]; if(!w) return;
   if((save.ownedWings || []).includes(key)){ equipWing(key); return; }
   if((save.diamonds || 0) < w.price){ toast('Diamantes insuficientes!', '#ff6b6b'); return; }
-  spendDiamonds(w.price);
-  if(!Array.isArray(save.ownedWings)) save.ownedWings = [];
-  save.ownedWings.push(key);
-  save.equippedWing = key;
-  if(state.player) recalcPlayerStats();
-  persist(); Audio.sfx.purchase();
-  toast('🔥 ' + w.name + ' comprada e poder somado!', w.edge);
-  renderWings(); updateHUD();
-  if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${w.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${w.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}</span>`, () => {
+    if((save.ownedWings || []).includes(key) || (save.diamonds || 0) < w.price) return;
+    spendDiamonds(w.price);
+    if(!Array.isArray(save.ownedWings)) save.ownedWings = [];
+    save.ownedWings.push(key);
+    save.equippedWing = key;
+    if(state.player) recalcPlayerStats();
+    persist(); Audio.sfx.purchase();
+    toast('🔥 ' + w.name + ' comprada e poder somado!', w.edge);
+    renderWings(); updateHUD();
+    if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  });
 }
 function equipWing(key){
   const w = WINGS[key]; if(!w) return;
@@ -6805,14 +6828,31 @@ function renderShop(){
       </div>
       <div>
         <div class="price">${priceStr}</div>
-        <button class="${owned ? 'owned' : ''}" style="${!locked && !canAfford ? 'opacity:0.65;filter:grayscale(0.35)' : ''}" ${locked ? 'disabled' : ''}>${locked ? 'Lv ' + item.levelMin : (owned ? 'Comprar de novo' : 'Comprar')}</button>
+        <button class="" style="${!locked && !canAfford ? 'opacity:0.65;filter:grayscale(0.35)' : ''}" ${locked ? 'disabled' : ''}>${locked ? 'Lv ' + item.levelMin : 'Comprar'}</button>
       </div>
       ${locked ? '<div class="lock">🔒</div>' : ''}`;
     if(!locked) card.querySelector('button').onclick = () => buyShopItem(item);
     list.appendChild(card);
   }
 }
+let _buyConfirmCallback = null;
+function openBuyConfirm(msgHtml, onConfirm){
+  const msgEl = document.getElementById('buyConfirmMsg');
+  if(msgEl) msgEl.innerHTML = msgHtml;
+  _buyConfirmCallback = onConfirm;
+  const yesBtn = document.getElementById('buyConfirmYesBtn');
+  if(yesBtn){
+    yesBtn.onclick = () => {
+      const fn = _buyConfirmCallback;
+      _buyConfirmCallback = null;
+      closeModal('buyConfirmModal');
+      if(typeof fn === 'function') fn();
+    };
+  }
+  openModal('buyConfirmModal');
+}
 function buyShopItem(item){
+  if(!item) return;
   if(!canAffordGems(item.price)){
     const names = { white:'Branca', green:'Verde', yellow:'Amarela', red:'Vermelha' };
     const missing = ['white','green','yellow','red']
@@ -6821,18 +6861,27 @@ function buyShopItem(item){
     toast('Falta: ' + missing.join(' • '), '#ff6b6b');
     return;
   }
-  payGems(item.price);
-  const newItem = {
-    id: item.id + '_' + Date.now(), name: item.name, slot: item.slot, tier: item.tier,
-    bracketId: item.bracketId, bracketIdx: item.bracketIdx, bracketLabel: item.bracketLabel, bracketName: item.bracketName,
-    price: Object.assign({}, item.price),
-    stats: Object.assign({}, item.stats), sockets: {atk:0, def:0, hp:0, spd:0}, fromShop: true
-  };
-  save.inventory.push(newItem);
-  save.purchasedItems.push(item.id);
-  persist(); Audio.sfx.purchase();
-  toast('Comprado: ' + getItemDisplayName(newItem), '#8bd48b');
-  renderShop(); updateHUD();
+  const costHtml = [
+    ['white', item.price.white],
+    ['green', item.price.green],
+    ['yellow', item.price.yellow],
+    ['red', item.price.red]
+  ].filter(([, amt]) => amt > 0).map(([c, amt]) => `${amt}${stoneDiamond(c,13)}`).join(' ');
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${getItemDisplayName(item)}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${costHtml}</span>`, () => {
+    if(!canAffordGems(item.price)) return;
+    payGems(item.price);
+    const newItem = {
+      id: item.id + '_' + Date.now(), name: item.name, slot: item.slot, tier: item.tier,
+      bracketId: item.bracketId, bracketIdx: item.bracketIdx, bracketLabel: item.bracketLabel, bracketName: item.bracketName,
+      price: Object.assign({}, item.price),
+      stats: Object.assign({}, item.stats), sockets: {atk:0, def:0, hp:0, spd:0}, fromShop: true
+    };
+    save.inventory.push(newItem);
+    save.purchasedItems.push(item.id);
+    persist(); Audio.sfx.purchase();
+    toast('Comprado: ' + getItemDisplayName(newItem), '#8bd48b');
+    renderShop(); updateHUD();
+  });
 }
 function renderSkins(){
   const goldEl = document.getElementById('shopGold');
@@ -6893,27 +6942,33 @@ function buySkin(key){
   const s = SKINS[key];
   if(!s || save.ownedSkins.includes(key)) return;
   if(save.gold < s.price){ toast('Ouro insuficiente', '#ff6b6b'); return; }
-  save.gold -= s.price;
-  save.ownedSkins.push(key);
-  save.equippedSkin = key;
-  if(state.player){ state.player.color = getPlayerColor(); recalcPlayerStats(); }
-  persist(); Audio.sfx.purchase();
-  toast('Skin comprada e poder somado!', '#8bd48b');
-  renderSkins(); updateHUD();
-  if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${s.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${s.price.toLocaleString('pt-BR')} ${coinIconSVG(13)}</span>`, () => {
+    if(save.ownedSkins.includes(key) || save.gold < s.price) return;
+    save.gold -= s.price;
+    save.ownedSkins.push(key);
+    save.equippedSkin = key;
+    if(state.player){ state.player.color = getPlayerColor(); recalcPlayerStats(); }
+    persist(); Audio.sfx.purchase();
+    toast('Skin comprada e poder somado!', '#8bd48b');
+    renderSkins(); updateHUD();
+    if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  });
 }
 function buyDiamondSkin(key){
   const s = SKINS[key];
   if(!s || save.ownedSkins.includes(key)) return;
   if((save.diamonds || 0) < s.price){ toast('Diamantes insuficientes! Precisa de ' + s.price.toLocaleString('pt-BR') + ' ' + diaIconSVG(13), '#ff6b6b'); return; }
-  spendDiamonds(s.price);
-  save.ownedSkins.push(key);
-  save.equippedSkin = key;
-  if(state.player){ state.player.color = getPlayerColor(); recalcPlayerStats(); }
-  persist(); Audio.sfx.purchase();
-  toast('Skin Lendária comprada e poder somado!', '#7ce8ff');
-  renderDiamondSkins(); updateHUD();
-  if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${s.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${s.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}</span>`, () => {
+    if(save.ownedSkins.includes(key) || (save.diamonds || 0) < s.price) return;
+    spendDiamonds(s.price);
+    save.ownedSkins.push(key);
+    save.equippedSkin = key;
+    if(state.player){ state.player.color = getPlayerColor(); recalcPlayerStats(); }
+    persist(); Audio.sfx.purchase();
+    toast('Skin Lendária comprada e poder somado!', '#7ce8ff');
+    renderDiamondSkins(); updateHUD();
+    if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  });
 }
 function equipSkin(key){
   if(!save.ownedSkins.includes(key)) return;
@@ -7055,14 +7110,37 @@ function equipItem(it){
   renderEquip(); toast('Equipado: ' + getItemDisplayName(it), '#8bd48b');
   updateHUD();
 }
+let _pendingSellItem = null;
 function sellItem(it){
-  const gems = itemSellGems(it);
-  if(it.sockets){
-    for(const t of ATTR_GEM_ORDER){
-      const lvl = it.sockets[t] || 0;
-      if(lvl > 0) addAttrGem(t, lvl, 1);
-    }
+  if(!it) return;
+  const hasGem = it.sockets && ATTR_GEM_ORDER.some(t => (it.sockets[t] || 0) > 0);
+  if(hasGem){
+    toast('⚠️ Retire as gemas deste equipamento no Ferreiro antes de vendê-lo!', '#ffd54f');
+    return;
   }
+  _pendingSellItem = it;
+  const gems = itemSellGems(it);
+  const msgEl = document.getElementById('sellConfirmMsg');
+  if(msgEl){
+    const nm = getItemDisplayName(it);
+    const rewardTxt = gemSummaryHtml(gems) || ('0' + stoneDiamond('white',13));
+    msgEl.innerHTML = `Tem certeza que quer vender <b style="color:#ffd740">${nm}</b>?<br><span style="font-size:11.5px;color:#8bd48b;display:inline-block;margin-top:6px">Você receberá: ${rewardTxt}</span>`;
+  }
+  const yesBtn = document.getElementById('sellConfirmYesBtn');
+  if(yesBtn) yesBtn.onclick = () => confirmSellItem();
+  openModal('sellConfirmModal');
+}
+function confirmSellItem(){
+  const it = _pendingSellItem;
+  _pendingSellItem = null;
+  closeModal('sellConfirmModal');
+  if(!it) return;
+  const hasGem = it.sockets && ATTR_GEM_ORDER.some(t => (it.sockets[t] || 0) > 0);
+  if(hasGem){
+    toast('⚠️ Retire as gemas deste equipamento no Ferreiro antes de vendê-lo!', '#ffd54f');
+    return;
+  }
+  const gems = itemSellGems(it);
   save.inventory = save.inventory.filter(i => i !== it);
   addGems(gems);
   persist(); Audio.sfx.purchase();
@@ -8032,6 +8110,10 @@ function getMyOnlineProfile(){
     gender: save.gender || 'male',
     duelWins: save.duelWins || 0,
     inDuelLobby: inDuelLobby,
+    clanDailyKills: (save.clanDailyDate === getTodayStr()) ? (save.clanDailyKills || 0) : 0,
+    clanDailyDate: getTodayStr(),
+    clanTotalCoinsEarned: Math.max(save.clanTotalCoinsEarned || 0, save.clanCoins || 0),
+    clanCoins: save.clanCoins || 0,
     friends: Array.isArray(save.friends) ? save.friends : []
   };
 }
@@ -8191,6 +8273,7 @@ function getKnownOnlinePlayers(){
   const map = new Map();
   map.set(me.id, me);
   (onlineRankingCache || []).forEach(p => { if(p && p.id) map.set(p.id, Object.assign({}, map.get(p.id) || {}, p)); });
+  (myFriendsCache || []).forEach(p => { if(p && p.id) map.set(p.id, Object.assign({}, map.get(p.id) || {}, p)); });
   (onlineDuelPlayers || []).forEach(p => { if(p && p.id) map.set(p.id, Object.assign({}, map.get(p.id) || {}, p)); });
   if(clanStateCache && clanStateCache.clan && Array.isArray(clanStateCache.clan.members)){
     clanStateCache.clan.members.forEach(m => { if(m && m.id) map.set(m.id, Object.assign({}, map.get(m.id) || {}, m)); });
@@ -8260,15 +8343,20 @@ function openPlayerProfile(playerId){
   if(titleEl) titleEl.textContent = '👤 ' + (pl.name || 'Herói');
   if(subEl) subEl.textContent = `${clsInfo.name} • Nível ${pl.level || 1}`;
   if(bodyEl){
-    const sprite = (typeof skinSprite === 'function') ? skinSprite(pl.cls || 'tank', pl.equippedSkin || 'default') : '';
+    const skObj = (typeof SKINS !== 'undefined' && SKINS[pl.equippedSkin || 'default']) ? SKINS[pl.equippedSkin || 'default'] : { name: 'Aventureiro', accent: '#cbd5e1' };
+    const mntObj = (pl.equippedMount && typeof MOUNTS !== 'undefined' && MOUNTS[pl.equippedMount]) ? MOUNTS[pl.equippedMount] : null;
     bodyEl.innerHTML = `
       <div style="display:flex;align-items:center;gap:12px">
-        <div style="width:74px;height:74px;border-radius:12px;background:rgba(0,0,0,0.4);border:1.5px solid rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;flex-shrink:0">${sprite}</div>
+        <div style="width:124px;height:132px;border-radius:14px;background:radial-gradient(circle at 50% 45%,rgba(30,58,138,0.45),rgba(2,6,23,0.92));border:1.5px solid rgba(251,191,36,0.45);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;box-shadow:inset 0 0 18px rgba(0,0,0,0.6)">
+          <canvas id="ppHeroCanvas" width="148" height="154" style="width:124px;height:132px;display:block"></canvas>
+        </div>
         <div style="flex:1;min-width:0">
           <div style="font-size:15px;font-weight:900;color:#ffd740">${escapeHtml(pl.name || 'Herói')}</div>
           <div style="font-size:11.5px;color:#7ce8ff;font-weight:800;margin-top:2px">⚡ Poder: ${(pl.power || 0).toLocaleString('pt-BR')}</div>
           <div style="font-size:11px;color:#cbd5e1;margin-top:2px">🏆 Vitórias em Duelo: ${pl.duelWins || 0} • 🏰 Torre: Piso ${pl.towerFloor || 1}</div>
           <div style="font-size:11px;color:#8bd48b;margin-top:2px">${escapeHtml(clanName)}</div>
+          <div style="font-size:10.5px;color:${skObj.accent || '#fde68a'};font-weight:800;margin-top:3px">✨ Skin: ${escapeHtml(skObj.name || 'Aventureiro')}</div>
+          ${mntObj ? `<div style="font-size:10.5px;color:${mntObj.accent || '#7ce8ff'};font-weight:800;margin-top:2px">🐎 ${escapeHtml(mntObj.name)}</div>` : ''}
         </div>
       </div>
       <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px">
@@ -8292,6 +8380,30 @@ function openPlayerProfile(playerId){
     }
   }
   openModal('playerProfileModal');
+  startProfileHeroAnim(pl);
+}
+let _ppHeroAnimId = null;
+function startProfileHeroAnim(pl){
+  if(_ppHeroAnimId) cancelAnimationFrame(_ppHeroAnimId);
+  const cv = document.getElementById('ppHeroCanvas');
+  const modal = document.getElementById('playerProfileModal');
+  if(!cv || !modal) return;
+  const c2 = cv.getContext('2d');
+  function frame(now){
+    if(!modal.classList.contains('show')){ _ppHeroAnimId = null; return; }
+    _ppHeroAnimId = requestAnimationFrame(frame);
+    const t = now * 0.001;
+    c2.setTransform(1, 0, 0, 1, 0, 0);
+    c2.clearRect(0, 0, cv.width, cv.height);
+    const prevFlag = window._usingLobbyPreview;
+    window._usingLobbyPreview = true;
+    try {
+      drawHeroModel(c2, cv.width/2, cv.height*0.6, 30, pl.cls || 'tank', pl.equippedSkin || 'default', t * 7.5, Math.PI*0.5 + Math.sin(t*1.2)*0.18, t, null, 0, pl.gender || 'male', { mountKey: pl.equippedMount || null, wingKey: pl.equippedWing || null });
+    } finally {
+      window._usingLobbyPreview = prevFlag;
+    }
+  }
+  _ppHeroAnimId = requestAnimationFrame(frame);
 }
 
 function updateDuelLobbyUI(){
@@ -8597,7 +8709,7 @@ function rpgIcon(n, s=16){ const u = RPG_ICONS[n]; return u ? `<img src="${u}" a
 
 const MAX_CLAN_MEMBERS = 80;
 const LOCAL_CLANS_KEY = 'epicos_clans_cache_v1';
-let clanStateCache = { clan: null, invites: [], ranking: [] };
+let clanStateCache = { clan: null, invites: [], pendingRequests: [], ranking: [], activity: null };
 let currentClanTab = 'myclan';
 
 function loadLocalClans(){
@@ -8666,9 +8778,10 @@ async function refreshClanData(silent){
   let gotServer = false;
   try {
     await syncOnlineProfile();
-    let res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/state?playerId=' + encodeURIComponent(me.id), {}, 3500);
+    let res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/state?playerId=' + encodeURIComponent(me.id) + '&today=' + encodeURIComponent(getTodayStr()), {}, 3500);
     if(res && res.ok){
       gotServer = true;
+      let wasKicked = false;
       // Se o jogador já tinha um clã salvo mas o servidor reiniciou, restaura automaticamente sem cobrar novamente!
       if(!res.clan && save.clanId && save.clanName){
         const snap = getSavedClanSnapshot();
@@ -8686,8 +8799,12 @@ async function refreshClanData(silent){
                 createdAt: snap.createdAt || Date.now()
               })
             }, 3500);
-            if(restRes && restRes.ok && restRes.clan){
-              res.clan = restRes.clan;
+            if(restRes && restRes.ok){
+              if(restRes.kicked){
+                wasKicked = true;
+              } else if(restRes.clan){
+                res.clan = restRes.clan;
+              }
               if(Array.isArray(restRes.ranking)) res.ranking = restRes.ranking;
             }
           }catch(e){}
@@ -8704,17 +8821,28 @@ async function refreshClanData(silent){
         };
         upsertLocalClan(res.clan);
         persist();
+      } else if(wasKicked || save.clanId){
+        save.clanId = null;
+        save.clanName = '';
+        save.clanSnapshot = null;
+        persist();
+        updateHUD();
+        if(document.getElementById('modePicker') && document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
       }
       const cleanSrvRanking = srvRanking.filter(c => c && c.id && (c.memberCount || (c.members && c.members.length) || 0) > 0);
       saveLocalClans(cleanSrvRanking);
       const mergedRanking = cleanSrvRanking.slice().sort((a,b)=>((b.totalPower||0)-(a.totalPower||0))||((b.memberCount||1)-(a.memberCount||1)));
       clanStateCache = {
-        clan: res.clan || getSavedClanSnapshot(),
+        clan: res.clan || null,
         invites: Array.isArray(res.invites) ? res.invites : [],
-        ranking: mergedRanking
+        pendingRequests: Array.isArray(res.pendingRequests) ? res.pendingRequests : [],
+        ranking: mergedRanking,
+        activity: res.activity || null
       };
       const dot = document.getElementById('lobbyClanDot');
-      if(dot) dot.style.display = clanStateCache.invites.length > 0 ? 'block' : 'none';
+      const isMgr = res.clan && (res.clan.leaderId === me.id || (Array.isArray(res.clan.viceLeaderIds) && res.clan.viceLeaderIds.includes(me.id)));
+      const reqCount = isMgr && Array.isArray(res.clan.joinRequests) ? res.clan.joinRequests.length : 0;
+      if(dot) dot.style.display = (clanStateCache.invites.length > 0 || reqCount > 0) ? 'block' : 'none';
     }
   } catch(e){}
   if(!gotServer){
@@ -8723,7 +8851,9 @@ async function refreshClanData(silent){
     clanStateCache = {
       clan: snap,
       invites: clanStateCache.invites || [],
-      ranking: loadLocalClans().sort((a,b)=>((b.totalPower||0)-(a.totalPower||0))||((b.memberCount||1)-(a.memberCount||1)))
+      pendingRequests: clanStateCache.pendingRequests || [],
+      ranking: loadLocalClans().sort((a,b)=>((b.totalPower||0)-(a.totalPower||0))||((b.memberCount||1)-(a.memberCount||1))),
+      activity: clanStateCache.activity || null
     };
   }
   if(!silent) renderClanUI();
@@ -8734,50 +8864,75 @@ async function createClan(){
   if(name.length < 3){ toast('Nome do clã precisa de pelo menos 3 letras!', '#ff6b6b'); return; }
   if(save.clanId){ toast('Você já pertence a um clã!', '#ff6b6b'); return; }
   if((save.diamonds || 0) < 1000){ toast('São necessários 1.000 Diamantes para criar um clã!', '#ff6b6b'); return; }
-  const me = getMyOnlineProfile();
-  const tag = name.replace(/[^a-zA-Z0-9]/g,'').toUpperCase().slice(0,4) || 'CLAN';
-  try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/create', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ playerId: me.id, name, tag, leaderName: me.name, power: me.power, level: me.level })
-    }, 4000);
-    if(!res || !res.ok){ toast((res && res.error) || 'Não foi possível criar o clã', '#ff6b6b'); return; }
-    spendDiamonds(1000);
-    save.clanId = res.clan.id;
-    save.clanName = res.clan.name;
-    save.clanSnapshot = {
-      id: res.clan.id, name: res.clan.name, tag: res.clan.tag,
-      leaderId: res.clan.leaderId || me.id, leaderName: res.clan.leaderName || me.name,
-      createdAt: res.clan.createdAt || Date.now()
-    };
-    upsertLocalClan(res.clan);
-    persist(); syncCloudSave(true); updateHUD(); updateLobbyUI();
-    Audio.sfx.purchase();
-    toast('🛡️ Clã "' + res.clan.name + '" criado e salvo no ranking!', '#fbbf24');
-    await refreshClanData();
-  } catch(e){ toast('Erro de conexão com o servidor', '#ff6b6b'); }
+  openBuyConfirm(`Criar o clã <b style="color:#ffd740">${escapeHtml(name)}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: 1.000 ${diaIconSVG(13)}</span>`, async () => {
+    if(save.clanId || (save.diamonds || 0) < 1000) return;
+    const me = getMyOnlineProfile();
+    const tag = name.replace(/[^a-zA-Z0-9]/g,'').toUpperCase().slice(0,4) || 'CLAN';
+    try {
+      const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/create', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ playerId: me.id, name, tag, leaderName: me.name, power: me.power, level: me.level })
+      }, 4000);
+      if(!res || !res.ok){ toast((res && res.error) || 'Não foi possível criar o clã', '#ff6b6b'); return; }
+      spendDiamonds(1000);
+      save.clanId = res.clan.id;
+      save.clanName = res.clan.name;
+      save.clanSnapshot = {
+        id: res.clan.id, name: res.clan.name, tag: res.clan.tag,
+        leaderId: res.clan.leaderId || me.id, leaderName: res.clan.leaderName || me.name,
+        createdAt: res.clan.createdAt || Date.now()
+      };
+      upsertLocalClan(res.clan);
+      persist(); syncCloudSave(true); updateHUD(); updateLobbyUI();
+      Audio.sfx.purchase();
+      toast('🛡️ Clã "' + res.clan.name + '" criado e salvo no ranking!', '#fbbf24');
+      await refreshClanData();
+    } catch(e){ toast('Erro de conexão com o servidor', '#ff6b6b'); }
+  });
 }
 async function joinClan(clanId){
-  if(save.clanId){ toast('Saia do seu clã atual antes de entrar em outro!', '#ff6b6b'); return; }
+  if(save.clanId){ toast('Saia do seu clã atual antes de solicitar entrada em outro!', '#ff6b6b'); return; }
   const me = getMyOnlineProfile();
   try {
     const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/join', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ playerId: me.id, clanId })
+      body: JSON.stringify({ playerId: me.id, clanId, name: me.name, level: me.level, power: me.power, cls: me.cls })
     }, 4000);
-    if(!res || !res.ok){ toast((res && res.error) || 'Não foi possível entrar no clã', '#ff6b6b'); return; }
-    save.clanId = res.clan.id;
-    save.clanName = res.clan.name;
-    save.clanSnapshot = {
-      id: res.clan.id, name: res.clan.name, tag: res.clan.tag,
-      leaderId: res.clan.leaderId, leaderName: res.clan.leaderName,
-      createdAt: res.clan.createdAt || Date.now()
-    };
-    upsertLocalClan(res.clan);
-    persist(); syncCloudSave(true); updateHUD(); updateLobbyUI();
-    Audio.sfx.purchase();
-    toast('🛡️ Você entrou no clã "' + res.clan.name + '"!', '#8bd48b');
-    switchClanTab('myclan');
+    if(!res || !res.ok){ toast((res && res.error) || 'Não foi possível solicitar entrada no clã', '#ff6b6b'); return; }
+    if(res.status === 'requested'){
+      if(!Array.isArray(clanStateCache.pendingRequests)) clanStateCache.pendingRequests = [];
+      if(!clanStateCache.pendingRequests.includes(clanId)) clanStateCache.pendingRequests.push(clanId);
+      Audio.sfx.click();
+      toast('📩 Solicitação enviada para "' + (res.clanName || 'o clã') + '"!', '#38bdf8');
+      await refreshClanData();
+      return;
+    }
+    if(res.clan){
+      save.clanId = res.clan.id;
+      save.clanName = res.clan.name;
+      save.clanSnapshot = {
+        id: res.clan.id, name: res.clan.name, tag: res.clan.tag,
+        leaderId: res.clan.leaderId, leaderName: res.clan.leaderName,
+        createdAt: res.clan.createdAt || Date.now()
+      };
+      upsertLocalClan(res.clan);
+      persist(); syncCloudSave(true); updateHUD(); updateLobbyUI();
+      Audio.sfx.purchase();
+      toast('🛡️ Você entrou no clã "' + res.clan.name + '"!', '#8bd48b');
+      switchClanTab('myclan');
+      await refreshClanData();
+    }
+  } catch(e){ toast('Erro de conexão com o servidor', '#ff6b6b'); }
+}
+async function respondClanJoinRequest(targetId, accept){
+  const me = getMyOnlineProfile();
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/join-respond', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ fromId: me.id, targetId, accept })
+    }, 4000);
+    if(!res || !res.ok){ toast((res && res.error) || 'Erro ao responder solicitação', '#ff6b6b'); return; }
+    toast(accept ? '✅ Jogador aceito no clã!' : 'Solicitação recusada.', accept ? '#8bd48b' : '#94a3b8');
     await refreshClanData();
   } catch(e){ toast('Erro de conexão com o servidor', '#ff6b6b'); }
 }
@@ -8873,17 +9028,20 @@ function buyClanMount(key){
   const m = MOUNTS[key];
   if(!m || m.currency !== 'clanCoins') return;
   if((save.ownedMounts || []).includes(key)){ equipMount(key); renderClanUI(); return; }
-  if((save.clanCoins || 0) < m.price){ toast('Moedas do Clã insuficientes! (Necessário: 2.000)', '#ff6b6b'); return; }
-  save.clanCoins -= m.price;
-  if(!save.ownedMounts) save.ownedMounts = [];
-  save.ownedMounts.push(key);
-  save.equippedMount = key;
-  if(state.player) recalcPlayerStats();
-  persist(); Audio.sfx.purchase();
-  updateHUD();
-  if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
-  toast('🛡️ Montaria ' + m.name + ' comprada e equipada!', '#fbbf24');
-  renderClanUI();
+  if((save.clanCoins || 0) < m.price){ toast(`Moedas do Clã insuficientes! (Necessário: ${m.price.toLocaleString('pt-BR')})`, '#ff6b6b'); return; }
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${m.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${m.price.toLocaleString('pt-BR')} Moedas do Clã</span>`, () => {
+    if(!save.clanId || (save.ownedMounts || []).includes(key) || (save.clanCoins || 0) < m.price) return;
+    save.clanCoins -= m.price;
+    if(!save.ownedMounts) save.ownedMounts = [];
+    save.ownedMounts.push(key);
+    save.equippedMount = key;
+    if(state.player) recalcPlayerStats();
+    persist(); Audio.sfx.purchase();
+    updateHUD();
+    if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+    toast('🛡️ Montaria ' + m.name + ' comprada e equipada!', '#fbbf24');
+    renderClanUI();
+  });
 }
 function renderClanUI(){
   const db = document.getElementById('clanDiamondsBal'); if(db) db.textContent = (save.diamonds || 0).toLocaleString('pt-BR');
@@ -8896,6 +9054,23 @@ function renderClanUI(){
       const viceList = Array.isArray(clan.viceLeaderIds) ? clan.viceLeaderIds : [];
       const isLeader = clan.leaderId === me.id;
       const isVice = !isLeader && viceList.includes(me.id);
+      const canManage = isLeader || isVice;
+      const joinReqs = canManage && Array.isArray(clan.joinRequests) ? clan.joinRequests : [];
+      const reqsHtml = canManage ? `
+        <div class="clan-req-box">
+          <div class="clan-section-title" style="color:#38bdf8;margin-bottom:6px">📩 Solicitações do Clã (${joinReqs.length})</div>
+          ${joinReqs.length ? joinReqs.map(r => `
+            <div class="clan-member-row">
+              <div style="flex:1;min-width:0">
+                <strong style="color:#fff">${escapeHtml(r.name)}</strong>
+                <div style="font-size:10px;color:#94a3b8">Nv.${r.level || 1} • ${(r.power || 0).toLocaleString('pt-BR')} Poder</div>
+              </div>
+              <div style="display:flex;gap:5px">
+                <button type="button" class="btn-primary" style="padding:5px 9px;font-size:10.5px" onclick="respondClanJoinRequest('${escapeHtml(r.id)}', true)">Aceitar</button>
+                <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:10.5px;border-color:#f87171;color:#fca5a5" onclick="respondClanJoinRequest('${escapeHtml(r.id)}', false)">Recusar</button>
+              </div>
+            </div>`).join('') : '<div style="font-size:11.5px;color:#94a3b8">Nenhuma solicitação pendente no momento.</div>'}
+        </div>` : '';
       const membersHtml = (clan.members || []).map(m => {
         const isMemLeader = m.id === clan.leaderId;
         const isMemVice = !isMemLeader && (m.role === 'vice' || viceList.includes(m.id));
@@ -8910,7 +9085,7 @@ function renderClanUI(){
         <div class="clan-member-row">
           <div style="flex:1;min-width:0">
             <strong style="color:${isMemLeader ? '#fbbf24' : (isMemVice ? '#38bdf8' : '#fff')}">${escapeHtml(m.name)}</strong>
-            ${roleTag ? `<span style="font-size:9.5px;margin-left:5px;color:${isMemLeader ? '#fde047' : '#7ce8ff'};font-weight:800">[${roleTag}]</span>` : ''}
+            ${roleTag ? `<span class="clan-badge-role ${isMemLeader ? 'leader' : 'vice'}">${roleTag}</span>` : ''}
             <div style="font-size:10px;color:#94a3b8">ID: ${escapeHtml(m.id)} • Nv.${m.level || 1}</div>
           </div>
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end">
@@ -8923,25 +9098,26 @@ function renderClanUI(){
       }).join('');
       myPane.innerHTML = `
         <div class="clan-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <div class="clan-header-banner">
             <div>
-              <div style="font-family:'Cinzel','Exo 2',serif;font-size:16px;font-weight:900;color:#fbbf24;letter-spacing:.8px">${escapeHtml(clan.name)}</div>
-              <div style="font-size:11px;color:#cbd5e1">Líder: ${escapeHtml(clan.leaderName || me.name)} • ${clan.memberCount || 1}/${clan.maxMembers || MAX_CLAN_MEMBERS} membro(s)</div>
+              <div style="font-family:'Cinzel','Exo 2',serif;font-size:17px;font-weight:900;color:#fbbf24;letter-spacing:.9px;text-shadow:0 2px 6px rgba(0,0,0,0.7)">🛡️ ${escapeHtml(clan.name)}</div>
+              <div style="font-size:11px;color:#cbd5e1;margin-top:2px">Líder: <b style="color:#fde68a">${escapeHtml(clan.leaderName || me.name)}</b> • ${clan.memberCount || 1}/${clan.maxMembers || MAX_CLAN_MEMBERS} membro(s)</div>
             </div>
-            <div style="text-align:right">
-              <div style="font-size:10px;color:#94a3b8">Poder Total do Clã</div>
-              <div style="font-size:16px;font-weight:900;color:#7ce8ff">${(clan.totalPower || 0).toLocaleString('pt-BR')}</div>
+            <div class="clan-stat-pill">
+              <div style="font-size:9.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.6px">Poder do Clã</div>
+              <div style="font-size:16px;font-weight:900;color:#7ce8ff">⚡ ${(clan.totalPower || 0).toLocaleString('pt-BR')}</div>
             </div>
           </div>
-          ${(isLeader || isVice) ? `
+          ${canManage ? `
           <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
             <input id="clanInviteInput" type="text" maxlength="32" placeholder="ID do jogador..." style="flex:1;min-width:130px;padding:9px 10px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12px">
             <button type="button" class="btn-primary" style="padding:9px 11px;font-size:11.5px" onclick="addMemberToClan()">Adicionar</button>
             <button type="button" class="btn-secondary" style="padding:9px 11px;font-size:11.5px" onclick="inviteToClan()">Convidar</button>
           </div>` : ''}
-          <div style="font-family:'Cinzel','Exo 2',serif;font-size:12px;font-weight:800;color:#e2e8f0;margin-bottom:6px;letter-spacing:.6px">Membros do Clã</div>
+          ${reqsHtml}
+          <div class="clan-section-title">⚔️ Membros do Clã</div>
           <div style="max-height:175px;overflow-y:auto">${membersHtml || '<div style="font-size:12px;color:#94a3b8">Nenhum membro encontrado.</div>'}</div>
-          <div style="margin-top:8px;text-align:right">
+          <div style="margin-top:10px;text-align:right">
             <button type="button" class="btn-secondary" style="border-color:rgba(248,113,113,0.5);color:#fca5a5;padding:7px 12px;font-size:11px" onclick="leaveClan()">Sair do Clã</button>
           </div>
         </div>`;
@@ -8959,15 +9135,15 @@ function renderClanUI(){
         </div>`).join('');
       myPane.innerHTML = `
         <div class="clan-card">
-          <div style="font-family:'Cinzel','Exo 2',serif;font-size:15px;font-weight:900;color:#fbbf24;margin-bottom:4px;letter-spacing:.8px">Criar Novo Clã</div>
-          <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px">Custo: <strong style="color:#7ce8ff">1.000 Diamantes</strong> • Junte membros para disputar o Top 1.</div>
+          <div class="clan-section-title" style="color:#fbbf24;font-size:15px">🛡️ Criar Novo Clã</div>
+          <div style="font-size:12px;color:#e2e8f0;margin-bottom:10px">Custo: <strong style="color:#7ce8ff">1.000 Diamantes</strong> • Junte membros para disputar o Top 1.</div>
           <div style="display:flex;gap:6px;align-items:center">
             <input id="clanNameInput" type="text" maxlength="22" placeholder="Toque para digitar o nome do clã..." style="flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(251,191,36,0.65);background:rgba(15,23,42,0.94);color:#fff;font-size:13px">
             <button type="button" class="btn-primary" style="padding:10px 14px;font-size:12px" onclick="createClan()">Criar (1.000 💎)</button>
           </div>
         </div>
         <div class="clan-card">
-          <div style="font-family:'Cinzel','Exo 2',serif;font-size:13px;font-weight:800;color:#e2e8f0;margin-bottom:6px;letter-spacing:.6px">Convites Recebidos</div>
+          <div class="clan-section-title">📩 Convites Recebidos</div>
           ${invHtml || '<div style="font-size:12px;color:#94a3b8">Nenhum convite pendente. Seu ID: <strong style="color:#fff">' + escapeHtml(me.id) + '</strong></div>'}
         </div>`;
     }
@@ -8975,19 +9151,23 @@ function renderClanUI(){
   const rankPane = document.getElementById('ctab-ranking');
   if(rankPane){
     const rList = (clanStateCache.ranking || []).filter(c => c && (c.memberCount || (c.members && c.members.length) || 0) > 0);
+    const pendingList = Array.isArray(clanStateCache.pendingRequests) ? clanStateCache.pendingRequests : [];
     rankPane.innerHTML = `<div class="clan-card">
-      <div style="font-family:'Cinzel','Exo 2',serif;font-size:13.5px;font-weight:900;color:#fbbf24;margin-bottom:8px;letter-spacing:.8px">Ranking de Poder dos Clãs (Máx. ${MAX_CLAN_MEMBERS}/clã)</div>
+      <div class="clan-section-title" style="color:#fbbf24;font-size:14px">🏆 Ranking de Poder dos Clãs (Máx. ${MAX_CLAN_MEMBERS}/clã)</div>
       ${rList.length ? rList.map((c, idx) => {
         const mc = c.memberCount || 1;
         const maxM = c.maxMembers || MAX_CLAN_MEMBERS;
         const isMyClan = clan && clan.id === c.id;
         const isFull = mc >= maxM;
+        const isPending = pendingList.includes(c.id);
         const joinBtn = isMyClan
           ? `<span style="font-size:10px;color:#8bd48b;font-weight:800">Seu Clã</span>`
           : (!clan
-              ? (isFull
-                  ? `<span style="font-size:10px;color:#fca5a5;font-weight:800">Lotado (${mc}/${maxM})</span>`
-                  : `<button type="button" class="btn-primary" style="padding:5px 10px;font-size:11px" onclick="joinClan('${escapeHtml(c.id)}')">Entrar</button>`)
+              ? (isPending
+                  ? `<span style="font-size:10px;color:#38bdf8;font-weight:800;padding:4px 8px;border-radius:8px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.4)">Solicitado</span>`
+                  : (isFull
+                      ? `<span style="font-size:10px;color:#fca5a5;font-weight:800">Lotado (${mc}/${maxM})</span>`
+                      : `<button type="button" class="btn-primary" style="padding:5px 10px;font-size:11px" onclick="joinClan('${escapeHtml(c.id)}')">Solicitar</button>`))
               : '');
         return `
         <div class="clan-member-row">
@@ -8996,7 +9176,7 @@ function renderClanUI(){
             <div style="font-size:10px;color:#94a3b8">${mc}/${maxM} membro(s) • Líder: ${escapeHtml(c.leaderName || '')}</div>
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <div style="font-weight:900;color:#7ce8ff">${(c.totalPower || 0).toLocaleString('pt-BR')}</div>
+            <div style="font-weight:900;color:#7ce8ff">⚡ ${(c.totalPower || 0).toLocaleString('pt-BR')}</div>
             ${joinBtn}
           </div>
         </div>`;
@@ -9007,21 +9187,46 @@ function renderClanUI(){
   if(actPane){
     const _td = getTodayStr();
     const killsToday = (save.clanDailyDate === _td) ? (save.clanDailyKills || 0) : 0;
-    actPane.innerHTML = clan ? `<div class="clan-card">
-      <div style="font-family:'Cinzel','Exo 2',serif;font-size:14px;font-weight:900;color:#fbbf24;margin-bottom:6px;letter-spacing:.7px">Atividade Diária do Clã</div>
-      <div style="font-size:12px;color:#e2e8f0;margin-bottom:10px">Cada mob derrotado em batalha concede automaticamente <strong style="color:#fde047">+1 Moeda do Clã</strong>.</div>
-      <div class="clan-member-row"><span>Mobs abatidos hoje</span><strong style="color:#8bd48b">${killsToday.toLocaleString('pt-BR')}</strong></div>
-      <div class="clan-member-row"><span>Total de Moedas do Clã</span><strong style="color:#fde047">${(save.clanCoins || 0).toLocaleString('pt-BR')}</strong></div>
-    </div>` : `<div class="clan-card" style="text-align:center;padding:18px">
-      <div style="font-family:'Cinzel','Exo 2',serif;font-size:14px;font-weight:900;color:#fbbf24;margin-bottom:6px;letter-spacing:.7px">Atividade Bloqueada</div>
-      <div style="font-size:12px;color:#cbd5e1">Você precisa criar ou entrar em um Clã para ganhar Moedas do Clã ao derrotar mobs.</div>
-    </div>`;
+    const myTotalEarned = Math.max(save.clanTotalCoinsEarned || 0, save.clanCoins || 0, killsToday);
+    const act = clanStateCache.activity || null;
+    const totalDailyAll = act ? (act.totalDailyCoinsAll || 0) : killsToday;
+    const totalAll = act ? Math.max(act.totalCoinsAll || 0, myTotalEarned) : myTotalEarned;
+    const coinRank = (act && Array.isArray(act.coinRanking) && act.coinRanking.length)
+      ? act.coinRanking
+      : (myTotalEarned > 0 ? [{ id: me.id, name: me.name, level: save.level || 1, clanName: save.clanName || '', dailyCoins: killsToday, totalCoins: myTotalEarned }] : []);
+    const rankRowsHtml = coinRank.length ? coinRank.map((r, idx) => {
+      const posColor = idx === 0 ? '#fbbf24' : idx === 1 ? '#e2e8f0' : idx === 2 ? '#f59e0b' : '#fff';
+      const isMe = r.id === me.id;
+      return `<div class="clan-member-row" style="${isMe ? 'border-color:rgba(251,191,36,0.55);background:linear-gradient(180deg,rgba(45,68,36,0.6),rgba(15,28,16,0.85))' : ''}">
+        <div style="flex:1;min-width:0">
+          <strong style="color:${posColor}">#${idx + 1} ${escapeHtml(r.name)}</strong>${isMe ? ' <span style="font-size:9.5px;color:#8bd48b;font-weight:900">(Você)</span>' : ''}
+          <div style="font-size:10px;color:#94a3b8">Nv.${r.level || 1}${r.clanName ? ' • 🛡️ ' + escapeHtml(r.clanName) : ''} • Hoje: +${(r.dailyCoins || 0).toLocaleString('pt-BR')}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:900;color:#fde047;font-size:12.5px">🪙 ${(r.totalCoins || 0).toLocaleString('pt-BR')}</div>
+          <div style="font-size:9.5px;color:#94a3b8">coletadas</div>
+        </div>
+      </div>`;
+    }).join('') : '<div style="font-size:12px;color:#94a3b8">Nenhuma moeda coletada ainda. Derrote mobs para pontuar!</div>';
+
+    actPane.innerHTML = `
+      <div class="clan-card">
+        <div class="clan-section-title" style="color:#fbbf24;font-size:14px">📊 Atividade Geral de Moedas (Todos os Jogadores)</div>
+        <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:9px">Cada mob derrotado em um clã concede <strong style="color:#fde047">+1 Moeda do Clã</strong>. Acompanhe o total diário e histórico do servidor:</div>
+        <div class="clan-member-row"><span>Moedas diárias ganhas hoje (Geral)</span><strong style="color:#8bd48b">+${totalDailyAll.toLocaleString('pt-BR')}</strong></div>
+        <div class="clan-member-row"><span>Total geral já obtido (Todos os jogadores)</span><strong style="color:#fde047">🪙 ${totalAll.toLocaleString('pt-BR')}</strong></div>
+        <div class="clan-member-row"><span>Suas moedas ganhas hoje / Seu total</span><strong style="color:#7ce8ff">+${killsToday.toLocaleString('pt-BR')} hoje • ${myTotalEarned.toLocaleString('pt-BR')} total</strong></div>
+      </div>
+      <div class="clan-card">
+        <div class="clan-section-title" style="color:#fbbf24;font-size:14px">🏆 Ranking de Moedas Coletadas</div>
+        <div style="max-height:210px;overflow-y:auto">${rankRowsHtml}</div>
+      </div>`;
   }
   const shopPane = document.getElementById('ctab-shop');
   if(shopPane){
     if(!clan){
       shopPane.innerHTML = `<div class="clan-card" style="text-align:center;padding:20px">
-        <div style="font-family:'Cinzel','Exo 2',serif;font-size:15px;font-weight:900;color:#fbbf24;margin-bottom:6px;letter-spacing:.8px">Loja Exclusiva do Clã</div>
+        <div class="clan-section-title" style="color:#fbbf24;font-size:15px;justify-content:center">🐴 Loja Exclusiva do Clã</div>
         <div style="font-size:12.5px;color:#e2e8f0">Você precisa estar em um Clã para visualizar e comprar as montarias exclusivas da Loja do Clã.</div>
       </div>`;
     } else {
@@ -9035,7 +9240,7 @@ function renderClanUI(){
           ? `<button type="button" class="btn-secondary" style="padding:7px 10px;font-size:11px;width:100%" onclick="unequipMount();renderClanUI()">Desmontar</button>`
           : owned
             ? `<button type="button" class="btn-primary" style="padding:7px 10px;font-size:11px;width:100%" onclick="equipMount('${k}');renderClanUI()">Montar</button>`
-            : `<button type="button" class="btn-primary" style="padding:7px 10px;font-size:11px;width:100%" onclick="buyClanMount('${k}')">Comprar (2.000 Moedas)</button>`;
+            : `<button type="button" class="btn-primary" style="padding:7px 10px;font-size:11px;width:100%" onclick="buyClanMount('${k}')">Comprar (${m.price.toLocaleString('pt-BR')} Moedas)</button>`;
         return `<div class="shop-card" style="margin:0">
           <div>
             <div class="swatch" style="color:${m.mane}">${mountSprite(k)}</div>
@@ -9049,8 +9254,8 @@ function renderClanUI(){
         </div>`;
       }).join('');
       shopPane.innerHTML = `<div class="clan-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px">
-          <div style="font-family:'Cinzel','Exo 2',serif;font-size:14px;font-weight:900;color:#fbbf24;letter-spacing:.7px">Loja Exclusiva do Clã</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+          <div class="clan-section-title" style="color:#fbbf24;font-size:14px;margin-bottom:0">🐴 Loja Exclusiva do Clã</div>
           <div style="font-size:12px;color:#fde047;font-weight:900">${(save.clanCoins || 0).toLocaleString('pt-BR')} Moedas</div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px">${cardsHtml}</div>
@@ -11589,6 +11794,7 @@ Object.assign(window, {
   joinDungeonRoom,
   joinDungeonRoomByInput,
   kickClanMember,
+  respondClanJoinRequest,
   killEntity,
   launchArena3v3Match,
   layout,
