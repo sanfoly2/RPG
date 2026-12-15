@@ -1,3 +1,4 @@
+```javascript
 import * as THREE from 'three';
 import { createArcher } from './archer.js';
 import { createArcherMobileController } from './archerMobileController.js';
@@ -977,7 +978,7 @@ const DEFAULT_SAVE = {
   sanctuaryDailyKills: 0,
   friends: [],
   tutorialDone: false,
-  muted: false, volume: 0.7, atkMode: 'nearest',
+  muted: false, volume: 0.7, atkMode: 'nearest', joyOpacity: 1, skillsOpacity: 1,
   createdAt: null
 };
 let save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
@@ -5115,33 +5116,37 @@ function vkbType(ch){
   vkbTarget.dispatchEvent(new Event('input', { bubbles: true }));
   updateVKBPreview();
 }
-function openVKB(inputEl, label){
+function openVKB(inputEl){
   if(!inputEl) return;
-  document.querySelectorAll('.auth-input').forEach(el => el.classList.remove('vkb-active'));
-  vkbTarget = inputEl;
-  inputEl.classList.add('vkb-active');
-  document.getElementById('vkbLabel').textContent = label || 'Texto';
-  document.getElementById('vkb').classList.add('show');
-  document.querySelectorAll('.modal.show').forEach(m => m.classList.add('vkb-open'));
-  renderVKBRows();
-  updateVKBPreview();
+  inputEl.removeAttribute('readonly');
+  inputEl.removeAttribute('inputmode');
+  try { inputEl.focus(); } catch(e){}
 }
-function closeVKB(){
-  const prevTarget = vkbTarget;
-  vkbTarget = null;
-  document.querySelectorAll('.auth-input').forEach(el => el.classList.remove('vkb-active'));
-  document.getElementById('vkb').classList.remove('show');
-  document.querySelectorAll('.modal').forEach(m => m.classList.remove('vkb-open'));
-  if(prevTarget && prevTarget.id === 'onlineChatInput' && prevTarget.value.trim()){
-    sendOnlineChat();
-  }
-}
-['charName'].forEach(id => {
-  const el = document.getElementById(id);
-  if(!el) return;
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); openVKB(el, 'Personagem'); });
-  el.addEventListener('focus', () => { openVKB(el, 'Personagem'); });
-});
+function closeVKB(){}
+(function setupNativeKeyboardLandscape(){
+  document.addEventListener('focusin', (e) => {
+    const t = e.target;
+    if(!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
+    if(t.type === 'range' || t.type === 'checkbox' || t.type === 'radio') return;
+    t.removeAttribute('readonly');
+    t.removeAttribute('inputmode');
+    document.body.classList.add('kb-active');
+    try { if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); } catch(err){}
+    setTimeout(() => {
+      layout();
+      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(err){}
+    }, 180);
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(() => {
+      const a = document.activeElement;
+      if(!a || (a.tagName !== 'INPUT' && a.tagName !== 'TEXTAREA')){
+        document.body.classList.remove('kb-active');
+        layout();
+      }
+    }, 120);
+  });
+})();
 
 /* VERIFICAÇÃO DE NOMES DUPLICADOS (CASE-INSENSITIVE) */
 function findAccountKey(username){
@@ -5248,7 +5253,7 @@ function showClassPicker(){
   nameInput.oninput = () => { pendingName = nameInput.value.trim(); updateConfirmBtn(); };
   renderClassCards();
   updateConfirmBtn();
-  setTimeout(() => openVKB(nameInput, 'Personagem'), 250);
+  setTimeout(() => { nameInput.removeAttribute('readonly'); nameInput.focus(); }, 250);
 }
 document.getElementById('confirmCharBtn').addEventListener('click', async () => {
   if(!pendingClass){ toast('Escolha uma classe', '#ff6b6b'); return; }
@@ -7298,10 +7303,31 @@ function setCfgAtkMode(m){
   persist();
   syncCfgPills();
 }
+function applyHudOpacity(){
+  const joyEl = document.getElementById('joy');
+  const abEl = document.getElementById('abilities');
+  const atkWrapEl = document.getElementById('attackWrap');
+  const joyOp = Math.min(1, Math.max(0.1, Number(save.joyOpacity ?? 1)));
+  const skOp = Math.min(1, Math.max(0.1, Number(save.skillsOpacity ?? 1)));
+  if(joyEl) joyEl.style.opacity = String(joyOp);
+  if(abEl) abEl.style.opacity = String(skOp);
+  if(atkWrapEl) atkWrapEl.style.opacity = String(skOp);
+}
 function openCfgModal(){
   document.getElementById('cfgSoundSwitch').classList.toggle('on', !save.muted);
   document.getElementById('cfgVolume').value = Math.round(save.volume * 100);
+  const jPct = Math.round((save.joyOpacity ?? 1) * 100);
+  const sPct = Math.round((save.skillsOpacity ?? 1) * 100);
+  const jSlider = document.getElementById('cfgJoyOpacity');
+  const sSlider = document.getElementById('cfgSkillsOpacity');
+  const jTxt = document.getElementById('cfgJoyOpacityTxt');
+  const sTxt = document.getElementById('cfgSkillsOpacityTxt');
+  if(jSlider) jSlider.value = jPct;
+  if(sSlider) sSlider.value = sPct;
+  if(jTxt) jTxt.textContent = jPct + '%';
+  if(sTxt) sTxt.textContent = sPct + '%';
   syncCfgPills();
+  applyHudOpacity();
   openModal('cfgModal');
 }
 document.getElementById('cfgBtn').addEventListener('click', openCfgModal);
@@ -7316,6 +7342,23 @@ document.getElementById('cfgVolume').addEventListener('input', (e) => {
   Audio.setVolume(save.volume);
   persist();
 });
+document.getElementById('cfgJoyOpacity')?.addEventListener('input', (e) => {
+  const pct = Math.max(10, Math.min(100, Number(e.target.value) || 100));
+  save.joyOpacity = pct / 100;
+  const txt = document.getElementById('cfgJoyOpacityTxt');
+  if(txt) txt.textContent = pct + '%';
+  applyHudOpacity();
+  persist();
+});
+document.getElementById('cfgSkillsOpacity')?.addEventListener('input', (e) => {
+  const pct = Math.max(10, Math.min(100, Number(e.target.value) || 100));
+  save.skillsOpacity = pct / 100;
+  const txt = document.getElementById('cfgSkillsOpacityTxt');
+  if(txt) txt.textContent = pct + '%';
+  applyHudOpacity();
+  persist();
+});
+setTimeout(applyHudOpacity, 0);
 
 /* BOTÕES DO HUD */
 /* PACOTE DE PRIMEIRA RECARGA (R$ 15,99) + PIX */
@@ -7898,22 +7941,32 @@ let onlineChatCache = [
   { name:'Sistema', text:'Bem-vindo ao Chat Global! Entre na aba Duelo para desafiar outros jogadores.', ts: Date.now() }
 ];
 
-function switchOnlineTab(tab){
-  document.querySelectorAll('#onlineModal .tab').forEach(t => t.classList.toggle('active', t.dataset.otab === tab));
-  document.querySelectorAll('#onlineModal .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'otab-' + tab));
-  if(tab === 'chat'){
-    setOnlineChatPortrait(true);
-    renderOnlineChat();
-  } else {
-    setOnlineChatKeyboardOpen(false);
-    setOnlineChatPortrait(false);
-  }
-  if(tab === 'ranking') renderOnlineRanking();
+function backToOnlineGrid(){
+  const grid = document.getElementById('onlineModeGrid');
+  const sub = document.getElementById('onlineSubView');
+  const back = document.getElementById('onlineBackBtn');
+  if(grid) grid.style.display = 'grid';
+  if(sub) sub.style.display = 'none';
+  if(back) back.style.display = 'none';
+  document.querySelectorAll('#onlineSubView .tab-pane').forEach(p => p.classList.remove('active'));
+}
+function openOnlineSubView(tab){
+  const grid = document.getElementById('onlineModeGrid');
+  const sub = document.getElementById('onlineSubView');
+  const back = document.getElementById('onlineBackBtn');
+  if(grid) grid.style.display = 'none';
+  if(sub) sub.style.display = 'block';
+  if(back) back.style.display = 'inline-flex';
+  document.querySelectorAll('#onlineSubView .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'otab-' + tab));
   if(tab === 'duel') renderOnlineDuelLobby();
-  if(tab === 'profiles') renderOnlineProfiles();
   if(tab === 'dungeon') renderDungeonLobby();
   if(tab === 'sanctuary') renderSanctuaryLobby();
-  if(tab === 'friends') fetchAndRenderFriends();
+}
+function switchOnlineTab(tab){
+  if(tab === 'ranking'){ openRankingModal(); return; }
+  if(tab === 'friends'){ openFriendsModal(); return; }
+  if(tab === 'chat'){ openChatModal(); return; }
+  openOnlineSubView(tab);
 }
 
 function getMyOnlineProfile(){
@@ -8008,13 +8061,24 @@ function sortOnlineRankingCache(){
   });
 }
 function switchRankingMode(mode){
-  onlineRankingMode = (mode === 'level') ? 'level' : 'power';
+  const m = (mode === 'level' || mode === 'profiles') ? mode : 'power';
+  if(m !== 'profiles') onlineRankingMode = m;
   const bp = document.getElementById('rkTabPower');
   const bl = document.getElementById('rkTabLevel');
-  if(bp) bp.classList.toggle('active', onlineRankingMode === 'power');
-  if(bl) bl.classList.toggle('active', onlineRankingMode === 'level');
-  sortOnlineRankingCache();
-  renderOnlineRanking();
+  const bpr = document.getElementById('rkTabProfiles');
+  const paneRk = document.getElementById('rkPaneRanking');
+  const panePr = document.getElementById('rkPaneProfiles');
+  if(bp) bp.classList.toggle('active', m === 'power');
+  if(bl) bl.classList.toggle('active', m === 'level');
+  if(bpr) bpr.classList.toggle('active', m === 'profiles');
+  if(paneRk) paneRk.style.display = (m === 'profiles') ? 'none' : 'block';
+  if(panePr) panePr.style.display = (m === 'profiles') ? 'block' : 'none';
+  if(m === 'profiles'){
+    renderOnlineProfiles();
+  } else {
+    sortOnlineRankingCache();
+    renderOnlineRanking();
+  }
 }
 function renderOnlineRanking(){
   const list = document.getElementById('onlineRankingList');
@@ -8089,10 +8153,7 @@ function bindProfileSearchVKB(){
   const el = document.getElementById('onlineProfileSearch');
   if(!el || el.dataset.vkbBound) return;
   el.dataset.vkbBound = '1';
-  el.setAttribute('readonly', 'readonly');
-  const fn = (e) => { if(e) e.preventDefault(); el.blur(); openVKB(el, 'Buscar Jogador'); };
-  el.addEventListener('pointerdown', fn);
-  el.addEventListener('focus', fn);
+  el.removeAttribute('readonly');
   el.addEventListener('input', () => renderOnlineProfiles());
 }
 function clearProfileSearch(){
@@ -8397,14 +8458,7 @@ function setOnlineChatKeyboardOpen(open){
 (function setupChatKeyboardFix(){
   const inp = document.getElementById('onlineChatInput');
   if(!inp) return;
-  inp.setAttribute('readonly', 'readonly');
-  const openChatVKB = (e) => {
-    if(e) e.preventDefault();
-    inp.blur();
-    openVKB(inp, 'Chat Global');
-  };
-  inp.addEventListener('pointerdown', openChatVKB);
-  inp.addEventListener('focus', openChatVKB);
+  inp.removeAttribute('readonly');
 })();
 
 async function sendOnlineChat(){
@@ -8427,7 +8481,7 @@ function syncOfflineBanner(){
   const b = document.getElementById('offlineBanner');
   if(b) b.style.display = navigator.onLine ? 'none' : 'block';
   if(!navigator.onLine){
-    ['onlineModal','arenaRoomModal','clanModal'].forEach(id => {
+    ['onlineModal','rankingModal','friendsModal','chatModal','arenaRoomModal','clanModal'].forEach(id => {
       const m = document.getElementById(id);
       if(m && m.classList.contains('show')) closeModal(id);
     });
@@ -8448,11 +8502,34 @@ function requireInternetConnection(){
 
 function openOnlineModal(){
   if(!requireInternetConnection()) return;
-  switchOnlineTab('ranking');
+  backToOnlineGrid();
   openModal('onlineModal');
   refreshOnlineData();
   if(onlinePollTimer) clearInterval(onlinePollTimer);
   onlinePollTimer = setInterval(pollOnlineDuel, 2500);
+}
+function openRankingModal(){
+  if(!requireInternetConnection()) return;
+  switchRankingMode(onlineRankingMode || 'power');
+  openModal('rankingModal');
+  refreshOnlineData();
+}
+function openFriendsModal(){
+  if(!requireInternetConnection()) return;
+  openModal('friendsModal');
+  fetchAndRenderFriends();
+}
+async function openChatModal(){
+  if(!requireInternetConnection()) return;
+  openModal('chatModal');
+  renderOnlineChat();
+  try {
+    const ch = await fetchJsonTimeout(PAYMENT_API_URL + '/online/chat');
+    if(Array.isArray(ch.messages)){
+      onlineChatCache = ch.messages;
+      renderOnlineChat();
+    }
+  } catch(e){}
 }
 
 function closeOnlineModal(){
@@ -8531,17 +8608,10 @@ function switchClanTab(tab){
   renderClanUI();
 }
 function bindClanVKBInputs(){
-  const bind = (id, label) => {
+  ['clanNameInput','clanInviteInput'].forEach(id => {
     const el = document.getElementById(id);
-    if(!el || el.dataset.vkbBound) return;
-    el.dataset.vkbBound = '1';
-    el.setAttribute('readonly', 'readonly');
-    const fn = (e) => { if(e) e.preventDefault(); el.blur(); openVKB(el, label); };
-    el.addEventListener('pointerdown', fn);
-    el.addEventListener('focus', fn);
-  };
-  bind('clanNameInput', 'Nome do Clã');
-  bind('clanInviteInput', 'ID do Jogador');
+    if(el) el.removeAttribute('readonly');
+  });
 }
 async function refreshClanData(silent){
   const me = getMyOnlineProfile();
@@ -9001,11 +9071,7 @@ function clsLabelShort(c){
 
 function bindArenaVKBInput(){
   const el = document.getElementById('arenaJoinCodeInput');
-  if(!el || el.dataset.vkbBound) return;
-  el.dataset.vkbBound = '1';
-  const fn = (e) => { if(e) e.preventDefault(); el.blur(); openVKB(el, 'Código da Sala'); };
-  el.addEventListener('pointerdown', fn);
-  el.addEventListener('focus', fn);
+  if(el) el.removeAttribute('readonly');
 }
 
 function renderArenaRoomUI(){
@@ -11179,6 +11245,11 @@ Object.assign(window, {
   openModal,
   openMyMountsModal,
   openOnlineModal,
+  openOnlineSubView,
+  backToOnlineGrid,
+  openRankingModal,
+  openFriendsModal,
+  openChatModal,
   openPlayerProfile,
   openQuickSkinWingModal,
   openShopFromLobby,
@@ -11342,3 +11413,4 @@ Object.assign(window, {
   wingSprite,
   xpNeeded
 });
+```
