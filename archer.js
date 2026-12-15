@@ -62,7 +62,7 @@ export function createArcher() {
   mesh.add(pelvis);
 
   const pelvisMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.15, 0.16, 0.18, 12),
+    new THREE.CylinderGeometry(0.18, 0.19, 0.19, 12),
     mats.leatherDark
   );
   pelvisMesh.castShadow = true;
@@ -70,7 +70,7 @@ export function createArcher() {
 
   // Cinto e fivela
   const belt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.168, 0.168, 0.06, 14),
+    new THREE.CylinderGeometry(0.198, 0.198, 0.065, 14),
     mats.leatherMid
   );
   belt.position.y = 0.05;
@@ -78,38 +78,66 @@ export function createArcher() {
   pelvis.add(belt);
 
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.065, 0.03), mats.gold);
-  buckle.position.set(0, 0.05, 0.165);
+  buckle.position.set(0, 0.05, 0.195);
   pelvis.add(buckle);
 
-  // Vestido élfico feminino (oculto no masculino)
+  // Saia élfica fluida em camadas (painéis móveis que acompanham o movimento)
   const femDressGroup = new THREE.Group();
   femDressGroup.visible = false;
-  const dressSkirt = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.155, 0.30, 0.46, 14, 1, true),
-    mats.clothGreen
-  );
-  dressSkirt.material = mats.clothGreen.clone();
-  dressSkirt.material.side = THREE.DoubleSide;
-  dressSkirt.position.y = -0.18;
-  dressSkirt.castShadow = true;
-  femDressGroup.add(dressSkirt);
+  femDressGroup.position.y = 0.02;
+  const skirtMat = mats.clothGreen.clone();
+  skirtMat.side = THREE.DoubleSide;
+  const skirtTrimMat = mats.gold.clone();
+  skirtTrimMat.side = THREE.DoubleSide;
+  const skirtPanels = [];
+  const PANEL_COUNT = 8;
+  for (let pi = 0; pi < PANEL_COUNT; pi++) {
+    const pPivot = new THREE.Group();
+    const ang = (pi / PANEL_COUNT) * Math.PI * 2;
+    pPivot.rotation.y = ang;
+    const panelGeo = new THREE.PlaneGeometry(0.16, 0.46, 1, 3);
+    panelGeo.translate(0, -0.23, 0);
+    const panel = new THREE.Mesh(panelGeo, skirtMat);
+    panel.position.z = 0.165;
+    panel.rotation.x = -0.28;
+    panel.castShadow = true;
+    pPivot.add(panel);
 
-  const dressTrim = new THREE.Mesh(
-    new THREE.TorusGeometry(0.295, 0.018, 6, 16),
-    mats.gold
-  );
-  dressTrim.rotation.x = Math.PI * 0.5;
-  dressTrim.position.y = -0.405;
-  femDressGroup.add(dressTrim);
+    const trimStrip = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.032, 0.014), skirtTrimMat);
+    trimStrip.position.set(0, -0.44, 0.165 + Math.sin(0.28) * 0.44);
+    pPivot.add(trimStrip);
+
+    femDressGroup.add(pPivot);
+    skirtPanels.push({ panel, trimStrip, phase: pi * 0.78 });
+  }
+  const dressSkirt = { material: skirtMat };
   pelvis.add(femDressGroup);
+
+  // Abas móveis do casaco masculino
+  const maleCoatGroup = new THREE.Group();
+  maleCoatGroup.position.y = 0.01;
+  const coatFlaps = [];
+  [-1, 1].forEach((sideSign, idx) => {
+    const cPivot = new THREE.Group();
+    cPivot.position.set(sideSign * 0.14, 0, -0.04);
+    const cGeo = new THREE.PlaneGeometry(0.14, 0.34);
+    cGeo.translate(0, -0.17, 0);
+    const flap = new THREE.Mesh(cGeo, skirtMat);
+    flap.rotation.y = sideSign * 0.35;
+    flap.rotation.x = 0.16;
+    cPivot.add(flap);
+    maleCoatGroup.add(cPivot);
+    coatFlaps.push({ pivot: cPivot, phase: idx * 1.4 });
+  });
+  pelvis.add(maleCoatGroup);
 
   // --- PERNAS ARTICULADAS ---
   function buildLeg(sideSign) {
     const hip = new THREE.Group();
-    hip.position.set(sideSign * 0.105, -0.05, 0);
+    hip.position.set(sideSign * 0.12, -0.05, 0);
     pelvis.add(hip);
 
-    const thigh = createCapsuleLimb(0.072, 0.058, 0.42, mats.clothGreen, 10);
+    const thigh = createCapsuleLimb(0.09, 0.072, 0.42, mats.clothGreen, 10);
     hip.add(thigh);
 
     const knee = new THREE.Group();
@@ -122,7 +150,7 @@ export function createArcher() {
     kneePad.position.z = 0.015;
     knee.add(kneePad);
 
-    const shin = createCapsuleLimb(0.055, 0.044, 0.41, mats.leatherDark, 10);
+    const shin = createCapsuleLimb(0.068, 0.056, 0.41, mats.leatherDark, 10);
     knee.add(shin);
 
     // Bota
@@ -130,7 +158,7 @@ export function createArcher() {
     foot.position.y = -0.41;
     knee.add(foot);
 
-    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.08, 0.21), mats.leatherDark);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.085, 0.22), mats.leatherDark);
     boot.position.set(0, -0.01, 0.045);
     boot.castShadow = true;
     foot.add(boot);
@@ -147,21 +175,21 @@ export function createArcher() {
   pelvis.add(spine);
 
   const torso = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.19, 0.145, 0.48, 12),
+    new THREE.CylinderGeometry(0.23, 0.178, 0.48, 12),
     mats.clothGreen
   );
   torso.position.y = 0.24;
-  torso.scale.set(1.1, 1, 0.78);
+  torso.scale.set(1.18, 1, 0.88);
   torso.castShadow = true;
   spine.add(torso);
 
   // Peitoral de couro reforçado
   const chestArmor = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.2, 0.16, 0.34, 12),
+    new THREE.CylinderGeometry(0.242, 0.195, 0.35, 12),
     mats.leatherMid
   );
   chestArmor.position.y = 0.28;
-  chestArmor.scale.set(1.08, 1, 0.82);
+  chestArmor.scale.set(1.16, 1, 0.90);
   chestArmor.castShadow = true;
   spine.add(chestArmor);
 
@@ -204,29 +232,62 @@ export function createArcher() {
   capeMesh.castShadow = true;
   capePivot.add(capeMesh);
 
-  // Asas 3D nas costas
+  // Emblema / Gema peitoral para skins avançadas
+  const chestGem = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.055, 0),
+    mats.crownMat
+  );
+  chestGem.position.set(0, 0.32, 0.175);
+  chestGem.visible = false;
+  spine.add(chestGem);
+
+  // Aura orbital lendária (esferas de energia + anel flutuante)
+  const legendAuraGroup = new THREE.Group();
+  legendAuraGroup.visible = false;
+  legendAuraGroup.position.set(0, 0.28, 0);
+  const auraOrbs = [];
+  for (let oi = 0; oi < 4; oi++) {
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.048, 0), mats.crownMat);
+    legendAuraGroup.add(orb);
+    auraOrbs.push({ orb, offset: (oi / 4) * Math.PI * 2 });
+  }
+  spine.add(legendAuraGroup);
+
+  // Asas 3D Flamejantes Épicas nas costas (curvas e brilhantes)
   const wingsGroup = new THREE.Group();
   wingsGroup.visible = false;
-  wingsGroup.position.set(0, 0.36, -0.15);
+  wingsGroup.position.set(0, 0.42, -0.17);
   spine.add(wingsGroup);
+
+  function createFlameWingGeo(dir, scale) {
+    const s = new THREE.Shape();
+    s.moveTo(0, 0);
+    s.quadraticCurveTo(dir * 0.28 * scale, 0.42 * scale, dir * 0.88 * scale, 0.62 * scale);
+    s.quadraticCurveTo(dir * 0.66 * scale, 0.32 * scale, dir * 0.78 * scale, 0.24 * scale);
+    s.quadraticCurveTo(dir * 0.56 * scale, 0.12 * scale, dir * 0.64 * scale, 0.02 * scale);
+    s.quadraticCurveTo(dir * 0.42 * scale, -0.05 * scale, dir * 0.46 * scale, -0.18 * scale);
+    s.quadraticCurveTo(dir * 0.22 * scale, -0.16 * scale, 0, -0.14 * scale);
+    s.closePath();
+    return new THREE.ShapeGeometry(s, 10);
+  }
 
   function buildWingSide(dir) {
     const wg = new THREE.Group();
-    wg.position.set(dir * 0.08, 0, 0);
-    const bladeSpecs = [
-      { w: 0.44, h: 0.16, y: 0.14, rz: dir * 0.42, mat: mats.wingOuter },
-      { w: 0.38, h: 0.14, y: 0.03, rz: dir * 0.18, mat: mats.wingMid },
-      { w: 0.30, h: 0.11, y: -0.07, rz: dir * -0.08, mat: mats.wingCore }
-    ];
-    bladeSpecs.forEach((sp, bi) => {
-      const geo = new THREE.PlaneGeometry(sp.w, sp.h);
-      geo.translate(dir * sp.w * 0.5, 0, 0);
-      const m = new THREE.Mesh(geo, sp.mat);
-      m.position.set(0, sp.y, -bi * 0.015);
-      m.rotation.z = sp.rz;
-      m.rotation.y = -dir * 0.28;
-      wg.add(m);
-    });
+    wg.position.set(dir * 0.06, 0, 0);
+    wg.rotation.y = -dir * 0.30;
+
+    const outerMesh = new THREE.Mesh(createFlameWingGeo(dir, 1.08), mats.wingOuter);
+    outerMesh.position.z = -0.02;
+    wg.add(outerMesh);
+
+    const midMesh = new THREE.Mesh(createFlameWingGeo(dir, 0.84), mats.wingMid);
+    midMesh.position.set(dir * 0.02, 0.02, -0.005);
+    wg.add(midMesh);
+
+    const coreMesh = new THREE.Mesh(createFlameWingGeo(dir, 0.56), mats.wingCore);
+    coreMesh.position.set(dir * 0.03, 0.03, 0.01);
+    wg.add(coreMesh);
+
     wingsGroup.add(wg);
     return wg;
   }
@@ -337,12 +398,12 @@ export function createArcher() {
   // --- BRAÇOS & OMBREIRAS ---
   function buildArm(sideSign) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(sideSign * 0.23, 0.44, 0);
+    shoulder.position.set(sideSign * 0.27, 0.44, 0);
     spine.add(shoulder);
 
     // Ombreira
     const pauldron = new THREE.Mesh(
-      new THREE.SphereGeometry(0.082, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      new THREE.SphereGeometry(0.098, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55),
       mats.leatherMid
     );
     pauldron.rotation.z = -sideSign * 0.35;
@@ -350,14 +411,14 @@ export function createArcher() {
     pauldron.castShadow = true;
     shoulder.add(pauldron);
 
-    const upperArm = createCapsuleLimb(0.052, 0.044, 0.28, mats.clothGreen, 10);
+    const upperArm = createCapsuleLimb(0.066, 0.056, 0.28, mats.clothGreen, 10);
     shoulder.add(upperArm);
 
     const elbow = new THREE.Group();
     elbow.position.y = -0.28;
     shoulder.add(elbow);
 
-    const forearm = createCapsuleLimb(0.044, 0.036, 0.26, mats.leatherDark, 10);
+    const forearm = createCapsuleLimb(0.056, 0.046, 0.26, mats.leatherDark, 10);
     elbow.add(forearm);
 
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), mats.skin);
@@ -485,22 +546,37 @@ export function createArcher() {
     hoodTip.visible = !isFem;
     femHeadGroup.visible = isFem;
     femDressGroup.visible = isFem;
+    maleCoatGroup.visible = !isFem;
   }
 
   function applySkin(skinObj) {
     if (!skinObj) return;
     if (skinObj.body) {
       mats.clothGreen.color.set(skinObj.body);
-      dressSkirt.material.color.set(skinObj.body);
+      skirtMat.color.set(skinObj.body);
     }
     if (skinObj.theme) mats.capeGreen.color.set(skinObj.theme);
-    if (skinObj.accent) mats.leatherMid.color.set(skinObj.accent);
+    if (skinObj.accent) {
+      mats.leatherMid.color.set(skinObj.accent);
+      skirtTrimMat.color.set(skinObj.accent);
+    }
     if (skinObj.pants) mats.leatherDark.color.set(skinObj.pants);
     if (skinObj.skin) mats.skin.color.set(skinObj.skin);
-    if (skinObj.crown) {
-      mats.crownMat.color.set(skinObj.crown);
-      mats.crownMat.emissive.set(skinObj.theme || skinObj.crown);
-      crownGroup.visible = true;
+
+    const hasFx = !!skinObj.fx;
+    const isUpgraded = (skinObj.price && skinObj.price >= 2000) || hasFx;
+    chestGem.visible = isUpgraded;
+    legendAuraGroup.visible = hasFx;
+    mats.clothGreen.emissive.set(hasFx ? (skinObj.theme || skinObj.body) : '#000000');
+    mats.clothGreen.emissiveIntensity = hasFx ? 0.25 : 0;
+    skirtMat.emissive.set(hasFx ? (skinObj.theme || skinObj.body) : '#000000');
+    skirtMat.emissiveIntensity = hasFx ? 0.22 : 0;
+
+    if (skinObj.crown || hasFx) {
+      const crCol = skinObj.crown || skinObj.accent || '#ffd740';
+      mats.crownMat.color.set(crCol);
+      mats.crownMat.emissive.set(skinObj.theme || crCol);
+      crownGroup.visible = !!skinObj.crown;
     } else {
       crownGroup.visible = false;
     }
@@ -685,9 +761,32 @@ export function createArcher() {
     }
 
     if (wingsGroup.visible) {
-      const flap = Math.sin(idleTime * 4.5) * 0.16;
-      leftWing.rotation.y = flap;
-      rightWing.rotation.y = -flap;
+      const flap = Math.sin(idleTime * 4.2) * 0.18;
+      leftWing.rotation.y = 0.28 + flap;
+      rightWing.rotation.y = -0.28 - flap;
+    }
+    if (femDressGroup.visible) {
+      const moveAmp = isMoving ? 1 : 0;
+      for (let pi = 0; pi < skirtPanels.length; pi++) {
+        const sp = skirtPanels[pi];
+        const wave = Math.sin(idleTime * (isMoving ? 9 : 2.6) + sp.phase) * (0.06 + moveAmp * 0.14);
+        sp.panel.rotation.x = -0.28 - moveAmp * 0.12 - wave;
+        sp.trimStrip.position.z = 0.165 + Math.sin(0.28 + moveAmp * 0.12 + wave) * 0.44;
+      }
+    }
+    if (maleCoatGroup.visible) {
+      for (let ci = 0; ci < coatFlaps.length; ci++) {
+        const cf = coatFlaps[ci];
+        cf.pivot.rotation.x = 0.12 + (isMoving ? 0.25 : 0) + Math.sin(idleTime * (isMoving ? 9 : 2.4) + cf.phase) * 0.08;
+      }
+    }
+    if (legendAuraGroup.visible) {
+      for (let oi = 0; oi < auraOrbs.length; oi++) {
+        const ao = auraOrbs[oi];
+        const oa = idleTime * 2.4 + ao.offset;
+        ao.orb.position.set(Math.cos(oa) * 0.42, Math.sin(idleTime * 3.5 + ao.offset) * 0.14, Math.sin(oa) * 0.42);
+        ao.orb.rotation.y = oa;
+      }
     }
 
     pelvis.position.y = pelvisY;
