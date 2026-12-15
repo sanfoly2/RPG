@@ -24,7 +24,7 @@
   }
 }
 </script>
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=28">
 </head>
 <body>
 <div id="pingHudBadge">📶 -- ms</div>
@@ -160,9 +160,9 @@
     <div class="lobby-main">
       <div class="lobby-hero">
         <div class="lobby-hero-actions">
-          <div class="lobby-icon-row">
+          <div class="lobby-icon-row" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px">
             <button type="button" class="lobby-icon-btn mounts" onclick="openMyMountsModal()" title="Montarias" aria-label="Montarias">🐎</button>
-            <button type="button" class="lobby-icon-btn skins" onclick="openQuickSkinWingModal()" title="Moda e Asas" aria-label="Moda e Asas">👑</button>
+            <button type="button" class="lobby-icon-btn skins" onclick="openQuickSkinWingModal()" title="Moda e Asas" aria-label="Moda e Asas"><svg viewBox="0 0 32 32" width="23" height="23" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,0.8))"><defs><linearGradient id="modaCloak" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="55%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#3b0764"/></linearGradient><linearGradient id="modaGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><path d="M11 6 L21 6 L26 25 L16 28 L6 25 Z" fill="url(#modaCloak)" stroke="url(#modaGold)" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 6 Q16 11 21 6 L23 11 Q16 14 9 11 Z" fill="url(#modaGold)"/><circle cx="16" cy="11.5" r="2.2" fill="#38bdf8" stroke="#fef08a" stroke-width="1"/><path d="M16 15 L17.3 18.5 L20.8 19.5 L17.3 20.5 L16 24 L14.7 20.5 L11.2 19.5 L14.7 18.5 Z" fill="#fef08a" opacity="0.9"/></svg></button>
             <button type="button" class="lobby-icon-btn" style="border-color:rgba(148,163,184,0.55)" onclick="openCfgModal()" title="Configurações" aria-label="Configurações">⚙️</button>
           </div>
           <button type="button" class="lobby-gift-btn" id="lobbyGiftBtn" onclick="openFirstRecharge()" title="Primeira Recarga">
@@ -366,7 +366,7 @@
 
   <div class="modal" id="chatModal">
     <div style="width:100%;max-width:720px;margin:0 auto;display:flex;flex-direction:column;flex:1;min-height:0">
-      <div id="onlineChatTopBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex:0 0 auto">
+      <div id="onlineChatTopBar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;padding-right:92px;flex:0 0 auto">
         <span style="font-size:15px;font-weight:900;color:#7ce8ff">💬 Chat Global</span>
         <button type="button" id="onlineChatCloseBtn" onclick="closeModal('chatModal')" aria-label="Fechar chat" style="width:32px;height:32px;border-radius:10px;border:1.5px solid rgba(255,110,110,0.65);background:rgba(185,28,28,0.45);color:#fff;font-size:16px;font-weight:900;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">✕</button>
       </div>
@@ -643,12 +643,12 @@
 
   <div id="quickSkinWingModal">
     <div class="qsw-head">
-      <h2 style="font-family:'Cinzel','Exo 2',serif;letter-spacing:1.5px">MODA &amp; ASAS</h2>
+      <h2 style="font-family:'Cinzel',Georgia,serif;font-weight:900;font-size:17px;letter-spacing:1.8px;background:linear-gradient(180deg,#fffbeb,#ffd54f 55%,#ea580c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.85))">MODAS &amp; ASAS</h2>
       <button type="button" class="qsw-close" onclick="closeQuickSkinWingModal()">✕ Fechar</button>
     </div>
     <div class="shop-tabs" style="margin-bottom:6px">
-      <button type="button" class="tab-btn active" id="qswTabSkins" onclick="switchQuickSkinWingTab('skins')" style="font-family:'Cinzel','Exo 2',serif;letter-spacing:.8px">Skins</button>
-      <button type="button" class="tab-btn" id="qswTabWings" onclick="switchQuickSkinWingTab('wings')" style="font-family:'Cinzel','Exo 2',serif;letter-spacing:.8px">Asas</button>
+      <button type="button" class="tab-btn active" id="qswTabSkins" onclick="switchQuickSkinWingTab('skins')">Modas</button>
+      <button type="button" class="tab-btn" id="qswTabWings" onclick="switchQuickSkinWingTab('wings')">Asas</button>
     </div>
     <div id="qswPreviewBanner" style="display:none;font-size:10.5px;font-weight:800;color:#93c5fd;background:rgba(30,58,138,0.45);border:1px solid rgba(96,165,250,0.45);border-radius:8px;padding:4px 8px;margin-bottom:6px;text-align:center"></div>
     <div class="qsw-grid" id="qswList"></div>
