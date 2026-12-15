@@ -24,7 +24,7 @@
   }
 }
 </script>
-<link rel="stylesheet" href="./style.css?v=28">
+<link rel="stylesheet" href="./style.css?v=30">
 </head>
 <body>
 <div id="pingHudBadge">📶 -- ms</div>
@@ -116,7 +116,7 @@
         <svg viewBox="0 0 24 24" width="22" height="22"><path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.76 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.91 6.16-4.91z"/><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.89 3.02c2.28-2.1 3.53-5.2 3.53-8.84z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#34A853" d="M12 23c3.24 0 5.95-1.08 7.93-2.91l-3.89-3.02c-1.08.72-2.45 1.16-4.04 1.16-3.13 0-5.78-2.11-6.73-4.96L1.61 16.1C3.41 19.72 7.36 23 12 23z"/></svg>
         Entrar com Google
       </button>
-      <div id="authHint" style="margin-top:8px;font-size:11px;color:#94a3b8;text-align:center">Conta única com ID permanente</div>
+      <div id="authHint" style="display:none"></div>
       <div style="margin-top:6px;font-size:10px;color:#cbd5e1;text-align:center">© 2026 <b>Foly Games</b> • Todos os direitos reservados • <a href="/privacidade" target="_blank" style="color:#7ce8ff;text-decoration:none">Privacidade</a> • <a href="/termos" target="_blank" style="color:#7ce8ff;text-decoration:none">Termos</a></div>
     </div>
 
@@ -132,7 +132,7 @@
   <div class="modal" id="classPicker">
     <h1>CRIAR PERSONAGEM</h1>
     <p>Escolha o nome e a classe do seu herói</p>
-    <div id="classPickerId" style="font-size:11px;color:#7ce8ff;font-weight:800;margin-bottom:8px"></div>
+    <div id="classPickerId" style="display:none"></div>
     <input type="text" class="auth-input" id="charName" placeholder="Nome do personagem (obrigatório)" autocomplete="off" maxlength="16">
     <div class="classes" id="classList"></div>
     <div class="gender-row" id="genderRow">
@@ -152,7 +152,7 @@
       </div>
       <div class="lobby-res">
         <div class="lobby-pill" style="color:#ffd54f" id="lobbyGold">0</div>
-        <div class="lobby-pill" style="color:#7ce8ff" id="lobbyDia">0</div>
+        <div class="lobby-pill lobby-dia-pill" style="color:#7ce8ff"><span id="lobbyDia">0</span><button type="button" class="lobby-dia-plus" onclick="openShopFromLobby('buydia')" title="Comprar Diamantes" aria-label="Comprar Diamantes">+</button></div>
         <div class="lobby-pill" id="lobbyGems"><svg class="stone-dia" viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 0 3px rgba(255,255,255,0.65))"><polygon points="6,3 18,3 22,9 2,9" fill="#ffffff"/><polygon points="8.5,3 15.5,3 15,9 9,9" fill="#e2e8f0"/><polygon points="2,9 9,9 12,21" fill="#cbd5e1"/><polygon points="9,9 15,9 12,21" fill="#e2e8f0"/><polygon points="15,9 22,9 12,21" fill="#94a3b8"/><polygon points="6,3 18,3 22,9 12,21 2,9" fill="none" stroke="#f8fafc" stroke-width="1.3" stroke-linejoin="round"/></svg>0 <svg class="stone-dia" viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 0 3px rgba(74,222,128,0.65))"><polygon points="6,3 18,3 22,9 2,9" fill="#bbf7d0"/><polygon points="8.5,3 15.5,3 15,9 9,9" fill="#4ade80"/><polygon points="2,9 9,9 12,21" fill="#22c55e"/><polygon points="9,9 15,9 12,21" fill="#4ade80"/><polygon points="15,9 22,9 12,21" fill="#15803d"/><polygon points="6,3 18,3 22,9 12,21 2,9" fill="none" stroke="#86efac" stroke-width="1.3" stroke-linejoin="round"/></svg>0 <svg class="stone-dia" viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 0 3px rgba(250,204,21,0.65))"><polygon points="6,3 18,3 22,9 2,9" fill="#fef9c3"/><polygon points="8.5,3 15.5,3 15,9 9,9" fill="#fde047"/><polygon points="2,9 9,9 12,21" fill="#eab308"/><polygon points="9,9 15,9 12,21" fill="#fde047"/><polygon points="15,9 22,9 12,21" fill="#a16207"/><polygon points="6,3 18,3 22,9 12,21 2,9" fill="none" stroke="#fef08a" stroke-width="1.3" stroke-linejoin="round"/></svg>0 <svg class="stone-dia" viewBox="0 0 24 24" width="12" height="12" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 0 3px rgba(255,68,68,0.7))"><polygon points="6,3 18,3 22,9 2,9" fill="#fecaca"/><polygon points="8.5,3 15.5,3 15,9 9,9" fill="#ff5252"/><polygon points="2,9 9,9 12,21" fill="#ef4444"/><polygon points="9,9 15,9 12,21" fill="#ff5252"/><polygon points="15,9 22,9 12,21" fill="#991b1b"/><polygon points="6,3 18,3 22,9 12,21 2,9" fill="none" stroke="#fca5a5" stroke-width="1.3" stroke-linejoin="round"/></svg>0</div>
       </div>
     </div>
@@ -183,7 +183,7 @@
         </div>
         <div class="lobby-social-row">
           <button type="button" class="lobby-social-btn rank" onclick="openRankingModal()"><span>🏆</span><span>Ranking</span></button>
-          <button type="button" class="lobby-social-btn friends" onclick="openFriendsModal()"><span>👥</span><span>Amigos</span></button>
+          <button type="button" class="lobby-social-btn friends" style="position:relative" onclick="openFriendsModal()"><span>👥</span><span>Amigos</span><span id="lobbyFriendsDot" style="display:none;position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#ef4444;border:1.5px solid #fff;box-shadow:0 0 6px #ef4444"></span></button>
           <button type="button" class="lobby-social-btn chat" onclick="openChatModal()"><span>💬</span><span>Chat</span></button>
         </div>
         <canvas id="lobbyHeroCanvas" width="320" height="270"></canvas>
@@ -353,15 +353,26 @@
 
   <div class="modal" id="friendsModal" style="z-index:118">
     <h1 style="margin-bottom:4px">👥 AMIGOS</h1>
-    <p style="margin-bottom:8px">Adicione amigos pelo ID e convide para jogar</p>
-    <div style="width:100%;max-width:720px;margin:0 auto">
+    <p style="margin-bottom:8px">Adicione amigos pelo ID, converse ou convide para jogar</p>
+    <div id="friendsListView" style="width:100%;max-width:720px;margin:0 auto">
       <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px">
         <input id="friendAddIdInput" type="text" maxlength="48" autocomplete="off" placeholder="Colar ID do amigo para adicionar..." style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12.5px">
         <button type="button" class="btn-primary" style="padding:9px 12px;font-size:12px" onclick="addFriendByInput()">➕ Adicionar</button>
       </div>
       <div class="event-list" id="onlineFriendsList" style="max-height:255px;overflow-y:auto"></div>
     </div>
-    <div class="action-row"><button class="btn-secondary" onclick="closeModal('friendsModal')">Fechar</button></div>
+    <div id="friendDmPanel" style="display:none;width:100%;max-width:720px;margin:0 auto;flex-direction:column;gap:8px;background:rgba(15,23,42,0.9);border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <button type="button" class="btn-secondary" style="padding:5px 10px;font-size:11.5px" onclick="closeFriendDm()">← Voltar</button>
+        <div id="friendDmTitle" style="font-size:13px;font-weight:900;color:#7ce8ff">Conversa</div>
+      </div>
+      <div id="friendDmMsgs" style="height:175px;overflow-y:auto;background:rgba(2,6,23,0.65);border:1px solid rgba(148,163,184,0.2);border-radius:9px;padding:8px;display:flex;flex-direction:column;gap:5px;font-size:12px"></div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <input id="friendDmInput" type="text" maxlength="240" placeholder="Escreva uma mensagem..." style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.95);color:#fff;font-size:12.5px" onkeydown="if(event.key==='Enter')sendFriendDm()">
+        <button type="button" class="btn-primary" style="padding:9px 14px;font-size:12px" onclick="sendFriendDm()">Enviar</button>
+      </div>
+    </div>
+    <div class="action-row"><button class="btn-secondary" onclick="closeFriendDm();closeModal('friendsModal')">Fechar</button></div>
   </div>
 
   <div class="modal" id="chatModal">
@@ -414,9 +425,8 @@
   </div>
 
   <div class="modal" id="arenaRoomModal">
-    <h1 style="background:linear-gradient(90deg,#38bdf8,#fbbf24,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent">⚔️ SALA DA ARENA 3V3</h1>
-    <p style="margin-bottom:8px">Forme seu Trio ou entre na fila automática — 100% Jogadores Reais (3v3, sem bots)</p>
-    <div class="arena-room-card">
+    <h1 style="font-family:'Cinzel',Georgia,serif;letter-spacing:1.6px;background:linear-gradient(90deg,#38bdf8,#fbbf24,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent">ARENA 3X3</h1>
+    <div class="arena-room-card" style="display:flex;flex-direction:column;gap:8px">
       <div class="arena-id-bar">
         <div class="arena-id-pill" id="arenaRoomIdBadge">ID: ARENA-0000</div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -425,25 +435,24 @@
         </div>
       </div>
 
-      <div class="arena-vs-grid">
-        <div class="arena-team-col">
-          <div style="font-size:11.5px;font-weight:900;color:#38bdf8;text-align:center">🔵 SEU TIME (AZUL)</div>
-          <div id="arenaBlueSlots" style="display:flex;flex-direction:column;gap:6px"></div>
-        </div>
-        <div class="arena-vs-badge">VS</div>
-        <div class="arena-team-col red">
-          <div style="font-size:11.5px;font-weight:900;color:#f87171;text-align:center">🔴 TIME ADVERSÁRIO</div>
-          <div id="arenaRedSlots" style="display:flex;flex-direction:column;gap:6px"></div>
-        </div>
+      <div id="arenaGroupSlots" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"></div>
+
+      <div id="arenaPowerBalanceTxt" style="font-size:11px;color:#fde047;font-weight:800;text-align:center">⚔️ Pareamento aleatório 3x3 — jogue só ou em trio contra 3 oponentes reais</div>
+      <div class="action-row" style="margin-top:2px;flex-wrap:wrap">
+        <button type="button" class="btn-secondary" onclick="inviteArenaInGlobalChat()" style="padding:8px 11px;font-size:11.5px;border-color:#38bdf8;color:#7ce8ff">📢 Chat Global</button>
+        <button type="button" class="btn-secondary" onclick="openFriendsToInvite('arena3v3')" style="padding:8px 11px;font-size:11.5px;border-color:#4ade80;color:#86efac">👥 Chamar Amigo</button>
+        <button type="button" id="arenaMatchBtn" class="btn-primary" onclick="startArena3v3Matchmaking()" style="padding:9px 15px;font-size:12.5px">⚔️ Parear 3x3</button>
+        <button type="button" id="arenaCancelSearchBtn" class="btn-secondary" onclick="cancelArena3v3Search()" style="display:none;padding:8px 12px;font-size:11.5px;border-color:#f87171;color:#fca5a5">Cancelar Busca</button>
+        <button type="button" class="btn-secondary" onclick="leaveArenaRoom()" style="padding:8px 12px;font-size:11.5px">Sair</button>
       </div>
 
-      <div id="arenaPowerBalanceTxt" style="margin-top:9px;font-size:11px;color:#fde047;font-weight:800;text-align:center">⚔️ Somente jogadores reais — pareia automaticamente assim que houver 6 jogadores</div>
-      <div class="action-row" style="margin-top:10px;flex-wrap:wrap">
-        <button type="button" class="btn-secondary" onclick="inviteArenaInGlobalChat()" style="padding:9px 13px;font-size:12px;border-color:#38bdf8;color:#7ce8ff">📢 Convidar no Chat Global</button>
-        <button type="button" class="btn-secondary" onclick="openFriendsToInvite('arena3v3')" style="padding:9px 13px;font-size:12px;border-color:#4ade80;color:#86efac">👥 Chamar Amigo</button>
-        <button type="button" id="arenaMatchBtn" class="btn-primary" onclick="startArena3v3Matchmaking()" style="padding:10px 18px;font-size:13px">⚔️ Parear e Entrar na Batalha</button>
-        <button type="button" id="arenaCancelSearchBtn" class="btn-secondary" onclick="cancelArena3v3Search()" style="display:none;padding:9px 13px;font-size:12px;border-color:#f87171;color:#fca5a5">Cancelar Busca</button>
-        <button type="button" class="btn-secondary" onclick="leaveArenaRoom()" style="padding:9px 13px;font-size:12px">Sair da Sala</button>
+      <div style="background:rgba(2,6,23,0.62);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:10.5px;font-weight:800;color:#7ce8ff">💬 Chat da Sala (só quem está na sala vê)</div>
+        <div id="arenaRoomChatMsgs" style="height:68px;overflow-y:auto;font-size:11.5px;color:#e2e8f0;display:flex;flex-direction:column;gap:3px"></div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input id="arenaRoomChatInput" type="text" maxlength="200" placeholder="Conversar na sala..." style="flex:1;padding:6px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(15,23,42,0.92);color:#fff;font-size:11.5px" onkeydown="if(event.key==='Enter')sendArenaRoomChat()">
+          <button type="button" class="btn-primary" style="padding:6px 11px;font-size:11px" onclick="sendArenaRoomChat()">Enviar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -458,16 +467,16 @@
   </div>
 
   <div class="modal" id="shopModal">
-    <h1>LOJA</h1>
-    <p>Equipamentos, Skins de Ouro e Skins Lendárias de Diamante</p>
-    <div class="tabs">
-      <div class="tab active" data-tab="equip" onclick="switchShopTab('equip')">⚔️ Equipamentos</div>
-      <div class="tab" data-tab="skins" onclick="switchShopTab('skins')">🎨 Skins (Ouro)</div>
-      <div class="tab" data-tab="diamond" onclick="switchShopTab('diamond')">Skins Lendárias</div>
-      <div class="tab" data-tab="mounts" onclick="switchShopTab('mounts')">🐎 Montarias (Nv.40)</div>
-      <div class="tab" data-tab="wings" onclick="switchShopTab('wings')" style="font-family:'Cinzel','Exo 2',serif">Asas</div>
-      <div class="tab" data-tab="stones" onclick="switchShopTab('stones')">💠 Pedras &amp; Gemas</div>
-      <div class="tab" data-tab="buydia" onclick="switchShopTab('buydia')">Comprar Diamantes</div>
+    <h1 class="shop-title">MERCADO REAL</h1>
+    <p class="shop-subtitle">Armaduras, modas exclusivas, asas e montarias lendárias</p>
+    <div class="tabs shop-tabs-bar">
+      <div class="tab active" data-tab="equip" onclick="switchShopTab('equip')">Equipamentos</div>
+      <div class="tab" data-tab="skins" onclick="switchShopTab('skins')">Modas (Ouro)</div>
+      <div class="tab" data-tab="diamond" onclick="switchShopTab('diamond')">Modas Lendárias</div>
+      <div class="tab" data-tab="mounts" onclick="switchShopTab('mounts')">Montarias</div>
+      <div class="tab" data-tab="wings" onclick="switchShopTab('wings')">Asas</div>
+      <div class="tab" data-tab="stones" onclick="switchShopTab('stones')">Pedras &amp; Gemas</div>
+      <div class="tab" data-tab="buydia" onclick="switchShopTab('buydia')">Diamantes</div>
     </div>
     <div class="tab-pane active" id="tab-equip">
       <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:12px" id="gemBalance"></div>
