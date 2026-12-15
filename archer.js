@@ -99,10 +99,12 @@ function ensureBowModel() {
       _shared.bowNormScale = TARGET_BOW_LENGTH / maxDim;
 
       const wrapper = new THREE.Group();
+      const centerGroup = new THREE.Group();
       fbx.position.sub(center);
-      // bow.fbx tem eixo longo em X e corda em +Y -> gira para ficar em pé na mão
-      fbx.rotation.set(0, 0, Math.PI * 0.5);
-      wrapper.add(fbx);
+      centerGroup.add(fbx);
+      // bow.fbx tem eixo longo em X e corda em +Y -> gira para ficar em pé (eixo longo em +Y, corda em -X, frente em +X)
+      centerGroup.rotation.set(0, 0, Math.PI * 0.5);
+      wrapper.add(centerGroup);
       _shared.bowScene = wrapper;
       return wrapper;
     })
@@ -129,10 +131,12 @@ function ensureArrowModel() {
       _shared.arrowNormScale = TARGET_ARROW_LENGTH / maxDim;
 
       const wrapper = new THREE.Group();
+      const centerGroup = new THREE.Group();
       fbx.position.sub(center);
+      centerGroup.add(fbx);
       // arrow.fbx tem eixo longo em X e ponta em +X -> gira para ponta apontar em +Y
-      fbx.rotation.set(0, 0, Math.PI * 0.5);
-      wrapper.add(fbx);
+      centerGroup.rotation.set(0, 0, Math.PI * 0.5);
+      wrapper.add(centerGroup);
       wrapper.scale.setScalar(_shared.arrowNormScale);
       _shared.arrowScene = wrapper;
       return wrapper;
@@ -513,18 +517,18 @@ export function createArcher() {
       bowGroup = new THREE.Group();
       const bowClone = bowTemplate.clone(true);
       bowClone.scale.setScalar(_shared.bowNormScale * invBase);
-      // Orienta o arco na mão esquerda da Arqueira (corda voltada para trás/corpo, arco vertical)
-      bowClone.rotation.set(0, Math.PI * 0.5, 0.12);
-      bowClone.position.set(0.02 * invBase, 0.06 * invBase, 0.02 * invBase);
+      // Orienta o arco na mão esquerda da Arqueira: eixo longo perpendicular ao antebraço (+X), frente em +Y e corda em -Y
+      bowClone.rotation.set(0, 0, -Math.PI * 0.5);
+      bowClone.position.set(0, 0.03 * invBase, 0.01 * invBase);
       bowGroup.add(bowClone);
 
-      // Flecha encaixada no arco ao mirar/atirar
+      // Flecha encaixada no arco ao mirar/atirar (ponta em +Y, alinhada com a frente do arco)
       ensureArrowModel().then((arrowTemplate) => {
         if (disposed || !arrowTemplate || !bowGroup) return;
         nockedArrow = arrowTemplate.clone(true);
         nockedArrow.scale.setScalar(_shared.arrowNormScale * invBase);
-        nockedArrow.rotation.set(Math.PI * 0.5, 0, 0);
-        nockedArrow.position.set(0.02 * invBase, 0.06 * invBase, 0.24 * invBase);
+        nockedArrow.rotation.set(0, 0, 0);
+        nockedArrow.position.set(0, 0.18 * invBase, 0);
         nockedArrow.visible = false;
         bowGroup.add(nockedArrow);
       });
@@ -628,7 +632,11 @@ export function createArcher() {
   function getArrowOrigin() {
     mesh.updateMatrixWorld(true);
     const origin = new THREE.Vector3();
-    if (leftHandBone || handBone) {
+    if (nockedArrow) {
+      nockedArrow.getWorldPosition(origin);
+    } else if (bowGroup) {
+      bowGroup.getWorldPosition(origin);
+    } else if (leftHandBone || handBone) {
       (leftHandBone || handBone).getWorldPosition(origin);
     } else {
       const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.quaternion);
