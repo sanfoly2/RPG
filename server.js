@@ -1,4 +1,3 @@
-```javascript
 const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
@@ -1846,4 +1845,3 @@ app.use((req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Servidor Épicos RPG rodando na porta ${PORT}`));
-```
