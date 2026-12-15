@@ -1,4 +1,4 @@
-const CACHE_NAME = 'epicos-rpg-v50';
+const CACHE_NAME = 'epicos-rpg-v51';
 const ASSETS = [
   './',
   './index.html',
@@ -31,7 +31,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.pathname.startsWith('/pix') || url.pathname.startsWith('/online') || url.pathname === '/health') return;
-  if (url.pathname.endsWith('.fbx')) {
+  if ((url.pathname.endsWith('.fbx') || url.pathname.endsWith('.glb'))) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;
