@@ -1430,6 +1430,86 @@ app.post('/online/dungeon/create', (req, res) => {
   res.json({ ok: true, room });
 });
 
+
+app.post('/online/dungeon/pair', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const player = b.player;
+  if (!player || !player.id) return res.status(400).json({ ok: false, error: 'Jogador inválido.' });
+  const difficulty = b.difficulty === 'epic' ? 'epic' : 'normal';
+  const entry = sanitizeDungeonMember(player);
+
+  // If already in a waiting room, check if there's another waiting room with space to merge into
+  let currentRoom = null;
+  for (const r of dungeonRooms.values()) {
+    if (r.status === 'waiting' && r.members.some(m => m.id === entry.id)) {
+      currentRoom = r;
+      break;
+    }
+  }
+
+  let targetRoom = null;
+  for (const r of dungeonRooms.values()) {
+    if (r.status === 'waiting' && r.difficulty === difficulty && r.members.length < 3) {
+      if (currentRoom && r.id === currentRoom.id) continue;
+      targetRoom = r;
+      break;
+    }
+  }
+
+  if (targetRoom) {
+    if (currentRoom) {
+      currentRoom.members = currentRoom.members.filter(m => m.id !== entry.id);
+      if (currentRoom.members.length === 0) dungeonRooms.delete(currentRoom.id);
+      else if (currentRoom.leaderId === entry.id) currentRoom.leaderId = currentRoom.members[0].id;
+    }
+    const idx = targetRoom.members.findIndex(m => m.id === entry.id);
+    if (idx >= 0) targetRoom.members[idx] = entry;
+    else targetRoom.members.push(entry);
+    targetRoom.updatedAt = Date.now();
+    return res.json({ ok: true, room: targetRoom, paired: true });
+  }
+
+  if (currentRoom) {
+    currentRoom.difficulty = difficulty;
+    currentRoom.bossMaxHp = getDungeonBossServerMaxHp(difficulty, 1);
+    currentRoom.bossHp = currentRoom.bossMaxHp;
+    currentRoom.updatedAt = Date.now();
+    return res.json({ ok: true, room: currentRoom, paired: false });
+  }
+
+  let roomId = '';
+  for (let i = 0; i < 12; i++) {
+    const code = Math.floor(1000 + Math.random() * 9000);
+    const candidate = 'MASM-' + code;
+    if (!dungeonRooms.has(candidate)) { roomId = candidate; break; }
+  }
+  if (!roomId) roomId = 'MASM-' + String(Date.now()).slice(-4);
+  const room = {
+    id: roomId,
+    leaderId: entry.id,
+    difficulty,
+    status: 'waiting',
+    members: [entry],
+    wave: 1,
+    bossMaxHp: getDungeonBossServerMaxHp(difficulty, 1),
+    bossHp: getDungeonBossServerMaxHp(difficulty, 1),
+    readyIds: [],
+    goAt: null,
+    states: {},
+    deadIds: [],
+    actions: [],
+    seq: 0,
+    chestsEarned: 0,
+    finished: false,
+    victory: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  dungeonRooms.set(roomId, room);
+  res.json({ ok: true, room, paired: false });
+});
+
 app.get('/online/dungeon/room/:id', (req, res) => {
   cleanupDungeonRooms();
   const roomId = String(req.params.id || '').trim().toUpperCase();
