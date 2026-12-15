@@ -10653,6 +10653,14 @@ async function inviteFriendToMode(friendId, mode){
       closeModal('friendsModal');
       openModal('onlineModal');
       openOnlineSubView('dungeon');
+    } else if(mode === 'arena3v3'){
+      closeModal('friendsModal');
+      closeModal('onlineModal');
+      openModal('arenaRoomModal');
+      if(typeof renderArenaRoomUI === 'function') renderArenaRoomUI();
+      if(!arenaRoomPollTimer && typeof pollArenaRoomState === 'function'){
+        arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
+      }
     }
   } catch(e){ toast('Erro ao enviar convite.', '#ff6b6b'); }
 }
