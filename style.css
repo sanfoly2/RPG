@@ -551,3 +551,26 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
     #authModal h1 { font-size: 26px !important; }
     #authHeroesCanvas { max-height: 102px; width: auto !important; margin: 0 auto; }
   }
+/* v30: Mercado Real (mobile landscape) + Atalho + de Diamantes */
+.lobby-dia-pill{gap:6px;padding-right:5px}
+.lobby-dia-plus{width:19px;height:19px;border-radius:6px;background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff;border:1px solid rgba(255,255,255,.45);font-size:14px;font-weight:900;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(2,132,199,.45);touch-action:manipulation}
+.lobby-dia-plus:active{transform:scale(.9)}
+#shopModal .shop-title{font-family:'Cinzel','Exo 2',serif;letter-spacing:2px;color:#fde68a;text-shadow:0 2px 14px rgba(251,191,36,.35);margin-bottom:2px}
+#shopModal .shop-subtitle{color:#cbd5e1;font-size:11.5px;margin-bottom:10px}
+#shopModal .shop-tabs-bar{gap:6px;margin-bottom:12px}
+#shopModal .shop-tabs-bar .tab{font-family:'Cinzel','Exo 2',serif;font-size:11.5px;font-weight:800;letter-spacing:.4px;padding:7px 12px;border-radius:12px;background:linear-gradient(180deg,rgba(24,38,28,.92),rgba(12,20,14,.96));border:1.5px solid rgba(251,191,36,.26);color:#cbd5e1}
+#shopModal .shop-tabs-bar .tab.active{color:#fde68a;border-color:#fbbf24;background:linear-gradient(180deg,rgba(120,76,18,.65),rgba(56,34,8,.88));box-shadow:0 0 12px rgba(251,191,36,.28)}
+#shopModal .shop-grid{grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:9px;max-width:780px}
+#shopModal .shop-card{padding:9px 8px;border-radius:13px}
+#shopModal .shop-card .swatch{width:54px;height:54px;margin:0 auto 5px;border-radius:12px}
+#shopModal .shop-card h4{font-size:12px;line-height:1.2;margin-bottom:3px}
+#shopModal .shop-card .card-power{font-size:10.5px;margin-bottom:3px}
+#shopModal .shop-card .card-stats{font-size:10px;line-height:1.3;margin-bottom:5px}
+#shopModal .shop-card .price{font-size:11px;margin-bottom:6px}
+#shopModal .shop-card button{padding:7px 8px;font-size:11px;border-radius:10px}
+@media(max-width:900px){
+  #shopModal .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:100%}
+}
+@media(max-width:520px){
+  #shopModal .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
