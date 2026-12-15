@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createArcher, createArrow3DModel } from './archer.js';
+import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -398,8 +398,8 @@ function syncArcher3DMeshPos(p, shakeX = 0, shakeY = 0) {
   const theta = Math.atan2(archer3d.camY, archer3d.camZ);
   const sinTheta = Math.sin(theta) || 1;
   const mounted = !!getActiveMount();
-  const groundOffsetPx = mounted ? (p.r * 0.35) : (p.r * 0.85);
-  const wy = mounted ? 0.52 : 0;
+  const groundOffsetPx = mounted ? (p.r * 0.45) : (p.r * 0.85);
+  const wy = 0;
   const wx = (p.x - state.camera.x + shakeX) / archer3d.ppu;
   const wz = (p.y - state.camera.y + shakeY + groundOffsetPx) / (archer3d.ppu * sinTheta);
   archer3d.archer.mesh.position.set(wx, wy, wz);
@@ -508,7 +508,7 @@ function updateArcher3D(dt) {
   if (diff < -Math.PI) diff += Math.PI * 2;
   archer3d.archer.mesh.rotation.y += diff * Math.min(1, dt * 16);
 
-  const mounted = false;
+  const mounted = !!getActiveMount();
   const spdMag = Math.hypot(p.vx || 0, p.vy || 0);
   const moveIntensity = p.dashing > 0 ? 1.45 : Math.min(1.25, Math.max(0.35, spdMag / 160));
   archer3d.archer.update(dt, archer3d.isMoving, mounted, moveIntensity);
@@ -611,24 +611,7 @@ function tryFullscreen(){
 
 /* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */
 const SKINS = {
-  default:    {name:'Aventureiro', price:0,     currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'},
-  shadow:     {name:'Sombra',      price:750,   currency:'gold', statBonus:{dmg:80,   hp:450,  def:30,  atkSpd:10}, theme:'#4a3a6e', accent:'#9d7bff', body:'#2e2347', pants:'#1a1429', skin:'#c4a882'},
-  fire:       {name:'Fogo',        price:2250,  currency:'gold', statBonus:{dmg:140,  hp:800,  def:50,  atkSpd:20}, theme:'#ff7a00', accent:'#ffd23f', body:'#c92a2a', pants:'#5a1f1f', skin:'#ffd8a8'},
-  ice:        {name:'Gelo',        price:2750,  currency:'gold', statBonus:{dmg:180,  hp:1000, def:70,  atkSpd:20}, theme:'#5bc0ff', accent:'#d4f1ff', body:'#4a8ec9', pants:'#2a4a6a', skin:'#ffd8a8'},
-  nature:     {name:'Natureza',    price:3500,  currency:'gold', statBonus:{dmg:240,  hp:1300, def:90,  atkSpd:30}, theme:'#52b788', accent:'#b8ff8b', body:'#3d7a3d', pants:'#2a4a2a', skin:'#ffd8a8'},
-  ocean:      {name:'Oceano',      price:5000,  currency:'gold', statBonus:{dmg:320,  hp:1800, def:120, atkSpd:40}, theme:'#0a6dc9', accent:'#7fd4ff', body:'#0a4a8a', pants:'#0a2a4a', skin:'#ffd8a8'},
-  void:       {name:'Vazio',       price:7500,  currency:'gold', statBonus:{dmg:440,  hp:2400, def:160, atkSpd:50}, theme:'#2b2b4a', accent:'#7a5cff', body:'#1a1a2e', pants:'#0a0a1a', skin:'#c4a882'},
-  radiant:    {name:'Radiante',    price:12000, currency:'gold', statBonus:{dmg:600,  hp:3400, def:220, atkSpd:60}, theme:'#ffd700', accent:'#fff8b8', body:'#c9a020', pants:'#8a6a10', skin:'#ffd8a8'},
-  emerald:    {name:'Esmeralda',   price:16000, currency:'gold', statBonus:{dmg:760,  hp:4300, def:280, atkSpd:70}, theme:'#00c853', accent:'#69f0ae', body:'#008838', pants:'#004a1a', skin:'#ffd8a8'},
-  dragon:     {name:'Dragão',      price:25000, currency:'gold', statBonus:{dmg:1000, hp:5800, def:380, atkSpd:90}, theme:'#c62828', accent:'#ffb84d', body:'#8a1a1a', pants:'#4a0a0a', skin:'#ffb84d'},
-
-  /* SKINS LENDÁRIAS DE DIAMANTE (COM PODER PROPORCIONAL AO PREÇO) */
-  inferno:      {name:'Inferno Vivo',      price:2500,  currency:'diamond', statBonus:{dmg:1400,  hp:7500,   def:450,  atkSpd:80},  fx:'fire',      theme:'#ff3d00', accent:'#ffea00', body:'#5c0000', pants:'#260000', skin:'#ffcfb3', crown:'#ff9100'},
-  lightning:    {name:'Senhor dos Raios',  price:6000,  currency:'diamond', statBonus:{dmg:2800,  hp:15000,  def:950,  atkSpd:140}, fx:'lightning', theme:'#00e5ff', accent:'#ffffff', body:'#0d3b66', pants:'#051b33', skin:'#e0f7fa', crown:'#40c4ff'},
-  darklord:     {name:'Imperador Sombrio', price:12500, currency:'diamond', statBonus:{dmg:5200,  hp:28000,  def:1800, atkSpd:200}, fx:'darkfire',  theme:'#d500f9', accent:'#ff4081', body:'#1a002b', pants:'#0b0014', skin:'#d1c4e9', crown:'#ea80fc'},
-  solarphoenix: {name:'Fênix Solar',       price:25000, currency:'diamond', statBonus:{dmg:9500,  hp:52000,  def:3300, atkSpd:280}, fx:'phoenix',   theme:'#ffab00', accent:'#fff59d', body:'#bf360c', pants:'#4e1505', skin:'#ffe0b2', crown:'#ffd740'},
-  cosmicgod:    {name:'Deus Cósmico',      price:50000, currency:'diamond', statBonus:{dmg:18000, hp:100000, def:6200, atkSpd:400}, fx:'cosmic',    theme:'#7c4dff', accent:'#80d8ff', body:'#12005e', pants:'#06002b', skin:'#ede7f6', crown:'#fff59d'},
-  first_recharge_f: {name:'Fúria Foly (1ª Recarga)', price:0, currency:'special', statBonus:{dmg:1800, hp:9500, def:600, atkSpd:120}, isFirstRecharge:true, fx:'fire', theme:'#ff1744', accent:'#ffd740', body:'#7f0000', pants:'#2b0008', skin:'#ffe0b2', crown:'#ffd740'}
+  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
 };
 function calcSkinPower(s){
   if(!s || !s.statBonus) return 0;
@@ -639,48 +622,30 @@ function calcSkinPower(s){
 /* MONTARIAS (LIBERADAS NO NÍVEL 40 • +30% VELOCIDADE EM TODAS) */
 const MOUNT_UNLOCK_LEVEL = 40;
 const MOUNTS = {
-  horse_brown:     {name:'Cavalo Alazão',       price:800,   currency:'gold',    speedBonus:0.30, statBonus:{dmg:15,  hp:80,   def:5},   body:'#8d4e24', mane:'#3e2210', accent:'#d4a373', fx:null},
-  horse_white:     {name:'Corcel Branco',       price:1500,  currency:'gold',    speedBonus:0.30, statBonus:{dmg:25,  hp:140,  def:10},  body:'#e6edf5', mane:'#b0bec5', accent:'#ffd54f', fx:null},
-  wolf_silver:     {name:'Lobo Cinzento',       price:2500,  currency:'gold',    speedBonus:0.30, statBonus:{dmg:40,  hp:220,  def:15},  body:'#6e7b8b', mane:'#cfd8dc', accent:'#90caf9', fx:null, type:'wolf'},
-  fire_steed:      {name:'Corcel Infernal',     price:3000,  currency:'diamond', speedBonus:0.30, statBonus:{dmg:120, hp:650,  def:40},  body:'#4a0c0c', mane:'#ff6d00', accent:'#ffea00', fx:'fire'},
-  thunder_lion:    {name:'Leão Trovão',         price:6000,  currency:'diamond', speedBonus:0.30, statBonus:{dmg:200, hp:1100, def:70},  body:'#102a4a', mane:'#00e5ff', accent:'#80d8ff', fx:'lightning', type:'lion'},
-  phoenix_griffin: {name:'Grifo Fênix',         price:11000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:320, hp:1800, def:110}, body:'#9e2a00', mane:'#ffd54f', accent:'#fff59d', fx:'phoenix', wings:true},
-  dragon_inferno:  {name:'Dragão de Fogo',      price:20000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:650, hp:3500, def:220}, body:'#280038', mane:'#ff1744', accent:'#ffab40', fx:'fire', wings:true, type:'dragon'},
-  car_sport:       {name:'Carro Esportivo',     price:25000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:820, hp:4500, def:280}, body:'#c62828', mane:'#ff1744', accent:'#00e5ff', fx:'lightning', type:'car'},
-  dragon_celestial:{name:'Dragão Celestial',    price:32000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:1050,hp:5800, def:360}, body:'#0b2545', mane:'#00e5ff', accent:'#ffd740', fx:'cosmic', wings:true, type:'dragon'},
-  car_cyber:       {name:'Supercarro Cyber',    price:45000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:1500,hp:8500, def:520}, body:'#1a1a2e', mane:'#ffd740', accent:'#ff4081', fx:'cosmic', type:'car'},
-  moto_infernal:   {name:'Moto Infernal (Evento)', price:0, currency:'special', exclusive:true, speedBonus:0.30, statBonus:{dmg:1500, hp:8500, def:520}, body:'#991b1b', mane:'#ff1744', accent:'#ffd740', fx:'fire', type:'moto'},
-  tower_broom:     {name:'Vassoura Voadora', price:100,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:450,  hp:2500, def:160}, body:'#7c4d2b', mane:'#ffd54f', accent:'#fbbf24', fx:'magic', type:'broom'},
-  tower_rocket:    {name:'Foguete Voador',  price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e53935', mane:'#ff9800', accent:'#38bdf8', fx:'fire',  type:'rocket'},
-  tower_airplane:  {name:'Avião Voador',    price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e2e8f0', mane:'#2563eb', accent:'#38bdf8', fx:'wind',  type:'airplane'},
-  tower_helicopter:{name:'Helicóptero',     price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#15803d', mane:'#fbbf24', accent:'#86efac', fx:'wind',  type:'helicopter'},
-  tower_train:     {name:'Trem',            price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#1e293b', mane:'#ef4444', accent:'#fbbf24', fx:'steam', type:'train'},
-  tower_mattress:  {name:'Colchão',         price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#f8fafc', mane:'#818cf8', accent:'#38bdf8', fx:'magic', type:'mattress'},
-  three_tail_dog:  {name:'Cão de Três Caudas', price:0, currency:'checkin7',  exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde047', fx:'magic', type:'three_tail_dog'},
-  clan_pony:       {name:'Pônei',              price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f472b6', mane:'#a855f7', accent:'#fbcfe8', fx:'magic', type:'pony'},
-  clan_camel:      {name:'Camelo',             price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde68a', fx:null,    type:'camel'},
-  clan_lion:       {name:'Leão',               price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f59e0b', mane:'#9a3412', accent:'#fde047', fx:'fire',  type:'clan_lion'},
-  clan_panda:      {name:'Panda',              price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f8fafc', mane:'#1e293b', accent:'#4ade80', fx:null,    type:'panda'},
-  clan_alligator:  {name:'Jacaré',             price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#15803d', mane:'#14532d', accent:'#86efac', fx:null,    type:'alligator'},
-  clan_kangaroo:   {name:'Canguru',            price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#b45309', mane:'#78350f', accent:'#fed7aa', fx:null,    type:'kangaroo'}
+  cavalo: {
+    name:'Cavalo',
+    price:500,
+    currency:'gold',
+    speedBonus:0.30,
+    statBonus:{dmg:15, hp:80, def:5},
+    body:'#8d4e24',
+    mane:'#3e2210',
+    accent:'#d4a373',
+    fx:null,
+    is3D:true,
+    idleGlb:'./assets/Montarias/cavalo_idle.glb',
+    runGlb:'./assets/Montarias/cavalo_run.glb'
+  }
 };
 function calcMountPower(m){
   if(!m || !m.statBonus) return 0;
   return Math.round(m.statBonus.dmg * 5 + m.statBonus.hp * 0.6 + m.statBonus.def * 3);
 }
 function getActiveMount(){
-  // Montarias temporariamente desativadas até a criação das montarias 3D da Arqueira
-  return null;
+  if(!save || !save.equippedMount) return null;
+  return MOUNTS[save.equippedMount] || null;
 }
-const WINGS = {
-  flame_white:  { name:'Asa Flamejante Branca',   colorName:'Branca',   price:2000, currency:'diamond', statBonus:{dmg:300, hp:1600, def:100, atkSpd:5}, core:'#ffffff', mid:'#e2e8f0', outer:'#94a3b8', edge:'#f8fafc', glow:'rgba(248,250,252,0)' },
-  flame_red:    { name:'Asa Flamejante Vermelha', colorName:'Vermelha', price:2000, currency:'diamond', statBonus:{dmg:300, hp:1600, def:100, atkSpd:5}, core:'#fff3b0', mid:'#ff5722', outer:'#d50000', edge:'#ff8a80', glow:'rgba(213,0,0,0)' },
-  flame_purple: { name:'Asa Flamejante Roxa',     colorName:'Roxa',     price:2000, currency:'diamond', statBonus:{dmg:300, hp:1600, def:100, atkSpd:5}, core:'#f5d0fe', mid:'#a855f7', outer:'#6b21a8', edge:'#d8b4fe', glow:'rgba(107,33,168,0)' },
-  flame_blue:   { name:'Asa Flamejante Azul',     colorName:'Azul',     price:2000, currency:'diamond', statBonus:{dmg:300, hp:1600, def:100, atkSpd:5}, core:'#e0f2fe', mid:'#38bdf8', outer:'#1d4ed8', edge:'#7dd3fc', glow:'rgba(29,78,216,0)' },
-  flame_pink:   { name:'Asa Flamejante Rosa',     colorName:'Rosa',     price:2000, currency:'diamond', statBonus:{dmg:300, hp:1600, def:100, atkSpd:5}, core:'#fdf2f8', mid:'#f472b6', outer:'#db2777', edge:'#f9a8d4', glow:'rgba(219,39,119,0)' },
-  flame_yellow: { name:'Asa Flamejante Amarela',  colorName:'Amarela',  price:2000, currency:'diamond', statBonus:{dmg:300, hp:1600, def:100, atkSpd:5}, core:'#fefce8', mid:'#facc15', outer:'#ca8a04', edge:'#fde047', glow:'rgba(202,138,4,0)' },
-  flame_black:  { name:'Asa Flamejante Preta',    colorName:'Preta',    price:2000, currency:'diamond', statBonus:{dmg:300, hp:1600, def:100, atkSpd:5}, core:'#cbd5e1', mid:'#334155', outer:'#09090b', edge:'#64748b', glow:'rgba(9,9,11,0)' }
-};
+const WINGS = {};
 function calcWingPower(w){
   if(!w || !w.statBonus) return 0;
   return Math.round((w.statBonus.dmg||0)*5 + (w.statBonus.hp||0)*0.6 + (w.statBonus.def||0)*3 + (w.statBonus.atkSpd||0)*8);
@@ -5919,7 +5884,7 @@ function startLobbyHeroAnim(){
     if(cls === 'archer'){
       const yaw3d = swayFacing - Math.PI * 0.5;
       const lobbyWing = (window._lobbyPreviewWing !== undefined) ? window._lobbyPreviewWing : (save.equippedWing || null);
-      if(mount){
+      if(mount && !mount.is3D){
         drawHeroModel(c2, cx, cy, 52, cls, activeLobbySkin, t * 5.2, swayFacing, t, null, 0, save.gender || 'male', { mountOnly: true });
       }
       drew3DLobby = drawArcher3DPreview(c2, cx, cy + 6, 268, {
@@ -6214,6 +6179,15 @@ function renderTowerShop(){
   const sub = document.getElementById('towerShopSub');
   if(sub) sub.innerHTML = `Suas Moedas da Torre: <b>${bossCoinSVG(13)} ${(save.bossCoins || 0).toLocaleString('pt-BR')}</b>`;
   list.innerHTML = '';
+  if(!window._mountThumbUrl && typeof createMountThumbnailDataURL === 'function'){
+    createMountThumbnailDataURL().then((url) => {
+      if(!url) return;
+      window._mountThumbUrl = url;
+      document.querySelectorAll('.mount-thumb-slot[data-mount="cavalo"]').forEach((el) => {
+        el.innerHTML = `<img src="${url}" alt="Cavalo" style="width:100%;height:100%;object-fit:contain">`;
+      });
+    });
+  }
   for(const key in MOUNTS){
     const m = MOUNTS[key];
     if(m.currency !== 'bossCoins') continue;
@@ -6224,7 +6198,7 @@ function renderTowerShop(){
     const btnLbl = equipped ? 'Desmontar' : owned ? 'Equipar' : 'Trocar';
     card.innerHTML = `
       <div>
-        <div class="swatch" style="color:${m.mane}">${mountSprite(key)}</div>
+        <div class="swatch mount-thumb-slot" data-mount="${key}" style="color:${m.mane}">${window._mountThumbUrl && m.is3D ? `<img src="${window._mountThumbUrl}" alt="${m.name}" style="width:100%;height:100%;object-fit:contain">` : mountSprite(key)}</div>
         <h4 style="color:${m.accent}">${m.name}</h4>
         <div class="card-power">💨 +${Math.round(m.speedBonus*100)}% Vel. • ⚡ +${calcMountPower(m).toLocaleString('pt-BR')} Poder</div>
       </div>
@@ -6721,12 +6695,10 @@ function renderMounts(){
   const mg = document.getElementById('mountGold'); if(mg) mg.textContent = save.gold.toLocaleString('pt-BR');
   const md = document.getElementById('mountDiamonds'); if(md) md.textContent = (save.diamonds || 0).toLocaleString('pt-BR');
   const banner = document.getElementById('mountUnlockBanner');
-  const levelUnlocked = save.level >= MOUNT_UNLOCK_LEVEL;
+  const levelUnlocked = true;
   if(banner){
-    banner.textContent = levelUnlocked
-      ? '✅ Montarias liberadas! Escolha sua montaria para ganhar velocidade!'
-      : `🔒 Montarias liberam no Nível ${MOUNT_UNLOCK_LEVEL} (Você está no Nv.${save.level})`;
-    banner.style.color = levelUnlocked ? '#8bd48b' : '#ffab40';
+    banner.textContent = '🐎 Montaria 3D disponível! Compre e monte para ganhar +30% de velocidade!';
+    banner.style.color = '#8bd48b';
   }
   const list = document.getElementById('mountShopList');
   if(!list) return;
@@ -6747,7 +6719,7 @@ function renderMounts(){
     const btnDisabled = !unlocked || (isSpecial && !owned);
     card.innerHTML = `
       <div>
-        <div class="swatch" style="color:${m.mane}">${mountSprite(key)}</div>
+        <div class="swatch mount-thumb-slot" data-mount="${key}" style="color:${m.mane}">${window._mountThumbUrl && m.is3D ? `<img src="${window._mountThumbUrl}" alt="${m.name}" style="width:100%;height:100%;object-fit:contain">` : mountSprite(key)}</div>
         <h4 style="color:${isDia ? m.accent : '#fff'}">${m.name}</h4>
         <div class="card-power">💨 +${Math.round(m.speedBonus*100)}% Vel. • ⚡ +${calcMountPower(m).toLocaleString('pt-BR')} Poder</div>
         ${isDia ? '<div style="font-size:9px;color:#ffd54f;margin-bottom:4px">🔥 Efeito Épico em Movimento</div>' : ''}
@@ -6767,7 +6739,6 @@ function renderMounts(){
   }
 }
 function buyMount(key){
-  if(save.level < MOUNT_UNLOCK_LEVEL){ toast('Libera no Nível 40!', '#ff6b6b'); return; }
   const m = MOUNTS[key]; if(!m) return;
   if(m.currency === 'special'){ toast('Montaria limitada ao evento de 1ª Recarga!', '#ffd54f'); return; }
   if(m.currency === 'diamond'){
@@ -6796,7 +6767,14 @@ function buyMount(key){
   });
 }
 function equipMount(key){
-  toast('Montarias desativadas temporariamente — novas montarias 3D em breve!', '#fbbf24');
+  const m = MOUNTS[key]; if(!m) return;
+  if(!(save.ownedMounts || []).includes(key)) return;
+  save.equippedMount = key;
+  if(state.player) recalcPlayerStats();
+  persist(); Audio.sfx.equip();
+  toast('🐎 ' + m.name + ' equipada!', '#8bd48b');
+  renderMounts(); renderMyMounts(); updateHUD();
+  if(document.getElementById('modePicker')?.classList.contains('show')) updateLobbyUI();
 }
 function openMyMountsModal(){
   renderMyMounts();
@@ -6827,7 +6805,7 @@ function renderMyMounts(){
     card.className = 'shop-card' + (m.currency === 'diamond' || m.exclusive ? ' premium' : '');
     card.innerHTML = `
       <div>
-        <div class="swatch" style="color:${m.mane}">${mountSprite(key)}</div>
+        <div class="swatch mount-thumb-slot" data-mount="${key}" style="color:${m.mane}">${window._mountThumbUrl && m.is3D ? `<img src="${window._mountThumbUrl}" alt="${m.name}" style="width:100%;height:100%;object-fit:contain">` : mountSprite(key)}</div>
         <h4 style="color:${m.accent || '#fff'}">${m.name}</h4>
         <div class="card-power">💨 +${Math.round(m.speedBonus*100)}% Vel. • ⚡ +${pwr.toLocaleString('pt-BR')} Poder${levelUnlocked ? '' : ' (Nv.40)'}</div>
       </div>
@@ -9650,7 +9628,8 @@ function startArenaHeroPreviews(){
 
       let drew3D = false;
       if(mCls === 'archer'){
-        if(m.equippedMount){
+        const mMt = m.equippedMount ? MOUNTS[m.equippedMount] : null;
+        if(mMt && !mMt.is3D){
           drawHeroModel(c2, cx, cy, 32, mCls, mSkin, tOff * 5.2, swayFacing, tOff, null, 0, mGen, { mountKey: m.equippedMount, mountOnly: true });
         }
         drew3D = drawArcher3DPreview(c2, cx, cy + 4, 122, {
@@ -10709,7 +10688,8 @@ function startDungeonHeroPreviews(){
 
       let drew3D = false;
       if(mCls === 'archer'){
-        if(m.equippedMount){
+        const mMt = m.equippedMount ? MOUNTS[m.equippedMount] : null;
+        if(mMt && !mMt.is3D){
           drawHeroModel(c2, cx, cy, 32, mCls, mSkin, tOff * 5.2, swayFacing, tOff, null, 0, mGen, { mountKey: m.equippedMount, mountOnly: true });
         }
         drew3D = drawArcher3DPreview(c2, cx, cy + 4, 122, {
