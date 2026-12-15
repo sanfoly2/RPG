@@ -97,6 +97,9 @@ app.get('/health', (req, res) => {
 app.get('/online/ping', (req, res) => {
   res.json({ ok: true, ts: Date.now() });
 });
+app.get('/online/ping', (req, res) => {
+  res.json({ ok: true, ts: Date.now() });
+});
 
 // Cria um pagamento PIX no Mercado Pago e devolve o QR Code + Copia e Cola
 app.post('/pix', async (req, res) => {
