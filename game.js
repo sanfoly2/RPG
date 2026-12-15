@@ -1140,13 +1140,13 @@ function phaseHpScale(phase){ if(phase <= 5) return 1 + (phase-1) * 0.22; return
 function phaseDmgScale(phase){ if(phase <= 5) return 1 + (phase-1) * 0.18; return 1.72 + (phase - 5) * 0.38; }
 
 const LEVEL_BRACKETS = [
-  { id:'b1',  idx:0, label:'Nv.1-20',  name:'Recruta',     levelMin:1,  bossHp:100000,  mult:1.0,     costMult:1.0 },
-  { id:'b20', idx:1, label:'Nv.20-30', name:'Veterano',    levelMin:20, bossHp:240000,  mult:12.0,    costMult:1.4 },
-  { id:'b30', idx:2, label:'Nv.30-40', name:'Guerreiro',   levelMin:30, bossHp:480000,  mult:135.0,   costMult:1.9 },
-  { id:'b40', idx:3, label:'Nv.40-50', name:'Campeão',     levelMin:40, bossHp:900000,  mult:1500.0,  costMult:2.5 },
-  { id:'b50', idx:4, label:'Nv.50-60', name:'Mestre',      levelMin:50, bossHp:1600000, mult:16500,   costMult:3.2 },
-  { id:'b60', idx:5, label:'Nv.60-70', name:'Grão-Mestre', levelMin:60, bossHp:2800000, mult:180000,  costMult:4.0 },
-  { id:'b70', idx:6, label:'Nv.70-80', name:'Supremo',     levelMin:70, bossHp:4500000, mult:1950000, costMult:5.0 },
+  { id:'b1',  idx:0, label:'Nv.1-20',  name:'Recruta',     levelMin:1,  bossHp:100000,  mult:1.0,  costMult:1.0 },
+  { id:'b20', idx:1, label:'Nv.20-30', name:'Veterano',    levelMin:20, bossHp:240000,  mult:4.0,  costMult:1.4 },
+  { id:'b30', idx:2, label:'Nv.30-40', name:'Guerreiro',   levelMin:30, bossHp:480000,  mult:16.0, costMult:1.9 },
+  { id:'b40', idx:3, label:'Nv.40-50', name:'Campeão',     levelMin:40, bossHp:900000,  mult:65.0, costMult:2.5 },
+  { id:'b50', idx:4, label:'Nv.50-60', name:'Mestre',      levelMin:50, bossHp:1600000, mult:250,  costMult:3.2 },
+  { id:'b60', idx:5, label:'Nv.60-70', name:'Grão-Mestre', levelMin:60, bossHp:2800000, mult:850,  costMult:4.0 },
+  { id:'b70', idx:6, label:'Nv.70-80', name:'Supremo',     levelMin:70, bossHp:4500000, mult:2600, costMult:5.0 },
 ];
 function getBracketForLevel(lvl){
   let res = LEVEL_BRACKETS[0];
@@ -1187,12 +1187,12 @@ const ALL_SLOTS = ['weapon','armor','ornament','helmet','necklace','ring'];
 
 /* TODOS OS 6 EQUIPAMENTOS DÃO ATAQUE, DEFESA, MAGIA (MP), VIDA E VELOCIDADE DE ATAQUE */
 const TIER_STATS = {
-  white:  { dmg:20,  def:8,   mp:22,  hp:60,   atkSpd:8 },
-  yellow: { dmg:46,  def:18,  mp:50,  hp:135,  atkSpd:14 },
-  purple: { dmg:98,  def:39,  mp:108, hp:290,  atkSpd:22 },
-  red:    { dmg:210, def:84,  mp:230, hp:620,  atkSpd:34 },
-  green:  { dmg:30,  def:12,  mp:33,  hp:90,   atkSpd:10 },
-  orange: { dmg:340, def:135, mp:370, hp:1000, atkSpd:46 },
+  white:  { dmg:5,   def:2,   mp:6,   hp:15,   atkSpd:3 },
+  yellow: { dmg:11,  def:4,   mp:13,  hp:34,   atkSpd:5 },
+  purple: { dmg:23,  def:9,   mp:27,  hp:72,   atkSpd:10 },
+  red:    { dmg:48,  def:19,  mp:56,  hp:150,  atkSpd:18 },
+  green:  { dmg:8,   def:3,   mp:9,   hp:24,   atkSpd:4 },
+  orange: { dmg:85,  def:34,  mp:96,  hp:260,  atkSpd:24 },
 };
 
 /* GEMAS DE ATRIBUTO (ATÉ NÍVEL 10) */
@@ -1233,7 +1233,9 @@ function calcItemPower(item){
 function calcPlayerPower(){
   if(!save.cls) return 0;
   const s = calcPlayerStats(save.cls);
-  return Math.round(s.dmg * 5 + s.hpMax * 0.6 + s.def * 3 + s.mpMax * 1.2 + s.atkSpd * 8 + save.level * 15);
+  const b = CLASSES[save.cls] || CLASSES.tank;
+  const baseOffset = (b.dmg * 5 + b.hp * 0.6 + b.def * 3 + b.mp * 1.2) - 20;
+  return Math.max(20, Math.round((s.dmg * 5 + s.hpMax * 0.6 + s.def * 3 + s.mpMax * 1.2 + s.atkSpd * 8 + ((save.level || 1) - 1) * 15) - baseOffset));
 }
 
 function getItemDisplayName(item){
@@ -1282,6 +1284,10 @@ function makeShopItem(bracket, tier, slot){
   } else if(tier === 'purple' && bracket.idx >= 4){
     price.red = Math.max(price.red, (bracket.idx - 2) * 2);
   }
+  price.white = (price.white || 0) * 2;
+  price.green = (price.green || 0) * 2;
+  price.yellow = (price.yellow || 0) * 2;
+  price.red = (price.red || 0) * 2;
   const fixedNames = {
     weapon: `Arma ${bracket.name} ${tierData.name}`,
     armor: `Peitoral ${bracket.name} ${tierData.name}`,
@@ -6048,7 +6054,6 @@ function startTowerFloor(){
 function finishTowerFloor(floor){
   if(state.transitioning) return;
   state.transitioning = true;
-  state.gameStarted = false;
   Audio.stopMusic();
   Audio.sfx.phaseComplete();
   const st = getTowerBossStats(floor);
@@ -6058,10 +6063,15 @@ function finishTowerFloor(floor){
   save.xp = (save.xp || 0) + st.xp;
   processLevelUps();
   save.towerFloor = floor + 1;
-  persist();
-  const resEl = document.getElementById('twResRewards');
-  if(resEl) resEl.innerHTML = `<div>🏆 Piso ${floor} concluído!</div><div style="margin-top:6px;color:#ffd54f"><b>+${st.yellow}</b>${stoneDiamond('yellow',14)} • <b>+${st.red}</b>${stoneDiamond('red',14)} • <b>${bossCoinSVG(14)} +${st.coins} Moedas do Chefão</b> • <b style="color:#93c5fd">✨ +${st.xp.toLocaleString('pt-BR')} XP</b></div>`;
-  openModal('towerResultModal');
+  persist(); syncCloudSave(true);
+  showWave('🏆 PISO ' + floor + ' CONCLUÍDO!');
+  setTimeout(() => {
+    if(!state.gameStarted || state.gameOver || state.mode !== 'tower') return;
+    state.gameStarted = false;
+    const resEl = document.getElementById('twResRewards');
+    if(resEl) resEl.innerHTML = `<div>🏆 Piso ${floor} concluído!</div><div style="margin-top:6px;color:#ffd54f"><b>+${st.yellow}</b>${stoneDiamond('yellow',14)} • <b>+${st.red}</b>${stoneDiamond('red',14)} • <b>${bossCoinSVG(14)} +${st.coins} Moedas do Chefão</b> • <b style="color:#93c5fd">✨ +${st.xp.toLocaleString('pt-BR')} XP</b></div>`;
+    openModal('towerResultModal');
+  }, 5000);
 }
 function nextTowerFloor(){
   closeModal('towerResultModal');
@@ -6069,6 +6079,7 @@ function nextTowerFloor(){
 }
 function returnToTowerFromResult(){
   closeModal('towerResultModal');
+  state.transitioning = false;
   state.mode = 'campaign';
   state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = [];
   state.player = null;
@@ -7331,7 +7342,7 @@ function grantStarterKit6(){
     if(!tpl) continue;
     const starterStats = {};
     for(const k in tpl.stats){
-      starterStats[k] = Math.max(1, Math.round(tpl.stats[k] * 0.70));
+      starterStats[k] = Math.max(1, Math.round(tpl.stats[k] * 0.56));
     }
     save.inventory.push({
       id: 'starter_' + slot + '_' + Date.now() + '_' + Math.floor(Math.random()*999),
@@ -7353,13 +7364,13 @@ function grantStarterKit6(){
 
 
 const CHECKIN_REWARDS = [
-  { day:1, desc:`🎒 Kit Iniciante (6 Equips)\n${coinIconSVG(13)} 15 Ouro • ${stoneDiamond('white',13)} 2 Pedras`, give:()=>{ grantStarterKit6(); save.gold += 15; save.gems.white += 2; } },
-  { day:2, desc:`${coinIconSVG(13)} 30 Ouro\n${stoneDiamond('white',13)} 4 Pedras Brancas`, give:()=>{ save.gold += 30; save.gems.white += 4; } },
-  { day:3, desc:`${stoneDiamond('green',13)} 2 Pedras Verdes\n${diaIconSVG(13)} 15 Diamantes`, give:()=>{ save.gems.green += 2; save.diamonds += 15; } },
-  { day:4, desc:`${coinIconSVG(13)} 60 Ouro\n${attrGemSVG('atk',13)} 1 Gema Ataque Nv.1`, give:()=>{ save.gold += 60; addAttrGem('atk', 1, 1); } },
-  { day:5, desc:`${stoneDiamond('yellow',13)} 2 Pedras Amarelas\n${diaIconSVG(13)} 30 Diamantes`, give:()=>{ save.gems.yellow += 2; save.diamonds += 30; } },
-  { day:6, desc:`${attrGemSVG('hp',13)} 1 Gema Vida Nv.1\n${attrGemSVG('spd',13)} 1 Gema Vel Nv.1\n${diaIconSVG(13)} 50 Diamantes`, give:()=>{ addAttrGem('hp', 1, 1); addAttrGem('spd', 1, 1); save.diamonds += 50; } },
-  { day:7, desc:`👑 GRANDE PRÊMIO DO 7º DIA!\n${diaIconSVG(13)} 150 Diamantes • ${stoneDiamond('red',13)} 10 Pedras Vermelhas\n🐕 Montaria: Cão de Três Caudas\n✨ 1 Gema Nv.2 Aleatória • ${coinIconSVG(13)} 150 Ouro`, give:()=>{ save.diamonds += 150; save.gems.red += 10; save.gold += 150; if(!save.ownedMounts) save.ownedMounts=[]; if(!save.ownedMounts.includes('three_tail_dog')) save.ownedMounts.push('three_tail_dog'); const t = ATTR_GEM_ORDER[Math.floor(Math.random()*ATTR_GEM_ORDER.length)]; addAttrGem(t, 2, 1); toast('🐕 Montaria Cão de Três Caudas + 10 Pedras Vermelhas recebidas!', '#fbbf24'); } }
+  { day:1, desc:`🎒 Kit Iniciante (6 Equips)\n${coinIconSVG(13)} 150 Ouro • ${stoneDiamond('white',13)} 20 Pedras`, give:()=>{ grantStarterKit6(); save.gold += 150; save.gems.white += 20; } },
+  { day:2, desc:`${coinIconSVG(13)} 300 Ouro\n${stoneDiamond('white',13)} 40 Pedras Brancas`, give:()=>{ save.gold += 300; save.gems.white += 40; } },
+  { day:3, desc:`${stoneDiamond('green',13)} 20 Pedras Verdes\n${diaIconSVG(13)} 150 Diamantes`, give:()=>{ save.gems.green += 20; save.diamonds += 150; } },
+  { day:4, desc:`${coinIconSVG(13)} 600 Ouro\n${attrGemSVG('atk',13)} 10 Gemas Ataque Nv.1`, give:()=>{ save.gold += 600; addAttrGem('atk', 1, 10); } },
+  { day:5, desc:`${stoneDiamond('yellow',13)} 20 Pedras Amarelas\n${diaIconSVG(13)} 300 Diamantes`, give:()=>{ save.gems.yellow += 20; save.diamonds += 300; } },
+  { day:6, desc:`${attrGemSVG('hp',13)} 10 Gemas Vida Nv.1\n${attrGemSVG('spd',13)} 10 Gemas Vel Nv.1\n${diaIconSVG(13)} 500 Diamantes`, give:()=>{ addAttrGem('hp', 1, 10); addAttrGem('spd', 1, 10); save.diamonds += 500; } },
+  { day:7, desc:`👑 GRANDE PRÊMIO DO 7º DIA!\n${diaIconSVG(13)} 1.500 Diamantes • ${stoneDiamond('red',13)} 100 Pedras Vermelhas\n🐕 Montaria: Cão de Três Caudas\n✨ 10 Gemas Nv.2 Aleatórias • ${coinIconSVG(13)} 1.500 Ouro`, give:()=>{ save.diamonds += 1500; save.gems.red += 100; save.gold += 1500; if(!save.ownedMounts) save.ownedMounts=[]; if(!save.ownedMounts.includes('three_tail_dog')) save.ownedMounts.push('three_tail_dog'); const t = ATTR_GEM_ORDER[Math.floor(Math.random()*ATTR_GEM_ORDER.length)]; addAttrGem(t, 2, 10); toast('🐕 Montaria Cão de Três Caudas + 100 Pedras Vermelhas recebidas!', '#fbbf24'); } }
 ];
 function getTodayStr(){
   const d = new Date();
