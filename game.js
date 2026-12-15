@@ -8,7 +8,7 @@ if (typeof location !== 'undefined' && location.protocol === 'http:' && location
   location.replace('https://' + location.host + location.pathname + location.search + location.hash);
 }
 
-const CONFIG = { companyName: 'FOLY GAMMMES', copyright: '© 2026 Foly Games', splashDuration: 3000, maxPhases: 1000 };
+const CONFIG = { companyName: 'FOLY GAMES', copyright: '© 2026 Foly Games', splashDuration: 3000, maxPhases: 1000 };
 const LAST_USER_KEY = 'epicos_last_user';
 const MAP_BOUNDS = { minX: -2000, maxX: 2000, minY: -2000, maxY: 2000 };
 const MAP_SIZE = 4000;
