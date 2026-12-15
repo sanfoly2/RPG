@@ -4,7 +4,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 const ASSET_BASE = './assets/arqueira/';
 const ANIM_FILES = {
-  idle: 'Catwalk Idle To Twist R.fbx',
+  idle: 'Standing Aim Idle 02 Looking.fbx',
   aimIdle: 'Standing Aim Idle 02 Looking.fbx',
   walk: 'Female Start Walking.fbx',
   run: 'Running.fbx',
@@ -16,6 +16,8 @@ const ANIM_FILES = {
 };
 
 const TARGET_HEIGHT = 1.85;
+const TARGET_BOW_LENGTH = 1.18;
+const TARGET_ARROW_LENGTH = 0.88;
 
 // Cache global compartilhado entre Lobby, Batalha e Perfil para não baixar os FBX múltiplas vezes
 const _shared = {
@@ -23,6 +25,12 @@ const _shared = {
   basePromise: null,
   baseScene: null,
   baseScale: 1,
+  bowPromise: null,
+  bowScene: null,
+  bowNormScale: 1,
+  arrowPromise: null,
+  arrowScene: null,
+  arrowNormScale: 1,
   clips: {},
   clipPromises: {},
 };
@@ -39,17 +47,10 @@ function sanitizeClip(rawClip, name, upperBodyOnly = false) {
     if (/Hips\.position$/i.test(tName)) {
       const values = Float32Array.from(track.values);
       if (values.length >= 3) {
-        const baseX = values[0];
-        const baseZ = values[2];
         for (let i = 0; i < values.length; i += 3) {
           values[i] = 0;
           values[i + 2] = 0;
-          // Mantém leve bounce vertical relativo ao primeiro frame
-          values[i + 1] = values[i + 1];
         }
-        // Se baseX/baseZ eram grandes em unidades Mixamo, zerar evita deslocamento
-        void baseX;
-        void baseZ;
       }
       tracks.push(new THREE.VectorKeyframeTrack(tName, track.times, values));
     } else {
@@ -59,11 +60,114 @@ function sanitizeClip(rawClip, name, upperBodyOnly = false) {
   return new THREE.AnimationClip(name, rawClip.duration, tracks);
 }
 
+function fixMeshMaterials(root) {
+  root.traverse((obj) => {
+    if (obj.isMesh || obj.isSkinnedMesh) {
+      obj.frustumCulled = false;
+      obj.castShadow = false;
+      obj.receiveShadow = false;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+        if (m.emissiveMap) m.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+        m.needsUpdate = true;
+      });
+    }
+  });
+}
+
 function loadFBXRaw(filename) {
   return new Promise((resolve, reject) => {
     const url = encodeURI(ASSET_BASE + filename);
     _shared.loader.load(url, resolve, undefined, reject);
   });
+}
+
+function ensureBowModel() {
+  if (_shared.bowPromise) return _shared.bowPromise;
+  _shared.bowPromise = loadFBXRaw('bow.fbx')
+    .then((fbx) => {
+      fixMeshMaterials(fbx);
+      fbx.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(fbx);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+      _shared.bowNormScale = TARGET_BOW_LENGTH / maxDim;
+
+      const wrapper = new THREE.Group();
+      fbx.position.sub(center);
+      // bow.fbx tem eixo longo em X e corda em +Y -> gira para ficar em pé na mão
+      fbx.rotation.set(0, 0, Math.PI * 0.5);
+      wrapper.add(fbx);
+      _shared.bowScene = wrapper;
+      return wrapper;
+    })
+    .catch((err) => {
+      console.warn('[Archer3D] Erro ao carregar bow.fbx:', err);
+      _shared.bowPromise = null;
+      return null;
+    });
+  return _shared.bowPromise;
+}
+
+function ensureArrowModel() {
+  if (_shared.arrowPromise) return _shared.arrowPromise;
+  _shared.arrowPromise = loadFBXRaw('arrow.fbx')
+    .then((fbx) => {
+      fixMeshMaterials(fbx);
+      fbx.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(fbx);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+      _shared.arrowNormScale = TARGET_ARROW_LENGTH / maxDim;
+
+      const wrapper = new THREE.Group();
+      fbx.position.sub(center);
+      // arrow.fbx tem eixo longo em X e ponta em +X -> gira para ponta apontar em +Y
+      fbx.rotation.set(0, 0, Math.PI * 0.5);
+      wrapper.add(fbx);
+      wrapper.scale.setScalar(_shared.arrowNormScale);
+      _shared.arrowScene = wrapper;
+      return wrapper;
+    })
+    .catch((err) => {
+      console.warn('[Archer3D] Erro ao carregar arrow.fbx:', err);
+      _shared.arrowPromise = null;
+      return null;
+    });
+  return _shared.arrowPromise;
+}
+
+export function createArrow3DModel(isMulti = false) {
+  if (!_shared.arrowScene) {
+    ensureArrowModel();
+    return null;
+  }
+  const grp = new THREE.Group();
+  const model = _shared.arrowScene.clone(true);
+  grp.add(model);
+
+  // Rastro luminoso suave acompanhando o voo da flecha FBX
+  const trailGeo = new THREE.CylinderGeometry(0.016, 0.055, 0.78, 8);
+  const trailMat = new THREE.MeshBasicMaterial({
+    color: isMulti ? 0x34d399 : 0xfbbf24,
+    transparent: true,
+    opacity: isMulti ? 0.52 : 0.38,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const trail = new THREE.Mesh(trailGeo, trailMat);
+  trail.position.y = -0.34;
+  grp.add(trail);
+
+  return grp;
 }
 
 function ensureBaseModel() {
@@ -86,32 +190,21 @@ function ensureBaseModel() {
       fbx.position.x -= (scaledBox.min.x + scaledBox.max.x) * 0.5;
       fbx.position.z -= (scaledBox.min.z + scaledBox.max.z) * 0.5;
 
-      fbx.traverse((obj) => {
-        if (obj.isMesh || obj.isSkinnedMesh) {
-          obj.frustumCulled = false;
-          obj.castShadow = false;
-          obj.receiveShadow = false;
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          mats.forEach((m) => {
-            if (!m) return;
-            if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-            if (m.emissiveMap) m.emissiveMap.colorSpace = THREE.SRGBColorSpace;
-            m.needsUpdate = true;
-          });
-        }
-      });
+      fixMeshMaterials(fbx);
 
       if (fbx.animations && fbx.animations.length > 0) {
         _shared.clips.idle = sanitizeClip(fbx.animations[0], 'idle');
+        _shared.clips.aimIdle = _shared.clips.idle;
       }
       _shared.baseScene = fbx;
 
-      // Pré-carrega animações essenciais de combate/movimento em paralelo
-      ['run', 'shoot', 'aimIdle', 'walk'].forEach((k) => ensureClip(k));
-      // Carrega o restante em seguida sem travar
+      // Pré-carrega arco, flecha e animações essenciais em paralelo
+      ensureBowModel();
+      ensureArrowModel();
+      ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
       setTimeout(() => {
         ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
-      }, 350);
+      }, 300);
 
       return fbx;
     })
@@ -129,7 +222,7 @@ function ensureClip(key) {
   const filename = ANIM_FILES[key];
   if (!filename) return Promise.resolve(null);
 
-  if (key === 'idle') {
+  if (key === 'idle' || key === 'aimIdle') {
     return ensureBaseModel().then(() => _shared.clips.idle || null);
   }
 
@@ -312,8 +405,11 @@ export function createArcher() {
   let upperAttackAction = null;
   let isCurrentlyMoving = false;
   let handBone = null;
+  let leftHandBone = null;
   let spineBone = null;
   let headBone = null;
+  let bowGroup = null;
+  let nockedArrow = null;
 
   // Materiais originais para aplicar tint sutil de skin sem quebrar texturas
   const clonedMaterials = [];
@@ -342,6 +438,8 @@ export function createArcher() {
     if (key === 'shoot' || key === 'shootUpper' || key === 'draw' || key === 'recoil' || key === 'hit' || key === 'death') {
       act.setLoop(THREE.LoopOnce, 1);
       act.clampWhenFinished = (key === 'death');
+    } else if (key === 'idle' || key === 'aimIdle') {
+      act.setLoop(THREE.LoopPingPong, Infinity);
     } else {
       act.setLoop(THREE.LoopRepeat, Infinity);
     }
@@ -395,7 +493,6 @@ export function createArcher() {
           mat.emissiveIntensity = origEmissiveInt;
         }
       } else {
-        // Mistura sutil da cor da skin preservando detalhes da textura 3D
         const tint = new THREE.Color(themeHex);
         mat.color.copy(origColor).lerp(tint, 0.22);
         if (mat.emissive) {
@@ -403,6 +500,36 @@ export function createArcher() {
           mat.emissiveIntensity = 0.14;
         }
       }
+    });
+  }
+
+  function attachBowToHand() {
+    if (disposed || !modelRoot || !leftHandBone) return;
+    ensureBowModel().then((bowTemplate) => {
+      if (disposed || !bowTemplate || !leftHandBone) return;
+      if (bowGroup && bowGroup.parent) bowGroup.parent.remove(bowGroup);
+
+      const invBase = _shared.baseScale > 0 ? (1 / _shared.baseScale) : 100;
+      bowGroup = new THREE.Group();
+      const bowClone = bowTemplate.clone(true);
+      bowClone.scale.setScalar(_shared.bowNormScale * invBase);
+      // Orienta o arco na mão esquerda da Arqueira (corda voltada para trás/corpo, arco vertical)
+      bowClone.rotation.set(0, Math.PI * 0.5, 0.12);
+      bowClone.position.set(0.02 * invBase, 0.06 * invBase, 0.02 * invBase);
+      bowGroup.add(bowClone);
+
+      // Flecha encaixada no arco ao mirar/atirar
+      ensureArrowModel().then((arrowTemplate) => {
+        if (disposed || !arrowTemplate || !bowGroup) return;
+        nockedArrow = arrowTemplate.clone(true);
+        nockedArrow.scale.setScalar(_shared.arrowNormScale * invBase);
+        nockedArrow.rotation.set(Math.PI * 0.5, 0, 0);
+        nockedArrow.position.set(0.02 * invBase, 0.06 * invBase, 0.24 * invBase);
+        nockedArrow.visible = false;
+        bowGroup.add(nockedArrow);
+      });
+
+      leftHandBone.add(bowGroup);
     });
   }
 
@@ -443,13 +570,15 @@ export function createArcher() {
 
     spineBone = findBone(modelRoot, ['spine2', 'spine1', 'spine']);
     headBone = findBone(modelRoot, ['head']);
-    handBone = findBone(modelRoot, ['righthand', 'lefthand']);
+    leftHandBone = findBone(modelRoot, ['lefthand', 'left_hand']);
+    handBone = leftHandBone || findBone(modelRoot, ['righthand', 'right_hand']);
 
     mixer = new THREE.AnimationMixer(modelRoot);
     Object.keys(_shared.clips).forEach((k) => {
       if (_shared.clips[k]) bindAction(k, _shared.clips[k]);
     });
 
+    attachBowToHand();
     applySkinToMaterials();
     playState('idle', 0.1, 1, true);
   });
@@ -499,8 +628,8 @@ export function createArcher() {
   function getArrowOrigin() {
     mesh.updateMatrixWorld(true);
     const origin = new THREE.Vector3();
-    if (handBone) {
-      handBone.getWorldPosition(origin);
+    if (leftHandBone || handBone) {
+      (leftHandBone || handBone).getWorldPosition(origin);
     } else {
       const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.quaternion);
       mesh.getWorldPosition(origin);
@@ -520,7 +649,6 @@ export function createArcher() {
     pendingReleaseCb = typeof onReleaseCallback === 'function' ? onReleaseCallback : null;
     combatTimer = 3.5;
 
-    // Se estiver correndo, anima apenas a parte superior do corpo para não travar as pernas
     if (isCurrentlyMoving && mixer) {
       if (!actions.shootUpper && _shared.clips.shootUpper) {
         bindAction('shootUpper', _shared.clips.shootUpper);
@@ -539,7 +667,6 @@ export function createArcher() {
       upperAttackAction.fadeOut(0.06);
       upperAttackAction = null;
     }
-    // Parada: toca animação completa de tiro FBX
     if (!playState('shoot', 0.06, 2.2, true)) {
       ensureClip('shoot');
     }
@@ -554,7 +681,6 @@ export function createArcher() {
     dashRingMat.opacity = 0.9;
     dashRingMat.color.set((currentSkin && currentSkin.accent) || '#38bdf8');
 
-    // Dispara rajada de partículas no rastro do dash
     for (let i = 0; i < backParticles.length; i++) {
       const bp = backParticles[i];
       bp.life = 0;
@@ -589,11 +715,15 @@ export function createArcher() {
     idleTime += safeDt;
     if (combatTimer > 0) combatTimer = Math.max(0, combatTimer - safeDt);
 
-    // Animação do placeholder enquanto FBX carrega
     if (loaderGroup.visible) {
       loaderRing.rotation.z += safeDt * 3.2;
       const pulse = 0.9 + Math.sin(idleTime * 5) * 0.12;
       loaderRing.scale.setScalar(pulse);
+    }
+
+    // Mostra flecha encaixada no arco enquanto mira ou prepara o tiro
+    if (nockedArrow) {
+      nockedArrow.visible = !isDead && ((attackTimer > 0 && !attackReleased) || (combatTimer > 0 && !isCurrentlyMoving));
     }
 
     // Disparo da flecha sincronizado com o ataque
@@ -616,15 +746,15 @@ export function createArcher() {
         if (isMoving) {
           playState('run', 0.12, 1.15);
         } else {
-          playState(_shared.clips.aimIdle ? 'aimIdle' : 'idle', 0.14, 1);
+          playState('idle', 0.14, 1);
         }
       }
     }
 
-    // Dash 3D programático (inclinação aerodinâmica + anel de choque + velocidade)
+    // Dash 3D programático
     if (dashAnimTimer > 0) {
       dashAnimTimer = Math.max(0, dashAnimTimer - safeDt);
-      const p = dashAnimTimer / 0.28; // 1 -> 0
+      const p = dashAnimTimer / 0.28;
       const ease = Math.sin(p * Math.PI);
       rigWrapper.rotation.x = 0.42 * ease;
       rigWrapper.position.y = -0.14 * ease;
@@ -646,7 +776,6 @@ export function createArcher() {
       hitAnimTimer = Math.max(0, hitAnimTimer - safeDt);
     }
 
-    // Máquina de estados das animações FBX (mantém pernas correndo mesmo atirando em movimento)
     const fullBodyBusy = (attackTimer > 0 && !upperAttackAction);
     if (!isDead && !fullBodyBusy && hitAnimTimer <= 0 && mixer) {
       if (dashAnimTimer > 0) {
@@ -659,9 +788,7 @@ export function createArcher() {
           playState('run', 0.12, 0.95 + speedMag * 0.25);
         }
       } else {
-        // Parada: usa Standing Aim Idle logo após combate, ou Catwalk Idle no lobby/repouso
-        const idleKey = (combatTimer > 0 && _shared.clips.aimIdle) ? 'aimIdle' : 'idle';
-        playState(idleKey, 0.18, 1.0);
+        playState('idle', 0.18, 0.85);
       }
     }
 
@@ -669,7 +796,6 @@ export function createArcher() {
       mixer.update(safeDt);
     }
 
-    // Sincroniza posição das asas/auras com os ossos da arqueira se disponíveis
     if (spineBone && modelRoot) {
       const spPos = new THREE.Vector3();
       spineBone.getWorldPosition(spPos);
@@ -685,7 +811,6 @@ export function createArcher() {
       crownGroup.position.set(hdPos.x, hdPos.y + 0.20, hdPos.z);
     }
 
-    // Animação das asas, auréolas e partículas
     if (wingsGroup.visible) {
       const flap = Math.sin(idleTime * 4.5) * 0.20;
       leftWing.rotation.y = 0.26 + flap;
