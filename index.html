@@ -20,7 +20,8 @@
 <script type="importmap">
 {
   "imports": {
-    "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+    "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
   }
 }
 </script>
@@ -121,23 +122,23 @@
     </div>
 
     <div style="width:100%;max-width:410px;margin:4px auto 0;background:linear-gradient(180deg,rgba(15,23,42,0.72),rgba(9,13,26,0.92));border:1px solid rgba(251,191,36,0.28);border-radius:16px;padding:10px 8px 8px;box-shadow:0 10px 30px rgba(0,0,0,0.55)">
-      <div style="font-size:10.5px;font-weight:900;color:#fcd34d;text-align:center;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:4px">Escolha entre 6 Heróis Lendários</div>
+      <div style="font-size:10.5px;font-weight:900;color:#fcd34d;text-align:center;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:4px">Nova Heroína 3D • Arqueira Élfica</div>
       <canvas id="authHeroesCanvas" width="390" height="162" style="width:100%;height:auto;display:block;border-radius:10px"></canvas>
-      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px;text-align:center;font-size:8.5px;font-weight:800;color:#cbd5e1;margin-top:4px">
-        <span>🛡️ Tanque</span><span>🛡️ Guerreira</span><span>🏹 Arqueiro</span><span>🏹 Arqueira</span><span>🔮 Mago</span><span>🔮 Maga</span>
+      <div style="text-align:center;font-size:10px;font-weight:800;color:#e2e8f0;margin-top:4px">
+        🏹 Arqueira 3D • Movimento 360° • Habilidades Épicas
       </div>
     </div>
   </div>
 
   <div class="modal" id="classPicker">
-    <h1>CRIAR PERSONAGEM</h1>
-    <p>Escolha o nome e a classe do seu herói</p>
+    <h1>CRIAR ARQUEIRA</h1>
+    <p>Escolha o nome da sua heroína 3D</p>
     <div id="classPickerId" style="display:none"></div>
-    <input type="text" class="auth-input" id="charName" placeholder="Nome do personagem (obrigatório)" autocomplete="off" maxlength="16">
+    <input type="text" class="auth-input" id="charName" placeholder="Nome da personagem (obrigatório)" autocomplete="off" maxlength="16">
     <div class="classes" id="classList"></div>
-    <div class="gender-row" id="genderRow">
-      <button type="button" class="gender-btn active" id="genMaleBtn" onclick="setPendingGender('male')">👦 Masculino</button>
-      <button type="button" class="gender-btn" id="genFemaleBtn" onclick="setPendingGender('female')">👧 Feminino</button>
+    <div class="gender-row" id="genderRow" style="display:none">
+      <button type="button" class="gender-btn" id="genMaleBtn" onclick="setPendingGender('male')">👦 Masculino</button>
+      <button type="button" class="gender-btn active" id="genFemaleBtn" onclick="setPendingGender('female')">👧 Feminino</button>
     </div>
     <div class="action-row"><button class="btn-primary" id="confirmCharBtn" disabled>✅ CONFIRMAR E ENTRAR</button></div>
     <button class="link-btn" onclick="logout()">Sair da conta</button>
@@ -694,10 +695,10 @@
     <div class="cfg-row"><label>🔈 Volume</label><input type="range" id="cfgVolume" min="0" max="100" value="70"></div>
     <div class="cfg-row"><label>🕹️ Visibilidade do Analógico</label><div style="display:flex;align-items:center;gap:8px"><input type="range" id="cfgJoyOpacity" min="10" max="100" value="100"><span id="cfgJoyOpacityTxt" style="min-width:36px;text-align:right;font-size:12px;font-weight:800;color:#8bd48b">100%</span></div></div>
     <div class="cfg-row"><label>⚔️ Visibilidade das Habilidades</label><div style="display:flex;align-items:center;gap:8px"><input type="range" id="cfgSkillsOpacity" min="10" max="100" value="100"><span id="cfgSkillsOpacityTxt" style="min-width:36px;text-align:right;font-size:12px;font-weight:800;color:#8bd48b">100%</span></div></div>
-    <div class="cfg-row"><label>👤 Gênero</label>
+    <div class="cfg-row" style="display:none"><label>👤 Gênero</label>
       <div class="cfg-pills" id="cfgGenderPills">
         <button type="button" class="cfg-pill" data-val="male" onclick="setCfgGender('male')">♂ Masculino</button>
-        <button type="button" class="cfg-pill" data-val="female" onclick="setCfgGender('female')">♀ Feminino</button>
+        <button type="button" class="cfg-pill active" data-val="female" onclick="setCfgGender('female')">♀ Feminino</button>
       </div>
     </div>
     <div class="cfg-row"><label>🎯 Ataque básico</label>
