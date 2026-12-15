@@ -500,20 +500,20 @@ const MOUNTS = {
   car_sport:       {name:'Carro Esportivo',     price:25000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:820, hp:4500, def:280}, body:'#c62828', mane:'#ff1744', accent:'#00e5ff', fx:'lightning', type:'car'},
   dragon_celestial:{name:'Dragão Celestial',    price:32000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:1050,hp:5800, def:360}, body:'#0b2545', mane:'#00e5ff', accent:'#ffd740', fx:'cosmic', wings:true, type:'dragon'},
   car_cyber:       {name:'Supercarro Cyber',    price:45000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:1500,hp:8500, def:520}, body:'#1a1a2e', mane:'#ffd740', accent:'#ff4081', fx:'cosmic', type:'car'},
-  moto_infernal:   {name:'Moto Infernal (Evento)', price:0, currency:'special', exclusive:true, speedBonus:0.35, statBonus:{dmg:1500, hp:8500, def:520}, body:'#991b1b', mane:'#ff1744', accent:'#ffd740', fx:'fire', type:'moto'},
-  tower_broom:     {name:'Vassoura Voadora', price:100,  currency:'bossCoins', exclusive:true, speedBonus:0.35, statBonus:{dmg:450,  hp:2500, def:160}, body:'#7c4d2b', mane:'#ffd54f', accent:'#fbbf24', fx:'magic', type:'broom'},
-  tower_rocket:    {name:'Foguete Voador',  price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e53935', mane:'#ff9800', accent:'#38bdf8', fx:'fire',  type:'rocket'},
-  tower_airplane:  {name:'Avião Voador',    price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e2e8f0', mane:'#2563eb', accent:'#38bdf8', fx:'wind',  type:'airplane'},
-  tower_helicopter:{name:'Helicóptero',     price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#15803d', mane:'#fbbf24', accent:'#86efac', fx:'wind',  type:'helicopter'},
-  tower_train:     {name:'Trem',            price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#1e293b', mane:'#ef4444', accent:'#fbbf24', fx:'steam', type:'train'},
-  tower_mattress:  {name:'Colchão',         price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#f8fafc', mane:'#818cf8', accent:'#38bdf8', fx:'magic', type:'mattress'},
-  three_tail_dog:  {name:'Cão de Três Caudas', price:0, currency:'checkin7',  exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde047', fx:'magic', type:'three_tail_dog'},
-  clan_pony:       {name:'Pônei',              price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f472b6', mane:'#a855f7', accent:'#fbcfe8', fx:'magic', type:'pony'},
-  clan_camel:      {name:'Camelo',             price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde68a', fx:null,    type:'camel'},
-  clan_lion:       {name:'Leão',               price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f59e0b', mane:'#9a3412', accent:'#fde047', fx:'fire',  type:'clan_lion'},
-  clan_panda:      {name:'Panda',              price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f8fafc', mane:'#1e293b', accent:'#4ade80', fx:null,    type:'panda'},
-  clan_alligator:  {name:'Jacaré',             price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#15803d', mane:'#14532d', accent:'#86efac', fx:null,    type:'alligator'},
-  clan_kangaroo:   {name:'Canguru',            price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#b45309', mane:'#78350f', accent:'#fed7aa', fx:null,    type:'kangaroo'}
+  moto_infernal:   {name:'Moto Infernal (Evento)', price:0, currency:'special', exclusive:true, speedBonus:0.30, statBonus:{dmg:1500, hp:8500, def:520}, body:'#991b1b', mane:'#ff1744', accent:'#ffd740', fx:'fire', type:'moto'},
+  tower_broom:     {name:'Vassoura Voadora', price:100,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:450,  hp:2500, def:160}, body:'#7c4d2b', mane:'#ffd54f', accent:'#fbbf24', fx:'magic', type:'broom'},
+  tower_rocket:    {name:'Foguete Voador',  price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e53935', mane:'#ff9800', accent:'#38bdf8', fx:'fire',  type:'rocket'},
+  tower_airplane:  {name:'Avião Voador',    price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e2e8f0', mane:'#2563eb', accent:'#38bdf8', fx:'wind',  type:'airplane'},
+  tower_helicopter:{name:'Helicóptero',     price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#15803d', mane:'#fbbf24', accent:'#86efac', fx:'wind',  type:'helicopter'},
+  tower_train:     {name:'Trem',            price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#1e293b', mane:'#ef4444', accent:'#fbbf24', fx:'steam', type:'train'},
+  tower_mattress:  {name:'Colchão',         price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:1200, hp:6500, def:400}, body:'#f8fafc', mane:'#818cf8', accent:'#38bdf8', fx:'magic', type:'mattress'},
+  three_tail_dog:  {name:'Cão de Três Caudas', price:0, currency:'checkin7',  exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde047', fx:'magic', type:'three_tail_dog'},
+  clan_pony:       {name:'Pônei',              price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f472b6', mane:'#a855f7', accent:'#fbcfe8', fx:'magic', type:'pony'},
+  clan_camel:      {name:'Camelo',             price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde68a', fx:null,    type:'camel'},
+  clan_lion:       {name:'Leão',               price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f59e0b', mane:'#9a3412', accent:'#fde047', fx:'fire',  type:'clan_lion'},
+  clan_panda:      {name:'Panda',              price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f8fafc', mane:'#1e293b', accent:'#4ade80', fx:null,    type:'panda'},
+  clan_alligator:  {name:'Jacaré',             price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#15803d', mane:'#14532d', accent:'#86efac', fx:null,    type:'alligator'},
+  clan_kangaroo:   {name:'Canguru',            price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.30, statBonus:{dmg:220,  hp:1200, def:75},  body:'#b45309', mane:'#78350f', accent:'#fed7aa', fx:null,    type:'kangaroo'}
 };
 function calcMountPower(m){
   if(!m || !m.statBonus) return 0;
@@ -1951,7 +1951,7 @@ function tryBasicAttack(){
   p.atkAnim = 0.24;
   let target = null;
   const mode = save.atkMode || 'nearest';
-  if(p.cls === 'archer' || mode === 'facing'){ target = null; }
+  if(mode === 'facing'){ target = null; }
   else if(mode === 'lowhp'){
     let lowest = Infinity;
     for(const e of state.enemies){ if(!isHostileToPlayer(e)) continue; if(dist(e, p) <= p.range && e.hp < lowest){ lowest = e.hp; target = e; } }
@@ -2030,7 +2030,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
     state.duelOutActions.push({ type: 'skill', id, ang, dmg: entity.dmg });
     if(typeof flushDuelSync === 'function') flushDuelSync(); if(state.mode === 'dungeon' && typeof flushDungeonSync === 'function') flushDungeonSync();
   }
-  if(hasAim) entity.facing = ang;
+  if(hasAim || t) entity.facing = ang;
   const aimDistRatio = hasAim ? Math.max(0.25, Math.min(1, aimOverride.distRatio || 0.75)) : 0.75;
   switch(id){
     case 'bash': {
@@ -2450,7 +2450,7 @@ function updateEnemy(e, dt){
 }
 
 /* FASES */
-function getPhasePool(phase){ if(phase <= 2) return ['slime']; if(phase <= 3) return ['slime','bat']; if(phase <= 5) return ['bat','skeleton','archer']; if(phase <= 8) return ['skeleton','archer','mageE']; if(phase <= 12) return ['skeleton','archer','mageE','orc']; if(phase <= 24) return ['orc','demon','archer','mageE']; return ['demon','orc','archer','mageE','puller']; }
+function getPhasePool(phase){ if(phase <= 2) return ['slime']; if(phase <= 3) return ['slime','bat']; if(phase <= 5) return ['bat','skeleton','archer']; if(phase <= 8) return ['skeleton','archer','mageE']; if(phase <= 12) return ['skeleton','archer','mageE','orc']; if(phase <= 24) return ['orc','demon','archer','mageE']; return ['demon','orc','archer','mageE']; }
 function isBossPhase(phase){ return phase % 5 === 0; }
 function phaseEnemyCount(phase){ return Math.min(15 + phase * 3, 50); }
 function spawnTraps(phase){
@@ -2696,15 +2696,7 @@ function update(dt){
       Audio.sfx.playerHurt();
       damageNum(p.x, p.y - 30, Math.round(actual), '#ff4444');
       particle(pr.x, pr.y, pr.color, 15, 180, 0.5);
-      if(pr.isPullHook && pr.owner && pr.owner.hp > 0){
-        const oldPx = p.x, oldPy = p.y;
-        const pullX = p.x + (pr.owner.x - p.x) * 0.55;
-        const pullY = p.y + (pr.owner.y - p.y) * 0.55;
-        const cl = clampToMap(pullX, pullY, p.r || 18);
-        p.x = cl.x; p.y = cl.y;
-        state.fx.push({ type:'dash', from:{x:oldPx, y:oldPy}, to:{x:p.x, y:p.y}, life:0.3, maxLife:0.3, color:'#38bdf8' });
-        floatText(p.x, p.y - 45, '🪝 PUXADO!', '#38bdf8');
-      }
+
       state.camera.shake = Math.max(state.camera.shake, 8);
       state.enemyProjectiles.splice(i,1);
       if(p.hp <= 0){ playerDeath(); return; }
