@@ -1029,6 +1029,27 @@ app.post('/online/arena/rematch', (req, res) => {
   res.json({ ok: true, room, rematch: room.rematch || null });
 });
 
+
+app.post('/online/arena/chat', (req, res) => {
+  cleanupArenaRooms();
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const room = arenaRooms.get(roomId);
+  if (!room) return res.status(404).json({ ok: false, error: 'Sala não encontrada.' });
+  const text = String(b.text || '').trim().slice(0, 220);
+  if (!text) return res.json({ ok: true, chat: room.chat || [] });
+  if (!Array.isArray(room.chat)) room.chat = [];
+  room.chat.push({
+    id: String(b.id || ''),
+    name: String(b.name || 'Herói').slice(0, 24),
+    text,
+    ts: Date.now()
+  });
+  if (room.chat.length > 40) room.chat = room.chat.slice(-40);
+  room.updatedAt = Date.now();
+  res.json({ ok: true, chat: room.chat });
+});
+
 app.post('/online/arena/matchmake', (req, res) => {
   cleanupArenaRooms();
   const b = req.body || {};
@@ -1578,6 +1599,27 @@ app.post('/online/dungeon/difficulty', (req, res) => {
   res.json({ ok: true, room });
 });
 
+
+app.post('/online/dungeon/chat', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const room = dungeonRooms.get(roomId);
+  if (!room) return res.status(404).json({ ok: false, error: 'Grupo não encontrado.' });
+  const text = String(b.text || '').trim().slice(0, 220);
+  if (!text) return res.json({ ok: true, chat: room.chat || [] });
+  if (!Array.isArray(room.chat)) room.chat = [];
+  room.chat.push({
+    id: String(b.id || ''),
+    name: String(b.name || 'Herói').slice(0, 24),
+    text,
+    ts: Date.now()
+  });
+  if (room.chat.length > 40) room.chat = room.chat.slice(-40);
+  room.updatedAt = Date.now();
+  res.json({ ok: true, chat: room.chat });
+});
+
 app.post('/online/dungeon/start', (req, res) => {
   cleanupDungeonRooms();
   const b = req.body || {};
@@ -1795,6 +1837,52 @@ app.post('/online/friends/add', (req, res) => {
   res.json({ ok: true, friends: getFriendsListForPlayer(playerId) });
 });
 
+
+const friendMessages = new Map();
+const friendUnread = new Map();
+
+function getDmKey(a, b) {
+  return [String(a), String(b)].sort().join('__');
+}
+
+app.get('/online/friends/messages', (req, res) => {
+  const playerId = String(req.query.playerId || '').trim();
+  const friendId = String(req.query.friendId || '').trim();
+  if (!playerId || !friendId) return res.json({ ok: true, messages: [] });
+  const uMap = friendUnread.get(playerId);
+  if (uMap) {
+    uMap.delete(friendId);
+    if (uMap.size === 0) friendUnread.delete(playerId);
+  }
+  const list = friendMessages.get(getDmKey(playerId, friendId)) || [];
+  res.json({ ok: true, messages: list });
+});
+
+app.post('/online/friends/send', (req, res) => {
+  const b = req.body || {};
+  const fromId = String(b.fromId || '').trim();
+  const fromName = String(b.fromName || 'Herói').slice(0, 24);
+  const toId = String(b.toId || '').trim();
+  const text = String(b.text || '').trim().slice(0, 240);
+  if (!fromId || !toId || !text) return res.status(400).json({ ok: false, error: 'Mensagem inválida.' });
+  const key = getDmKey(fromId, toId);
+  const list = friendMessages.get(key) || [];
+  list.push({
+    id: 'DM-' + Date.now() + '-' + Math.floor(100 + Math.random() * 900),
+    fromId,
+    fromName,
+    text,
+    ts: Date.now()
+  });
+  if (list.length > 50) list.splice(0, list.length - 50);
+  friendMessages.set(key, list);
+
+  let uMap = friendUnread.get(toId);
+  if (!uMap) { uMap = new Map(); friendUnread.set(toId, uMap); }
+  uMap.set(fromId, (uMap.get(fromId) || 0) + 1);
+  res.json({ ok: true, messages: list });
+});
+
 app.post('/online/friends/remove', (req, res) => {
   const b = req.body || {};
   const playerId = String(b.playerId || '').trim();
@@ -1840,7 +1928,11 @@ app.get('/online/invites', (req, res) => {
   if (!playerId) return res.json({ ok: true, roomInvites: [] });
   const p = onlinePlayers.get(playerId);
   if (p) p.lastSeen = Date.now();
-  res.json({ ok: true, roomInvites: roomInvites.get(playerId) || [] });
+  const uMap = friendUnread.get(playerId);
+  const unreadFriendIds = uMap ? Array.from(uMap.keys()) : [];
+  let unreadMessageTotal = 0;
+  if (uMap) { for (const c of uMap.values()) unreadMessageTotal += c; }
+  res.json({ ok: true, roomInvites: roomInvites.get(playerId) || [], unreadFriendIds, unreadMessageTotal });
 });
 
 app.post('/online/invite/dismiss', (req, res) => {
