@@ -424,12 +424,12 @@ const MOUNTS = {
   dragon_celestial:{name:'Dragão Celestial',    price:32000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:1050,hp:5800, def:360}, body:'#0b2545', mane:'#00e5ff', accent:'#ffd740', fx:'cosmic', wings:true, type:'dragon'},
   car_cyber:       {name:'Supercarro Cyber',    price:45000, currency:'diamond', speedBonus:0.30, statBonus:{dmg:1500,hp:8500, def:520}, body:'#1a1a2e', mane:'#ffd740', accent:'#ff4081', fx:'cosmic', type:'car'},
   moto_infernal:   {name:'Moto Infernal (Evento)', price:0, currency:'special', exclusive:true, speedBonus:0.35, statBonus:{dmg:1500, hp:8500, def:520}, body:'#991b1b', mane:'#ff1744', accent:'#ffd740', fx:'fire', type:'moto'},
-  tower_broom:     {name:'Vassoura Voadora', price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.35, statBonus:{dmg:450,  hp:2500, def:160}, body:'#7c4d2b', mane:'#ffd54f', accent:'#fbbf24', fx:'magic', type:'broom'},
-  tower_rocket:    {name:'Foguete Voador',  price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e53935', mane:'#ff9800', accent:'#38bdf8', fx:'fire',  type:'rocket'},
-  tower_airplane:  {name:'Avião Voador',    price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e2e8f0', mane:'#2563eb', accent:'#38bdf8', fx:'wind',  type:'airplane'},
-  tower_helicopter:{name:'Helicóptero',     price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#15803d', mane:'#fbbf24', accent:'#86efac', fx:'wind',  type:'helicopter'},
-  tower_train:     {name:'Trem',            price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#1e293b', mane:'#ef4444', accent:'#fbbf24', fx:'steam', type:'train'},
-  tower_mattress:  {name:'Colchão',         price:1,    currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#f8fafc', mane:'#818cf8', accent:'#38bdf8', fx:'magic', type:'mattress'},
+  tower_broom:     {name:'Vassoura Voadora', price:100,  currency:'bossCoins', exclusive:true, speedBonus:0.35, statBonus:{dmg:450,  hp:2500, def:160}, body:'#7c4d2b', mane:'#ffd54f', accent:'#fbbf24', fx:'magic', type:'broom'},
+  tower_rocket:    {name:'Foguete Voador',  price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e53935', mane:'#ff9800', accent:'#38bdf8', fx:'fire',  type:'rocket'},
+  tower_airplane:  {name:'Avião Voador',    price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#e2e8f0', mane:'#2563eb', accent:'#38bdf8', fx:'wind',  type:'airplane'},
+  tower_helicopter:{name:'Helicóptero',     price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.42, statBonus:{dmg:1200, hp:6500, def:400}, body:'#15803d', mane:'#fbbf24', accent:'#86efac', fx:'wind',  type:'helicopter'},
+  tower_train:     {name:'Trem',            price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#1e293b', mane:'#ef4444', accent:'#fbbf24', fx:'steam', type:'train'},
+  tower_mattress:  {name:'Colchão',         price:300,  currency:'bossCoins', exclusive:true, speedBonus:0.40, statBonus:{dmg:1200, hp:6500, def:400}, body:'#f8fafc', mane:'#818cf8', accent:'#38bdf8', fx:'magic', type:'mattress'},
   three_tail_dog:  {name:'Cão de Três Caudas', price:0, currency:'checkin7',  exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde047', fx:'magic', type:'three_tail_dog'},
   clan_pony:       {name:'Pônei',              price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#f472b6', mane:'#a855f7', accent:'#fbcfe8', fx:'magic', type:'pony'},
   clan_camel:      {name:'Camelo',             price:2000, currency:'clanCoins', exclusive:true, speedBonus:0.34, statBonus:{dmg:220,  hp:1200, def:75},  body:'#d97706', mane:'#92400e', accent:'#fde68a', fx:null,    type:'camel'},
@@ -6771,10 +6771,10 @@ function renderShop(){
       </div>
       <div>
         <div class="price">${priceStr}</div>
-        <button class="${owned ? 'owned' : ''}" style="${!owned && !locked && !canAfford ? 'opacity:0.65;filter:grayscale(0.35)' : ''}" ${owned || locked ? 'disabled' : ''}>${owned ? 'Comprado' : locked ? 'Lv ' + item.levelMin : 'Comprar'}</button>
+        <button class="${owned ? 'owned' : ''}" style="${!locked && !canAfford ? 'opacity:0.65;filter:grayscale(0.35)' : ''}" ${locked ? 'disabled' : ''}>${locked ? 'Lv ' + item.levelMin : (owned ? 'Comprar de novo' : 'Comprar')}</button>
       </div>
       ${locked ? '<div class="lock">🔒</div>' : ''}`;
-    if(!owned && !locked) card.querySelector('button').onclick = () => buyShopItem(item);
+    if(!locked) card.querySelector('button').onclick = () => buyShopItem(item);
     list.appendChild(card);
   }
 }
@@ -7004,6 +7004,15 @@ function equipItem(it){
   const slot = it.slot;
   if(!slot){ toast('Slot inválido', '#ff6b6b'); return; }
   const old = save.equipment[slot];
+  if(old && old.sockets){
+    if(!it.sockets) it.sockets = {atk:0, def:0, hp:0, spd:0};
+    for(const t of ATTR_GEM_ORDER){
+      if((it.sockets[t] || 0) === 0 && (old.sockets[t] || 0) > 0){
+        it.sockets[t] = old.sockets[t];
+        old.sockets[t] = 0;
+      }
+    }
+  }
   save.equipment[slot] = it;
   save.inventory = save.inventory.filter(i => i !== it);
   if(old) save.inventory.push(old);
@@ -7498,23 +7507,23 @@ async function buyFirstRecharge(isTest){
 
 /* EVENTOS DE ABATE DE MONSTROS */
 const KILL_EVENTS = [
-  { id:'k500',  goal:500,  desc:`8${stoneDiamond('white',13)} 3${stoneDiamond('green',13)} • ${coinIconSVG(13)} 100 Ouro`,                 give:()=>{ save.gems.white+=8; save.gems.green+=3; save.gold+=100; } },
-  { id:'k1000', goal:1000, desc:`12${stoneDiamond('white',13)} 5${stoneDiamond('green',13)} 2${stoneDiamond('yellow',13)} • ${coinIconSVG(13)} 200 Ouro`,           give:()=>{ save.gems.white+=12; save.gems.green+=5; save.gems.yellow+=2; save.gold+=60; } },
-  { id:'k1500', goal:1500, desc:`15${stoneDiamond('white',13)} 7${stoneDiamond('green',13)} 3${stoneDiamond('yellow',13)} 1${stoneDiamond('red',13)} • ${coinIconSVG(13)} 350 Ouro`,      give:()=>{ save.gems.white+=15; save.gems.green+=7; save.gems.yellow+=3; save.gems.red+=1; save.gold+=350; } },
-  { id:'k2000', goal:2000, desc:`20${stoneDiamond('white',13)} 10${stoneDiamond('green',13)} 4${stoneDiamond('yellow',13)} 2${stoneDiamond('red',13)} • ${coinIconSVG(13)} 500 Ouro`,     give:()=>{ save.gems.white+=20; save.gems.green+=10; save.gems.yellow+=4; save.gems.red+=2; save.gold+=150; } },
-  { id:'k3000', goal:3000, desc:`25${stoneDiamond('white',13)} 12${stoneDiamond('green',13)} 6${stoneDiamond('yellow',13)} 3${stoneDiamond('red',13)} • ${coinIconSVG(13)} 800 Ouro`,     give:()=>{ save.gems.white+=25; save.gems.green+=12; save.gems.yellow+=6; save.gems.red+=3; save.gold+=800; } },
+  { id:'k500',  goal:500,  desc:`16${stoneDiamond('white',13)} 6${stoneDiamond('green',13)} • ${coinIconSVG(13)} 200 Ouro`,                 give:()=>{ save.gems.white+=16; save.gems.green+=6; save.gold+=200; } },
+  { id:'k1000', goal:1000, desc:`24${stoneDiamond('white',13)} 10${stoneDiamond('green',13)} 4${stoneDiamond('yellow',13)} • ${coinIconSVG(13)} 400 Ouro`,           give:()=>{ save.gems.white+=24; save.gems.green+=10; save.gems.yellow+=4; save.gold+=400; } },
+  { id:'k1500', goal:1500, desc:`30${stoneDiamond('white',13)} 14${stoneDiamond('green',13)} 6${stoneDiamond('yellow',13)} 2${stoneDiamond('red',13)} • ${coinIconSVG(13)} 700 Ouro`,      give:()=>{ save.gems.white+=30; save.gems.green+=14; save.gems.yellow+=6; save.gems.red+=2; save.gold+=700; } },
+  { id:'k2000', goal:2000, desc:`40${stoneDiamond('white',13)} 20${stoneDiamond('green',13)} 8${stoneDiamond('yellow',13)} 4${stoneDiamond('red',13)} • ${coinIconSVG(13)} 1.000 Ouro`,     give:()=>{ save.gems.white+=40; save.gems.green+=20; save.gems.yellow+=8; save.gems.red+=4; save.gold+=1000; } },
+  { id:'k3000', goal:3000, desc:`50${stoneDiamond('white',13)} 24${stoneDiamond('green',13)} 12${stoneDiamond('yellow',13)} 6${stoneDiamond('red',13)} • ${coinIconSVG(13)} 1.600 Ouro`,     give:()=>{ save.gems.white+=50; save.gems.green+=24; save.gems.yellow+=12; save.gems.red+=6; save.gold+=1600; } },
 ];
 const RECHARGE_EVENTS = [
-  { id:'r300',   goal:300,   desc:`6${stoneDiamond('white',13)} 2${stoneDiamond('green',13)} • ${coinIconSVG(13)} 60 Ouro`,                 give:()=>{ save.gems.white+=6; save.gems.green+=2; save.gold+=60; } },
-  { id:'r1000',  goal:1000,  desc:`10${stoneDiamond('white',13)} 4${stoneDiamond('green',13)} 1${stoneDiamond('yellow',13)} • ${coinIconSVG(13)} 150 Ouro`,            give:()=>{ save.gems.white+=10; save.gems.green+=4; save.gems.yellow+=1; save.gold+=150; } },
-  { id:'r2500',  goal:2500,  desc:`14${stoneDiamond('white',13)} 6${stoneDiamond('green',13)} 2${stoneDiamond('yellow',13)} 1${stoneDiamond('red',13)} • ${coinIconSVG(13)} 350 Ouro`,       give:()=>{ save.gems.white+=14; save.gems.green+=6; save.gems.yellow+=2; save.gems.red+=1; save.gold+=350; } },
-  { id:'r5000',  goal:5000,  desc:`18${stoneDiamond('white',13)} 8${stoneDiamond('green',13)} 4${stoneDiamond('yellow',13)} 2${stoneDiamond('red',13)} • ${coinIconSVG(13)} 600 Ouro`,       give:()=>{ save.gems.white+=18; save.gems.green+=8; save.gems.yellow+=4; save.gems.red+=2; save.gold+=600; } },
-  { id:'r10000', goal:10000, desc:`25${stoneDiamond('white',13)} 12${stoneDiamond('green',13)} 6${stoneDiamond('yellow',13)} 3${stoneDiamond('red',13)} • ${coinIconSVG(13)} 1.000 Ouro`,      give:()=>{ save.gems.white+=25; save.gems.green+=12; save.gems.yellow+=6; save.gems.red+=3; save.gold+=1000; } },
+  { id:'r300',   goal:300,   desc:`12${stoneDiamond('white',13)} 4${stoneDiamond('green',13)} • ${coinIconSVG(13)} 120 Ouro`,                 give:()=>{ save.gems.white+=12; save.gems.green+=4; save.gold+=120; } },
+  { id:'r1000',  goal:1000,  desc:`20${stoneDiamond('white',13)} 8${stoneDiamond('green',13)} 2${stoneDiamond('yellow',13)} • ${coinIconSVG(13)} 300 Ouro`,            give:()=>{ save.gems.white+=20; save.gems.green+=8; save.gems.yellow+=2; save.gold+=300; } },
+  { id:'r2500',  goal:2500,  desc:`28${stoneDiamond('white',13)} 12${stoneDiamond('green',13)} 4${stoneDiamond('yellow',13)} 2${stoneDiamond('red',13)} • ${coinIconSVG(13)} 700 Ouro`,       give:()=>{ save.gems.white+=28; save.gems.green+=12; save.gems.yellow+=4; save.gems.red+=2; save.gold+=700; } },
+  { id:'r5000',  goal:5000,  desc:`36${stoneDiamond('white',13)} 16${stoneDiamond('green',13)} 8${stoneDiamond('yellow',13)} 4${stoneDiamond('red',13)} • ${coinIconSVG(13)} 1.200 Ouro`,       give:()=>{ save.gems.white+=36; save.gems.green+=16; save.gems.yellow+=8; save.gems.red+=4; save.gold+=1200; } },
+  { id:'r10000', goal:10000, desc:`50${stoneDiamond('white',13)} 24${stoneDiamond('green',13)} 12${stoneDiamond('yellow',13)} 6${stoneDiamond('red',13)} • ${coinIconSVG(13)} 2.000 Ouro`,      give:()=>{ save.gems.white+=50; save.gems.green+=24; save.gems.yellow+=12; save.gems.red+=6; save.gold+=2000; } },
 ];
 const CONSUME_EVENTS = [
-  { id:'c20k',  goal:20000,  desc:`50${stoneDiamond('white',13)} 25${stoneDiamond('green',13)} 15${stoneDiamond('yellow',13)} 10${stoneDiamond('red',13)} • ${coinIconSVG(13)} 3.000 Ouro`,   give:()=>{ save.gems.white+=50; save.gems.green+=25; save.gems.yellow+=15; save.gems.red+=10; save.gold+=3000; } },
-  { id:'c50k',  goal:50000,  desc:`150${stoneDiamond('white',13)} 75${stoneDiamond('green',13)} 45${stoneDiamond('yellow',13)} 30${stoneDiamond('red',13)} • ${coinIconSVG(13)} 10.000 Ouro`, give:()=>{ save.gems.white+=150; save.gems.green+=75; save.gems.yellow+=45; save.gems.red+=30; save.gold+=10000; } },
-  { id:'c100k', goal:100000, desc:`450${stoneDiamond('white',13)} 225${stoneDiamond('green',13)} 135${stoneDiamond('yellow',13)} 90${stoneDiamond('red',13)} • ${coinIconSVG(13)} 30.000 Ouro`,give:()=>{ save.gems.white+=450; save.gems.green+=225; save.gems.yellow+=135; save.gems.red+=90; save.gold+=30000; } },
+  { id:'c20k',  goal:20000,  desc:`100${stoneDiamond('white',13)} 50${stoneDiamond('green',13)} 30${stoneDiamond('yellow',13)} 20${stoneDiamond('red',13)} • ${coinIconSVG(13)} 6.000 Ouro`,   give:()=>{ save.gems.white+=100; save.gems.green+=50; save.gems.yellow+=30; save.gems.red+=20; save.gold+=6000; } },
+  { id:'c50k',  goal:50000,  desc:`300${stoneDiamond('white',13)} 150${stoneDiamond('green',13)} 90${stoneDiamond('yellow',13)} 60${stoneDiamond('red',13)} • ${coinIconSVG(13)} 20.000 Ouro`, give:()=>{ save.gems.white+=300; save.gems.green+=150; save.gems.yellow+=90; save.gems.red+=60; save.gold+=20000; } },
+  { id:'c100k', goal:100000, desc:`900${stoneDiamond('white',13)} 450${stoneDiamond('green',13)} 270${stoneDiamond('yellow',13)} 180${stoneDiamond('red',13)} • ${coinIconSVG(13)} 60.000 Ouro`,give:()=>{ save.gems.white+=900; save.gems.green+=450; save.gems.yellow+=270; save.gems.red+=180; save.gold+=60000; } },
 ];
 function spendDiamonds(amount){
   const amt = Math.max(0, Number(amount) || 0);
@@ -7536,14 +7545,14 @@ function claimConsumeEvent(id){
   renderEvents(); updateHUD();
 }
 const LEVEL_EVENTS = [
-  { id:'lv10', goal:10, desc:`1${stoneDiamond('white',13)} • 1${stoneDiamond('green',13)}`,   give:()=>{ save.gems.white+=1; save.gems.green+=1; } },
-  { id:'lv20', goal:20, desc:`1${stoneDiamond('green',13)} • 1${stoneDiamond('yellow',13)}`,  give:()=>{ save.gems.green+=1; save.gems.yellow+=1; } },
-  { id:'lv30', goal:30, desc:`2${stoneDiamond('green',13)} • 1${stoneDiamond('yellow',13)}`,  give:()=>{ save.gems.green+=2; save.gems.yellow+=1; } },
-  { id:'lv40', goal:40, desc:`1${stoneDiamond('yellow',13)} • 1${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=1; save.gems.red+=1; } },
-  { id:'lv50', goal:50, desc:`2${stoneDiamond('yellow',13)} • 1${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=2; save.gems.red+=1; } },
-  { id:'lv60', goal:60, desc:`2${stoneDiamond('yellow',13)} • 2${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=2; save.gems.red+=2; } },
-  { id:'lv70', goal:70, desc:`3${stoneDiamond('yellow',13)} • 2${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=3; save.gems.red+=2; } },
-  { id:'lv80', goal:80, desc:`3${stoneDiamond('yellow',13)} • 3${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=3; save.gems.red+=3; } },
+  { id:'lv10', goal:10, desc:`2${stoneDiamond('white',13)} • 2${stoneDiamond('green',13)}`,   give:()=>{ save.gems.white+=2; save.gems.green+=2; } },
+  { id:'lv20', goal:20, desc:`2${stoneDiamond('green',13)} • 2${stoneDiamond('yellow',13)}`,  give:()=>{ save.gems.green+=2; save.gems.yellow+=2; } },
+  { id:'lv30', goal:30, desc:`4${stoneDiamond('green',13)} • 2${stoneDiamond('yellow',13)}`,  give:()=>{ save.gems.green+=4; save.gems.yellow+=2; } },
+  { id:'lv40', goal:40, desc:`2${stoneDiamond('yellow',13)} • 2${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=2; save.gems.red+=2; } },
+  { id:'lv50', goal:50, desc:`4${stoneDiamond('yellow',13)} • 2${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=4; save.gems.red+=2; } },
+  { id:'lv60', goal:60, desc:`4${stoneDiamond('yellow',13)} • 4${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=4; save.gems.red+=4; } },
+  { id:'lv70', goal:70, desc:`6${stoneDiamond('yellow',13)} • 4${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=6; save.gems.red+=4; } },
+  { id:'lv80', goal:80, desc:`6${stoneDiamond('yellow',13)} • 6${stoneDiamond('red',13)}`,    give:()=>{ save.gems.yellow+=6; save.gems.red+=6; } },
 ];
 function claimLevelEvent(id){
   const ev = LEVEL_EVENTS.find(e => e.id === id);
@@ -7558,10 +7567,10 @@ function claimLevelEvent(id){
   renderEvents(); updateHUD();
 }
 const POWER_EVENTS = [
-  { id:'p50k',  goal:50000,  desc:`${diaIconSVG(13)} 100 • 2${stoneDiamond('yellow',13)} 2${stoneDiamond('red',13)} • ${coinIconSVG(13)} 300 Ouro`,   give:()=>{ save.diamonds=(save.diamonds||0)+100; save.gems.yellow+=2; save.gems.red+=2; save.gold+=300; } },
-  { id:'p100k', goal:100000, desc:`${diaIconSVG(13)} 200 • 3${stoneDiamond('yellow',13)} 3${stoneDiamond('red',13)} • ${coinIconSVG(13)} 500 Ouro`,   give:()=>{ save.diamonds=(save.diamonds||0)+200; save.gems.yellow+=3; save.gems.red+=3; save.gold+=500; } },
-  { id:'p200k', goal:200000, desc:`${diaIconSVG(13)} 350 • 4${stoneDiamond('yellow',13)} 4${stoneDiamond('red',13)} • ${coinIconSVG(13)} 800 Ouro`,   give:()=>{ save.diamonds=(save.diamonds||0)+350; save.gems.yellow+=4; save.gems.red+=4; save.gold+=800; } },
-  { id:'p500k', goal:500000, desc:`${diaIconSVG(13)} 500 • 6${stoneDiamond('yellow',13)} 6${stoneDiamond('red',13)} • ${coinIconSVG(13)} 1.500 Ouro`, give:()=>{ save.diamonds=(save.diamonds||0)+500; save.gems.yellow+=6; save.gems.red+=6; save.gold+=1500; } },
+  { id:'p50k',  goal:50000,  desc:`${diaIconSVG(13)} 200 • 4${stoneDiamond('yellow',13)} 4${stoneDiamond('red',13)} • ${coinIconSVG(13)} 600 Ouro`,   give:()=>{ save.diamonds=(save.diamonds||0)+200; save.gems.yellow+=4; save.gems.red+=4; save.gold+=600; } },
+  { id:'p100k', goal:100000, desc:`${diaIconSVG(13)} 400 • 6${stoneDiamond('yellow',13)} 6${stoneDiamond('red',13)} • ${coinIconSVG(13)} 1.000 Ouro`, give:()=>{ save.diamonds=(save.diamonds||0)+400; save.gems.yellow+=6; save.gems.red+=6; save.gold+=1000; } },
+  { id:'p200k', goal:200000, desc:`${diaIconSVG(13)} 700 • 8${stoneDiamond('yellow',13)} 8${stoneDiamond('red',13)} • ${coinIconSVG(13)} 1.600 Ouro`, give:()=>{ save.diamonds=(save.diamonds||0)+700; save.gems.yellow+=8; save.gems.red+=8; save.gold+=1600; } },
+  { id:'p500k', goal:500000, desc:`${diaIconSVG(13)} 1.000 • 12${stoneDiamond('yellow',13)} 12${stoneDiamond('red',13)} • ${coinIconSVG(13)} 3.000 Ouro`, give:()=>{ save.diamonds=(save.diamonds||0)+1000; save.gems.yellow+=12; save.gems.red+=12; save.gold+=3000; } },
 ];
 function claimPowerEvent(id){
   const ev = POWER_EVENTS.find(e => e.id === id);
@@ -10647,6 +10656,7 @@ else setTimeout(initModalBackButtons, 0);
 
 // === SISTEMA DE AMIGOS & CONVITES EM TEMPO REAL (MENU PRINCIPAL, MASMORRA & 3V3) ===
 let myFriendsCache = [];
+let myFriendRequestsCache = [];
 let pendingRoomInviteType = null;
 
 async function fetchAndRenderFriends(){
@@ -10656,6 +10666,7 @@ async function fetchAndRenderFriends(){
     const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends?playerId=' + encodeURIComponent(getPlayerUniqueId()), {}, 3500);
     if(res && res.ok){
       myFriendsCache = res.friends || [];
+      myFriendRequestsCache = res.friendRequests || [];
     }
   } catch(e){}
   renderOnlineFriends();
@@ -10663,9 +10674,61 @@ async function fetchAndRenderFriends(){
 
 let _unreadFriendIds = [];
 let _lastUnreadFriendMsgTotal = 0;
+let _lastFriendReqCount = 0;
 let _activeDmFriendId = null;
 
+function renderFriendRequests(){
+  const box = document.getElementById('friendRequestsBox');
+  if(!box) return;
+  if(!myFriendRequestsCache || myFriendRequestsCache.length === 0){
+    box.style.display = 'none';
+    box.innerHTML = '';
+    return;
+  }
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div style="background:rgba(30,58,138,0.35);border:1.5px solid rgba(251,191,36,0.55);border-radius:11px;padding:8px 10px">
+      <div style="font-size:11.5px;font-weight:900;color:#fde68a;margin-bottom:6px">📩 Solicitações de Amizade (${myFriendRequestsCache.length})</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        ${myFriendRequestsCache.map(r => {
+          const safeName = String(r.name || 'Herói').replace(/</g,'&lt;');
+          const safeId = String(r.id || '').replace(/'/g, '');
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(15,23,42,0.86);border:1px solid rgba(148,163,184,0.28)">
+            <div style="flex:1;min-width:120px">
+              <div style="font-size:12px;font-weight:900;color:#fff">${safeName}</div>
+              <div style="font-size:10px;color:#cbd5e1">${CLASSES[r.cls]?.name||'Herói'} Lv ${r.level||1} • ⚡ ${Number(r.power||0).toLocaleString('pt-BR')}</div>
+            </div>
+            <div style="display:flex;gap:5px">
+              <button type="button" class="btn-primary" style="padding:5px 10px;font-size:10.5px" onclick="respondFriendRequest('${safeId}',true)">Aceitar</button>
+              <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:10.5px;border-color:#ef4444;color:#fca5a5" onclick="respondFriendRequest('${safeId}',false)">Recusar</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+}
+
+async function respondFriendRequest(requesterId, accept){
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends/respond', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ playerId: getPlayerUniqueId(), requesterId, accept: !!accept })
+    }, 3500);
+    if(res && res.ok){
+      myFriendsCache = res.friends || [];
+      myFriendRequestsCache = res.friendRequests || [];
+      save.friends = myFriendsCache.map(f => f.id);
+      persist();
+      renderOnlineFriends();
+      const dot = document.getElementById('lobbyFriendsDot');
+      if(dot) dot.style.display = (_unreadFriendIds.length > 0 || myFriendRequestsCache.length > 0) ? 'block' : 'none';
+      toast(accept ? '✅ Amizade aceita!' : 'Solicitação recusada.', accept ? '#8bd48b' : '#cbd5e1');
+    }
+  } catch(e){ toast('Erro ao responder solicitação.', '#ff6b6b'); }
+}
+
 function renderOnlineFriends(){
+  renderFriendRequests();
   const listEl = document.getElementById('onlineFriendsList');
   if(!listEl) return;
   if(!myFriendsCache || myFriendsCache.length === 0){
@@ -10704,7 +10767,9 @@ async function openFriendDm(friendId, friendName){
   const tt = document.getElementById('friendDmTitle');
   if(lv) lv.style.display = 'none';
   if(dm) dm.style.display = 'flex';
-  if(tt) tt.textContent = '💬 ' + (friendName || 'Amigo');
+  const fObj = (myFriendsCache || []).find(x => x.id === friendId);
+  const statusTxt = (fObj && fObj.online) ? '🟢 Online' : '⚫ Offline';
+  if(tt) tt.innerHTML = `💬 ${String(friendName || 'Amigo').replace(/</g,'&lt;')} <span style="font-size:10.5px;font-weight:800;margin-left:6px;color:${(fObj && fObj.online)?'#4ade80':'#94a3b8'}">${statusTxt}</span>`;
   await loadFriendDm(friendId);
 }
 
@@ -10744,6 +10809,11 @@ async function loadFriendDm(friendId){
 
 async function sendFriendDm(){
   if(!_activeDmFriendId) return;
+  const fObj = (myFriendsCache || []).find(x => x.id === _activeDmFriendId);
+  if(fObj && !fObj.online){
+    toast('Usuário offline — mensagem não enviada.', '#94a3b8');
+    return;
+  }
   const inp = document.getElementById('friendDmInput');
   if(!inp) return;
   const text = inp.value.trim();
@@ -10757,8 +10827,14 @@ async function sendFriendDm(){
     }, 3000);
     if(res && res.ok){
       await loadFriendDm(_activeDmFriendId);
+    } else {
+      inp.value = text;
+      toast((res && res.error) || 'Usuário offline — mensagem não enviada.', '#94a3b8');
     }
-  } catch(e){ toast('Erro ao enviar mensagem.', '#ff6b6b'); }
+  } catch(e){
+    inp.value = text;
+    toast('Usuário offline — mensagem não enviada.', '#94a3b8');
+  }
 }
 
 async function addFriendById(targetId){
@@ -10771,14 +10847,23 @@ async function addFriendById(targetId){
     }, 4000);
     if(res && res.ok){
       myFriendsCache = res.friends || [];
+      myFriendRequestsCache = res.friendRequests || [];
       save.friends = myFriendsCache.map(f => f.id);
       persist();
       renderOnlineFriends();
       const btn = document.getElementById('ppAddFriendBtn');
-      if(btn) btn.textContent = '✅ Já é Amigo';
-      toast('✅ Amigo adicionado com sucesso!', '#8bd48b');
+      if(res.status === 'requested'){
+        if(btn) btn.textContent = '📩 Solicitação enviada';
+        toast('📩 Solicitação de amizade enviada!', '#7ce8ff');
+      } else if(res.status === 'already_friends'){
+        if(btn) btn.textContent = '✅ Já é Amigo';
+        toast('✅ Vocês já são amigos!', '#8bd48b');
+      } else {
+        if(btn) btn.textContent = '✅ Já é Amigo';
+        toast('✅ Amizade aceita! Agora vocês são amigos.', '#8bd48b');
+      }
     } else {
-      toast((res && res.error) || 'Não foi possível adicionar.', '#ff6b6b');
+      toast((res && res.error) || 'Não foi possível enviar solicitação.', '#ff6b6b');
     }
   } catch(e){ toast('Jogador não encontrado ou erro de conexão.', '#ff6b6b'); }
 }
@@ -10868,6 +10953,20 @@ async function pollGlobalInvites(){
   try {
     const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/invites?playerId=' + encodeURIComponent(getPlayerUniqueId()), {}, 2800);
     if(!res || !res.ok) return;
+    _unreadFriendIds = Array.isArray(res.unreadFriendIds) ? res.unreadFriendIds : [];
+    const totalUnread = Number(res.unreadMessageTotal || 0);
+    const reqCount = Number(res.friendRequestCount || 0);
+    const fDot = document.getElementById('lobbyFriendsDot');
+    if(fDot) fDot.style.display = (totalUnread > 0 || reqCount > 0) ? 'block' : 'none';
+    if(totalUnread > _lastUnreadFriendMsgTotal || reqCount > _lastFriendReqCount){
+      try { if(Audio && Audio.sfx && Audio.sfx.message) Audio.sfx.message(); } catch(e){}
+      if(document.getElementById('friendsModal')?.classList.contains('show')){
+        if(_activeDmFriendId) loadFriendDm(_activeDmFriendId);
+        else fetchAndRenderFriends();
+      }
+    }
+    _lastUnreadFriendMsgTotal = totalUnread;
+    _lastFriendReqCount = reqCount;
     const list = (res.roomInvites || []).filter(i => !_dismissedInviteIds.has(i.id));
     const banner = document.getElementById('globalRoomInviteBanner');
     if(!banner) return;
@@ -11509,6 +11608,7 @@ Object.assign(window, {
   openFriendDm,
   closeFriendDm,
   sendFriendDm,
+  respondFriendRequest,
   toggleSanctuaryRewards,
   openShopFromLobby,
   openTowerModal,
