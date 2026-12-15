@@ -260,7 +260,6 @@ function shouldUseArcher3D(p) {
     p.hp > 0 &&
     state.gameStarted &&
     !state.gameOver &&
-    !getActiveMount() &&
     !archer3d.failed
   );
 }
@@ -294,6 +293,93 @@ function triggerArcher3DAttack(ang, isMulti) {
   }, skillType);
 }
 
+function syncArcher3DMeshPos(p, shakeX = 0, shakeY = 0) {
+  const theta = Math.atan2(archer3d.camY, archer3d.camZ);
+  const sinTheta = Math.sin(theta) || 1;
+  const mounted = !!getActiveMount();
+  const groundOffsetPx = mounted ? (p.r * 0.35) : (p.r * 0.85);
+  const wy = mounted ? 0.52 : 0;
+  const wx = (p.x - state.camera.x + shakeX) / archer3d.ppu;
+  const wz = (p.y - state.camera.y + shakeY + groundOffsetPx) / (archer3d.ppu * sinTheta);
+  archer3d.archer.mesh.position.set(wx, wy, wz);
+}
+
+function syncArcher3DAppearance(inst, gender, skinKey, wingKey) {
+  if (!inst) return;
+  const g = gender === 'female' ? 'female' : 'male';
+  const skKey = skinKey || 'default';
+  const wkKey = wingKey || '';
+  const sig = `${g}|${skKey}|${wkKey}`;
+  if (inst._lastSig === sig) return;
+  inst._lastSig = sig;
+  if (typeof inst.setGender === 'function') inst.setGender(g);
+  if (typeof inst.applySkin === 'function') inst.applySkin(getEffectiveSkin('archer', skKey, g));
+  if (typeof inst.applyWing === 'function') inst.applyWing(wkKey ? (WINGS[wkKey] || null) : null);
+}
+
+const archerPreview3d = {
+  canvas: null,
+  renderer: null,
+  scene: null,
+  camera: null,
+  archer: null,
+  ready: false,
+  failed: false,
+  lastTime: 0
+};
+
+function initArcherPreview3D() {
+  if (archerPreview3d.ready || archerPreview3d.failed) return false;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = 260;
+    cv.height = 260;
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(260, 260, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.45));
+    const keyL = new THREE.DirectionalLight(0xfff5dc, 1.9);
+    keyL.position.set(4, 8, 6);
+    scene.add(keyL);
+    const rimL = new THREE.DirectionalLight(0x60a5fa, 0.85);
+    rimL.position.set(-5, 4, -5);
+    scene.add(rimL);
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
+    camera.position.set(0, 1.32, 3.85);
+    camera.lookAt(0, 0.88, 0);
+    const archer = createArcher();
+    scene.add(archer.mesh);
+    archerPreview3d.canvas = cv;
+    archerPreview3d.renderer = renderer;
+    archerPreview3d.scene = scene;
+    archerPreview3d.camera = camera;
+    archerPreview3d.archer = archer;
+    archerPreview3d.ready = true;
+    archerPreview3d.lastTime = performance.now();
+    return true;
+  } catch (e) {
+    archerPreview3d.failed = true;
+    return false;
+  }
+}
+
+function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
+  if (!archerPreview3d.ready && !archerPreview3d.failed) initArcherPreview3D();
+  if (!archerPreview3d.ready || !archerPreview3d.archer) return false;
+  const now = performance.now();
+  const dt = Math.min(0.05, Math.max(0.008, (now - (archerPreview3d.lastTime || now)) / 1000));
+  archerPreview3d.lastTime = now;
+  const inst = archerPreview3d.archer;
+  syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null);
+  inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
+  inst.update(dt, false, !!opts.isMounted);
+  archerPreview3d.renderer.render(archerPreview3d.scene, archerPreview3d.camera);
+  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * 0.62, sizePx, sizePx);
+  return true;
+}
+
 function updateArcher3D(dt) {
   const p = state.player;
   const active = shouldUseArcher3D(p);
@@ -305,11 +391,8 @@ function updateArcher3D(dt) {
   }
   archer3d.canvas.style.display = 'block';
 
-  const theta = Math.atan2(archer3d.camY, archer3d.camZ);
-  const sinTheta = Math.sin(theta) || 1;
-  const wx = (p.x - state.camera.x) / archer3d.ppu;
-  const wz = (p.y - state.camera.y) / (archer3d.ppu * sinTheta);
-  archer3d.archer.mesh.position.set(wx, 0, wz);
+  syncArcher3DAppearance(archer3d.archer, save.gender || 'male', save.equippedSkin || 'default', save.equippedWing || null);
+  syncArcher3DMeshPos(p, 0, 0);
 
   const targetRotY = Math.PI * 0.5 - (p.facing || 0);
   let diff = (targetRotY - archer3d.archer.mesh.rotation.y) % (Math.PI * 2);
@@ -317,7 +400,8 @@ function updateArcher3D(dt) {
   if (diff < -Math.PI) diff += Math.PI * 2;
   archer3d.archer.mesh.rotation.y += diff * Math.min(1, dt * 16);
 
-  archer3d.archer.update(dt, archer3d.isMoving);
+  const mounted = !!getActiveMount();
+  archer3d.archer.update(dt, mounted ? false : archer3d.isMoving, mounted);
 
   for (let i = archer3d.arrows.length - 1; i >= 0; i--) {
     const a = archer3d.arrows[i];
@@ -335,14 +419,7 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
     if (archer3d.canvas) archer3d.canvas.style.display = 'none';
     return;
   }
-  const theta = Math.atan2(archer3d.camY, archer3d.camZ);
-  const sinTheta = Math.sin(theta) || 1;
-  const p = state.player;
-  archer3d.archer.mesh.position.set(
-    (p.x - state.camera.x + shakeX) / archer3d.ppu,
-    0,
-    (p.y - state.camera.y + shakeY) / (archer3d.ppu * sinTheta)
-  );
+  syncArcher3DMeshPos(state.player, shakeX, shakeY);
   archer3d.renderer.render(archer3d.scene, archer3d.camera);
 }
 let W = 0, H = 0, isRotated = false, _chatPortraitMode = false;
@@ -1847,7 +1924,7 @@ function tryDash(){
   p.dashVy = (dy/m) * (DASH_DIST / DASH_DUR);
   p.dashing = DASH_DUR;
   p.dashCd = DASH_CD;
-  if (shouldUseArcher3D(p) && archer3d.archer) archer3d.archer.triggerDash();
+  if (shouldUseArcher3D(p) && archer3d.archer && !getActiveMount()) archer3d.archer.triggerDash();
   Audio.sfx.dash();
   particle(p.x, p.y, '#8bd4ff', 20, 200, 0.5);
   state.fx.push({type:'dash', from:{x:p.x, y:p.y}, to:{x:p.x + (dx/m)*DASH_DIST, y:p.y + (dy/m)*DASH_DIST}, life:0.35, maxLife:0.35, color:'#8bd4ff'});
@@ -1874,7 +1951,7 @@ function tryBasicAttack(){
   p.atkAnim = 0.24;
   let target = null;
   const mode = save.atkMode || 'nearest';
-  if(mode === 'facing'){ target = null; }
+  if(p.cls === 'archer' || mode === 'facing'){ target = null; }
   else if(mode === 'lowhp'){
     let lowest = Infinity;
     for(const e of state.enemies){ if(!isHostileToPlayer(e)) continue; if(dist(e, p) <= p.range && e.hp < lowest){ lowest = e.hp; target = e; } }
@@ -1884,9 +1961,15 @@ function tryBasicAttack(){
   else { ang = p.facing; }
   const mult = p.buffs.dmg > 0 ? 1.4 : 1;
   if(p.range > 150){
-    if (shouldUseArcher3D(p)) triggerArcher3DAttack(ang, false);
-    state.projectiles.push({x:p.x, y:p.y, vx:Math.cos(ang)*650, vy:Math.sin(ang)*650, r:6, dmg:p.dmg*mult, color:p.color, owner:p, life:1.2});
-    Audio.sfx.shootMagic();
+    const isArcher = p.cls === 'archer';
+    const use3D = isArcher && shouldUseArcher3D(p);
+    if (use3D) triggerArcher3DAttack(ang, false);
+    state.projectiles.push({
+      x:p.x, y:p.y, vx:Math.cos(ang)*650, vy:Math.sin(ang)*650,
+      r:6, dmg:p.dmg*mult, color:p.color, owner:p, life:1.2,
+      isArrow: isArcher, ang: ang, invisible: use3D
+    });
+    if(isArcher) Audio.sfx.shoot(); else Audio.sfx.shootMagic();
   } else {
     if(target) dealDamage(target, p.dmg*mult);
     else {
@@ -1988,10 +2071,11 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       break;
     }
     case 'multishot': {
-      if (entity === state.player && shouldUseArcher3D(entity)) triggerArcher3DAttack(ang, true);
+      const use3D = (entity === state.player && shouldUseArcher3D(entity));
+      if (use3D) triggerArcher3DAttack(ang, true);
       for(let i = -2; i <= 2; i++){
         const a = ang + i * 0.15;
-        state.projectiles.push({x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a});
+        state.projectiles.push({x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a, invisible: use3D});
       }
       state.fx.push({type:'slash', x:entity.x, y:entity.y, ang, life:0.28, maxLife:0.28, color:'#b9f6ca', radius:52});
       Audio.sfx.shoot();
@@ -2564,7 +2648,7 @@ function update(dt){
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
     if(pr.life <= 0){ state.projectiles.splice(i,1); continue; }
     if(pr.owner && pr.owner.isPlayer){
-      if(Math.random() < 0.6) particle(pr.x, pr.y, pr.color, 1, 25, 0.25);
+      if(!pr.invisible && Math.random() < 0.6) particle(pr.x, pr.y, pr.color, 1, 25, 0.25);
       for(const e of state.enemies){
         if(!isHostileToPlayer(e)) continue;
         if(dist(pr, e) < e.r + pr.r){
@@ -3571,6 +3655,8 @@ function drawHeroModel(c2, x, y, r, cls, skinKey, walkAnim, facing, time, eqWep,
     }
   }
 
+  if(overrideOpts && overrideOpts.mountOnly) return;
+
   // Dinâmica corporal orgânica (bob de corrida + respiração + inclinação de combate)
   const runBob = moveAmp * (-Math.abs(stride) * 2.8 + 1.1);
   const idleBob = (1 - moveAmp) * (breathe * 1.35);
@@ -4470,10 +4556,14 @@ function drawHeroModel(c2, x, y, r, cls, skinKey, walkAnim, facing, time, eqWep,
 }
 function drawPlayerEntity(p){
   const {x, y} = w2s(p.x, p.y);
-  const shGrad = ctx2d.createRadialGradient(x, y + p.r*1.05, 2, x, y + p.r*1.05, p.r*1.3);
-  shGrad.addColorStop(0, 'rgba(0,0,0,.55)'); shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  const using3D = shouldUseArcher3D(p) && archer3d.ready;
+  const shY = y + p.r * (using3D ? 0.90 : 1.05);
+  const shRx = p.r * (using3D ? 0.95 : 1.2);
+  const shRy = p.r * (using3D ? 0.36 : 0.48);
+  const shGrad = ctx2d.createRadialGradient(x, shY, 2, x, shY, shRx * 1.1);
+  shGrad.addColorStop(0, 'rgba(0,0,0,.58)'); shGrad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx2d.fillStyle = shGrad;
-  ctx2d.beginPath(); ctx2d.ellipse(x, y + p.r*1.05, p.r*1.2, p.r*0.48, 0, 0, Math.PI*2); ctx2d.fill();
+  ctx2d.beginPath(); ctx2d.ellipse(x, shY, shRx, shRy, 0, 0, Math.PI*2); ctx2d.fill();
 
   if(p.buffs.shield > 0){
     ctx2d.strokeStyle = 'rgba(200,220,255,.9)'; ctx2d.lineWidth = 3;
@@ -4484,16 +4574,27 @@ function drawPlayerEntity(p){
     ctx2d.beginPath(); ctx2d.arc(x, y, p.r + 16, 0, Math.PI*2); ctx2d.stroke();
   }
 
-  if (!shouldUseArcher3D(p) || !archer3d.ready) {
+  if (!using3D) {
     const eqWep = save.equipment && save.equipment.weapon;
     drawHeroModel(ctx2d, x, y, p.r, p.cls, save.equippedSkin, p.walkAnim, p.facing, state.time, eqWep, p.atkAnim || 0);
+  } else if (getActiveMount()) {
+    drawHeroModel(ctx2d, x, y, p.r, p.cls, save.equippedSkin, p.walkAnim, p.facing, state.time, null, 0, save.gender, { mountOnly: true });
   }
 
   if(p.hitFlash > 0){
-    ctx2d.globalAlpha = Math.min(1, p.hitFlash * 4);
-    ctx2d.fillStyle = '#fff';
-    ctx2d.beginPath(); ctx2d.arc(x, y, p.r*0.95, 0, Math.PI*2); ctx2d.fill();
-    ctx2d.globalAlpha = 1;
+    if(using3D){
+      ctx2d.save();
+      ctx2d.globalAlpha = Math.min(0.85, p.hitFlash * 3.5);
+      ctx2d.strokeStyle = '#ff6b6b';
+      ctx2d.lineWidth = 3;
+      ctx2d.beginPath(); ctx2d.ellipse(x, shY, shRx + 4, shRy + 2, 0, 0, Math.PI*2); ctx2d.stroke();
+      ctx2d.restore();
+    } else {
+      ctx2d.globalAlpha = Math.min(1, p.hitFlash * 4);
+      ctx2d.fillStyle = '#fff';
+      ctx2d.beginPath(); ctx2d.arc(x, y, p.r*0.95, 0, Math.PI*2); ctx2d.fill();
+      ctx2d.globalAlpha = 1;
+    }
   }
   if(p.hp < p.maxHp){
     const bw = p.r*2.2;
@@ -4597,6 +4698,7 @@ function drawEnemy(e){
   }
 }
 function drawProjectile(pr){
+  if(pr.invisible) return;
   const {x, y} = w2s(pr.x, pr.y);
   if(x < -60 || x > W+60 || y < -60 || y > H+60) return;
   if(pr.isArrow){
@@ -5676,13 +5778,30 @@ function startLobbyHeroAnim(){
     c2.beginPath(); c2.arc(cx + lungeX, cy + hopY, auraR, 0, Math.PI * 2); c2.fill();
     c2.restore();
 
-    drawHeroModel(c2, cx + lungeX, cy + hopY, 52, cls, activeLobbySkin, t * 8.5, swayFacing, t, eqWep, atkPhase);
+    let drew3DLobby = false;
+    if(cls === 'archer'){
+      const yaw3d = (swayFacing - Math.PI * 0.5) * -1;
+      const lobbyWing = (window._lobbyPreviewWing !== undefined) ? window._lobbyPreviewWing : (save.equippedWing || null);
+      if(mount){
+        drawHeroModel(c2, cx, cy, 52, cls, activeLobbySkin, t * 5.2, swayFacing, t, null, 0, save.gender || 'male', { mountOnly: true });
+      }
+      drew3DLobby = drawArcher3DPreview(c2, cx, cy + (mount ? -16 : 6), 196, {
+        gender: save.gender || 'male',
+        skinKey: activeLobbySkin,
+        wingKey: lobbyWing,
+        isMounted: !!mount,
+        yaw: yaw3d
+      });
+    }
+    if(!drew3DLobby){
+      drawHeroModel(c2, cx + lungeX, cy + hopY, 52, cls, activeLobbySkin, t * 8.5, swayFacing, t, eqWep, atkPhase);
+    }
     window._usingLobbyPreview = prevPreviewFlag;
 
     // Indicador 360° mantido invisível conforme solicitado (função de giro permanece ativa)
 
     // Efeito visual de corte/magia quando o herói executa o golpe de ação
-    if(atkPhase > 0.05){
+    if(!drew3DLobby && atkPhase > 0.05){
       c2.save();
       c2.translate(cx + lungeX + 34, cy + hopY - 4);
       c2.rotate(swayFacing);
@@ -8409,7 +8528,25 @@ function startProfileHeroAnim(pl){
     const prevFlag = window._usingLobbyPreview;
     window._usingLobbyPreview = true;
     try {
-      drawHeroModel(c2, cv.width/2, cv.height*0.6, 30, pl.cls || 'tank', pl.equippedSkin || 'default', t * 7.5, Math.PI*0.5 + Math.sin(t*1.2)*0.18, t, null, 0, pl.gender || 'male', { mountKey: pl.equippedMount || null, wingKey: pl.equippedWing || null });
+      const pCls = pl.cls || 'tank';
+      const pYaw = Math.PI*0.5 + Math.sin(t*1.2)*0.18;
+      let drew3DPP = false;
+      if(pCls === 'archer'){
+        const hasMt = !!(pl.equippedMount && MOUNTS[pl.equippedMount]);
+        if(hasMt){
+          drawHeroModel(c2, cv.width/2, cv.height*0.62, 30, pCls, pl.equippedSkin || 'default', t * 5.0, pYaw, t, null, 0, pl.gender || 'male', { mountKey: pl.equippedMount, mountOnly: true });
+        }
+        drew3DPP = drawArcher3DPreview(c2, cv.width/2, cv.height*0.62 + (hasMt ? -10 : 4), 128, {
+          gender: pl.gender || 'male',
+          skinKey: pl.equippedSkin || 'default',
+          wingKey: pl.equippedWing || null,
+          isMounted: hasMt,
+          yaw: -(pYaw - Math.PI * 0.5)
+        });
+      }
+      if(!drew3DPP){
+        drawHeroModel(c2, cv.width/2, cv.height*0.6, 30, pCls, pl.equippedSkin || 'default', t * 7.5, pYaw, t, null, 0, pl.gender || 'male', { mountKey: pl.equippedMount || null, wingKey: pl.equippedWing || null });
+      }
     } finally {
       window._usingLobbyPreview = prevFlag;
     }
