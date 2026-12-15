@@ -262,8 +262,21 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 .dock-btn.forge{border-color:rgba(255,175,90,.65);background:linear-gradient(180deg,rgba(85,46,20,.95),rgba(44,22,8,.98))}
 .dock-btn.checkin{border-color:rgba(120,210,255,.65);background:linear-gradient(180deg,rgba(28,62,92,.95),rgba(14,32,52,.98))}
 .lobby-bottom{width:100%;max-width:900px;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.clan-card{background:rgba(15,23,42,0.78);border:1.5px solid rgba(251,191,36,0.35);border-radius:14px;padding:12px;margin-bottom:8px}
-.clan-member-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,0.32);border:1px solid rgba(255,255,255,0.08);margin-bottom:6px;font-size:12px}
+.online-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;justify-content:center;width:100%;max-width:620px}
+.online-tab{background:linear-gradient(180deg,rgba(24,42,30,.94),rgba(11,22,15,.98));border:1.5px solid rgba(251,191,36,.32);padding:8px 13px;border-radius:12px;font-size:12px;cursor:pointer;color:#cbd5e1;font-weight:800;touch-action:manipulation;box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .1s,border-color .15s,box-shadow .15s}
+.online-tab:active{transform:scale(.95)}
+.online-tab.active{border-color:#fbbf24;color:#fffbeb;background:linear-gradient(180deg,rgba(68,108,58,.96),rgba(28,58,28,.98));box-shadow:0 0 14px rgba(251,191,36,.32),inset 0 1px 0 rgba(255,255,255,.22)}
+#clanTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:620px;margin-bottom:12px}
+#clanTabs .online-tab{padding:9px 6px;font-size:11.5px;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.clan-card{background:linear-gradient(180deg,rgba(20,35,26,0.94),rgba(10,18,14,0.98));border:1.5px solid rgba(251,191,36,0.45);border-radius:16px;padding:13px;margin-bottom:10px;box-shadow:0 10px 26px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.08)}
+.clan-header-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:10px;border-radius:12px;background:linear-gradient(135deg,rgba(251,191,36,0.12),rgba(15,23,42,0.55));border:1px solid rgba(251,191,36,0.32)}
+.clan-stat-pill{text-align:right;background:rgba(8,15,24,0.72);border:1px solid rgba(56,189,248,0.35);border-radius:10px;padding:6px 10px}
+.clan-section-title{font-family:'Cinzel','Exo 2',serif;font-size:12.5px;font-weight:900;color:#fde68a;margin-bottom:7px;letter-spacing:.7px;display:flex;align-items:center;gap:5px}
+.clan-req-box{background:rgba(12,26,42,0.75);border:1.5px solid rgba(56,189,248,0.42);border-radius:12px;padding:10px;margin-bottom:10px}
+.clan-member-row{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:11px;background:linear-gradient(180deg,rgba(12,20,16,0.75),rgba(7,12,10,0.86));border:1px solid rgba(251,191,36,0.16);margin-bottom:6px;font-size:12px;gap:8px}
+.clan-badge-role{font-size:9.5px;margin-left:5px;padding:2px 6px;border-radius:6px;font-weight:900;letter-spacing:.4px}
+.clan-badge-role.leader{background:rgba(251,191,36,0.18);border:1px solid rgba(251,191,36,0.55);color:#fde047}
+.clan-badge-role.vice{background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.5);color:#7ce8ff}
 .clan-tab-pane{display:none}
 .clan-tab-pane.show{display:block}
 
