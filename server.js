@@ -488,6 +488,10 @@ app.post('/online/sync', (req, res) => {
     equippedSkin: String(b.equippedSkin || 'default').slice(0, 32),
     duelWins: Math.max(0, Number(b.duelWins) || 0),
     inDuelLobby: Boolean(b.inDuelLobby),
+    clanDailyKills: Math.max(0, Number(b.clanDailyKills) || 0),
+    clanDailyDate: String(b.clanDailyDate || '').slice(0, 16),
+    clanTotalCoinsEarned: Math.max(Number(existing && existing.clanTotalCoinsEarned) || 0, Number(b.clanTotalCoinsEarned) || 0, Number(b.clanCoins) || 0),
+    clanCoins: Math.max(0, Number(b.clanCoins) || 0),
     friends: mergedFriends,
     lastSeen: Date.now(),
     updatedAt: Date.now()
@@ -1103,6 +1107,19 @@ app.post('/online/arena/cancel', (req, res) => {
 const MAX_CLAN_MEMBERS = 80;
 function buildClanDetails(c) {
   const viceList = Array.isArray(c.viceLeaderIds) ? c.viceLeaderIds : [];
+  const reqList = (Array.isArray(c.joinRequests) ? c.joinRequests : []).map(r => {
+    const pid = String(r.id || '').trim();
+    const p = onlinePlayers.get(pid);
+    const sv = !p ? cloudSaves.get(pid) : null;
+    return {
+      id: pid,
+      name: p ? p.name : (sv && (sv.charName || sv.playerName)) ? (sv.charName || sv.playerName) : (r.name || ('Herói_' + pid.slice(-4))),
+      level: p ? (p.level || 1) : (sv && sv.level ? sv.level : (r.level || 1)),
+      power: p ? (p.power || 0) : (r.power || 0),
+      cls: p ? p.cls : (sv && sv.cls ? sv.cls : (r.cls || 'tank')),
+      ts: r.ts || Date.now()
+    };
+  });
   const membersDetail = (c.members || []).map(pid => {
     const p = onlinePlayers.get(pid);
     const sv = !p ? cloudSaves.get(pid) : null;
@@ -1132,6 +1149,7 @@ function buildClanDetails(c) {
     maxMembers: MAX_CLAN_MEMBERS,
     totalPower,
     members: membersDetail,
+    joinRequests: reqList,
     createdAt: c.createdAt
   };
 }
@@ -1151,13 +1169,82 @@ function findPlayerClan(playerId) {
   return null;
 }
 
+function getPendingRequestClanIds(playerId) {
+  if (!playerId) return [];
+  const ids = [];
+  for (const c of clans.values()) {
+    if (Array.isArray(c.joinRequests) && c.joinRequests.some(r => r.id === playerId)) {
+      ids.push(c.id);
+    }
+  }
+  return ids;
+}
+
+function getClanActivityStats(todayParam) {
+  const brNow = new Date(Date.now() - 3 * 3600 * 1000);
+  const todayStr = String(todayParam || '').trim() || brNow.toISOString().slice(0, 10);
+  let totalDailyCoinsAll = 0;
+  let totalCoinsAll = 0;
+  const coinRanking = [];
+  const seenIds = new Set();
+
+  for (const p of onlinePlayers.values()) {
+    if (!p || !p.id) continue;
+    seenIds.add(p.id);
+    const daily = (p.clanDailyDate === todayStr) ? (Number(p.clanDailyKills) || 0) : 0;
+    const total = Math.max(Number(p.clanTotalCoinsEarned) || 0, Number(p.clanCoins) || 0, daily);
+    totalDailyCoinsAll += daily;
+    totalCoinsAll += total;
+    const pc = findPlayerClan(p.id);
+    coinRanking.push({
+      id: p.id,
+      name: p.name || ('Herói_' + String(p.id).slice(-4)),
+      level: p.level || 1,
+      cls: p.cls || 'tank',
+      clanName: pc ? pc.name : '',
+      dailyCoins: daily,
+      totalCoins: total
+    });
+  }
+
+  for (const [pid, sv] of cloudSaves.entries()) {
+    if (!pid || seenIds.has(pid) || !sv) continue;
+    const daily = (sv.clanDailyDate === todayStr) ? (Number(sv.clanDailyKills) || 0) : 0;
+    const total = Math.max(Number(sv.clanTotalCoinsEarned) || 0, Number(sv.clanCoins) || 0, daily);
+    if (total <= 0 && daily <= 0) continue;
+    totalDailyCoinsAll += daily;
+    totalCoinsAll += total;
+    const pc = findPlayerClan(pid);
+    coinRanking.push({
+      id: pid,
+      name: sv.charName || sv.playerName || ('Herói_' + String(pid).slice(-4)),
+      level: sv.level || 1,
+      cls: sv.cls || 'tank',
+      clanName: pc ? pc.name : '',
+      dailyCoins: daily,
+      totalCoins: total
+    });
+  }
+
+  coinRanking.sort((a, b) => (b.totalCoins - a.totalCoins) || (b.dailyCoins - a.dailyCoins) || (b.level - a.level));
+  return {
+    todayStr,
+    totalDailyCoinsAll,
+    totalCoinsAll,
+    coinRanking: coinRanking.slice(0, 50)
+  };
+}
+
 app.get('/online/clan/state', (req, res) => {
   const playerId = String((req.query && req.query.playerId) || '').trim();
+  const todayParam = String((req.query && req.query.today) || '').trim();
   const myClanRaw = playerId ? findPlayerClan(playerId) : null;
   const myClan = myClanRaw ? buildClanDetails(myClanRaw) : null;
   const invites = playerId ? (clanInvites.get(playerId) || []) : [];
+  const pendingRequests = getPendingRequestClanIds(playerId);
   const ranking = getClanRankingList().slice(0, 50);
-  res.json({ ok: true, clan: myClan, invites, ranking });
+  const activity = getClanActivityStats(todayParam);
+  res.json({ ok: true, clan: myClan, invites, pendingRequests, ranking, activity });
 });
 
 app.post('/online/clan/create', (req, res) => {
@@ -1266,11 +1353,55 @@ app.post('/online/clan/join', (req, res) => {
   if (clan.members.length >= MAX_CLAN_MEMBERS) {
     return res.status(400).json({ ok: false, error: `Este clã atingiu o limite máximo de ${MAX_CLAN_MEMBERS} membros.` });
   }
-  clan.members.push(playerId);
-  if (clan.members.length === 0) {
-    clans.delete(clan.id);
+  if (!Array.isArray(clan.joinRequests)) clan.joinRequests = [];
+  if (!clan.joinRequests.some(r => r.id === playerId)) {
+    const p = onlinePlayers.get(playerId);
+    clan.joinRequests.push({
+      id: playerId,
+      name: String(b.name || (p && p.name) || 'Jogador').trim().slice(0, 24),
+      level: Number(b.level || (p && p.level) || 1) || 1,
+      power: Number(b.power || (p && p.power) || 0) || 0,
+      cls: String(b.cls || (p && p.cls) || 'tank'),
+      ts: Date.now()
+    });
+    if (clan.joinRequests.length > 50) clan.joinRequests = clan.joinRequests.slice(-50);
     savePlayersDb();
-    return res.json({ ok: true, clan: null, ranking: getClanRankingList().slice(0, 50) });
+  }
+  res.json({
+    ok: true,
+    status: 'requested',
+    clanName: clan.name,
+    pendingRequests: getPendingRequestClanIds(playerId),
+    ranking: getClanRankingList().slice(0, 50)
+  });
+});
+
+app.post('/online/clan/join-respond', (req, res) => {
+  const b = req.body || {};
+  const fromId = String(b.fromId || '').trim();
+  const targetId = String(b.targetId || '').trim();
+  const accept = Boolean(b.accept);
+  const clan = findPlayerClan(fromId);
+  if (!clan) return res.status(400).json({ ok: false, error: 'Você não está em um clã.' });
+  const viceList = Array.isArray(clan.viceLeaderIds) ? clan.viceLeaderIds : [];
+  if (clan.leaderId !== fromId && !viceList.includes(fromId)) {
+    return res.status(403).json({ ok: false, error: 'Apenas o Líder ou Vice-Líder pode aceitar solicitações.' });
+  }
+  if (!targetId) return res.status(400).json({ ok: false, error: 'Jogador inválido.' });
+  if (!Array.isArray(clan.joinRequests)) clan.joinRequests = [];
+  clan.joinRequests = clan.joinRequests.filter(r => r.id !== targetId);
+  if (accept) {
+    const other = findPlayerClan(targetId);
+    if (other && other.id !== clan.id) {
+      savePlayersDb();
+      return res.status(400).json({ ok: false, error: 'Esse jogador já entrou em outro clã.' });
+    }
+    if (clan.members.length >= MAX_CLAN_MEMBERS && !clan.members.includes(targetId)) {
+      savePlayersDb();
+      return res.status(400).json({ ok: false, error: `Este clã atingiu o limite máximo de ${MAX_CLAN_MEMBERS} membros.` });
+    }
+    if (!clan.members.includes(targetId)) clan.members.push(targetId);
+    if (Array.isArray(clan.kickedIds)) clan.kickedIds = clan.kickedIds.filter(k => k !== targetId);
   }
   savePlayersDb();
   res.json({ ok: true, clan: buildClanDetails(clan), ranking: getClanRankingList().slice(0, 50) });
@@ -1305,9 +1436,8 @@ app.post('/online/clan/restore', (req, res) => {
     };
     clans.set(clanId, clan);
     savePlayersDb();
-  } else if (!clan.members.includes(playerId) && clan.members.length < MAX_CLAN_MEMBERS) {
-    clan.members.push(playerId);
-    savePlayersDb();
+  } else if (!clan.members.includes(playerId)) {
+    return res.json({ ok: true, kicked: true, clan: null, ranking: getClanRankingList().slice(0, 50) });
   }
   res.json({ ok: true, clan: buildClanDetails(clan), ranking: getClanRankingList().slice(0, 50) });
 });
@@ -1353,6 +1483,11 @@ app.post('/online/clan/kick', (req, res) => {
   if (Array.isArray(clan.viceLeaderIds)) {
     clan.viceLeaderIds = clan.viceLeaderIds.filter(v => v !== targetId);
   }
+  if (Array.isArray(clan.joinRequests)) {
+    clan.joinRequests = clan.joinRequests.filter(r => r.id !== targetId);
+  }
+  if (!Array.isArray(clan.kickedIds)) clan.kickedIds = [];
+  if (!clan.kickedIds.includes(targetId)) clan.kickedIds.push(targetId);
   savePlayersDb();
   res.json({ ok: true, clan: buildClanDetails(clan), ranking: getClanRankingList().slice(0, 50) });
 });
@@ -1805,6 +1940,9 @@ function getFriendsListForPlayer(playerId) {
       level: p.level || 1,
       power: p.power || 0,
       equippedSkin: p.equippedSkin || 'default',
+      equippedMount: p.equippedMount || null,
+      equippedWing: p.equippedWing || null,
+      gender: p.gender === 'female' ? 'female' : 'male',
       online: !p.isBot && (now - (p.lastSeen || 0) < 30000)
     };
   });
@@ -1824,6 +1962,9 @@ function getFriendRequestsForPlayer(playerId) {
       level: p.level || 1,
       power: p.power || 0,
       equippedSkin: p.equippedSkin || 'default',
+      equippedMount: p.equippedMount || null,
+      equippedWing: p.equippedWing || null,
+      gender: p.gender === 'female' ? 'female' : 'male',
       online: !p.isBot && (now - (p.lastSeen || 0) < 30000)
     };
   });
