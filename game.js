@@ -448,8 +448,8 @@ function initArcherPreview3D() {
     rimL.position.set(-5, 4, -5);
     scene.add(rimL);
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-    camera.position.set(0, 1.12, 3.58);
-    camera.lookAt(0, 0.98, 0);
+    camera.position.set(0, 1.06, 3.22);
+    camera.lookAt(0, 0.94, 0);
     const archer = createArcher();
     scene.add(archer.mesh);
     archerPreview3d.canvas = cv;
@@ -5870,16 +5870,16 @@ function startLobbyHeroAnim(){
     const sk = getEffectiveSkin(cls, activeLobbySkin, save.gender || 'female');
     const mount = getActiveMount();
     const shY = cy + (mount ? 48 : 54);
-    // Sombra realista colada nos pés do herói + brilho sutil na cor da skin
+    // Sombra realista neutra colada nos pés do herói
     c2.save();
     c2.translate(cx, shY);
     c2.scale(1, 0.28);
-    const shGrad = c2.createRadialGradient(0, 0, 6, 0, 0, 92);
-    shGrad.addColorStop(0, 'rgba(0,0,0,0.72)');
-    shGrad.addColorStop(0.6, sk.theme + '44');
+    const shGrad = c2.createRadialGradient(0, 0, 6, 0, 0, 82);
+    shGrad.addColorStop(0, 'rgba(0,0,0,0.58)');
+    shGrad.addColorStop(0.6, 'rgba(0,0,0,0.18)');
     shGrad.addColorStop(1, 'rgba(0,0,0,0)');
     c2.fillStyle = shGrad;
-    c2.beginPath(); c2.arc(0, 0, 92, 0, Math.PI * 2); c2.fill();
+    c2.beginPath(); c2.arc(0, 0, 82, 0, Math.PI * 2); c2.fill();
     c2.restore();
     // Partículas mágicas flutuantes ao redor do herói
     for(const em of embers){
@@ -5913,16 +5913,7 @@ function startLobbyHeroAnim(){
     cv._swayWeight += ((cv._dragging ? 0 : 1) - cv._swayWeight) * 0.08;
     const swayFacing = cv._smoothLobbyYaw + Math.sin(t * 1.2) * 0.10 * cv._swayWeight;
 
-    // Aura pulsante de energia atrás do herói
-    c2.save();
-    const auraR = 70 + Math.sin(t * 3.5) * 6;
-    const auraG = c2.createRadialGradient(cx + lungeX, cy + hopY, 10, cx + lungeX, cy + hopY, auraR);
-    auraG.addColorStop(0, sk.accent + '44');
-    auraG.addColorStop(0.6, sk.theme + '22');
-    auraG.addColorStop(1, 'rgba(0,0,0,0)');
-    c2.fillStyle = auraG;
-    c2.beginPath(); c2.arc(cx + lungeX, cy + hopY, auraR, 0, Math.PI * 2); c2.fill();
-    c2.restore();
+
 
     let drew3DLobby = false;
     if(cls === 'archer'){
@@ -5931,7 +5922,7 @@ function startLobbyHeroAnim(){
       if(mount){
         drawHeroModel(c2, cx, cy, 52, cls, activeLobbySkin, t * 5.2, swayFacing, t, null, 0, save.gender || 'male', { mountOnly: true });
       }
-      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 8, 250, {
+      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 6, 268, {
         gender: save.gender || 'female',
         skinKey: activeLobbySkin,
         wingKey: lobbyWing,
@@ -5974,33 +5965,35 @@ function startLobbyHeroAnim(){
     cv._lobbyYawVel = 0;
     cv._swayWeight = 1;
     let dragStartX = 0, dragMoved = 0, activePid = null;
+    cv.addEventListener('touchstart', (e) => { if(e.cancelable) e.preventDefault(); }, { passive: false });
+    cv.addEventListener('touchmove', (e) => { if(e.cancelable) e.preventDefault(); }, { passive: false });
     cv.addEventListener('pointerdown', (e) => {
+      if(e.cancelable) e.preventDefault();
       activePid = e.pointerId;
       dragStartX = e.clientX;
       dragMoved = 0;
       cv._dragging = true;
       cv._lobbyYawVel = 0;
       cv.style.cursor = 'grabbing';
-      try { cv.setPointerCapture(e.pointerId); } catch(_){}
     });
-    cv.addEventListener('pointermove', (e) => {
-      if(!cv._dragging || e.pointerId !== activePid) return;
+    window.addEventListener('pointermove', (e) => {
+      if(!cv._dragging || (activePid !== null && e.pointerId !== activePid)) return;
       const dx = e.clientX - dragStartX;
       dragStartX = e.clientX;
       dragMoved += Math.abs(dx);
-      const step = dx * 0.015;
+      const step = dx * 0.025;
       cv._lobbyYaw = (typeof cv._lobbyYaw === 'number' ? cv._lobbyYaw : Math.PI * 0.5) + step;
       cv._lobbyYawVel = step * 0.65;
-    });
+    }, { passive: true });
     const endDrag = (e) => {
-      if(!cv._dragging || e.pointerId !== activePid) return;
+      if(!cv._dragging || (activePid !== null && e.pointerId !== activePid)) return;
       cv._dragging = false;
       activePid = null;
       cv.style.cursor = 'grab';
       if(dragMoved < 6){ cv._lobbyYawVel = 0; cv._tapAtk = performance.now() * 0.001; }
     };
-    cv.addEventListener('pointerup', endDrag);
-    cv.addEventListener('pointercancel', endDrag);
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
   }
   lobbyAnimId = requestAnimationFrame(drawFrame);
 }
@@ -9655,10 +9648,25 @@ function startArenaHeroPreviews(){
       c2.beginPath(); c2.arc(cx + lungeX, cy + hopY, auraR, 0, Math.PI * 2); c2.fill();
       c2.restore();
 
-      drawHeroModel(c2, cx + lungeX, cy + hopY, 32, mCls, mSkin, tOff * 8.5, swayFacing, tOff, null, atkPhase, mGen, {
-        mountKey: m.equippedMount || null,
-        wingKey: m.equippedWing || null
-      });
+      let drew3D = false;
+      if(mCls === 'archer'){
+        if(m.equippedMount){
+          drawHeroModel(c2, cx, cy, 32, mCls, mSkin, tOff * 5.2, swayFacing, tOff, null, 0, mGen, { mountKey: m.equippedMount, mountOnly: true });
+        }
+        drew3D = drawArcher3DPreview(c2, cx, cy + 4, 122, {
+          gender: mGen,
+          skinKey: mSkin,
+          wingKey: m.equippedWing || null,
+          isMounted: !!m.equippedMount,
+          yaw: swayFacing - Math.PI * 0.5
+        });
+      }
+      if(!drew3D){
+        drawHeroModel(c2, cx + lungeX, cy + hopY, 32, mCls, mSkin, tOff * 8.5, swayFacing, tOff, null, atkPhase, mGen, {
+          mountKey: m.equippedMount || null,
+          wingKey: m.equippedWing || null
+        });
+      }
     }
     _arenaPreviewRaf = requestAnimationFrame(loop);
   };
@@ -10699,10 +10707,25 @@ function startDungeonHeroPreviews(){
       c2.beginPath(); c2.arc(cx + lungeX, cy + hopY, auraR, 0, Math.PI * 2); c2.fill();
       c2.restore();
 
-      drawHeroModel(c2, cx + lungeX, cy + hopY, 32, mCls, mSkin, tOff * 8.5, swayFacing, tOff, null, atkPhase, mGen, {
-        mountKey: m.equippedMount || null,
-        wingKey: m.equippedWing || null
-      });
+      let drew3D = false;
+      if(mCls === 'archer'){
+        if(m.equippedMount){
+          drawHeroModel(c2, cx, cy, 32, mCls, mSkin, tOff * 5.2, swayFacing, tOff, null, 0, mGen, { mountKey: m.equippedMount, mountOnly: true });
+        }
+        drew3D = drawArcher3DPreview(c2, cx, cy + 4, 122, {
+          gender: mGen,
+          skinKey: mSkin,
+          wingKey: m.equippedWing || null,
+          isMounted: !!m.equippedMount,
+          yaw: swayFacing - Math.PI * 0.5
+        });
+      }
+      if(!drew3D){
+        drawHeroModel(c2, cx + lungeX, cy + hopY, 32, mCls, mSkin, tOff * 8.5, swayFacing, tOff, null, atkPhase, mGen, {
+          mountKey: m.equippedMount || null,
+          wingKey: m.equippedWing || null
+        });
+      }
     }
     _dungeonPreviewRaf = requestAnimationFrame(loop);
   };
