@@ -1,3 +1,4 @@
+```javascript
 const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
@@ -93,9 +94,6 @@ const CATALOG = {
 
 app.get('/health', (req, res) => {
   res.json({ ok: true, service: 'Épicos RPG PIX API', configured: Boolean(MP_ACCESS_TOKEN) });
-});
-app.get('/online/ping', (req, res) => {
-  res.json({ ok: true, ts: Date.now() });
 });
 app.get('/online/ping', (req, res) => {
   res.json({ ok: true, ts: Date.now() });
@@ -437,6 +435,22 @@ app.post('/online/save', (req, res) => {
   }
   sv.updatedAt = Date.now();
   cloudSaves.set(id, sv);
+  const saveName = String(sv.charName || sv.playerName || '').replace(/\s+/g, ' ').trim().slice(0, 24);
+  if (saveName.length >= 2) {
+    const existing = onlinePlayers.get(id) || {};
+    onlinePlayers.set(id, Object.assign({}, existing, {
+      id,
+      name: existing.name || saveName,
+      cls: ['tank', 'archer', 'mage'].includes(sv.cls) ? sv.cls : (existing.cls || 'tank'),
+      level: Math.max(1, Number(sv.level) || existing.level || 1),
+      xp: Math.max(0, Number(sv.xp) || existing.xp || 0),
+      power: Math.max(0, Number(sv.power) || existing.power || 0),
+      towerFloor: Math.max(1, Number(sv.towerFloor) || existing.towerFloor || 1),
+      equippedSkin: String(sv.equippedSkin || existing.equippedSkin || 'default').slice(0, 32),
+      duelWins: Math.max(0, Number(sv.duelWins) || existing.duelWins || 0),
+      updatedAt: sv.updatedAt
+    }));
+  }
   savePlayersDb();
   res.json({ ok: true, updatedAt: sv.updatedAt });
 });
@@ -507,7 +521,7 @@ app.get('/online/ranking', (req, res) => {
       }
       return ((b.power || 0) - (a.power || 0)) || ((b.duelWins || 0) - (a.duelWins || 0));
     })
-    .slice(0, 500);
+    .slice(0, 5000);
   res.json({ players });
 });
 
@@ -1832,3 +1846,4 @@ app.use((req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Servidor Épicos RPG rodando na porta ${PORT}`));
+```
