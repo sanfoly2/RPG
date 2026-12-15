@@ -1,4 +1,3 @@
-```javascript
 import * as THREE from 'three';
 import { createArcher } from './archer.js';
 import { createArcherMobileController } from './archerMobileController.js';
@@ -7870,6 +7869,7 @@ document.getElementById('forgeBtn').addEventListener('click', () => { renderForg
 
 /* SPLASH / INICIALIZAÇÃO */
 async function splashDone(){
+  try {
   if(await checkOAuthReturn()) return;
   let lastUser = null;
   try { lastUser = localStorage.getItem(LAST_USER_KEY); } catch(e){}
@@ -7903,6 +7903,11 @@ async function splashDone(){
     }
   }
   openModal('authModal'); startAuthHeroesAnim();
+  } catch(err) {
+    console.error('splashDone error:', err);
+    openModal('authModal');
+    try { startAuthHeroesAnim(); } catch(e){}
+  }
 }
 
 (function hydrateStaticIcons(){
@@ -8887,7 +8892,7 @@ function renderClanUI(){
           </div>
           ${(isLeader || isVice) ? `
           <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
-            <input id="clanInviteInput" type="text" readonly maxlength="32" placeholder="ID do jogador..." style="flex:1;min-width:130px;padding:9px 10px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12px">
+            <input id="clanInviteInput" type="text" maxlength="32" placeholder="ID do jogador..." style="flex:1;min-width:130px;padding:9px 10px;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:rgba(15,23,42,0.94);color:#fff;font-size:12px">
             <button type="button" class="btn-primary" style="padding:9px 11px;font-size:11.5px" onclick="addMemberToClan()">➕ Adicionar</button>
             <button type="button" class="btn-secondary" style="padding:9px 11px;font-size:11.5px" onclick="inviteToClan()">📩 Convidar</button>
           </div>` : ''}
@@ -8914,7 +8919,7 @@ function renderClanUI(){
           <div style="font-size:15px;font-weight:900;color:#fbbf24;margin-bottom:4px">${rpgIcon('clan',18)} Criar Novo Clã</div>
           <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px">Custo: <strong style="color:#7ce8ff">${rpgIcon('diamond',14)} 1.000 Diamantes</strong> • Junte membros para disputar o Top 1!</div>
           <div style="display:flex;gap:6px;align-items:center">
-            <input id="clanNameInput" type="text" readonly maxlength="22" placeholder="Toque para digitar o nome do clã..." style="flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(251,191,36,0.65);background:rgba(15,23,42,0.94);color:#fff;font-size:13px">
+            <input id="clanNameInput" type="text" maxlength="22" placeholder="Toque para digitar o nome do clã..." style="flex:1;padding:10px 12px;border-radius:10px;border:1.5px solid rgba(251,191,36,0.65);background:rgba(15,23,42,0.94);color:#fff;font-size:13px">
             <button type="button" class="btn-primary" style="padding:10px 14px;font-size:12px" onclick="createClan()">Criar Clã (1.000 ${rpgIcon('diamond',13)})</button>
           </div>
         </div>
@@ -9786,7 +9791,7 @@ function finishOnlineDuel(rival){
   }, 3000);
 }
 
-runLoadingScreen('APRESENTA', CONFIG.splashDuration, () => { Audio.sfx.splash(); splashDone(); });
+runLoadingScreen('APRESENTA', CONFIG.splashDuration, () => { try { Audio.sfx.splash(); } catch(e){} splashDone(); });
 
 console.log('Épicos RPG v20 — carregado');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -11413,4 +11418,3 @@ Object.assign(window, {
   wingSprite,
   xpNeeded
 });
-```
