@@ -287,8 +287,6 @@ function build3DArrowGroup(isMulti) {
   const shaft = new THREE.Mesh(archer3d.arrowGeo, isMulti ? archer3d.arrowMatMulti : archer3d.arrowMatBasic);
   const tip = new THREE.Mesh(archer3d.arrowTipGeo, archer3d.arrowTipMat);
   tip.position.y = 0.52;
-  const aura = new THREE.Mesh(archer3d.arrowAuraGeo, isMulti ? archer3d.arrowAuraMulti : archer3d.arrowAuraBasic);
-  aura.position.y = -0.04;
   const finMat = isMulti ? archer3d.arrowMatMulti : archer3d.arrowMatBasic;
   const fin1 = new THREE.Mesh(archer3d.arrowFinGeo, finMat);
   fin1.position.y = -0.38;
@@ -296,7 +294,7 @@ function build3DArrowGroup(isMulti) {
   fin2.rotation.y = Math.PI / 3;
   const fin3 = fin1.clone();
   fin3.rotation.y = -Math.PI / 3;
-  grp.add(shaft, tip, aura, fin1, fin2, fin3);
+  grp.add(shaft, tip, fin1, fin2, fin3);
   return grp;
 }
 
@@ -383,13 +381,15 @@ function triggerArcher3DAttack(ang, isMulti) {
   const fixedForward = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)).normalize();
   const skillType = isMulti ? 'multiShot' : 'basic';
   archer3d.archer.triggerAttack((origin) => {
+    const ppu = archer3d.ppu || 44;
     if (isMulti) {
       const up = new THREE.Vector3(0, 1, 0);
+      const multiSpd = 820 / ppu;
       [-0.3, -0.15, 0, 0.15, 0.3].forEach((offset) => {
-        spawn3DVisualArrow(origin, fixedForward.clone().applyAxisAngle(up, offset), 24, true);
+        spawn3DVisualArrow(origin, fixedForward.clone().applyAxisAngle(up, offset), multiSpd, true);
       });
     } else {
-      spawn3DVisualArrow(origin, fixedForward, 20, false);
+      spawn3DVisualArrow(origin, fixedForward, 650 / ppu, false);
     }
   }, skillType);
 }
@@ -5900,7 +5900,18 @@ function startLobbyHeroAnim(){
     const lungeX = atkPhase > 0 ? Math.sin((atkPhase / 0.36) * Math.PI) * 11 : 0;
     const hopY = atkPhase > 0 ? -Math.sin((atkPhase / 0.36) * Math.PI) * 5 : Math.sin(t * 4.2) * 1.5;
     if(typeof cv._lobbyYaw !== 'number') cv._lobbyYaw = Math.PI * 0.5;
-    const swayFacing = cv._lobbyYaw + (cv._dragging ? 0 : Math.sin(t * 1.2) * 0.14);
+    if(typeof cv._smoothLobbyYaw !== 'number') cv._smoothLobbyYaw = cv._lobbyYaw;
+    if(typeof cv._lobbyYawVel !== 'number') cv._lobbyYawVel = 0;
+    if(typeof cv._swayWeight !== 'number') cv._swayWeight = 1;
+    if(!cv._dragging && Math.abs(cv._lobbyYawVel) > 0.0005){
+      cv._lobbyYaw += cv._lobbyYawVel;
+      cv._lobbyYawVel *= 0.88;
+    } else if(!cv._dragging){
+      cv._lobbyYawVel = 0;
+    }
+    cv._smoothLobbyYaw += (cv._lobbyYaw - cv._smoothLobbyYaw) * 0.28;
+    cv._swayWeight += ((cv._dragging ? 0 : 1) - cv._swayWeight) * 0.08;
+    const swayFacing = cv._smoothLobbyYaw + Math.sin(t * 1.2) * 0.10 * cv._swayWeight;
 
     // Aura pulsante de energia atrás do herói
     c2.save();
@@ -5915,7 +5926,7 @@ function startLobbyHeroAnim(){
 
     let drew3DLobby = false;
     if(cls === 'archer'){
-      const yaw3d = (swayFacing - Math.PI * 0.5) * -1;
+      const yaw3d = swayFacing - Math.PI * 0.5;
       const lobbyWing = (window._lobbyPreviewWing !== undefined) ? window._lobbyPreviewWing : (save.equippedWing || null);
       if(mount){
         drawHeroModel(c2, cx, cy, 52, cls, activeLobbySkin, t * 5.2, swayFacing, t, null, 0, save.gender || 'male', { mountOnly: true });
@@ -5959,12 +5970,16 @@ function startLobbyHeroAnim(){
   if(!cv._tapBound){
     cv._tapBound = true;
     cv._lobbyYaw = Math.PI * 0.5;
+    cv._smoothLobbyYaw = Math.PI * 0.5;
+    cv._lobbyYawVel = 0;
+    cv._swayWeight = 1;
     let dragStartX = 0, dragMoved = 0, activePid = null;
     cv.addEventListener('pointerdown', (e) => {
       activePid = e.pointerId;
       dragStartX = e.clientX;
       dragMoved = 0;
       cv._dragging = true;
+      cv._lobbyYawVel = 0;
       cv.style.cursor = 'grabbing';
       try { cv.setPointerCapture(e.pointerId); } catch(_){}
     });
@@ -5973,14 +5988,16 @@ function startLobbyHeroAnim(){
       const dx = e.clientX - dragStartX;
       dragStartX = e.clientX;
       dragMoved += Math.abs(dx);
-      cv._lobbyYaw = (typeof cv._lobbyYaw === 'number' ? cv._lobbyYaw : Math.PI * 0.5) + dx * 0.016;
+      const step = dx * 0.015;
+      cv._lobbyYaw = (typeof cv._lobbyYaw === 'number' ? cv._lobbyYaw : Math.PI * 0.5) + step;
+      cv._lobbyYawVel = step * 0.65;
     });
     const endDrag = (e) => {
       if(!cv._dragging || e.pointerId !== activePid) return;
       cv._dragging = false;
       activePid = null;
       cv.style.cursor = 'grab';
-      if(dragMoved < 6) cv._tapAtk = performance.now() * 0.001;
+      if(dragMoved < 6){ cv._lobbyYawVel = 0; cv._tapAtk = performance.now() * 0.001; }
     };
     cv.addEventListener('pointerup', endDrag);
     cv.addEventListener('pointercancel', endDrag);
