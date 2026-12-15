@@ -158,19 +158,6 @@ export function createArrow3DModel(isMulti = false) {
   const model = _shared.arrowScene.clone(true);
   grp.add(model);
 
-  // Rastro luminoso suave acompanhando o voo da flecha FBX
-  const trailGeo = new THREE.CylinderGeometry(0.016, 0.055, 0.78, 8);
-  const trailMat = new THREE.MeshBasicMaterial({
-    color: isMulti ? 0x34d399 : 0xfbbf24,
-    transparent: true,
-    opacity: isMulti ? 0.52 : 0.38,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const trail = new THREE.Mesh(trailGeo, trailMat);
-  trail.position.y = -0.34;
-  grp.add(trail);
-
   return grp;
 }
 
@@ -517,9 +504,9 @@ export function createArcher() {
       bowGroup = new THREE.Group();
       const bowClone = bowTemplate.clone(true);
       bowClone.scale.setScalar(_shared.bowNormScale * invBase);
-      // Orienta o arco na mão esquerda da Arqueira: eixo longo perpendicular ao antebraço (+X), frente em +Y e corda em -Y
-      bowClone.rotation.set(0, 0, -Math.PI * 0.5);
-      bowClone.position.set(0, 0.03 * invBase, 0.01 * invBase);
+      // Orienta o arco na mão esquerda da Arqueira: eixo longo perpendicular ao antebraço (-X/+X), frente em +Y e corda em -Y
+      bowClone.rotation.set(0, 0, Math.PI * 0.5);
+      bowClone.position.set(0, 0, 0);
       bowGroup.add(bowClone);
 
       // Flecha encaixada no arco ao mirar/atirar (ponta em +Y, alinhada com a frente do arco)
@@ -528,7 +515,7 @@ export function createArcher() {
         nockedArrow = arrowTemplate.clone(true);
         nockedArrow.scale.setScalar(_shared.arrowNormScale * invBase);
         nockedArrow.rotation.set(0, 0, 0);
-        nockedArrow.position.set(0, 0.18 * invBase, 0);
+        nockedArrow.position.set(0, 0.14 * invBase, 0);
         nockedArrow.visible = false;
         bowGroup.add(nockedArrow);
       });
@@ -731,7 +718,7 @@ export function createArcher() {
 
     // Mostra flecha encaixada no arco enquanto mira ou prepara o tiro
     if (nockedArrow) {
-      nockedArrow.visible = !isDead && ((attackTimer > 0 && !attackReleased) || (combatTimer > 0 && !isCurrentlyMoving));
+      nockedArrow.visible = !isDead && ((attackTimer > 0 && !attackReleased) || (attackTimer <= 0 && combatTimer > 0 && !isCurrentlyMoving));
     }
 
     // Disparo da flecha sincronizado com o ataque
