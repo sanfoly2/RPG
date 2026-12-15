@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const ASSET_BASE = './assets/arqueira/';
 const ANIM_FILES = {
@@ -33,6 +34,16 @@ const _shared = {
   arrowNormScale: 1,
   clips: {},
   clipPromises: {},
+  gltfLoader: new GLTFLoader(),
+  mountIdlePromise: null,
+  mountIdleScene: null,
+  mountIdleClip: null,
+  mountRunPromise: null,
+  mountRunScene: null,
+  mountRunClip: null,
+  mountSeatY: 0.92,
+  mountThumbPromise: null,
+  mountThumbUrl: null,
 };
 
 const UPPER_BODY_RE = /spine|neck|head|shoulder|arm|hand|thumb|index|middle|ring|pinky/i;
@@ -82,6 +93,121 @@ function loadFBXRaw(filename) {
     const url = encodeURI(ASSET_BASE + filename);
     _shared.loader.load(url, resolve, undefined, reject);
   });
+}
+
+function normalizeHorseGLB(gltf) {
+  const raw = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+  if (!raw) return null;
+  fixMeshMaterials(raw);
+  raw.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(raw);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+
+  // Garante que o eixo longo do cavalo fique ao longo de Z (cabeça para frente +Z)
+  const wrapper = new THREE.Group();
+  const inner = new THREE.Group();
+  raw.position.set(-center.x, -box.min.y, -center.z);
+  inner.add(raw);
+  if (size.x > size.z * 1.15) {
+    inner.rotation.y = Math.PI * 0.5;
+  }
+
+  inner.updateMatrixWorld(true);
+  const normBox = new THREE.Box3().setFromObject(inner);
+  const normSize = new THREE.Vector3();
+  normBox.getSize(normSize);
+  const targetLen = 2.05;
+  const maxHoriz = Math.max(normSize.x, normSize.z, 0.01);
+  const scale = targetLen / maxHoriz;
+  wrapper.scale.setScalar(scale);
+  wrapper.add(inner);
+  wrapper.updateMatrixWorld(true);
+
+  const finalBox = new THREE.Box3().setFromObject(wrapper);
+  const horseHeight = Math.max(0.8, finalBox.max.y - finalBox.min.y);
+  _shared.mountSeatY = Math.max(0.76, Math.min(1.12, horseHeight * 0.62));
+  return { scene: wrapper, clip: (gltf.animations && gltf.animations[0]) || null };
+}
+
+function ensureMountModels() {
+  if (!_shared.mountIdlePromise) {
+    _shared.mountIdlePromise = new Promise((resolve) => {
+      _shared.gltfLoader.load(
+        encodeURI('./assets/Montarias/cavalo_idle.glb'),
+        (gltf) => {
+          const norm = normalizeHorseGLB(gltf);
+          if (norm) {
+            _shared.mountIdleScene = norm.scene;
+            _shared.mountIdleClip = norm.clip;
+          }
+          resolve(norm);
+        },
+        undefined,
+        (err) => { console.warn('[Archer3D] Erro ao carregar cavalo_idle.glb:', err); resolve(null); }
+      );
+    });
+  }
+  if (!_shared.mountRunPromise) {
+    _shared.mountRunPromise = new Promise((resolve) => {
+      _shared.gltfLoader.load(
+        encodeURI('./assets/Montarias/cavalo_run.glb'),
+        (gltf) => {
+          const norm = normalizeHorseGLB(gltf);
+          if (norm) {
+            _shared.mountRunScene = norm.scene;
+            _shared.mountRunClip = norm.clip;
+          }
+          resolve(norm);
+        },
+        undefined,
+        (err) => { console.warn('[Archer3D] Erro ao carregar cavalo_run.glb:', err); resolve(null); }
+      );
+    });
+  }
+  return Promise.all([_shared.mountIdlePromise, _shared.mountRunPromise]);
+}
+
+export function createMountThumbnailDataURL() {
+  if (_shared.mountThumbUrl) return Promise.resolve(_shared.mountThumbUrl);
+  if (_shared.mountThumbPromise) return _shared.mountThumbPromise;
+  _shared.mountThumbPromise = ensureMountModels().then(([idleData]) => {
+    if (!idleData || !idleData.scene) return null;
+    try {
+      const size = 160;
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer.setSize(size, size, false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      const scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.6));
+      const dir = new THREE.DirectionalLight(0xfff5dc, 2.0);
+      dir.position.set(3, 5, 4);
+      scene.add(dir);
+      const clone = SkeletonUtils.clone(idleData.scene);
+      clone.rotation.y = Math.PI * 0.34;
+      scene.add(clone);
+      const box = new THREE.Box3().setFromObject(clone);
+      const center = new THREE.Vector3();
+      const bSize = new THREE.Vector3();
+      box.getCenter(center);
+      box.getSize(bSize);
+      const maxDim = Math.max(bSize.x, bSize.y, bSize.z, 1);
+      const cam = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
+      cam.position.set(0, center.y + maxDim * 0.15, maxDim * 2.15);
+      cam.lookAt(center.x, center.y, center.z);
+      renderer.render(scene, cam);
+      const url = renderer.domElement.toDataURL('image/png');
+      renderer.dispose();
+      _shared.mountThumbUrl = url;
+      return url;
+    } catch (e) {
+      console.warn('[Archer3D] Erro ao gerar foto da montaria:', e);
+      return null;
+    }
+  });
+  return _shared.mountThumbPromise;
 }
 
 function ensureBowModel() {
@@ -399,8 +525,22 @@ export function createArcher() {
   let leftHandBone = null;
   let spineBone = null;
   let headBone = null;
+  let leftUpLegBone = null;
+  let rightUpLegBone = null;
+  let leftLegBone = null;
+  let rightLegBone = null;
   let bowGroup = null;
   let nockedArrow = null;
+
+  // Grupo da montaria 3D (cavalo_idle.glb / cavalo_run.glb)
+  const mountGroup = new THREE.Group();
+  mountGroup.visible = false;
+  mesh.add(mountGroup);
+  let mountIdleModel = null;
+  let mountRunModel = null;
+  let mountIdleMixer = null;
+  let mountRunMixer = null;
+  let mountInitStarted = false;
 
   // Materiais originais para aplicar tint sutil de skin sem quebrar texturas
   const clonedMaterials = [];
@@ -563,6 +703,10 @@ export function createArcher() {
     headBone = findBone(modelRoot, ['head']);
     leftHandBone = findBone(modelRoot, ['lefthand', 'left_hand']);
     handBone = leftHandBone || findBone(modelRoot, ['righthand', 'right_hand']);
+    leftUpLegBone = findBone(modelRoot, ['leftupleg', 'left_up_leg']);
+    rightUpLegBone = findBone(modelRoot, ['rightupleg', 'right_up_leg']);
+    leftLegBone = findBone(modelRoot, ['leftleg', 'left_leg']);
+    rightLegBone = findBone(modelRoot, ['rightleg', 'right_leg']);
 
     mixer = new THREE.AnimationMixer(modelRoot);
     Object.keys(_shared.clips).forEach((k) => {
@@ -704,6 +848,36 @@ export function createArcher() {
     playState('death', 0.12, 1.0, true);
   }
 
+  function ensureMountAttached() {
+    if (mountInitStarted) return;
+    mountInitStarted = true;
+    ensureMountModels().then(([idleData, runData]) => {
+      if (disposed) return;
+      if (idleData && idleData.scene) {
+        mountIdleModel = SkeletonUtils.clone(idleData.scene);
+        mountIdleModel.visible = true;
+        mountGroup.add(mountIdleModel);
+        if (idleData.clip) {
+          mountIdleMixer = new THREE.AnimationMixer(mountIdleModel);
+          const act = mountIdleMixer.clipAction(idleData.clip);
+          act.setLoop(THREE.LoopRepeat, Infinity);
+          act.play();
+        }
+      }
+      if (runData && runData.scene) {
+        mountRunModel = SkeletonUtils.clone(runData.scene);
+        mountRunModel.visible = false;
+        mountGroup.add(mountRunModel);
+        if (runData.clip) {
+          mountRunMixer = new THREE.AnimationMixer(mountRunModel);
+          const actRun = mountRunMixer.clipAction(runData.clip);
+          actRun.setLoop(THREE.LoopRepeat, Infinity);
+          actRun.play();
+        }
+      }
+    });
+  }
+
   function update(dt, isMoving = false, isMounted = false, moveIntensity = 1) {
     const safeDt = Math.min(0.08, Math.max(0.001, dt || 0.016));
     isCurrentlyMoving = !!isMoving && !isMounted;
@@ -764,7 +938,8 @@ export function createArcher() {
       }
     } else {
       rigWrapper.rotation.x += (0 - rigWrapper.rotation.x) * Math.min(1, safeDt * 14);
-      rigWrapper.position.y += (0 - rigWrapper.position.y) * Math.min(1, safeDt * 14);
+      const targetRigY = isMounted ? (_shared.mountSeatY || 0.92) : 0;
+      rigWrapper.position.y += (targetRigY - rigWrapper.position.y) * Math.min(1, safeDt * 14);
     }
 
     if (hitAnimTimer > 0) {
@@ -789,6 +964,32 @@ export function createArcher() {
 
     if (mixer) {
       mixer.update(safeDt);
+    }
+
+    // Montaria 3D: alterna cavalo_idle / cavalo_run e abre as pernas da arqueira na sela
+    if (isMounted) {
+      ensureMountAttached();
+      mountGroup.visible = true;
+      const horseMoving = !!isMoving;
+      if (mountIdleModel) mountIdleModel.visible = !horseMoving || !mountRunModel;
+      if (mountRunModel) mountRunModel.visible = horseMoving;
+      if (mountIdleMixer && (!horseMoving || !mountRunModel)) mountIdleMixer.update(safeDt);
+      if (mountRunMixer && horseMoving) {
+        const spd = Math.max(0.85, Math.min(1.5, Number(moveIntensity) || 1));
+        mountRunMixer.update(safeDt * spd);
+      }
+      if (leftUpLegBone) {
+        leftUpLegBone.rotation.x -= 0.72;
+        leftUpLegBone.rotation.z += 0.54;
+      }
+      if (rightUpLegBone) {
+        rightUpLegBone.rotation.x -= 0.72;
+        rightUpLegBone.rotation.z -= 0.54;
+      }
+      if (leftLegBone) leftLegBone.rotation.x += 0.96;
+      if (rightLegBone) rightLegBone.rotation.x += 0.96;
+    } else {
+      mountGroup.visible = false;
     }
 
     if (spineBone && modelRoot) {
