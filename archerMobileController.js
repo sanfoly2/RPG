@@ -15,7 +15,6 @@ export function createArcherMobileController(archer, scene, options = {}) {
   const projectiles = [];
   const arrowPool = [];
 
-  // Geometrias e materiais compartilhados (evita travamentos/GC no celular)
   const sharedShaftGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.72, 6);
   const sharedTipGeo = new THREE.ConeGeometry(0.032, 0.09, 6);
   const sharedFeatherGeo = new THREE.BoxGeometry(0.04, 0.09, 0.006);
@@ -67,11 +66,8 @@ export function createArcherMobileController(archer, scene, options = {}) {
     projectiles.splice(index, 1);
   }
 
-  // Vetor normalizado vindo do seu joystick: { x: -1..1, y: -1..1 }
-  // y positivo = empurrar o joystick para cima (frente na tela)
   const joystickInput = { x: 0, y: 0 };
 
-  // Tempo de recarga (em segundos) de cada habilidade
   const maxCooldowns = {
     basic: 0.45,
     multiShot: 4.0,
@@ -105,7 +101,6 @@ export function createArcherMobileController(archer, scene, options = {}) {
     projectiles.push({ mesh: arrowMesh, direction: dir, speed, life: 2.2 });
   }
 
-  // Ataque básico (funciona parado ou correndo)
   function triggerBasicAttack() {
     if (cooldowns.basic > 0) return false;
     cooldowns.basic = maxCooldowns.basic;
@@ -115,7 +110,6 @@ export function createArcherMobileController(archer, scene, options = {}) {
     return true;
   }
 
-  // Habilidade 1: Rajada Tripla (3 flechas em leque)
   function triggerMultiShot() {
     if (cooldowns.multiShot > 0) return false;
     cooldowns.multiShot = maxCooldowns.multiShot;
@@ -130,11 +124,10 @@ export function createArcherMobileController(archer, scene, options = {}) {
     return true;
   }
 
-  // Habilidade 2: Esquiva rápida na direção do joystick (ou para frente)
   function triggerDash() {
     if (cooldowns.dash > 0) return false;
     cooldowns.dash = maxCooldowns.dash;
-    dashTimer = 0.2;
+    dashTimer = 0.22;
 
     if (Math.hypot(joystickInput.x, joystickInput.y) > 0.1) {
       dashDirection.set(joystickInput.x, 0, -joystickInput.y).normalize();
@@ -150,7 +143,6 @@ export function createArcherMobileController(archer, scene, options = {}) {
   }
 
   function update(delta) {
-    // Limita delta para evitar saltos se o jogador minimizar o navegador no celular
     const dt = Math.min(delta, 0.05);
 
     cooldowns.basic = Math.max(0, cooldowns.basic - dt);
@@ -177,7 +169,7 @@ export function createArcherMobileController(archer, scene, options = {}) {
       archer.mesh.rotation.y = shortestAngleLerp(archer.mesh.rotation.y, targetYaw, turnSpeed * dt);
     }
 
-    archer.update(dt, isRunning || dashTimer > 0);
+    archer.update(dt, isRunning || dashTimer > 0, false, magnitude);
 
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];

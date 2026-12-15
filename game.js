@@ -188,6 +188,7 @@ const archer3d = {
   arrowMatMulti: null,
   attackAimAng: 0,
   attackAimTimer: 0,
+  _prevHitFlash: 0,
 };
 
 function initArcher3D() {
@@ -396,8 +397,13 @@ function updateArcher3D(dt) {
   }
   archer3d.canvas.style.display = 'block';
 
-  syncArcher3DAppearance(archer3d.archer, save.gender || 'male', save.equippedSkin || 'default', save.equippedWing || null);
+  syncArcher3DAppearance(archer3d.archer, save.gender || 'female', save.equippedSkin || 'default', save.equippedWing || null);
   syncArcher3DMeshPos(p, 0, 0);
+
+  if (p.hitFlash > 0 && (archer3d._prevHitFlash || 0) <= 0 && typeof archer3d.archer.triggerHit === 'function') {
+    archer3d.archer.triggerHit();
+  }
+  archer3d._prevHitFlash = p.hitFlash || 0;
 
   if (archer3d.attackAimTimer > 0) archer3d.attackAimTimer = Math.max(0, archer3d.attackAimTimer - dt);
   const aimFacing = archer3d.attackAimTimer > 0 ? archer3d.attackAimAng : (p.facing || 0);
@@ -407,8 +413,10 @@ function updateArcher3D(dt) {
   if (diff < -Math.PI) diff += Math.PI * 2;
   archer3d.archer.mesh.rotation.y += diff * Math.min(1, dt * 16);
 
-  const mounted = !!getActiveMount();
-  archer3d.archer.update(dt, mounted ? false : archer3d.isMoving, mounted);
+  const mounted = false;
+  const spdMag = Math.hypot(p.vx || 0, p.vy || 0);
+  const moveIntensity = p.dashing > 0 ? 1.45 : Math.min(1.25, Math.max(0.35, spdMag / 160));
+  archer3d.archer.update(dt, archer3d.isMoving, mounted, moveIntensity);
 
   for (let i = archer3d.arrows.length - 1; i >= 0; i--) {
     const a = archer3d.arrows[i];
@@ -527,11 +535,8 @@ function calcMountPower(m){
   return Math.round(m.statBonus.dmg * 5 + m.statBonus.hp * 0.6 + m.statBonus.def * 3);
 }
 function getActiveMount(){
-  if(!save || !save.equippedMount) return null;
-  const m = MOUNTS[save.equippedMount];
-  if(!m) return null;
-  if(!(save.ownedMounts || []).includes(save.equippedMount)) return null;
-  return m;
+  // Montarias temporariamente desativadas até a criação das montarias 3D da Arqueira
+  return null;
 }
 const WINGS = {
   flame_white:  { name:'Asa Flamejante Branca',   colorName:'Branca',   price:2000, currency:'diamond', statBonus:{dmg:300, hp:1600, def:100, atkSpd:5}, core:'#ffffff', mid:'#e2e8f0', outer:'#94a3b8', edge:'#f8fafc', glow:'rgba(248,250,252,0)' },
@@ -1025,7 +1030,7 @@ function equipSprite(slot, tier, clsOverride, bracketIdx){
 
 /* AUTH + SAVE */
 const DEFAULT_SAVE = {
-  playerName:'', charName:'', fbId:'', playerId:'', cls: null, gender:'male', level:1, xp:0, gold:0, diamonds:0, phase:1,
+  playerName:'', charName:'', fbId:'', playerId:'', cls: null, gender:'female', level:1, xp:0, gold:0, diamonds:0, phase:1,
   equipment:{weapon:null,armor:null,ornament:null,helmet:null,necklace:null,ring:null},
   inventory:[], ownedSkins:['default'], equippedSkin:'default',
   ownedMounts:[], equippedMount:null,
@@ -1097,6 +1102,8 @@ function getSaveStorageKey(){
 }
 function normalizeSaveData(raw){
   const s = Object.assign({}, DEFAULT_SAVE, raw || {});
+  if(s.cls && s.cls !== 'archer') s.cls = 'archer';
+  if(s.cls === 'archer') s.gender = 'female';
   if(!Array.isArray(s.inventory)) s.inventory = [];
   s.inventory = s.inventory.map(normalizeItem).filter(Boolean);
   if(!Array.isArray(s.ownedSkins)) s.ownedSkins = ['default'];
@@ -1199,9 +1206,7 @@ function persist(){
 /* CLASSES */
 const BASE = { hp:220, mp:140, def:25, dmg:24, atkCd:0.38, speed:185 };
 const CLASSES = {
-  tank:   { name:'Tanque',   hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg * 1.3, range:115, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'bash', name:'Escudo Bash', cd:5, mp:20},{id:'taunt', name:'Provocar', cd:8, mp:25},{id:'quake', name:'Terremoto', cd:18, mp:60}]},
-  archer: { name:'Arqueiro', hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg,       range:430, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'multishot', name:'Multi-Tiro', cd:4, mp:20},{id:'trap', name:'Armadilha', cd:8, mp:30},{id:'rain', name:'Chuva Flechas', cd:16, mp:55}]},
-  mage:   { name:'Mago',     hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg,       range:370, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'fireball', name:'Bola Fogo', cd:3, mp:20},{id:'nova', name:'Nova Gelo', cd:7, mp:30},{id:'meteor', name:'Meteoro', cd:18, mp:65}]},
+  archer: { name:'Arqueira', hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg,       range:430, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'multishot', name:'Multi-Tiro', cd:4, mp:20},{id:'trap', name:'Armadilha', cd:8, mp:30},{id:'rain', name:'Chuva Flechas', cd:16, mp:55}]},
 };
 
 /* INIMIGOS (DROP DE PEDRAS E GEMAS BEM MAIS DIFÍCIL) */
@@ -1317,7 +1322,7 @@ function calcItemPower(item){
 function calcPlayerPower(){
   if(!save.cls) return 0;
   const s = calcPlayerStats(save.cls);
-  const b = CLASSES[save.cls] || CLASSES.tank;
+  const b = CLASSES[save.cls] || CLASSES.archer;
   const baseOffset = (b.dmg * 5 + b.hp * 0.6 + b.def * 3 + b.mp * 1.2) - 20;
   return Math.max(20, Math.round((s.dmg * 5 + s.hpMax * 0.6 + s.def * 3 + s.mpMax * 1.2 + s.atkSpd * 8 + ((save.level || 1) - 1) * 15) - baseOffset));
 }
@@ -1508,7 +1513,7 @@ function getOwnedWingsBonus(){
   return tot;
 }
 function calcPlayerStats(cls){
-  const base = CLASSES[cls], lvl = save.level, eq = getEquipBonus();
+  const base = CLASSES[cls] || CLASSES.archer, lvl = save.level, eq = getEquipBonus();
   const mt = getActiveMount();
   const mb = getOwnedMountsBonus();
   const sb = getOwnedSkinsBonus();
@@ -5359,13 +5364,8 @@ function renderClassCards(){
   const list = document.getElementById('classList');
   if(!list) return;
   list.innerHTML = '';
-  const isFem = pendingGender === 'female';
-  const titles = isFem
-    ? { tank:'Tanque (Mulher)', archer:'Arqueira', mage:'Maguinha' }
-    : { tank:'Tanque', archer:'Arqueiro', mage:'Mago' };
-  const desc = isFem
-    ? { tank:'Guerreira resistente, dano alto', archer:'Atiradora ágil de longo alcance', mage:'Maga poderosa de área' }
-    : { tank:'Tanque resistente, dano alto', archer:'Atirador ágil de longo alcance', mage:'Mago devastador de área' };
+  const titles = { archer:'Arqueira Élfica 3D' };
+  const desc = { archer:'Atiradora ágil de longo alcance com animações 3D completas' };
   for(const cls in CLASSES){
     const c = CLASSES[cls];
     const card = document.createElement('div');
@@ -5392,9 +5392,9 @@ function showClassPicker(){
   openModal('classPicker');
   const cpId = document.getElementById('classPickerId');
   if(cpId) cpId.style.display = 'none';
-  pendingClass = null; pendingName = ''; pendingGender = 'male';
+  pendingClass = 'archer'; pendingName = ''; pendingGender = 'female';
   const mb = document.getElementById('genMaleBtn'), fb = document.getElementById('genFemaleBtn');
-  if(mb) mb.classList.add('active'); if(fb) fb.classList.remove('active');
+  if(mb) mb.classList.remove('active'); if(fb) fb.classList.add('active');
   const nameInput = document.getElementById('charName');
   nameInput.value = '';
   nameInput.oninput = () => { pendingName = nameInput.value.trim(); updateConfirmBtn(); };
@@ -5649,21 +5649,12 @@ function startAuthHeroesAnim(){
   const canvas = document.getElementById('authHeroesCanvas');
   if(!canvas) return;
   const c2 = canvas.getContext('2d');
-  const lineup = [
-    { cls:'tank',   gender:'male',   skin:'default', label:'Tanque' },
-    { cls:'tank',   gender:'female', skin:'default', label:'Guerreira' },
-    { cls:'archer', gender:'male',   skin:'default', label:'Arqueiro' },
-    { cls:'archer', gender:'female', skin:'default', label:'Arqueira' },
-    { cls:'mage',   gender:'male',   skin:'default', label:'Mago' },
-    { cls:'mage',   gender:'female', skin:'default', label:'Maga' }
-  ];
   function frame(now){
     if(!document.getElementById('authModal').classList.contains('show')){ authHeroesAnimId = null; return; }
     const t = now * 0.001;
     const w = canvas.width, h = canvas.height;
     c2.clearRect(0, 0, w, h);
 
-    // Fundo de arena sombria com contraste dourado
     const bg = c2.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, '#0f172a');
     bg.addColorStop(0.62, '#1e1b4b');
@@ -5671,23 +5662,21 @@ function startAuthHeroesAnim(){
     c2.fillStyle = bg;
     c2.fillRect(0, 0, w, h);
 
-    const floorG = c2.createRadialGradient(w * 0.5, h * 0.78, 10, w * 0.5, h * 0.78, w * 0.52);
-    floorG.addColorStop(0, 'rgba(251,191,36,0.22)');
+    const floorG = c2.createRadialGradient(w * 0.5, h * 0.80, 10, w * 0.5, h * 0.80, w * 0.36);
+    floorG.addColorStop(0, 'rgba(56,189,248,0.28)');
     floorG.addColorStop(1, 'rgba(15,23,42,0)');
     c2.fillStyle = floorG;
-    c2.fillRect(0, h * 0.55, w, h * 0.45);
+    c2.fillRect(0, h * 0.50, w, h * 0.50);
 
-    const step = w / 6;
-    lineup.forEach((hero, i) => {
-      const hx = step * (i + 0.5);
-      const hy = h * 0.64;
-      const cycle = (t * 0.9 + i * 0.55) % 3.2;
-      const walkAnim = cycle < 1.6 ? Math.sin(cycle * 5.0) * 1.2 : 0;
-      const atkAnim = (cycle >= 1.8 && cycle <= 2.35) ? Math.sin(((cycle - 1.8) / 0.55) * Math.PI) * 0.28 : 0;
-      // Sombra no chão
-      c2.fillStyle = 'rgba(0,0,0,0.45)';
-      c2.beginPath(); c2.ellipse(hx, hy + 28, 17, 6, 0, 0, Math.PI * 2); c2.fill();
-      drawHeroModel(c2, hx, hy, 25, hero.cls, hero.skin, walkAnim, i < 3 ? 0 : Math.PI, t + i * 0.4, null, atkAnim, hero.gender);
+    c2.fillStyle = 'rgba(0,0,0,0.5)';
+    c2.beginPath(); c2.ellipse(w * 0.5, h * 0.84, 42, 11, 0, 0, Math.PI * 2); c2.fill();
+
+    drawArcher3DPreview(c2, w * 0.5, h * 0.62, 136, {
+      gender: 'female',
+      skinKey: 'default',
+      wingKey: null,
+      isMounted: false,
+      yaw: Math.sin(t * 0.7) * 0.45
     });
     authHeroesAnimId = requestAnimationFrame(frame);
   }
@@ -5727,11 +5716,11 @@ function startLobbyHeroAnim(){
     c2.globalAlpha = 1;
     c2.clearRect(0, 0, cv.width, cv.height);
     const cx = cv.width / 2, cy = cv.height * 0.58;
-    const cls = save.cls || 'tank';
+    const cls = 'archer';
     const prevPreviewFlag = window._usingLobbyPreview;
     window._usingLobbyPreview = true;
     const activeLobbySkin = window._lobbyPreviewSkin || save.equippedSkin;
-    const sk = getEffectiveSkin(cls, activeLobbySkin, save.gender || 'male');
+    const sk = getEffectiveSkin(cls, activeLobbySkin, save.gender || 'female');
     const mount = getActiveMount();
     const shY = cy + (mount ? 48 : 54);
     // Sombra realista colada nos pés do herói + brilho sutil na cor da skin
@@ -5784,8 +5773,8 @@ function startLobbyHeroAnim(){
       if(mount){
         drawHeroModel(c2, cx, cy, 52, cls, activeLobbySkin, t * 5.2, swayFacing, t, null, 0, save.gender || 'male', { mountOnly: true });
       }
-      drew3DLobby = drawArcher3DPreview(c2, cx, cy + (mount ? -16 : 6), 196, {
-        gender: save.gender || 'male',
+      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 6, 196, {
+        gender: save.gender || 'female',
         skinKey: activeLobbySkin,
         wingKey: lobbyWing,
         isMounted: !!mount,
@@ -6650,15 +6639,7 @@ function buyMount(key){
   });
 }
 function equipMount(key){
-  const m = MOUNTS[key];
-  if(!m) return;
-  if(!(save.ownedMounts || []).includes(key)) return;
-  save.equippedMount = key;
-  if(state.player) recalcPlayerStats();
-  persist(); Audio.sfx.equip();
-  renderMounts(); renderMyMounts(); updateHUD();
-  if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
-  toast('Montaria equipada!', '#8bd48b');
+  toast('Montarias desativadas temporariamente — novas montarias 3D em breve!', '#fbbf24');
 }
 function openMyMountsModal(){
   renderMyMounts();
@@ -8527,19 +8508,15 @@ function startProfileHeroAnim(pl){
     const prevFlag = window._usingLobbyPreview;
     window._usingLobbyPreview = true;
     try {
-      const pCls = pl.cls || 'tank';
+      const pCls = 'archer';
       const pYaw = Math.PI*0.5 + Math.sin(t*1.2)*0.18;
       let drew3DPP = false;
       if(pCls === 'archer'){
-        const hasMt = !!(pl.equippedMount && MOUNTS[pl.equippedMount]);
-        if(hasMt){
-          drawHeroModel(c2, cv.width/2, cv.height*0.62, 30, pCls, pl.equippedSkin || 'default', t * 5.0, pYaw, t, null, 0, pl.gender || 'male', { mountKey: pl.equippedMount, mountOnly: true });
-        }
-        drew3DPP = drawArcher3DPreview(c2, cv.width/2, cv.height*0.62 + (hasMt ? -10 : 4), 128, {
-          gender: pl.gender || 'male',
+        drew3DPP = drawArcher3DPreview(c2, cv.width/2, cv.height*0.62 + 4, 128, {
+          gender: 'female',
           skinKey: pl.equippedSkin || 'default',
           wingKey: pl.equippedWing || null,
-          isMounted: hasMt,
+          isMounted: false,
           yaw: -(pYaw - Math.PI * 0.5)
         });
       }

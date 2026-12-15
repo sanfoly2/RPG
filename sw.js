@@ -1,9 +1,11 @@
-const CACHE_NAME = 'epicos-rpg-v47';
+const CACHE_NAME = 'epicos-rpg-v48';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './game.js',
+  './archer.js',
+  './archerMobileController.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -29,6 +31,21 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.pathname.startsWith('/pix') || url.pathname.startsWith('/online') || url.pathname === '/health') return;
+  if (url.pathname.endsWith('.fbx')) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          if (res && res.status === 200 && url.origin === self.location.origin) {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
+          }
+          return res;
+        });
+      })
+    );
+    return;
+  }
   event.respondWith(
     fetch(event.request)
       .then((res) => {
