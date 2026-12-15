@@ -1810,10 +1810,29 @@ function getFriendsListForPlayer(playerId) {
   });
 }
 
+function getFriendRequestsForPlayer(playerId) {
+  const me = onlinePlayers.get(playerId);
+  const reqs = Array.isArray(me && me.friendRequests) ? me.friendRequests : [];
+  const now = Date.now();
+  return reqs.map(fid => {
+    const p = onlinePlayers.get(fid);
+    if (!p) return { id: fid, name: fid, cls: 'tank', level: 1, power: 0, equippedSkin: 'default', online: false };
+    return {
+      id: p.id,
+      name: p.name || 'Herói',
+      cls: p.cls || 'tank',
+      level: p.level || 1,
+      power: p.power || 0,
+      equippedSkin: p.equippedSkin || 'default',
+      online: !p.isBot && (now - (p.lastSeen || 0) < 30000)
+    };
+  });
+}
+
 app.get('/online/friends', (req, res) => {
   const playerId = String(req.query.playerId || '').trim();
-  if (!playerId) return res.json({ ok: true, friends: [] });
-  res.json({ ok: true, friends: getFriendsListForPlayer(playerId) });
+  if (!playerId) return res.json({ ok: true, friends: [], friendRequests: [] });
+  res.json({ ok: true, friends: getFriendsListForPlayer(playerId), friendRequests: getFriendRequestsForPlayer(playerId) });
 });
 
 app.post('/online/friends/add', (req, res) => {
@@ -1824,17 +1843,54 @@ app.post('/online/friends/add', (req, res) => {
   if (playerId === targetId) return res.status(400).json({ ok: false, error: 'Você não pode adicionar a si mesmo.' });
   const target = onlinePlayers.get(targetId);
   if (!target) return res.status(404).json({ ok: false, error: 'Jogador não encontrado. Peça para ele entrar no jogo primeiro.' });
+  if (target.isBot) return res.status(400).json({ ok: false, error: 'Bots não aceitam solicitações de amizade.' });
   let me = onlinePlayers.get(playerId);
   if (!me) {
-    me = { id: playerId, name: 'Herói', cls: 'tank', level: 1, power: 0, friends: [], lastSeen: Date.now() };
+    me = { id: playerId, name: 'Herói', cls: 'tank', level: 1, power: 0, friends: [], friendRequests: [], lastSeen: Date.now() };
     onlinePlayers.set(playerId, me);
   }
   if (!Array.isArray(me.friends)) me.friends = [];
-  if (!me.friends.includes(targetId)) {
-    me.friends.push(targetId);
+  if (!Array.isArray(me.friendRequests)) me.friendRequests = [];
+  if (!Array.isArray(target.friends)) target.friends = [];
+  if (!Array.isArray(target.friendRequests)) target.friendRequests = [];
+
+  if (me.friends.includes(targetId) && target.friends.includes(playerId)) {
+    return res.json({ ok: true, status: 'already_friends', friends: getFriendsListForPlayer(playerId), friendRequests: getFriendRequestsForPlayer(playerId) });
+  }
+  if (me.friendRequests.includes(targetId)) {
+    me.friendRequests = me.friendRequests.filter(id => id !== targetId);
+    if (!me.friends.includes(targetId)) me.friends.push(targetId);
+    if (!target.friends.includes(playerId)) target.friends.push(playerId);
+    savePlayersDb();
+    return res.json({ ok: true, status: 'accepted', friends: getFriendsListForPlayer(playerId), friendRequests: getFriendRequestsForPlayer(playerId) });
+  }
+  if (!target.friendRequests.includes(playerId)) {
+    target.friendRequests.push(playerId);
     savePlayersDb();
   }
-  res.json({ ok: true, friends: getFriendsListForPlayer(playerId) });
+  res.json({ ok: true, status: 'requested', friends: getFriendsListForPlayer(playerId), friendRequests: getFriendRequestsForPlayer(playerId) });
+});
+
+app.post('/online/friends/respond', (req, res) => {
+  const b = req.body || {};
+  const playerId = String(b.playerId || '').trim();
+  const requesterId = String(b.requesterId || '').trim();
+  const accept = Boolean(b.accept);
+  const me = onlinePlayers.get(playerId);
+  if (!me) return res.status(404).json({ ok: false, error: 'Jogador não encontrado.' });
+  if (!Array.isArray(me.friendRequests)) me.friendRequests = [];
+  if (!Array.isArray(me.friends)) me.friends = [];
+  me.friendRequests = me.friendRequests.filter(id => id !== requesterId);
+  if (accept) {
+    const reqPlayer = onlinePlayers.get(requesterId);
+    if (reqPlayer && !reqPlayer.isBot) {
+      if (!me.friends.includes(requesterId)) me.friends.push(requesterId);
+      if (!Array.isArray(reqPlayer.friends)) reqPlayer.friends = [];
+      if (!reqPlayer.friends.includes(playerId)) reqPlayer.friends.push(playerId);
+    }
+  }
+  savePlayersDb();
+  res.json({ ok: true, friends: getFriendsListForPlayer(playerId), friendRequests: getFriendRequestsForPlayer(playerId) });
 });
 
 
@@ -1865,6 +1921,19 @@ app.post('/online/friends/send', (req, res) => {
   const toId = String(b.toId || '').trim();
   const text = String(b.text || '').trim().slice(0, 240);
   if (!fromId || !toId || !text) return res.status(400).json({ ok: false, error: 'Mensagem inválida.' });
+  const senderPlayer = onlinePlayers.get(fromId);
+  const targetPlayer = onlinePlayers.get(toId);
+  const isMutual = !!(
+    senderPlayer && Array.isArray(senderPlayer.friends) && senderPlayer.friends.includes(toId) &&
+    targetPlayer && Array.isArray(targetPlayer.friends) && targetPlayer.friends.includes(fromId)
+  );
+  if (!isMutual) {
+    return res.json({ ok: false, notMutual: true, error: 'Vocês precisam se adicionar como amigos para conversar no PV.' });
+  }
+  const isTargetOnline = !!(targetPlayer && !targetPlayer.isBot && (Date.now() - (targetPlayer.lastSeen || 0) < 30000));
+  if (!isTargetOnline) {
+    return res.json({ ok: false, offline: true, error: 'Usuário offline — mensagem não enviada.' });
+  }
   const key = getDmKey(fromId, toId);
   const list = friendMessages.get(key) || [];
   list.push({
@@ -1888,11 +1957,15 @@ app.post('/online/friends/remove', (req, res) => {
   const playerId = String(b.playerId || '').trim();
   const targetId = String(b.targetId || '').trim();
   const me = onlinePlayers.get(playerId);
+  const target = onlinePlayers.get(targetId);
   if (me && Array.isArray(me.friends)) {
     me.friends = me.friends.filter(id => id !== targetId);
-    savePlayersDb();
   }
-  res.json({ ok: true, friends: getFriendsListForPlayer(playerId) });
+  if (target && Array.isArray(target.friends)) {
+    target.friends = target.friends.filter(id => id !== playerId);
+  }
+  savePlayersDb();
+  res.json({ ok: true, friends: getFriendsListForPlayer(playerId), friendRequests: getFriendRequestsForPlayer(playerId) });
 });
 
 app.post('/online/invite/send', (req, res) => {
@@ -1932,7 +2005,8 @@ app.get('/online/invites', (req, res) => {
   const unreadFriendIds = uMap ? Array.from(uMap.keys()) : [];
   let unreadMessageTotal = 0;
   if (uMap) { for (const c of uMap.values()) unreadMessageTotal += c; }
-  res.json({ ok: true, roomInvites: roomInvites.get(playerId) || [], unreadFriendIds, unreadMessageTotal });
+  const friendRequestCount = (p && Array.isArray(p.friendRequests)) ? p.friendRequests.length : 0;
+  res.json({ ok: true, roomInvites: roomInvites.get(playerId) || [], unreadFriendIds, unreadMessageTotal, friendRequestCount });
 });
 
 app.post('/online/invite/dismiss', (req, res) => {
