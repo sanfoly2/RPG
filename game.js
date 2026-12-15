@@ -186,6 +186,8 @@ const archer3d = {
   arrowGeo: null,
   arrowMatBasic: null,
   arrowMatMulti: null,
+  attackAimAng: 0,
+  attackAimTimer: 0,
 };
 
 function initArcher3D() {
@@ -278,17 +280,20 @@ function spawn3DVisualArrow(origin, dir, speed, isMulti) {
 
 function triggerArcher3DAttack(ang, isMulti) {
   if (!archer3d.ready || !archer3d.archer) return;
+  archer3d.attackAimAng = ang;
+  archer3d.attackAimTimer = isMulti ? 0.42 : 0.30;
   const targetRotY = Math.PI * 0.5 - ang;
   archer3d.archer.mesh.rotation.y = targetRotY;
+  const fixedForward = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)).normalize();
   const skillType = isMulti ? 'multiShot' : 'basic';
-  archer3d.archer.triggerAttack((origin, forward) => {
+  archer3d.archer.triggerAttack((origin) => {
     if (isMulti) {
       const up = new THREE.Vector3(0, 1, 0);
       [-0.3, -0.15, 0, 0.15, 0.3].forEach((offset) => {
-        spawn3DVisualArrow(origin, forward.clone().applyAxisAngle(up, offset), 24, true);
+        spawn3DVisualArrow(origin, fixedForward.clone().applyAxisAngle(up, offset), 24, true);
       });
     } else {
-      spawn3DVisualArrow(origin, forward, 20, false);
+      spawn3DVisualArrow(origin, fixedForward, 20, false);
     }
   }, skillType);
 }
@@ -313,7 +318,7 @@ function syncArcher3DAppearance(inst, gender, skinKey, wingKey) {
   if (inst._lastSig === sig) return;
   inst._lastSig = sig;
   if (typeof inst.setGender === 'function') inst.setGender(g);
-  if (typeof inst.applySkin === 'function') inst.applySkin(getEffectiveSkin('archer', skKey, g));
+  if (typeof inst.applySkin === 'function') inst.applySkin({ ...getEffectiveSkin('archer', skKey, g), key: skKey });
   if (typeof inst.applyWing === 'function') inst.applyWing(wkKey ? (WINGS[wkKey] || null) : null);
 }
 
@@ -394,7 +399,9 @@ function updateArcher3D(dt) {
   syncArcher3DAppearance(archer3d.archer, save.gender || 'male', save.equippedSkin || 'default', save.equippedWing || null);
   syncArcher3DMeshPos(p, 0, 0);
 
-  const targetRotY = Math.PI * 0.5 - (p.facing || 0);
+  if (archer3d.attackAimTimer > 0) archer3d.attackAimTimer = Math.max(0, archer3d.attackAimTimer - dt);
+  const aimFacing = archer3d.attackAimTimer > 0 ? archer3d.attackAimAng : (p.facing || 0);
+  const targetRotY = Math.PI * 0.5 - aimFacing;
   let diff = (targetRotY - archer3d.archer.mesh.rotation.y) % (Math.PI * 2);
   if (diff > Math.PI) diff -= Math.PI * 2;
   if (diff < -Math.PI) diff += Math.PI * 2;
