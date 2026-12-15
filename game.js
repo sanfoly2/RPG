@@ -183,9 +183,16 @@ const archer3d = {
   camY: 14,
   camZ: 11,
   arrows: [],
+  effects: [],
   arrowGeo: null,
+  arrowTipGeo: null,
+  arrowFinGeo: null,
+  arrowAuraGeo: null,
   arrowMatBasic: null,
   arrowMatMulti: null,
+  arrowTipMat: null,
+  arrowAuraBasic: null,
+  arrowAuraMulti: null,
   attackAimAng: 0,
   attackAimTimer: 0,
   _prevHitFlash: 0,
@@ -231,9 +238,15 @@ function initArcher3D() {
     archer3d.camera = camera;
     archer3d.archer = archer;
     archer3d.controller = controller;
-    archer3d.arrowGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.85, 6);
-    archer3d.arrowMatBasic = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.45 });
-    archer3d.arrowMatMulti = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.6 });
+    archer3d.arrowGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.88, 6);
+    archer3d.arrowTipGeo = new THREE.ConeGeometry(0.068, 0.24, 6);
+    archer3d.arrowFinGeo = new THREE.BoxGeometry(0.11, 0.16, 0.014);
+    archer3d.arrowAuraGeo = new THREE.CylinderGeometry(0.055, 0.025, 0.85, 6);
+    archer3d.arrowMatBasic = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.75 });
+    archer3d.arrowMatMulti = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.9 });
+    archer3d.arrowTipMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.8, metalness: 0.7, roughness: 0.2 });
+    archer3d.arrowAuraBasic = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
+    archer3d.arrowAuraMulti = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.ready = true;
     syncArcher3DRendererSize();
   } catch (err) {
@@ -267,16 +280,87 @@ function shouldUseArcher3D(p) {
   );
 }
 
+function build3DArrowGroup(isMulti) {
+  const grp = new THREE.Group();
+  const shaft = new THREE.Mesh(archer3d.arrowGeo, isMulti ? archer3d.arrowMatMulti : archer3d.arrowMatBasic);
+  const tip = new THREE.Mesh(archer3d.arrowTipGeo, archer3d.arrowTipMat);
+  tip.position.y = 0.52;
+  const aura = new THREE.Mesh(archer3d.arrowAuraGeo, isMulti ? archer3d.arrowAuraMulti : archer3d.arrowAuraBasic);
+  aura.position.y = -0.04;
+  const finMat = isMulti ? archer3d.arrowMatMulti : archer3d.arrowMatBasic;
+  const fin1 = new THREE.Mesh(archer3d.arrowFinGeo, finMat);
+  fin1.position.y = -0.38;
+  const fin2 = fin1.clone();
+  fin2.rotation.y = Math.PI / 3;
+  const fin3 = fin1.clone();
+  fin3.rotation.y = -Math.PI / 3;
+  grp.add(shaft, tip, aura, fin1, fin2, fin3);
+  return grp;
+}
+
 function spawn3DVisualArrow(origin, dir, speed, isMulti) {
   if (!archer3d.ready) return;
-  const mesh = new THREE.Mesh(
-    archer3d.arrowGeo,
-    isMulti ? archer3d.arrowMatMulti : archer3d.arrowMatBasic
-  );
+  const mesh = build3DArrowGroup(isMulti);
   mesh.position.copy(origin);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
   archer3d.scene.add(mesh);
   archer3d.arrows.push({ mesh, dir: dir.clone().normalize(), speed, life: 0.9 });
+}
+
+function world2Dto3D(x2d, y2d) {
+  const theta = Math.atan2(archer3d.camY, archer3d.camZ);
+  const sinTheta = Math.sin(theta) || 1;
+  return {
+    wx: (x2d - state.camera.x) / archer3d.ppu,
+    wz: (y2d - state.camera.y) / (archer3d.ppu * sinTheta)
+  };
+}
+
+function spawn3DMuzzleBurst(origin, isMulti) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  const geo = new THREE.RingGeometry(0.12, 0.24, 18);
+  const mat = new THREE.MeshBasicMaterial({
+    color: isMulti ? 0x34d399 : 0xfbbf24,
+    transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(origin);
+  m.rotation.x = -Math.PI * 0.5;
+  archer3d.scene.add(m);
+  archer3d.effects.push({ type: 'burst', mesh: m, life: 0.22, maxLife: 0.22 });
+}
+
+function spawn3DTrapVFX(x2d, y2d) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  const { wx, wz } = world2Dto3D(x2d, y2d);
+  const grp = new THREE.Group();
+  const outer = new THREE.Mesh(
+    new THREE.RingGeometry(1.75, 2.05, 32),
+    new THREE.MeshBasicMaterial({ color: 0xff8a65, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  outer.rotation.x = -Math.PI * 0.5;
+  const inner = new THREE.Mesh(
+    new THREE.RingGeometry(0.85, 1.05, 6),
+    new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  inner.rotation.x = -Math.PI * 0.5;
+  grp.add(outer, inner);
+  grp.position.set(wx, 0.05, wz);
+  archer3d.scene.add(grp);
+  archer3d.effects.push({ type: 'trap', mesh: grp, x2d, y2d, life: 8.0, maxLife: 8.0 });
+}
+
+function spawn3DRainVFX(x2d, y2d) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  const { wx, wz } = world2Dto3D(x2d, y2d);
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(3.4, 3.8, 36),
+    new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.72, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  ring.rotation.x = -Math.PI * 0.5;
+  ring.position.set(wx, 0.06, wz);
+  archer3d.scene.add(ring);
+  archer3d.effects.push({ type: 'rain', mesh: ring, x2d, y2d, tick: 0, life: 4.0, maxLife: 4.0 });
 }
 
 function triggerArcher3DAttack(ang, isMulti) {
@@ -288,6 +372,7 @@ function triggerArcher3DAttack(ang, isMulti) {
   const fixedForward = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)).normalize();
   const skillType = isMulti ? 'multiShot' : 'basic';
   archer3d.archer.triggerAttack((origin) => {
+    spawn3DMuzzleBurst(origin, isMulti);
     if (isMulti) {
       const up = new THREE.Vector3(0, 1, 0);
       [-0.3, -0.15, 0, 0.15, 0.3].forEach((offset) => {
@@ -352,9 +437,9 @@ function initArcherPreview3D() {
     const rimL = new THREE.DirectionalLight(0x60a5fa, 0.85);
     rimL.position.set(-5, 4, -5);
     scene.add(rimL);
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
-    camera.position.set(0, 1.32, 3.85);
-    camera.lookAt(0, 0.88, 0);
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+    camera.position.set(0, 1.15, 3.18);
+    camera.lookAt(0, 0.90, 0);
     const archer = createArcher();
     scene.add(archer.mesh);
     archerPreview3d.canvas = cv;
@@ -427,6 +512,41 @@ function updateArcher3D(dt) {
       archer3d.arrows.splice(i, 1);
     }
   }
+
+  for (let i = archer3d.effects.length - 1; i >= 0; i--) {
+    const fx = archer3d.effects[i];
+    fx.life -= dt;
+    if (fx.type === 'burst') {
+      const p = 1 - fx.life / fx.maxLife;
+      fx.mesh.scale.setScalar(1 + p * 2.4);
+      fx.mesh.material.opacity = Math.max(0, (1 - p) * 0.85);
+    } else if (fx.type === 'trap') {
+      const { wx, wz } = world2Dto3D(fx.x2d, fx.y2d);
+      fx.mesh.position.set(wx, 0.05, wz);
+      fx.mesh.rotation.y += dt * 1.8;
+    } else if (fx.type === 'rain') {
+      const { wx, wz } = world2Dto3D(fx.x2d, fx.y2d);
+      fx.mesh.position.set(wx, 0.06, wz);
+      fx.mesh.rotation.z += dt * 1.4;
+      fx.tick -= dt;
+      if (fx.tick <= 0) {
+        fx.tick = 0.08;
+        const angR = Math.random() * Math.PI * 2;
+        const radR = Math.random() * 3.2;
+        const ox = wx + Math.cos(angR) * radR;
+        const oz = wz + Math.sin(angR) * radR;
+        const drop = build3DArrowGroup(true);
+        drop.position.set(ox, 7.5, oz);
+        drop.rotation.x = Math.PI;
+        archer3d.scene.add(drop);
+        archer3d.arrows.push({ mesh: drop, dir: new THREE.Vector3(0, -1, 0), speed: 22, life: 0.36 });
+      }
+    }
+    if (fx.life <= 0) {
+      archer3d.scene.remove(fx.mesh);
+      archer3d.effects.splice(i, 1);
+    }
+  }
 }
 
 function renderArcher3D(shakeX = 0, shakeY = 0) {
@@ -445,7 +565,11 @@ function layout() {
   const vtop = Math.round(vv ? vv.offsetTop : 0);
   const vleft = Math.round(vv ? vv.offsetLeft : 0);
   const g = document.getElementById('game');
-  isRotated = vh > vw;
+  const activeEl = document.activeElement;
+  const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+  if (!isTyping) {
+    isRotated = vh > vw;
+  }
 
   if (isRotated) {
     W = vh; H = vw;
@@ -2099,6 +2223,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       const ty = t ? t.y : entity.y + Math.sin(ang) * dTrap;
       state.fx.push({type:'trap', x:tx, y:ty, life:8, maxLife:8, radius:100, tickCd:0, dmg:entity.dmg*1.5, owner:entity});
       state.fx.push({type:'ring', x:tx, y:ty, life:0.45, maxLife:0.45, radius:100, color:'#ff8a65'});
+      if (use3D) spawn3DTrapVFX(tx, ty);
       break;
     }
     case 'rain': {
@@ -2107,6 +2232,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       const ty = t ? t.y : entity.y + Math.sin(ang) * dRain;
       state.fx.push({type:'rain', x:tx, y:ty, life:4, maxLife:4, radius:180, tickCd:0, dmg:entity.dmg*0.6, owner:entity});
       state.fx.push({type:'ring', x:tx, y:ty, life:0.6, maxLife:0.6, radius:180, color:'#69f0ae'});
+      if (use3D) spawn3DRainVFX(tx, ty);
       break;
     }
     case 'fireball': {
@@ -5668,15 +5794,26 @@ function startAuthHeroesAnim(){
     c2.fillStyle = floorG;
     c2.fillRect(0, h * 0.50, w, h * 0.50);
 
-    c2.fillStyle = 'rgba(0,0,0,0.5)';
-    c2.beginPath(); c2.ellipse(w * 0.5, h * 0.84, 42, 11, 0, 0, Math.PI * 2); c2.fill();
-
-    drawArcher3DPreview(c2, w * 0.5, h * 0.62, 136, {
-      gender: 'female',
-      skinKey: 'default',
-      wingKey: null,
-      isMounted: false,
-      yaw: Math.sin(t * 0.7) * 0.45
+    const lineup = [
+      { skin:'default',  wing:null,           yaw: 0.32 },
+      { skin:'fire',     wing:'flame_red',    yaw: 0.16 },
+      { skin:'radiant',  wing:'flame_yellow', yaw: 0.0 },
+      { skin:'ice',      wing:'flame_blue',   yaw: -0.16 },
+      { skin:'emerald',  wing:'flame_purple', yaw: -0.32 }
+    ];
+    const step = w / 5;
+    lineup.forEach((hero, i) => {
+      const hx = step * (i + 0.5);
+      const hy = h * 0.66;
+      c2.fillStyle = 'rgba(0,0,0,0.48)';
+      c2.beginPath(); c2.ellipse(hx, hy + 28, 20, 6, 0, 0, Math.PI * 2); c2.fill();
+      drawArcher3DPreview(c2, hx, hy, 108, {
+        gender: 'female',
+        skinKey: hero.skin,
+        wingKey: hero.wing,
+        isMounted: false,
+        yaw: hero.yaw + Math.sin(t * 0.9 + i * 0.5) * 0.18
+      });
     });
     authHeroesAnimId = requestAnimationFrame(frame);
   }
@@ -5773,7 +5910,7 @@ function startLobbyHeroAnim(){
       if(mount){
         drawHeroModel(c2, cx, cy, 52, cls, activeLobbySkin, t * 5.2, swayFacing, t, null, 0, save.gender || 'male', { mountOnly: true });
       }
-      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 6, 196, {
+      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 16, 250, {
         gender: save.gender || 'female',
         skinKey: activeLobbySkin,
         wingKey: lobbyWing,
