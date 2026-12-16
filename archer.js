@@ -41,7 +41,8 @@ const _shared = {
   mountRunPromise: null,
   mountRunScene: null,
   mountRunClip: null,
-  mountSeatY: 0.92,
+  mountSeatY: 0.79,
+  mountSeatOffsetY: -0.15,
   mountThumbPromise: null,
   mountThumbUrl: null,
 };
@@ -128,7 +129,8 @@ function normalizeHorseGLB(gltf) {
 
   const finalBox = new THREE.Box3().setFromObject(wrapper);
   const horseHeight = Math.max(0.8, finalBox.max.y - finalBox.min.y);
-  _shared.mountSeatY = Math.max(0.76, Math.min(1.12, horseHeight * 0.62));
+  _shared.mountSeatY = Math.max(0.68, Math.min(0.95, horseHeight * 0.62));
+  _shared.mountSeatOffsetY = _shared.mountSeatY - 0.94;
   return { scene: wrapper, clip: (gltf.animations && gltf.animations[0]) || null };
 }
 
@@ -188,6 +190,11 @@ export function createMountThumbnailDataURL() {
       const clone = SkeletonUtils.clone(idleData.scene);
       clone.rotation.y = Math.PI * 0.34;
       scene.add(clone);
+      if (idleData.clip) {
+        const tm = new THREE.AnimationMixer(clone);
+        tm.clipAction(idleData.clip).play();
+        tm.update(0.05);
+      }
       const box = new THREE.Box3().setFromObject(clone);
       const center = new THREE.Vector3();
       const bSize = new THREE.Vector3();
@@ -523,8 +530,13 @@ export function createArcher() {
   let isCurrentlyMoving = false;
   let handBone = null;
   let leftHandBone = null;
+  let spineLowerBone = null;
+  let spineMidBone = null;
+  let spineUpperBone = null;
   let spineBone = null;
   let headBone = null;
+  let currentAimTwist = 0;
+  let targetAimTwist = 0;
   let leftUpLegBone = null;
   let rightUpLegBone = null;
   let leftLegBone = null;
@@ -664,42 +676,51 @@ export function createArcher() {
     });
   }
 
-  // Inicializa carregamento do modelo FBX
-  ensureBaseModel().then((base) => {
-    if (disposed || !base) return;
-    const clone = SkeletonUtils.clone(base);
-    clone.traverse((obj) => {
-      if (obj.isMesh || obj.isSkinnedMesh) {
-        obj.frustumCulled = false;
-        if (Array.isArray(obj.material)) {
-          obj.material = obj.material.map((m) => {
-            const cm = m.clone();
+  // Inicializa carregamento do modelo FBX com retentativa automática caso falhe na rede
+  function loadBaseIntoInstance() {
+    if (disposed || modelRoot) return;
+    ensureBaseModel().then((base) => {
+      if (disposed || modelRoot) return;
+      if (!base) {
+        setTimeout(loadBaseIntoInstance, 1200);
+        return;
+      }
+      const clone = SkeletonUtils.clone(base);
+      clone.traverse((obj) => {
+        if (obj.isMesh || obj.isSkinnedMesh) {
+          obj.frustumCulled = false;
+          if (Array.isArray(obj.material)) {
+            obj.material = obj.material.map((m) => {
+              const cm = m.clone();
+              clonedMaterials.push({
+                mat: cm,
+                origColor: cm.color ? cm.color.clone() : new THREE.Color(0xffffff),
+                origEmissive: cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000),
+                origEmissiveInt: cm.emissiveIntensity || 0,
+              });
+              return cm;
+            });
+          } else if (obj.material) {
+            const cm = obj.material.clone();
             clonedMaterials.push({
               mat: cm,
               origColor: cm.color ? cm.color.clone() : new THREE.Color(0xffffff),
               origEmissive: cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000),
               origEmissiveInt: cm.emissiveIntensity || 0,
             });
-            return cm;
-          });
-        } else if (obj.material) {
-          const cm = obj.material.clone();
-          clonedMaterials.push({
-            mat: cm,
-            origColor: cm.color ? cm.color.clone() : new THREE.Color(0xffffff),
-            origEmissive: cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000),
-            origEmissiveInt: cm.emissiveIntensity || 0,
-          });
-          obj.material = cm;
+            obj.material = cm;
+          }
         }
-      }
-    });
+      });
 
-    modelRoot = clone;
-    rigWrapper.add(modelRoot);
-    loaderGroup.visible = false;
+      modelRoot = clone;
+      rigWrapper.add(modelRoot);
+      loaderGroup.visible = false;
 
-    spineBone = findBone(modelRoot, ['spine2', 'spine1', 'spine']);
+      spineLowerBone = findBone(modelRoot, ['spine']);
+      spineMidBone = findBone(modelRoot, ['spine1']);
+      spineUpperBone = findBone(modelRoot, ['spine2']);
+      spineBone = spineUpperBone || spineMidBone || spineLowerBone;
     headBone = findBone(modelRoot, ['head']);
     leftHandBone = findBone(modelRoot, ['lefthand', 'left_hand']);
     handBone = leftHandBone || findBone(modelRoot, ['righthand', 'right_hand']);
@@ -713,10 +734,12 @@ export function createArcher() {
       if (_shared.clips[k]) bindAction(k, _shared.clips[k]);
     });
 
-    attachBowToHand();
-    applySkinToMaterials();
-    playState('idle', 0.1, 1, true);
-  });
+      attachBowToHand();
+      applySkinToMaterials();
+      playState('idle', 0.1, 1, true);
+    });
+  }
+  loadBaseIntoInstance();
 
   function setGender(g) {
     currentGender = g === 'male' ? 'male' : 'female';
@@ -877,7 +900,13 @@ export function createArcher() {
     });
   }
 
-  function update(dt, isMoving = false, isMounted = false, moveIntensity = 1) {
+  function setAimYawOffset(offsetRad = 0, snap = false) {
+    const clamped = Math.max(-2.15, Math.min(2.15, Number(offsetRad) || 0));
+    targetAimTwist = clamped;
+    if (snap) currentAimTwist = clamped;
+  }
+
+  function update(dt, isMoving = false, isMounted = false, moveIntensity = 1, aimYawOffset = undefined) {
     const safeDt = Math.min(0.08, Math.max(0.001, dt || 0.016));
     isCurrentlyMoving = !!isMoving && !isMounted;
     idleTime += safeDt;
@@ -937,8 +966,10 @@ export function createArcher() {
       }
     } else {
       rigWrapper.rotation.x += (0 - rigWrapper.rotation.x) * Math.min(1, safeDt * 14);
-      const targetRigY = isMounted ? (_shared.mountSeatY || 0.92) : 0;
+      const targetRigY = isMounted ? (typeof _shared.mountSeatOffsetY === 'number' ? _shared.mountSeatOffsetY : -0.15) : 0;
+      const targetRigZ = isMounted ? -0.08 : 0;
       rigWrapper.position.y += (targetRigY - rigWrapper.position.y) * Math.min(1, safeDt * 14);
+      rigWrapper.position.z += (targetRigZ - rigWrapper.position.z) * Math.min(1, safeDt * 14);
     }
 
     if (hitAnimTimer > 0) {
@@ -978,17 +1009,40 @@ export function createArcher() {
         mountRunMixer.update(safeDt * spd);
       }
       if (leftUpLegBone) {
-        leftUpLegBone.rotation.x -= 0.72;
-        leftUpLegBone.rotation.z += 0.54;
+        leftUpLegBone.rotation.x -= 0.56;
+        leftUpLegBone.rotation.z += 0.46;
       }
       if (rightUpLegBone) {
-        rightUpLegBone.rotation.x -= 0.72;
-        rightUpLegBone.rotation.z -= 0.54;
+        rightUpLegBone.rotation.x -= 0.56;
+        rightUpLegBone.rotation.z -= 0.46;
       }
-      if (leftLegBone) leftLegBone.rotation.x += 0.96;
-      if (rightLegBone) rightLegBone.rotation.x += 0.96;
+      if (leftLegBone) leftLegBone.rotation.x += 0.78;
+      if (rightLegBone) rightLegBone.rotation.x += 0.78;
+
+      if (aimYawOffset !== undefined) {
+        targetAimTwist = Math.max(-2.15, Math.min(2.15, Number(aimYawOffset) || 0));
+      }
     } else {
       mountGroup.visible = false;
+      targetAimTwist = 0;
+    }
+
+    currentAimTwist += (targetAimTwist - currentAimTwist) * Math.min(1, safeDt * 18);
+    if (isMounted && Math.abs(currentAimTwist) > 0.002) {
+      const spines = [spineLowerBone, spineMidBone, spineUpperBone].filter((b, idx, arr) => b && arr.indexOf(b) === idx);
+      if (spines.length === 3) {
+        spines[0].rotation.y += currentAimTwist * 0.36;
+        spines[1].rotation.y += currentAimTwist * 0.34;
+        spines[2].rotation.y += currentAimTwist * 0.30;
+      } else if (spines.length === 2) {
+        spines[0].rotation.y += currentAimTwist * 0.52;
+        spines[1].rotation.y += currentAimTwist * 0.48;
+      } else if (spines.length === 1) {
+        spines[0].rotation.y += currentAimTwist;
+      }
+      if (headBone && Math.abs(currentAimTwist) > 1.4) {
+        headBone.rotation.y += (currentAimTwist - Math.sign(currentAimTwist) * 1.4) * 0.25;
+      }
     }
 
     if (spineBone && modelRoot) {
@@ -1080,6 +1134,7 @@ export function createArcher() {
     setGender,
     applySkin,
     applyWing,
+    setAimYawOffset,
     triggerAttack,
     triggerDash,
     triggerHit,
