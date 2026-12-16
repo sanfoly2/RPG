@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js';
 import { createArcherMobileController } from './archerMobileController.js';
 
@@ -516,11 +518,11 @@ function initArcherPreview3D() {
   if (archerPreview3d.ready || archerPreview3d.failed) return false;
   try {
     const cv = document.createElement('canvas');
-    cv.width = 260;
-    cv.height = 260;
+    cv.width = 360;
+    cv.height = 360;
     const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(260, 260, false);
+    renderer.setSize(360, 360, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
     scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.45));
@@ -530,9 +532,9 @@ function initArcherPreview3D() {
     const rimL = new THREE.DirectionalLight(0x60a5fa, 0.85);
     rimL.position.set(-5, 4, -5);
     scene.add(rimL);
-    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
-    camera.position.set(0, 1.06, 3.22);
-    camera.lookAt(0, 0.94, 0);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
+    camera.position.set(0, 0.98, 3.55);
+    camera.lookAt(0, 0.90, 0);
     const archer = createArcher();
     scene.add(archer.mesh);
     archerPreview3d.canvas = cv;
@@ -558,17 +560,23 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   const inst = archerPreview3d.archer;
   syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null);
   if (archerPreview3d.camera) {
-    const camZ = opts.isMounted ? 3.95 : 2.92;
-    const camY = opts.isMounted ? 1.24 : 1.02;
-    const lookY = opts.isMounted ? 0.96 : 0.94;
+    let camZ = opts.isMounted ? 4.35 : 3.55;
+    let camY = opts.isMounted ? 1.26 : 0.98;
+    let lookY = opts.isMounted ? 0.96 : 0.90;
+    if (opts.isPortrait) {
+      camZ = 0.96;
+      camY = 1.56;
+      lookY = 1.53;
+    }
     archerPreview3d.camera.position.set(0, camY, camZ);
     archerPreview3d.camera.lookAt(0, lookY, 0);
   }
   inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
-  inst.update(dt, false, !!opts.isMounted);
+  inst.update(opts.isPortrait ? 0 : dt, false, !!opts.isMounted);
   if (typeof inst.isLoaded === 'function' && !inst.isLoaded()) return false;
   archerPreview3d.renderer.render(archerPreview3d.scene, archerPreview3d.camera);
-  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * 0.54, sizePx, sizePx);
+  const offsetY = opts.isPortrait ? 0.5 : 0.52;
+  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * offsetY, sizePx, sizePx);
   return true;
 }
 
@@ -6047,6 +6055,179 @@ function startAuthHeroesAnim(){
   authHeroesAnimId = requestAnimationFrame(frame);
 }
 
+const lobbyBg3d = {
+  canvas: null,
+  renderer: null,
+  scene: null,
+  camera: null,
+  mixer: null,
+  root: null,
+  baseCamPos: new THREE.Vector3(0, 4.5, 12),
+  lookTarget: new THREE.Vector3(0, 2.0, 0),
+  ready: false,
+  failed: false,
+  loading: false,
+  glbLoaded: false,
+  lastTime: 0
+};
+
+function initLobbyBg3D(canvasEl) {
+  if (!canvasEl) return false;
+  if (lobbyBg3d.ready && lobbyBg3d.canvas === canvasEl) return true;
+  if (lobbyBg3d.failed) return false;
+  try {
+    const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, alpha: false, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.16;
+    renderer.setClearColor(0x9bc4d9, 1);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xd9e8d8, 0.0085);
+
+    const hemi = new THREE.HemisphereLight(0xfff6dc, 0x3b5230, 1.4);
+    scene.add(hemi);
+
+    const sun = new THREE.DirectionalLight(0xffe7b3, 2.35);
+    sun.position.set(14, 22, 12);
+    scene.add(sun);
+
+    const fill = new THREE.DirectionalLight(0x93c5fd, 0.7);
+    fill.position.set(-12, 9, -10);
+    scene.add(fill);
+
+    const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 300);
+    camera.position.copy(lobbyBg3d.baseCamPos);
+    camera.lookAt(lobbyBg3d.lookTarget);
+
+    lobbyBg3d.canvas = canvasEl;
+    lobbyBg3d.renderer = renderer;
+    lobbyBg3d.scene = scene;
+    lobbyBg3d.camera = camera;
+    lobbyBg3d.ready = true;
+    lobbyBg3d.lastTime = performance.now();
+
+    if (!lobbyBg3d.loading && !lobbyBg3d.glbLoaded) {
+      lobbyBg3d.loading = true;
+      const gltfLoader = new GLTFLoader();
+      try {
+        const draco = new DRACOLoader();
+        draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+        gltfLoader.setDRACOLoader(draco);
+      } catch (e) {}
+
+      const candidateUrls = [
+        './assets/cenarios/cenario_principal_jogo.glb',
+        './cenarios/cenario_principal_jogo.glb',
+        './assets/cenario_principal_jogo.glb'
+      ];
+      const tryLoad = (idx) => {
+        if (idx >= candidateUrls.length) {
+          lobbyBg3d.loading = false;
+          lobbyBg3d.failed = true;
+          console.warn('[LobbyBg3D] Não foi possível carregar cenario_principal_jogo.glb');
+          return;
+        }
+        gltfLoader.load(
+          encodeURI(candidateUrls[idx]),
+          (gltf) => {
+            const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+            if (!root) { tryLoad(idx + 1); return; }
+            const box = new THREE.Box3().setFromObject(root);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z, 1);
+            const scale = 28 / maxDim;
+            root.scale.setScalar(scale);
+            root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+            root.traverse((obj) => {
+              if (obj.isMesh && obj.material) {
+                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                mats.forEach((m) => {
+                  if (m && m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+                });
+              }
+            });
+            scene.add(root);
+            lobbyBg3d.root = root;
+            if (gltf.animations && gltf.animations.length > 0) {
+              lobbyBg3d.mixer = new THREE.AnimationMixer(root);
+              gltf.animations.forEach((clip) => lobbyBg3d.mixer.clipAction(clip).play());
+            }
+
+            const nBox = new THREE.Box3().setFromObject(root);
+            const nSize = nBox.getSize(new THREE.Vector3());
+            const camDist = Math.max(8, Math.min(22, nSize.z * 0.52 + 3.5));
+            const camH = Math.max(2.2, Math.min(9.5, nSize.y * 0.34 + 1.1));
+            lobbyBg3d.baseCamPos.set(nSize.x * 0.05, camH, camDist);
+            lobbyBg3d.lookTarget.set(0, Math.max(1.2, nSize.y * 0.24), 0);
+            lobbyBg3d.glbLoaded = true;
+            lobbyBg3d.loading = false;
+          },
+          undefined,
+          () => tryLoad(idx + 1)
+        );
+      };
+      tryLoad(0);
+    }
+    return true;
+  } catch (e) {
+    lobbyBg3d.failed = true;
+    return false;
+  }
+}
+
+function renderLobbyBg3D(bw, bh, t, now) {
+  if (!lobbyBg3d.ready || !lobbyBg3d.renderer || !lobbyBg3d.camera) return false;
+  const dt = Math.min(0.05, Math.max(0.004, (now - (lobbyBg3d.lastTime || now)) / 1000));
+  lobbyBg3d.lastTime = now;
+  const cv = lobbyBg3d.canvas;
+  if (cv && (cv.width !== bw || cv.height !== bh)) {
+    lobbyBg3d.renderer.setSize(bw, bh, false);
+    lobbyBg3d.camera.aspect = bw / Math.max(1, bh);
+    lobbyBg3d.camera.updateProjectionMatrix();
+  }
+  if (lobbyBg3d.mixer) lobbyBg3d.mixer.update(dt);
+  lobbyBg3d.camera.position.set(
+    lobbyBg3d.baseCamPos.x + Math.sin(t * 0.28) * 0.35,
+    lobbyBg3d.baseCamPos.y + Math.sin(t * 0.2) * 0.12,
+    lobbyBg3d.baseCamPos.z
+  );
+  lobbyBg3d.camera.lookAt(lobbyBg3d.lookTarget);
+  lobbyBg3d.renderer.render(lobbyBg3d.scene, lobbyBg3d.camera);
+  return true;
+}
+
+let _lastAvatarSig = '';
+function renderLobbyAvatarPortrait(force = false) {
+  const avCv = document.getElementById('lobbyAvatarCanvas');
+  if (!avCv) return;
+  const activeLobbySkin = window._lobbyPreviewSkin || save.equippedSkin || 'default';
+  const lobbyWing = (window._lobbyPreviewWing !== undefined) ? window._lobbyPreviewWing : (save.equippedWing || null);
+  const g = save.gender || 'female';
+  const sig = `${g}|${activeLobbySkin}|${lobbyWing || ''}`;
+  if (!force && sig === _lastAvatarSig && avCv._drawnOk) return;
+  const avCtx = avCv.getContext('2d');
+  if (!avCtx) return;
+  avCtx.clearRect(0, 0, avCv.width, avCv.height);
+  const ok = drawArcher3DPreview(avCtx, avCv.width * 0.5, avCv.height * 0.5, avCv.width, {
+    isPortrait: true,
+    gender: g,
+    skinKey: activeLobbySkin,
+    wingKey: lobbyWing,
+    isMounted: false,
+    yaw: 0.16
+  });
+  if (ok) {
+    _lastAvatarSig = sig;
+    avCv._drawnOk = true;
+  } else if (archerPreview3d.failed && !avCv._drawnOk) {
+    drawHeroModel(avCtx, avCv.width * 0.5, avCv.height * 0.85, 32, save.cls || 'archer', activeLobbySkin, 0, 0, 0, null, 0);
+    avCv._drawnOk = true;
+  }
+}
+
 function startLobbyHeroAnim(){
   if(lobbyAnimId) cancelAnimationFrame(lobbyAnimId);
   const cv = document.getElementById('lobbyHeroCanvas');
@@ -6054,7 +6235,8 @@ function startLobbyHeroAnim(){
   const mp = document.getElementById('modePicker');
   if(!cv) return;
   const c2 = cv.getContext('2d');
-  const bgCtx = bgCv ? bgCv.getContext('2d') : null;
+  const use3DBg = bgCv ? initLobbyBg3D(bgCv) : false;
+  const bgCtx = (!use3DBg && bgCv) ? bgCv.getContext('2d') : null;
   const embers = Array.from({length:14}, (_,i) => ({ x:(i*43)%cv.width, y:(i*61)%cv.height, sp:12+(i%5)*5, sz:1.4+(i%3)*0.8, ph:i*0.9 }));
   let lastBgDraw = 0;
   function drawFrame(now){
@@ -6064,29 +6246,36 @@ function startLobbyHeroAnim(){
     if(modalOpen) return;
     try {
     const t = now * 0.001;
-    if(bgCv && bgCtx){
+    if(bgCv){
       const bw = Math.max(320, mp.clientWidth || window.innerWidth || 800);
       const bh = Math.max(240, mp.clientHeight || window.innerHeight || 450);
-      const resized = (bgCv.width !== bw || bgCv.height !== bh);
-      if(resized){ bgCv.width = bw; bgCv.height = bh; }
-      if(resized || (now - lastBgDraw) >= 66){
-        lastBgDraw = now;
-        bgCtx.setTransform(1, 0, 0, 1, 0, 0);
-        bgCtx.globalAlpha = 1;
-        drawLobbyBg(bgCtx, bw, bh, t);
+      if(lobbyBg3d.ready && !lobbyBg3d.failed){
+        renderLobbyBg3D(bw, bh, t, now);
+      } else {
+        const fbCtx = bgCtx || bgCv.getContext('2d');
+        if(fbCtx){
+          const resized = (bgCv.width !== bw || bgCv.height !== bh);
+          if(resized){ bgCv.width = bw; bgCv.height = bh; }
+          if(resized || (now - lastBgDraw) >= 66){
+            lastBgDraw = now;
+            fbCtx.setTransform(1, 0, 0, 1, 0, 0);
+            fbCtx.globalAlpha = 1;
+            drawLobbyBg(fbCtx, bw, bh, t);
+          }
+        }
       }
     }
     c2.setTransform(1, 0, 0, 1, 0, 0);
     c2.globalAlpha = 1;
     c2.clearRect(0, 0, cv.width, cv.height);
-    const cx = cv.width / 2, cy = cv.height * 0.56;
+    const cx = cv.width / 2, cy = cv.height * 0.52;
     const cls = 'archer';
     const prevPreviewFlag = window._usingLobbyPreview;
     window._usingLobbyPreview = true;
     const activeLobbySkin = window._lobbyPreviewSkin || save.equippedSkin;
     const sk = getEffectiveSkin(cls, activeLobbySkin, save.gender || 'female');
     const mount = getActiveMount();
-    const shY = cy + (mount ? 48 : 54);
+    const shY = cy + (mount ? 82 : 95);
     // Sombra realista neutra colada nos pés do herói
     c2.save();
     c2.translate(cx, shY);
@@ -6136,7 +6325,7 @@ function startLobbyHeroAnim(){
     if(cls === 'archer'){
       const yaw3d = swayFacing - Math.PI * 0.5;
       const lobbyWing = (window._lobbyPreviewWing !== undefined) ? window._lobbyPreviewWing : (save.equippedWing || null);
-      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 2, 294, {
+      drew3DLobby = drawArcher3DPreview(c2, cx, cy, 278, {
         gender: save.gender || 'female',
         skinKey: activeLobbySkin,
         wingKey: lobbyWing,
@@ -6147,6 +6336,7 @@ function startLobbyHeroAnim(){
     if(!drew3DLobby && (cls !== 'archer' || archerPreview3d.failed)){
       drawHeroModel(c2, cx + lungeX, cy + hopY, 52, cls, activeLobbySkin, t * 8.5, swayFacing, t, eqWep, atkPhase);
     }
+    renderLobbyAvatarPortrait(false);
     window._usingLobbyPreview = prevPreviewFlag;
 
     // Indicador 360° mantido invisível conforme solicitado (função de giro permanece ativa)
