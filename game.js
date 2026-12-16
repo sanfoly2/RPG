@@ -485,14 +485,15 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   const inst = archerPreview3d.archer;
   syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null);
   if (archerPreview3d.camera) {
-    const camZ = opts.isMounted ? 3.85 : 2.92;
-    const camY = opts.isMounted ? 1.18 : 1.02;
-    const lookY = opts.isMounted ? 1.04 : 0.94;
+    const camZ = opts.isMounted ? 3.95 : 2.92;
+    const camY = opts.isMounted ? 1.24 : 1.02;
+    const lookY = opts.isMounted ? 0.96 : 0.94;
     archerPreview3d.camera.position.set(0, camY, camZ);
     archerPreview3d.camera.lookAt(0, lookY, 0);
   }
   inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
   inst.update(dt, false, !!opts.isMounted);
+  if (typeof inst.isLoaded === 'function' && !inst.isLoaded()) return false;
   archerPreview3d.renderer.render(archerPreview3d.scene, archerPreview3d.camera);
   targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * 0.54, sizePx, sizePx);
   return true;
@@ -600,7 +601,7 @@ function updateArcher3D(dt) {
       if (!e || e.hp <= 0) return;
       if (!(e.isDungeonAlly || e.isDuelRival || e.isBrawlHero)) return;
       if ((e.rivalCls || 'archer') !== 'archer') return;
-      const rKey = e.allyId || e.duelId || e.brawlId || ('r_' + idx + '_' + (e.name || 'ally'));
+      const rKey = e.allyId || e.duelId || e.brawlId || ('r_' + (e.name || 'ally'));
       activeKeys.add(rKey);
       let rec = archer3d.remoteActors.get(rKey);
       if (!rec) {
@@ -4751,7 +4752,7 @@ function drawHeroModel(c2, x, y, r, cls, skinKey, walkAnim, facing, time, eqWep,
 }
 function drawPlayerEntity(p){
   const {x, y} = w2s(p.x, p.y);
-  const using3D = shouldUseArcher3D(p) && archer3d.ready;
+  const using3D = shouldUseArcher3D(p) && archer3d.ready && archer3d.archer && (!archer3d.archer.isLoaded || archer3d.archer.isLoaded());
   const shY = y + p.r * (using3D ? 0.90 : 1.05);
   const shRx = p.r * (using3D ? 0.95 : 1.2);
   const shRy = p.r * (using3D ? 0.36 : 0.48);
@@ -4804,7 +4805,9 @@ function drawEnemy(e){
   if(e.isDuelRival || e.isBrawlHero || e.isDungeonAlly){
     const s = w2s(e.x, e.y);
     if(s.x < -120 || s.x > W + 120 || s.y < -120 || s.y > H + 120) return;
-    const useRemote3D = archer3d.ready && !archer3d.failed && state.gameStarted && !state.gameOver && ((e.rivalCls || 'archer') === 'archer') && e.hp > 0;
+    const rKeyDraw = e.allyId || e.duelId || e.brawlId || ('r_' + (e.name || 'ally'));
+    const rRecDraw = archer3d.remoteActors ? archer3d.remoteActors.get(rKeyDraw) : null;
+    const useRemote3D = archer3d.ready && !archer3d.failed && state.gameStarted && !state.gameOver && ((e.rivalCls || 'archer') === 'archer') && e.hp > 0 && rRecDraw && rRecDraw.inst && (!rRecDraw.inst.isLoaded || rRecDraw.inst.isLoaded());
     if(useRemote3D){
       const rMounted = !!(e.rivalMount && MOUNTS[e.rivalMount]);
       const shY = s.y + (e.r || 22) * (rMounted ? 0.85 : 0.96);
