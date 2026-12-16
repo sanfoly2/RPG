@@ -162,7 +162,7 @@
       <div class="lobby-hero">
         <div class="lobby-hero-actions">
           <div class="lobby-icon-row" style="display:flex;flex-direction:column;align-items:flex-start;gap:6px">
-            <button type="button" class="lobby-icon-btn mounts" onclick="openMyMountsModal()" title="Montarias" aria-label="Montarias">🐎</button>
+            <button type="button" class="lobby-icon-btn mounts" onclick="openMyMountsModal()" title="Montarias" aria-label="Montarias" style="display:none">🐎</button>
             <button type="button" class="lobby-icon-btn skins" onclick="openQuickSkinWingModal()" title="Moda e Asas" aria-label="Moda e Asas"><svg viewBox="0 0 32 32" width="23" height="23" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,0.8))"><defs><linearGradient id="modaCloak" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#c084fc"/><stop offset="55%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#3b0764"/></linearGradient><linearGradient id="modaGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><path d="M11 6 L21 6 L26 25 L16 28 L6 25 Z" fill="url(#modaCloak)" stroke="url(#modaGold)" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 6 Q16 11 21 6 L23 11 Q16 14 9 11 Z" fill="url(#modaGold)"/><circle cx="16" cy="11.5" r="2.2" fill="#38bdf8" stroke="#fef08a" stroke-width="1"/><path d="M16 15 L17.3 18.5 L20.8 19.5 L17.3 20.5 L16 24 L14.7 20.5 L11.2 19.5 L14.7 18.5 Z" fill="#fef08a" opacity="0.9"/></svg></button>
             <button type="button" class="lobby-icon-btn" style="border-color:rgba(148,163,184,0.55)" onclick="openCfgModal()" title="Configurações" aria-label="Configurações">⚙️</button>
           </div>
@@ -493,12 +493,12 @@
 
   <div class="modal" id="shopModal">
     <h1 class="shop-title">MERCADO REAL</h1>
-    <p class="shop-subtitle">Armaduras, modas exclusivas, asas e montarias lendárias</p>
+    <p class="shop-subtitle">Armaduras, modas exclusivas e asas lendárias</p>
     <div class="tabs shop-tabs-bar">
       <div class="tab active" data-tab="equip" onclick="switchShopTab('equip')">Equipamentos</div>
       <div class="tab" data-tab="skins" onclick="switchShopTab('skins')">Modas (Ouro)</div>
       <div class="tab" data-tab="diamond" onclick="switchShopTab('diamond')">Modas Lendárias</div>
-      <div class="tab" data-tab="mounts" onclick="switchShopTab('mounts')">Montarias</div>
+      <div class="tab" data-tab="mounts" onclick="switchShopTab('mounts')" style="display:none">Montarias</div>
       <div class="tab" data-tab="wings" onclick="switchShopTab('wings')">Asas</div>
       <div class="tab" data-tab="stones" onclick="switchShopTab('stones')">Pedras &amp; Gemas</div>
       <div class="tab" data-tab="buydia" onclick="switchShopTab('buydia')">Diamantes</div>
