@@ -256,6 +256,7 @@ function initArcher3D() {
     archer3d.arrowAuraBasic = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.arrowAuraMulti = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.ready = true;
+    Object.values(SKILL_GLB_FILES).forEach((u) => requestCampaignGLB(u));
     syncArcher3DRendererSize();
   } catch (err) {
     console.warn('3D Archer fallback to 2D:', err);
@@ -632,6 +633,61 @@ function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
       campaignGLB.instances.delete(key);
     }
   });
+}
+
+const SKILL_GLB_FILES = {
+  basic: './assets/skills/skill_ataque_basico.glb',
+  aoe:   './assets/skills/skill_explosao_arcana.glb',
+  rain:  './assets/skills/skill_chuva_flechas_energia.glb',
+  shield:'./assets/skills/skill_escudo_runico.glb',
+};
+
+const activeSkillVFX3D = [];
+
+function spawnSkillVFX3D(kind, x2d, y2d, ang = 0, duration = 0.55, scale = 1.0, followEntity = null) {
+  if (!archer3d.ready || !archer3d.scene || archer3d.failed) return;
+  const url = SKILL_GLB_FILES[kind];
+  if (!url) return;
+  requestCampaignGLB(url);
+  const gltf = campaignGLB.cache.get(url);
+  if (!gltf || !gltf.scene) return;
+
+  const mesh = gltf.scene.clone(true);
+  mesh.scale.multiplyScalar(scale);
+  const { wx, wz } = world2Dto3D(x2d, y2d);
+  mesh.position.set(wx, 0, wz);
+  mesh.rotation.y = Math.PI * 0.5 - ang;
+
+  const mixer = new THREE.AnimationMixer(mesh);
+  if (gltf.animations && gltf.animations.length > 0) {
+    const act = mixer.clipAction(gltf.animations[0]);
+    act.play();
+  }
+  archer3d.scene.add(mesh);
+  activeSkillVFX3D.push({
+    mesh, mixer, life: duration, maxLife: duration,
+    x: x2d, y: y2d, followEntity,
+  });
+}
+
+function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  for (let i = activeSkillVFX3D.length - 1; i >= 0; i--) {
+    const fx = activeSkillVFX3D[i];
+    if (dt > 0) {
+      fx.life -= dt;
+      if (fx.mixer) fx.mixer.update(dt);
+    }
+    if (fx.life <= 0) {
+      archer3d.scene.remove(fx.mesh);
+      activeSkillVFX3D.splice(i, 1);
+      continue;
+    }
+    const tx = fx.followEntity ? fx.followEntity.x : fx.x;
+    const ty = fx.followEntity ? fx.followEntity.y : fx.y;
+    const { wx, wz } = world2Dto3D(tx + shakeX, ty + shakeY);
+    fx.mesh.position.set(wx, 0, wz);
+  }
 }
 
 function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
@@ -1123,7 +1179,7 @@ function updateArcher3D(dt) {
   const p = state.player;
   const activeArcher = shouldUseArcher3D(p);
   const activeCampaign = shouldRenderCampaign3D();
-  const active = activeArcher || activeCampaign;
+  const active = activeArcher || activeCampaign || activeSkillVFX3D.length > 0;
   if (active && !archer3d.ready && !archer3d.failed) initArcher3D();
   if (!archer3d.canvas) return;
   if (!active || !archer3d.ready) {
@@ -1145,6 +1201,7 @@ function updateArcher3D(dt) {
   archer3d.canvas.style.display = 'block';
   if (archer3d.archer && archer3d.archer.mesh) archer3d.archer.mesh.visible = activeArcher;
   updateCampaign3D(dt, 0, 0);
+  updateSkillVFX3D(dt, 0, 0);
   if (!activeArcher) return;
 
   syncArcher3DAppearance(archer3d.archer, save.gender || 'female', save.equippedSkin || 'default', save.equippedWing || null);
@@ -1315,12 +1372,13 @@ function updateArcher3D(dt) {
 function renderArcher3D(shakeX = 0, shakeY = 0) {
   const activeArcher = shouldUseArcher3D(state.player);
   const activeCampaign = shouldRenderCampaign3D();
-  if (!archer3d.ready || (!activeArcher && !activeCampaign)) {
+  if (!archer3d.ready || (!activeArcher && !activeCampaign && activeSkillVFX3D.length === 0)) {
     if (archer3d.canvas) archer3d.canvas.style.display = 'none';
     return;
   }
   if (activeArcher) syncArcher3DMeshPos(state.player, shakeX, shakeY);
   if (activeCampaign) updateCampaign3D(0, shakeX, shakeY);
+  if (activeSkillVFX3D.length > 0) updateSkillVFX3D(0, shakeX, shakeY);
   archer3d.renderer.render(archer3d.scene, archer3d.camera);
 }
 let W = 0, H = 0, isRotated = false, _chatPortraitMode = false;
@@ -1746,6 +1804,18 @@ function skinSprite(cls, skinKey, gender){
 
 /* ÍCONES SVG BONITOS PARA TODAS AS 9 HABILIDADES */
 function abilityIconSVG(id){
+  if (id === 'shield' || id === 'taunt' || id === 'fortify' || id === 'heal') {
+    spawnSkillVFX3D('shield', entity.x, entity.y, ang, 1.8, 1.05, entity);
+  } else if (id === 'rain' || id === 'multishot' || id === 'arrowRain' || id === 'barrage') {
+    const tx = entity.x + Math.cos(ang) * 180, ty = entity.y + Math.sin(ang) * 180;
+    spawnSkillVFX3D('rain', tx, ty, ang, 1.1, 1.15);
+  } else if (id === 'bash' || id === 'whirlwind' || id === 'slam' || id === 'cleave') {
+    spawnSkillVFX3D('basic', entity.x + Math.cos(ang) * 45, entity.y + Math.sin(ang) * 45, ang, 0.45, 1.25);
+  } else {
+    const tx = t ? t.x : (entity.x + Math.cos(ang) * 140);
+    const ty = t ? t.y : (entity.y + Math.sin(ang) * 140);
+    spawnSkillVFX3D('aoe', tx, ty, ang, 0.95, 1.1);
+  }
   switch(id){
     case 'bash': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_bash" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="50%" stop-color="#ffd54f"/><stop offset="100%" stop-color="#e65100"/></linearGradient></defs><path d="M20 4 L32 9 V20 C32 28 26 33 20 36 C14 33 8 28 8 20 V9 Z" fill="url(#ab_bash)" stroke="#4e2a00" stroke-width="2"/><path d="M20 9 L27 12 V20 C27 25 23 29 20 31 Z" fill="#fff" opacity=".35"/><path d="M14 20 L26 20 M20 14 L20 26" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     case 'taunt': return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#b71c1c" stroke="#ff8a80" stroke-width="2"/><path d="M12 13 L18 17 M28 13 L22 17" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="15" cy="19" r="2.2" fill="#ffd54f"/><circle cx="25" cy="19" r="2.2" fill="#ffd54f"/><path d="M14 27 Q20 22 26 27" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M6 10 L10 14 M34 10 L30 14" stroke="#ffab40" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -2432,13 +2502,13 @@ function createEnemy(type, x, y, phase){
   let bossSpec = null;
   let displayName = t.name;
   let walkStyle = t.ranged ? 'strafe' : 'charge';
-  let homingTurnRate = (state.mode === 'campaign' && t.ranged) ? 1.85 : 0;
+  let homingTurnRate = (state.mode === 'campaign' && t.ranged) ? 0.42 : 0;
   if (state.mode === 'campaign' && type === 'boss') {
     const bossIdx = ((Math.max(1, Math.floor(phase / 5)) - 1) % CAMPAIGN_BOSS_LIST.length);
     bossSpec = CAMPAIGN_BOSS_LIST[bossIdx];
     displayName = bossSpec.name;
     walkStyle = bossSpec.walk;
-    homingTurnRate = bossSpec.homing || 0;
+    homingTurnRate = bossSpec.homing ? Math.min(0.68, bossSpec.homing * 0.32) : 0;
   }
   return { type, x, y, r:t.r, hp, maxHp:hp, dmg, speed:Math.round(t.speed * lv40Spd), xp:Math.max(1, Math.round(t.xp * 0.28 * (1 + (phase-1)*0.06))), color:t.color, body:t.body, accent:t.accent, name:displayName, atkCd:0, hitFlash:0, stun:0, slow:0, summonCd:8, specialCd:4.5, atkCount:0, walkAnim:0, facing:0, ranged: !!t.ranged, isPuller: !!t.isPuller, atkRange: t.atkRange || 0, atkCooldown, projSpeed, projDmgRatio: t.projDmgRatio || 0, projColor: t.projColor || '#ff4444', bossSpec, walkStyle, homingTurnRate };
 }
@@ -2848,6 +2918,7 @@ function tryBasicAttack(){
     };
     if (use3D) attach3DArrowToProjectile(basicPr, false);
     state.projectiles.push(basicPr);
+    if (!isArcher) spawnSkillVFX3D('basic', p.x + Math.cos(ang)*28, p.y + Math.sin(ang)*28, ang, 0.34, 0.8);
     if(isArcher) Audio.sfx.shoot(); else Audio.sfx.shootMagic();
   } else {
     if(target) dealDamage(target, p.dmg*mult);
@@ -2858,6 +2929,7 @@ function tryBasicAttack(){
       }
     }
     state.fx.push({type:'slash', x:p.x + Math.cos(ang)*p.range*0.5, y:p.y + Math.sin(ang)*p.range*0.5, ang, life:0.2, maxLife:0.2, color:p.color});
+    spawnSkillVFX3D('basic', p.x + Math.cos(ang)*32, p.y + Math.sin(ang)*32, ang, 0.36, 0.95);
     Audio.sfx.shoot();
   }
   if(state.mode === 'duel' && state.duelOutActions){
@@ -3299,7 +3371,7 @@ function updateEnemy(e, dt){
               vy: Math.sin(ang) * (e.projSpeed || 245),
               r: 13, dmg: (target.maxHp || 500) * 0.16,
               color: e.projColor || '#ff4060', life: 3.4, isFire: true,
-              homingTurnRate: e.homingTurnRate, homingLife: 2.3
+              homingTurnRate: e.homingTurnRate, homingLife: 0.95
             });
           }
           floatText(e.x, e.y - 75, '🔥 ' + e.name.toUpperCase() + '!', '#ff5566');
@@ -3346,8 +3418,8 @@ function updateEnemy(e, dt){
       let projDmg = (target.maxHp || 500) * e.projDmgRatio;
       if(e.type === 'boss' && state.phase >= 10) projDmg *= 2.0;
       const isFire = e.projColor === '#d88bff' || e.projColor === '#ff4060';
-      const homingRate = state.mode === 'campaign' ? (e.homingTurnRate || 1.85) : 0;
-      const homingDur = homingRate > 0 ? 2.2 : 0;
+      const homingRate = state.mode === 'campaign' ? (e.homingTurnRate || 0.42) : 0;
+      const homingDur = homingRate > 0 ? 0.85 : 0;
       if(e.type === 'boss' && state.phase >= 10){
         for(const off of [-0.26, 0, 0.26]){
           const ang = a + off;
@@ -3683,7 +3755,7 @@ function update(dt){
 
   for(let i = state.enemyProjectiles.length-1; i >= 0; i--){
     const pr = state.enemyProjectiles[i];
-    if(pr.homingTurnRate && (pr.homingLife || 0) > 0 && p && p.hp > 0){
+    if(pr.homingTurnRate && (pr.homingLife || 0) > 0 && p && p.hp > 0 && dist(pr, p) > 75){
       pr.homingLife -= dt;
       const curAng = Math.atan2(pr.vy, pr.vx);
       const spd = Math.hypot(pr.vx, pr.vy) || 240;
