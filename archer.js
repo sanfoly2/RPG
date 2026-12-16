@@ -763,6 +763,7 @@ export function createArcher() {
       const invBase = _shared.baseScale > 0 ? (1 / _shared.baseScale) : 100;
       const clone = armorScene.clone(true);
       const boneMap = {
+        ArmorHood: { bone: headBone, pos: [0, 0, 0] },
         ArmorCorset: { bone: spineMidBone || spineLowerBone, pos: [0, 0, 0] },
         ArmorSkirt: { bone: hipsBone, pos: [0, 0, 0] },
         ArmorMantle: { bone: spineUpperBone || spineMidBone, pos: [0, 0, 0] },
@@ -770,6 +771,8 @@ export function createArcher() {
         ArmorPauldronR: { bone: rightArmBone, pos: [0, 0, 0] },
         ArmorBracerL: { bone: leftForeArmBone, pos: [0, 0.10 * invBase, 0] },
         ArmorBracerR: { bone: rightForeArmBone, pos: [0, 0.10 * invBase, 0] },
+        ArmorThighL: { bone: leftUpLegBone, pos: [0, 0.21 * invBase, 0] },
+        ArmorThighR: { bone: rightUpLegBone, pos: [0, 0.21 * invBase, 0] },
         ArmorGreaveL: { bone: leftLegBone, pos: [0, 0.20 * invBase, 0] },
         ArmorGreaveR: { bone: rightLegBone, pos: [0, 0.20 * invBase, 0] },
       };
@@ -789,6 +792,7 @@ export function createArcher() {
               c.castShadow = true;
               c.receiveShadow = true;
               c.frustumCulled = false;
+              if (c.material && typeof c.material.emissiveIntensity === 'number') c.material.emissiveIntensity = 0.65;
             }
           });
           cfg.bone.add(node);
