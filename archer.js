@@ -516,22 +516,39 @@ function ensureMageFireballModel() {
   return _shared.mageFireballPromise;
 }
 
+function fbxHasMesh(obj) {
+  let found = false;
+  if (!obj) return false;
+  obj.traverse((o) => {
+    if (o.isMesh || o.isSkinnedMesh) found = true;
+  });
+  return found;
+}
+
 function ensureMageBaseModel() {
   if (_shared.mageBasePromise) return _shared.mageBasePromise;
   const idleP = ensureMageClip('idle');
   ensureMageFireballModel();
   _shared.mageBasePromise = loadFBXRaw(MAGE_MODEL_FILE, MAGE_BASE)
-    .then((fbx) => {
-      if (!fbx) throw new Error('Mage FBX vazio');
-      if (fbx.animations && fbx.animations.length > 0 && !_shared.mageClips.idle) {
+    .then(async (fbx) => {
+      let modelFbx = (fbx && fbxHasMesh(fbx)) ? fbx : null;
+      if (!modelFbx) {
+        const atkFbx = await loadFBXRaw('Standing 1H Magic Attack 01.fbx', MAGE_BASE).catch(() => null);
+        if (atkFbx && fbxHasMesh(atkFbx)) modelFbx = atkFbx;
+      }
+      if (!modelFbx) {
+        console.warn('[Mage3D] FBX em assets/mago/ veio sem malha (Without Skin). Baixe o personagem do Mago com "With Skin" no Mixamo.');
+        return null;
+      }
+      if (fbx && fbx.animations && fbx.animations.length > 0 && !_shared.mageClips.idle) {
         _shared.mageClips.idle = sanitizeClip(fbx.animations[0], 'idle');
         _shared.mageClips.aimIdle = _shared.mageClips.idle;
       }
-      normalizeCharacterFBX(fbx, false);
-      _shared.mageBaseScale = fbx.scale.x || 1;
-      _shared.mageBaseScene = fbx;
-      _shared.skinModelScenes[MAGE_MODEL_FILE] = fbx;
-      return idleP.then(() => fbx).catch(() => fbx);
+      normalizeCharacterFBX(modelFbx, false);
+      _shared.mageBaseScale = modelFbx.scale.x || 1;
+      _shared.mageBaseScene = modelFbx;
+      _shared.skinModelScenes[MAGE_MODEL_FILE] = modelFbx;
+      return idleP.then(() => modelFbx).catch(() => modelFbx);
     })
     .catch((err) => {
       console.warn('[Mage3D] Erro ao carregar Standing Idle 04.fbx:', err);

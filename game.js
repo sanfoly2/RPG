@@ -3130,16 +3130,17 @@ function tryBasicAttack(){
     if (use3D) triggerArcher3DAttack(ang, false);
     const basicPr = {
       x:p.x, y:p.y, vx:Math.cos(ang)*650, vy:Math.sin(ang)*650,
-      r:6, dmg:p.dmg*mult, color:p.color, owner:p, life:1.2,
-      isArrow: isArcher, ang: ang, invisible: use3D
+      r: isMage ? 10 : 6, dmg:p.dmg*mult, color: isMage ? '#fb923c' : p.color, owner:p, life:1.2,
+      isArrow: isArcher, isFireball: isMage, ang: ang, invisible: isArcher && use3D
     };
-    if (use3D) attach3DArrowToProjectile(basicPr, false);
+    if (isArcher && use3D) attach3DArrowToProjectile(basicPr, false);
     state.projectiles.push(basicPr);
-    if (!isArcher) spawnSkillVFX3D('basic', p.x + Math.cos(ang)*28, p.y + Math.sin(ang)*28, ang, 0.34, 0.8);
     if (isMage) {
-      spawnSkillVFX3D('mbasic', p.x + Math.cos(ang)*36, p.y + Math.sin(ang)*36, ang, 0.35, 0.95);
       Audio.sfx.shootMagic();
-    } else if(isArcher) Audio.sfx.shoot(); else Audio.sfx.shootMagic();
+    } else {
+      if (!isArcher) spawnSkillVFX3D('basic', p.x + Math.cos(ang)*28, p.y + Math.sin(ang)*28, ang, 0.34, 0.8);
+      if(isArcher) Audio.sfx.shoot(); else Audio.sfx.shootMagic();
+    }
   } else {
     const isWarrior = p.cls === 'warrior';
     const use3D = isWarrior && shouldUseArcher3D(p);
@@ -7091,7 +7092,7 @@ function startClassPickerHeroAnim(){
           yaw: Math.sin(t * 1.1 + i * 0.7) * 0.25
         });
         if (!drew) {
-          if (item.cls === 'warrior' || item.cls === 'mage') {
+          if (item.cls === 'warrior') {
             c2.save();
             const cx = item.cv.width * 0.5, cy = item.cv.height * 0.52;
             c2.strokeStyle = 'rgba(251, 191, 36, 0.85)';
@@ -7533,13 +7534,14 @@ try { initArcherPreview3D(); } catch (e) {}
 
 const PROFILE_ICONS = [
   { id: 'archer_face', name: 'Arqueira', cls: 'archer' },
-  { id: 'warrior_face', name: 'Guerreira', cls: 'warrior' }
+  { id: 'warrior_face', name: 'Guerreira', cls: 'warrior' },
+  { id: 'mage_face', name: 'Mago', cls: 'mage' }
 ];
 const _profileIconImgCache = {};
 let _lastAvatarIconId = '';
 
 function getDefaultProfileIconId() {
-  return (typeof save !== 'undefined' && save && save.cls === 'warrior') ? 'warrior_face' : 'archer_face';
+  const _c = (typeof save !== 'undefined' && save && save.cls) || 'archer'; return _c === 'warrior' ? 'warrior_face' : (_c === 'mage' ? 'mage_face' : 'archer_face');
 }
 function getFixedProfileIconDataURL(iconId) {
   const id = iconId || getDefaultProfileIconId();
@@ -7556,7 +7558,7 @@ function drawProfileIconToCanvas(targetCv, iconId) {
   const ctx = targetCv.getContext('2d');
   if (!ctx) return false;
   const id = iconId || getDefaultProfileIconId();
-  const iconCls = (id === 'warrior_face') ? 'warrior' : 'archer';
+  const iconCls = (id === 'warrior_face') ? 'warrior' : (id === 'mage_face' ? 'mage' : 'archer');
   const cachedUrl = getFixedProfileIconDataURL(id);
   if (cachedUrl) {
     let img = _profileIconImgCache[id];
