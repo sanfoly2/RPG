@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady } from './archer.js?v=82';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady } from './archer.js?v=83';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -5965,9 +5965,9 @@ function startAuthHeroesAnim(){
     c2.fillRect(0, h * 0.50, w, h * 0.50);
 
     const lineup = [
-      { cls:'archer',  label:'🏹 Arqueira',  gender:'female', skin:'default', wing:null, yaw:  0.34, ox: -56, hy: h * 0.62, sz: 146 },
-      { cls:'warrior', label:'⚔️ Guerreira', gender:'female', skin:'default', wing:null, yaw:  0.0,  ox:   0, hy: h * 0.59, sz: 158 },
-      { cls:'mage',    label:'🔥 Mago',      gender:'male',   skin:'default', wing:null, yaw: -0.34, ox:  56, hy: h * 0.62, sz: 146 }
+      { cls:'archer',  label:'🏹 Arqueira',  gender:'female', skin:'default', wing:null, yaw:  0.30, ox: -98, hy: h * 0.54, sz: 132 },
+      { cls:'warrior', label:'⚔️ Guerreira', gender:'female', skin:'default', wing:null, yaw:  0.0,  ox:   0, hy: h * 0.52, sz: 144 },
+      { cls:'mage',    label:'🔥 Mago',      gender:'male',   skin:'default', wing:null, yaw: -0.30, ox:  98, hy: h * 0.54, sz: 132 }
     ];
     lineup.forEach((hero, i) => {
       const hx = w * 0.5 + hero.ox;
@@ -5995,7 +5995,7 @@ function startAuthHeroesAnim(){
       c2.fillStyle = '#fde68a';
       c2.font = '800 10px sans-serif';
       c2.textAlign = 'center';
-      c2.fillText(hero.label, hx, h - 7);
+      c2.fillText(hero.label, hx, h - 5);
       c2.restore();
     });
     authHeroesAnimId = requestAnimationFrame(frame);
@@ -6025,7 +6025,19 @@ function loadLobbyBgFromGLB() {
     ];
     for (const u of urls) {
       try {
-        const res = await fetch(encodeURI(u), { cache: 'force-cache' });
+        const absLobbyUrl = new URL(encodeURI(u), location.href).href;
+        let res = null;
+        if (typeof caches !== 'undefined') {
+          try {
+            const c3d = await caches.open('epicos-3d-models-v1');
+            res = await c3d.match(absLobbyUrl);
+            if (!res) {
+              const netR = await fetch(absLobbyUrl);
+              if (netR && netR.ok) { try { await c3d.put(absLobbyUrl, netR.clone()); } catch(e){} res = netR; }
+            }
+          } catch(e){}
+        }
+        if (!res) res = await fetch(absLobbyUrl);
         if (!res.ok) continue;
         const buf = await res.arrayBuffer();
         if (buf.byteLength < 28) continue;
@@ -10975,12 +10987,14 @@ runLoadingScreen('APRESENTA', CONFIG.splashDuration, () => { try { Audio.sfx.spl
 
 console.log('Épicos RPG v20 — carregado');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.getRegistrations()
-    .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
+  navigator.serviceWorker.register('./sw.js?v=92', { updateViaCache: 'none' })
+    .then((reg) => { try { reg.update(); } catch (e) {} })
     .catch(() => {});
 }
 if (window.caches && typeof caches.keys === 'function') {
-  caches.keys().then((keys) => keys.forEach((k) => caches.delete(k).catch(() => {}))).catch(() => {});
+  caches.keys().then((keys) => keys.forEach((k) => {
+    if (k !== 'epicos-3d-models-v1' && k !== 'epicos-shell-v92') caches.delete(k).catch(() => {});
+  })).catch(() => {});
 }
 
 // === MASMORRA EM GRUPO (3 JOGADORES • 20 ONDAS • NORMAL E ÉPICA) ===
