@@ -5,6 +5,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const ASSET_BASE = './assets/arqueira/';
 const BASE_MODEL_FILE = 'Erika Archer.fbx';
+const MAGE_BASE = './assets/mago/';
+const MAGE_MODEL_FILE = 'Standing Idle 04.fbx';
+const MAGE_FIREBALL_FILE = 'mago_bola_fogo_mao.glb';
+const MAGE_ANIM_FILES = {
+  idle: 'Standing Idle 04.fbx',
+  aimIdle: 'Standing Idle 04.fbx',
+  mountIdle: '../arqueira/Sits_down_on_a_chair.fbx',
+  walk: '../arqueira/Running.fbx',
+  run: '../arqueira/Running.fbx',
+  draw: 'Standing 1H Magic Attack 01.fbx',
+  shoot: 'Standing 1H Magic Attack 01.fbx',
+  recoil: 'Standing 1H Magic Attack 01.fbx',
+  hit: '../arqueira/Standing React Small From Front 02.fbx',
+  death: '../arqueira/Standing Death Left 02.fbx',
+};
 const WARRIOR_BASE = './assets/guerreira/';
 const WARRIOR_MODEL_FILE = 'Maria J J Ong.fbx';
 const WARRIOR_SWORD_FILE = 'espada_grande_guerreira.glb';
@@ -61,6 +76,14 @@ const _shared = {
   swordPromise: null,
   swordScene: null,
   swordNormScale: 1,
+  mageBasePromise: null,
+  mageBaseScene: null,
+  mageBaseScale: 1,
+  mageClips: {},
+  mageClipPromises: {},
+  mageFireballPromise: null,
+  mageFireballScene: null,
+  mageFireballNormScale: 1,
   gltfLoader: new GLTFLoader(),
   mountIdlePromise: null,
   mountIdleScene: null,
@@ -470,6 +493,97 @@ export function preloadArcherBase() {
   try { return ensureBaseModel(); } catch (e) { return Promise.resolve(null); }
 }
 
+function ensureMageFireballModel() {
+  if (_shared.mageFireballPromise) return _shared.mageFireballPromise;
+  _shared.mageFireballPromise = loadGLBRaw(MAGE_FIREBALL_FILE, MAGE_BASE)
+    .then((glb) => {
+      glb.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(glb);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+      _shared.mageFireballNormScale = 0.28 / maxDim;
+      const wrapper = new THREE.Group();
+      wrapper.add(glb);
+      _shared.mageFireballScene = wrapper;
+      return wrapper;
+    })
+    .catch((err) => {
+      console.warn('[Mage3D] Erro ao carregar mago_bola_fogo_mao.glb:', err);
+      _shared.mageFireballPromise = null;
+      return null;
+    });
+  return _shared.mageFireballPromise;
+}
+
+function ensureMageBaseModel() {
+  if (_shared.mageBasePromise) return _shared.mageBasePromise;
+  const idleP = ensureMageClip('idle');
+  ensureMageFireballModel();
+  _shared.mageBasePromise = loadFBXRaw(MAGE_MODEL_FILE, MAGE_BASE)
+    .then((fbx) => {
+      if (!fbx) throw new Error('Mage FBX vazio');
+      if (fbx.animations && fbx.animations.length > 0 && !_shared.mageClips.idle) {
+        _shared.mageClips.idle = sanitizeClip(fbx.animations[0], 'idle');
+        _shared.mageClips.aimIdle = _shared.mageClips.idle;
+      }
+      normalizeCharacterFBX(fbx, false);
+      _shared.mageBaseScale = fbx.scale.x || 1;
+      _shared.mageBaseScene = fbx;
+      _shared.skinModelScenes[MAGE_MODEL_FILE] = fbx;
+      return idleP.then(() => fbx).catch(() => fbx);
+    })
+    .catch((err) => {
+      console.warn('[Mage3D] Erro ao carregar Standing Idle 04.fbx:', err);
+      _shared.mageBasePromise = null;
+      return null;
+    });
+  return _shared.mageBasePromise;
+}
+
+export function preloadMageBase() {
+  try { return ensureMageBaseModel(); } catch (e) { return Promise.resolve(null); }
+}
+
+function ensureMageClip(key) {
+  if (_shared.mageClips[key]) return Promise.resolve(_shared.mageClips[key]);
+  if (_shared.mageClipPromises[key]) return _shared.mageClipPromises[key];
+  const filename = MAGE_ANIM_FILES[key];
+  if (!filename) return Promise.resolve(null);
+  const alias = Object.keys(MAGE_ANIM_FILES).find((k) => k !== key && MAGE_ANIM_FILES[k] === filename && (_shared.mageClips[k] || _shared.mageClipPromises[k]));
+  if (alias) {
+    if (_shared.mageClips[alias]) {
+      _shared.mageClips[key] = _shared.mageClips[alias];
+      return Promise.resolve(_shared.mageClips[key]);
+    }
+    return ensureMageClip(alias);
+  }
+  _shared.mageClipPromises[key] = loadFBXRaw(filename, MAGE_BASE)
+    .then((fbx) => {
+      if (fbx && fbx.animations && fbx.animations.length > 0) {
+        if (key === 'mountIdle') {
+          _shared.mageClips[key] = extractSeatedPoseClip(fbx.animations[0], key);
+        } else {
+          _shared.mageClips[key] = sanitizeClip(fbx.animations[0], key);
+          if (key === 'idle') _shared.mageClips.aimIdle = _shared.mageClips[key];
+          if (key === 'run') _shared.mageClips.walk = _shared.mageClips[key];
+          if (key === 'shoot') {
+            _shared.mageClips.shootUpper = sanitizeClip(fbx.animations[0], 'shootUpper', true);
+            _shared.mageClips.draw = _shared.mageClips[key];
+            _shared.mageClips.recoil = _shared.mageClips[key];
+          }
+        }
+      }
+      return _shared.mageClips[key] || null;
+    })
+    .catch((err) => {
+      console.warn(`[Mage3D] Erro ao carregar animacao "${filename}":`, err);
+      _shared.mageClipPromises[key] = null;
+      return null;
+    });
+  return _shared.mageClipPromises[key];
+}
+
 function ensureWarriorBaseModel() {
   if (_shared.warriorBasePromise) return _shared.warriorBasePromise;
   const idleP = ensureWarriorClip('idle');
@@ -589,7 +703,7 @@ function findBone(root, candidates) {
 }
 
 export function createArcher(options = {}) {
-  let charClass = (options && options.characterClass === 'warrior') ? 'warrior' : 'archer';
+  let charClass = (options && options.characterClass === 'warrior') ? 'warrior' : (options && options.characterClass === 'mage' ? 'mage' : 'archer');
   const mesh = new THREE.Group();
   const rigWrapper = new THREE.Group();
   mesh.add(rigWrapper);
@@ -755,6 +869,7 @@ export function createArcher(options = {}) {
   let bowGroup = null;
   let nockedArrow = null;
   let swordGroup = null;
+  let mageFireballGroup = null;
 
   // Grupo da montaria 3D (cavalo_idle.glb / cavalo_run.glb)
   const mountGroup = new THREE.Group();
@@ -809,8 +924,8 @@ export function createArcher(options = {}) {
 
   function playState(key, fade = 0.14, timeScale = 1, forceRestart = false) {
     if (!mixer) return false;
-    const clipPool = charClass === 'warrior' ? _shared.warriorClips : _shared.clips;
-    const clipLoader = charClass === 'warrior' ? ensureWarriorClip : ensureClip;
+    const clipPool = charClass === 'warrior' ? _shared.warriorClips : (charClass === 'mage' ? _shared.mageClips : _shared.clips);
+    const clipLoader = charClass === 'warrior' ? ensureWarriorClip : (charClass === 'mage' ? ensureMageClip : ensureClip);
     if (!actions[key]) {
       if (clipPool[key]) {
         bindAction(key, clipPool[key]);
@@ -881,6 +996,19 @@ export function createArcher(options = {}) {
 
   function attachBowToHand() {
     if (disposed || !modelRoot) return;
+    if (charClass === 'mage') {
+      if (!rightHandBone) return;
+      ensureMageFireballModel().then((fbTemplate) => {
+        if (disposed || !fbTemplate || !rightHandBone || charClass !== 'mage') return;
+        if (mageFireballGroup && mageFireballGroup.parent) mageFireballGroup.parent.remove(mageFireballGroup);
+        mageFireballGroup = new THREE.Group();
+        const fbClone = fbTemplate.clone(true);
+        fbClone.scale.setScalar(_shared.mageFireballNormScale);
+        mageFireballGroup.add(fbClone);
+        rigWrapper.add(mageFireballGroup);
+      });
+      return;
+    }
     if (charClass === 'warrior') {
       if (!rightHandBone) return;
       ensureSwordModel().then((swordTemplate) => {
@@ -944,6 +1072,8 @@ export function createArcher(options = {}) {
       if (bowGroup && bowGroup.parent) bowGroup.parent.remove(bowGroup);
       bowGroup = null;
       swordGroup = null;
+      if (mageFireballGroup && mageFireballGroup.parent) mageFireballGroup.parent.remove(mageFireballGroup);
+      mageFireballGroup = null;
       nockedArrow = null;
       if (modelRoot && modelRoot.parent) modelRoot.parent.remove(modelRoot);
       clonedMaterials.length = 0;
@@ -1001,14 +1131,14 @@ export function createArcher(options = {}) {
     leftHandMiddle1Bone = findBone(modelRoot, ['lefthandmiddle1', 'left_hand_middle1', 'lefthandindex1']);
     rightHandBone = findBone(modelRoot, ['righthand', 'right_hand']);
     rightHandMiddle1Bone = findBone(modelRoot, ['righthandmiddle1', 'right_hand_middle1', 'righthandindex1']);
-    handBone = charClass === 'warrior' ? (rightHandBone || leftHandBone) : (leftHandBone || rightHandBone);
+    handBone = (charClass === 'warrior' || charClass === 'mage') ? (rightHandBone || leftHandBone) : (leftHandBone || rightHandBone);
     leftUpLegBone = findBone(modelRoot, ['leftupleg', 'left_up_leg']);
     rightUpLegBone = findBone(modelRoot, ['rightupleg', 'right_up_leg']);
     leftLegBone = findBone(modelRoot, ['leftleg', 'left_leg']);
     rightLegBone = findBone(modelRoot, ['rightleg', 'right_leg']);
 
     mixer = new THREE.AnimationMixer(modelRoot);
-    const activeClipPool = charClass === 'warrior' ? _shared.warriorClips : _shared.clips;
+    const activeClipPool = charClass === 'warrior' ? _shared.warriorClips : (charClass === 'mage' ? _shared.mageClips : _shared.clips);
     Object.keys(activeClipPool).forEach((k) => {
       if (activeClipPool[k]) bindAction(k, activeClipPool[k]);
     });
@@ -1026,20 +1156,20 @@ export function createArcher(options = {}) {
   function loadBaseIntoInstance() {
     if (disposed || modelRoot) return;
     const expectedClass = charClass;
-    const modelPromise = expectedClass === 'warrior' ? ensureWarriorBaseModel() : ensureSkinModel(requestedModelKey);
-    const idlePromise = expectedClass === 'warrior' ? ensureWarriorClip('idle') : ensureClip('idle');
+    const modelPromise = expectedClass === 'warrior' ? ensureWarriorBaseModel() : (expectedClass === 'mage' ? ensureMageBaseModel() : ensureSkinModel(requestedModelKey));
+    const idlePromise = expectedClass === 'warrior' ? ensureWarriorClip('idle') : (expectedClass === 'mage' ? ensureMageClip('idle') : ensureClip('idle'));
     Promise.all([modelPromise, idlePromise]).then(([base]) => {
       if (disposed || modelRoot || charClass !== expectedClass) return;
       if (!base) {
         setTimeout(loadBaseIntoInstance, 1200);
         return;
       }
-      mountModelScene(base, expectedClass === 'warrior' ? WARRIOR_MODEL_FILE : requestedModelKey);
+      mountModelScene(base, expectedClass === 'warrior' ? WARRIOR_MODEL_FILE : (expectedClass === 'mage' ? MAGE_MODEL_FILE : requestedModelKey));
     });
   }
 
   function setCharacterClass(nextCls) {
-    const norm = nextCls === 'warrior' ? 'warrior' : 'archer';
+    const norm = nextCls === 'warrior' ? 'warrior' : (nextCls === 'mage' ? 'mage' : 'archer');
     if (norm === charClass) return;
     charClass = norm;
     if (mixer) {
@@ -1053,6 +1183,7 @@ export function createArcher(options = {}) {
     modelRoot = null;
     bowGroup = null;
     swordGroup = null;
+    mageFireballGroup = null;
     nockedArrow = null;
     loaderGroup.visible = true;
     loadBaseIntoInstance();
@@ -1087,7 +1218,7 @@ export function createArcher(options = {}) {
 
     const desiredModelKey = charClass === 'warrior'
       ? WARRIOR_MODEL_FILE
-      : ((currentSkin && (currentSkin.fbx || currentSkin.modelFile)) || BASE_MODEL_FILE);
+      : (charClass === 'mage' ? MAGE_MODEL_FILE : ((currentSkin && (currentSkin.fbx || currentSkin.modelFile)) || BASE_MODEL_FILE));
     requestedModelKey = desiredModelKey;
     if (desiredModelKey !== activeModelKey && modelRoot) {
       Promise.all([ensureSkinModel(desiredModelKey), ensureClip('idle')]).then(([skinScene]) => {
@@ -1158,7 +1289,7 @@ export function createArcher(options = {}) {
       upperAttackAction = null;
     }
     if (!playState('shoot', 0.06, 2.2, true)) {
-      if (charClass === 'warrior') ensureWarriorClip('shoot'); else ensureClip('shoot');
+      if (charClass === 'warrior') ensureWarriorClip('shoot'); else if (charClass === 'mage') ensureMageClip('shoot'); else ensureClip('shoot');
     }
   }
 
@@ -1179,7 +1310,7 @@ export function createArcher(options = {}) {
     }
 
     if (!playState('run', 0.05, 2.2, false)) {
-      if (charClass === 'warrior') ensureWarriorClip('run'); else ensureClip('run');
+      if (charClass === 'warrior') ensureWarriorClip('run'); else if (charClass === 'mage') ensureMageClip('run'); else ensureClip('run');
     }
   }
 
@@ -1430,6 +1561,31 @@ export function createArcher(options = {}) {
     }
 
     if (modelRoot) mesh.updateMatrixWorld(true);
+    if (charClass === 'mage' && mageFireballGroup && rightHandBone && modelRoot) {
+      const pRight = new THREE.Vector3();
+      (rightHandMiddle1Bone || rightHandBone).getWorldPosition(pRight);
+      const pLeft = new THREE.Vector3();
+      if (leftHandMiddle1Bone || leftHandBone) {
+        (leftHandMiddle1Bone || leftHandBone).getWorldPosition(pLeft);
+      } else {
+        pLeft.copy(pRight);
+      }
+      const targetWorld = pRight.clone();
+      targetWorld.y += 0.08;
+      if (typeof window !== 'undefined' && window._usingLobbyPreview && !isCurrentlyMoving && !isCurrentlyMounted) {
+        const cycle = (idleTime * 1.45) % 1;
+        const arc = Math.sin(cycle * Math.PI);
+        targetWorld.lerp(pLeft, arc * 0.42);
+        targetWorld.y += arc * 0.28;
+      } else {
+        targetWorld.y += Math.sin(idleTime * 4.2) * 0.025;
+      }
+      rigWrapper.worldToLocal(targetWorld);
+      mageFireballGroup.position.copy(targetWorld);
+      mageFireballGroup.rotation.y += dt * 3.4;
+      const pulse = 1.0 + Math.sin(idleTime * 6.0) * 0.08;
+      mageFireballGroup.scale.setScalar(pulse);
+    }
     if (charClass === 'warrior' && swordGroup && rightHandBone && modelRoot) {
       const pRight = new THREE.Vector3();
       (rightHandMiddle1Bone || rightHandBone).getWorldPosition(pRight);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase } from './archer.js?v=74';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase } from './archer.js?v=74';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -283,7 +283,7 @@ function syncArcher3DRendererSize() {
 }
 
 function is3DHeroClass(cls) {
-  return cls === 'archer' || cls === 'warrior';
+  return cls === 'archer' || cls === 'warrior' || cls === 'mage';
 }
 
 function shouldUseArcher3D(p) {
@@ -715,6 +715,10 @@ const SKILL_GLB_FILES = {
   wshield:'./assets/skills/skill_escudo_guerreira.glb',
   wpull: './assets/skills/skill_puxao_guerreira.glb',
   wult:  './assets/skills/skill_ult_espada_guerreira.glb',
+  mbasic:'./assets/skills/skill_mago_ataque_magico.glb',
+  mfire: './assets/skills/skill_mago_ataque_forte.glb',
+  mnova: './assets/skills/skill_mago_lentidao.glb',
+  mmeteor:'./assets/skills/skill_mago_area.glb',
 };
 
 const activeSkillVFX3D = [];
@@ -1205,7 +1209,8 @@ function spawn3DFallingSwordVFX(x2d, y2d) {
 
 function syncArcher3DAppearance(inst, gender, skinKey, wingKey, clsOverride) {
   if (!inst) return;
-  const cls = (clsOverride || (typeof save !== 'undefined' && save && save.cls) || 'archer') === 'warrior' ? 'warrior' : 'archer';
+  const _rawCls = clsOverride || (typeof save !== 'undefined' && save && save.cls) || 'archer';
+  const cls = _rawCls === 'warrior' ? 'warrior' : (_rawCls === 'mage' ? 'mage' : 'archer');
   const g = gender === 'female' ? 'female' : 'male';
   if (typeof save !== 'undefined' && save.equippedSkin && !SKINS[save.equippedSkin]) save.equippedSkin = 'default';
   const skKey = (skinKey && typeof SKINS !== 'undefined' && SKINS[skinKey]) ? skinKey : 'default';
@@ -1276,7 +1281,8 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   const now = performance.now();
   const dt = Math.min(0.05, Math.max(0.008, (now - (archerPreview3d.lastTime || now)) / 1000));
   archerPreview3d.lastTime = now;
-  const targetCls = (opts.cls || (typeof save !== 'undefined' && save && save.cls) || 'archer') === 'warrior' ? 'warrior' : 'archer';
+  const _rawTCls = opts.cls || (typeof save !== 'undefined' && save && save.cls) || 'archer';
+  const targetCls = _rawTCls === 'warrior' ? 'warrior' : (_rawTCls === 'mage' ? 'mage' : 'archer');
   let inst = archerPreview3d.actors[targetCls];
   if (!inst) {
     inst = createArcher({ characterClass: targetCls });
@@ -1991,6 +1997,9 @@ function abilityIconSVG(id){
     case 'meteor': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff59d"/><stop offset="55%" stop-color="#ff9100"/><stop offset="100%" stop-color="#b71c1c"/></linearGradient></defs><path d="M32 6 L18 20 L24 26 L36 10 Z" fill="#ffab40" opacity=".75"/><circle cx="17" cy="24" r="10" fill="url(#ab_mt)" stroke="#4e0000" stroke-width="1.8"/><circle cx="14" cy="21" r="3" fill="#fff" opacity=".7"/></svg>`;
     case 'wshield': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_ws" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><path d="M20 4 L32 9 V20 C32 28 26 34 20 37 C14 34 8 28 8 20 V9 Z" fill="url(#ab_ws)" stroke="#fffbeb" stroke-width="1.8"/><path d="M20 9 L28 12.5 V20 C28 25.5 24 30 20 32.5 C16 30 12 25.5 12 20 V12.5 Z" fill="#fef3c7" opacity=".4"/><circle cx="20" cy="20" r="4.5" fill="#fffbeb"/></svg>`;
     case 'wpull': return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="rgba(56,189,248,.18)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3"/><path d="M7 11 L15 17 M33 11 L25 17 M7 29 L15 23 M33 29 L25 23" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="20" r="5" fill="#38bdf8" stroke="#fff" stroke-width="1.6"/></svg>`;
+    case 'mfire': return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#ea580c" stroke="#fed7aa" stroke-width="2"/><circle cx="20" cy="19" r="7" fill="#fef08a"/></svg>`;
+    case 'mnova': return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="rgba(168,85,247,.25)" stroke="#c084fc" stroke-width="2.4"/><circle cx="20" cy="20" r="7" fill="#e9d5ff"/></svg>`;
+    case 'mmeteor': return `<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="11" fill="#dc2626" stroke="#fde047" stroke-width="2"/><path d="M12 12 L20 20 L28 10" stroke="#fb923c" stroke-width="3" stroke-linecap="round"/></svg>`;
     case 'wult': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_wu" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="55%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><polygon points="20,3 24,25 20,32 16,25" fill="url(#ab_wu)" stroke="#fef3c7" stroke-width="1.2"/><rect x="13" y="23" width="14" height="3.2" rx="1.4" fill="#fde047" stroke="#78350f" stroke-width="1"/><ellipse cx="20" cy="34" rx="13" ry="3.2" fill="none" stroke="#f59e0b" stroke-width="2"/></svg>`;
     default: return '';
   }
@@ -2300,6 +2309,7 @@ const BASE = { hp:220, mp:140, def:25, dmg:24, atkCd:0.38, speed:185 };
 const CLASSES = {
   archer: { name:'Arqueira', hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg, range:430, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'multishot', name:'Multi-Tiro', cd:4, mp:20},{id:'trap', name:'Armadilha', cd:8, mp:30},{id:'rain', name:'Chuva Flechas', cd:16, mp:55}]},
   warrior: { name:'Guerreira', hp:Math.round(BASE.hp*1.28), mp:BASE.mp, def:Math.round(BASE.def*1.25), dmg:Math.round(BASE.dmg*1.12), range:145, speed:BASE.speed, atkCd:0.42, abilities:[{id:'wshield', name:'Escudo Real', cd:9, mp:25},{id:'wpull', name:'Atração', cd:8, mp:30},{id:'wult', name:'Espada Celeste', cd:15, mp:55}]},
+  mage: { name:'Mago', hp:Math.round(BASE.hp*0.92), mp:Math.round(BASE.mp*1.35), def:Math.round(BASE.def*0.88), dmg:Math.round(BASE.dmg*1.20), range:420, speed:BASE.speed, atkCd:0.46, abilities:[{id:'mfire', name:'Explosão Ígnea', cd:5, mp:24},{id:'mnova', name:'Onda Arcana', cd:8, mp:32},{id:'mmeteor', name:'Meteoro', cd:14, mp:55}]},
 };
 
 /* INIMIGOS (DROP DE PEDRAS E GEMAS BEM MAIS DIFÍCIL) */
@@ -3115,6 +3125,7 @@ function tryBasicAttack(){
   const mult = p.buffs.dmg > 0 ? 1.4 : 1;
   if(p.range > 150){
     const isArcher = p.cls === 'archer';
+    const isMage = p.cls === 'mage';
     const use3D = isArcher && shouldUseArcher3D(p);
     if (use3D) triggerArcher3DAttack(ang, false);
     const basicPr = {
@@ -3125,7 +3136,10 @@ function tryBasicAttack(){
     if (use3D) attach3DArrowToProjectile(basicPr, false);
     state.projectiles.push(basicPr);
     if (!isArcher) spawnSkillVFX3D('basic', p.x + Math.cos(ang)*28, p.y + Math.sin(ang)*28, ang, 0.34, 0.8);
-    if(isArcher) Audio.sfx.shoot(); else Audio.sfx.shootMagic();
+    if (isMage) {
+      spawnSkillVFX3D('mbasic', p.x + Math.cos(ang)*36, p.y + Math.sin(ang)*36, ang, 0.35, 0.95);
+      Audio.sfx.shootMagic();
+    } else if(isArcher) Audio.sfx.shoot(); else Audio.sfx.shootMagic();
   } else {
     const isWarrior = p.cls === 'warrior';
     const use3D = isWarrior && shouldUseArcher3D(p);
@@ -3195,6 +3209,9 @@ function getAbilityAimMeta(id){
     case 'wshield':   return { kind:'self',  range:0,   radius:95,  color:'#fde047' };
     case 'wpull':     return { kind:'self',  range:0,   radius:460, color:'#38bdf8' };
     case 'wult':      return { kind:'point', range:240, radius:195, color:'#f59e0b' };
+    case 'mfire':     return { kind:'point', range:420, radius:145, color:'#fb923c' };
+    case 'mnova':     return { kind:'self',  range:0,   radius:230, color:'#a855f7' };
+    case 'mmeteor':   return { kind:'point', range:400, radius:200, color:'#ef4444' };
     default:          return { kind:'line',  range:260, radius:60,  color:'#7ce8ff' };
   }
 }
@@ -3354,6 +3371,52 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
       state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg*6.8, radius:195, hit:false, owner:entity});
       if (archer3d.ready && !archer3d.failed) spawn3DFallingSwordVFX(tx, ty);
+      break;
+    }
+    case 'mfire': {
+      const dFire = hasAim ? (90 + 330 * aimDistRatio) : (t ? Math.min(420, dist(entity, t)) : 220);
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dFire;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dFire;
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
+      spawnSkillVFX3D('mfire', tx, ty, ang, 0.65, 1.8);
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.45, maxLife:0.45, radius:145, color:'#fb923c'});
+      particle(tx, ty, '#fb923c', 26, 210, 0.55);
+      state.enemies.forEach(e => {
+        if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 145){
+          dealDamage(e, entity.dmg * 2.5);
+        }
+      });
+      break;
+    }
+    case 'mnova': {
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
+      spawnSkillVFX3D('mnova', entity.x, entity.y, ang, 0.7, 2.2);
+      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.5, maxLife:0.5, radius:230, color:'#a855f7'});
+      particle(entity.x, entity.y, '#c084fc', 30, 230, 0.6);
+      state.enemies.forEach(e => {
+        if(isHostileToPlayer(e) && dist(e, entity) <= 230){
+          dealDamage(e, entity.dmg * 2.2);
+          e.slow = Math.max(e.slow || 0, 1.8);
+        }
+      });
+      floatText(entity.x, entity.y - 34, '💥 ONDA ARCANA!', '#c084fc');
+      break;
+    }
+    case 'mmeteor': {
+      const dMet = hasAim ? (80 + 320 * aimDistRatio) : (t ? Math.min(400, dist(entity, t)) : 200);
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
+      spawnSkillVFX3D('mmeteor', tx, ty, 0, 0.95, 2.1);
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.7, maxLife:0.7, radius:200, color:'#ef4444'});
+      particle(tx, ty, '#f97316', 40, 280, 0.75);
+      state.enemies.forEach(e => {
+        if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 200){
+          dealDamage(e, entity.dmg * 6.2);
+          e.stun = Math.max(e.stun || 0, 1.2);
+        }
+      });
+      floatText(tx, ty - 34, '☄️ METEORO!', '#f97316');
       break;
     }
   }
@@ -7003,7 +7066,8 @@ function startClassPickerHeroAnim(){
   if(!modal) return;
   const canvases = [
     { cls: 'archer', cv: document.getElementById('classPickerCanvas_archer') },
-    { cls: 'warrior', cv: document.getElementById('classPickerCanvas_warrior') }
+    { cls: 'warrior', cv: document.getElementById('classPickerCanvas_warrior') },
+    { cls: 'mage', cv: document.getElementById('classPickerCanvas_mage') }
   ].filter(x => x.cv);
   if(!canvases.length) return;
   function frame(now){
@@ -7020,14 +7084,14 @@ function startClassPickerHeroAnim(){
         c2.clearRect(0, 0, item.cv.width, item.cv.height);
         const drew = drawArcher3DPreview(c2, item.cv.width * 0.5, item.cv.height * 0.56, 134, {
           cls: item.cls,
-          gender: 'female',
+          gender: item.cls === 'mage' ? 'male' : 'female',
           skinKey: save.equippedSkin || 'default',
           wingKey: null,
           isMounted: false,
           yaw: Math.sin(t * 1.1 + i * 0.7) * 0.25
         });
         if (!drew) {
-          if (item.cls === 'warrior') {
+          if (item.cls === 'warrior' || item.cls === 'mage') {
             c2.save();
             const cx = item.cv.width * 0.5, cy = item.cv.height * 0.52;
             c2.strokeStyle = 'rgba(251, 191, 36, 0.85)';
@@ -7055,10 +7119,11 @@ function renderClassCards(){
   const list = document.getElementById('classList');
   if(!list) return;
   list.innerHTML = '';
-  const titles = { archer:'Arqueira Élfica', warrior:'Guerreira Real' };
+  const titles = { archer:'Arqueira Élfica', warrior:'Guerreira Real', mage:'Mago Arcano' };
   const desc = {
     archer:'Atiradora ágil de longo alcance com precisão letal',
-    warrior:'Espadachim poderosa com escudo imune, atração e espada gigante'
+    warrior:'Espadachim poderosa com escudo imune, atração e espada gigante',
+    mage:'Feiticeiro de fogo com ataques e magias devastadoras em área'
   };
   for(const cls in CLASSES){
     const c = CLASSES[cls];
@@ -7085,6 +7150,7 @@ function showClassPicker(){
   closeModal('authModal'); stopAuthHeroesAnim(); closeModal('modePicker');
   if(save.cls){ showModePicker(); return; }
   try { preloadWarriorBase(); } catch (e) {}
+try { preloadMageBase(); } catch (e) {}
   openModal('classPicker');
   const cpId = document.getElementById('classPickerId');
   if(cpId) cpId.style.display = 'none';
@@ -7129,8 +7195,8 @@ document.getElementById('confirmCharBtn').addEventListener('click', async () => 
   }
   if(btn){ btn.disabled = false; btn.textContent = '✅ CONFIRMAR E ENTRAR'; }
   closeVKB();
-  save.charName = cleanName; save.cls = pendingClass; save.gender = (pendingClass === 'archer' || pendingClass === 'warrior') ? 'female' : (pendingGender || 'female');
-  save.profileIcon = (pendingClass === 'warrior') ? 'warrior_face' : 'archer_face';
+  save.charName = cleanName; save.cls = pendingClass; save.gender = pendingClass === 'mage' ? 'male' : 'female';
+  save.profileIcon = (pendingClass === 'warrior') ? 'warrior_face' : (pendingClass === 'mage' ? 'mage_face' : 'archer_face');
   if(!save.createdAt) save.createdAt = Date.now();
   persist(); syncCloudSave(true); Audio.sfx.click();
   try {
@@ -7461,6 +7527,7 @@ function drawLobbyBgFromGLB(bgCtx, bw, bh, t) {
 // Pré-carrega imediatamente o modelo base 3D e cenário para aparecerem rápido no lobby
 try { preloadArcherBase(); } catch (e) {}
 try { preloadWarriorBase(); } catch (e) {}
+try { preloadMageBase(); } catch (e) {}
 try { loadLobbyBgFromGLB(); } catch (e) {}
 try { initArcherPreview3D(); } catch (e) {}
 
