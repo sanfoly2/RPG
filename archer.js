@@ -711,19 +711,82 @@ export function createArcher() {
     return true;
   }
 
+  let _iceArcaneTex = null;
+  function getIceArcaneTex() {
+    if (_iceArcaneTex) return _iceArcaneTex;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#0c2d48';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 65; i++) {
+      const x = Math.random() * 256, y = Math.random() * 256;
+      ctx.strokeStyle = i % 3 === 0 ? 'rgba(186,230,253,0.75)' : 'rgba(56,189,248,0.45)';
+      ctx.lineWidth = i % 3 === 0 ? 1.8 : 1.0;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + (Math.random() - 0.5) * 70, y + (Math.random() - 0.5) * 70);
+      ctx.stroke();
+    }
+    _iceArcaneTex = new THREE.CanvasTexture(c);
+    _iceArcaneTex.wrapS = _iceArcaneTex.wrapT = THREE.RepeatWrapping;
+    _iceArcaneTex.colorSpace = THREE.SRGBColorSpace;
+    return _iceArcaneTex;
+  }
+
   function applySkinToMaterials() {
     if (!clonedMaterials.length) return;
-    const isDefault = !currentSkin || !currentSkin.key || currentSkin.key === 'default';
+    const skKey = (currentSkin && currentSkin.key) ? currentSkin.key : 'default';
+    const isDefault = skKey === 'default';
+    const isIce = skKey === 'iceArcane';
     const accentHex = currentSkin && currentSkin.accent ? currentSkin.accent : '#38bdf8';
     const themeHex = currentSkin && currentSkin.theme ? currentSkin.theme : '#10b981';
 
-    clonedMaterials.forEach(({ mat, origColor, origEmissive, origEmissiveInt }) => {
+    clonedMaterials.forEach((rec) => {
+      const { mat, meshName, matName, origColor, origEmissive, origEmissiveInt, origRoughness, origMetalness, origEmissiveMap } = rec;
       if (isDefault) {
         mat.color.copy(origColor);
+        if (typeof origRoughness === 'number') mat.roughness = origRoughness;
+        if (typeof origMetalness === 'number') mat.metalness = origMetalness;
         if (mat.emissive) {
           mat.emissive.copy(origEmissive);
           mat.emissiveIntensity = origEmissiveInt;
+          mat.emissiveMap = origEmissiveMap || null;
         }
+        mat.needsUpdate = true;
+      } else if (isIce) {
+        const tag = `${meshName} ${matName}`;
+        const isBodySkin = /skin|body|face|head|eye|lash|brow/.test(tag);
+        const isHair = /hair/.test(tag);
+        if (isBodySkin) {
+          mat.color.copy(origColor);
+          if (typeof origRoughness === 'number') mat.roughness = origRoughness;
+          if (typeof origMetalness === 'number') mat.metalness = origMetalness;
+          if (mat.emissive) {
+            mat.emissive.copy(origEmissive);
+            mat.emissiveIntensity = origEmissiveInt;
+            mat.emissiveMap = origEmissiveMap || null;
+          }
+        } else if (isHair) {
+          mat.color.copy(origColor).lerp(new THREE.Color('#bae6fd'), 0.45);
+          mat.roughness = 0.32;
+          mat.metalness = 0.25;
+          if (mat.emissive) {
+            mat.emissive.set('#0284c7');
+            mat.emissiveIntensity = 0.12;
+          }
+        } else {
+          // Armadura, capuz, aljava e botas com acabamento glacial realista
+          mat.color.copy(origColor).lerp(new THREE.Color('#7dd3fc'), 0.62);
+          mat.roughness = 0.24;
+          mat.metalness = 0.58;
+          if (mat.emissive) {
+            mat.emissive.set('#38bdf8');
+            mat.emissiveMap = getIceArcaneTex();
+            mat.emissiveIntensity = 0.42;
+          }
+        }
+        mat.needsUpdate = true;
       } else {
         const tint = new THREE.Color(themeHex);
         mat.color.copy(origColor).lerp(tint, 0.22);
@@ -733,6 +796,25 @@ export function createArcher() {
         }
       }
     });
+
+    if (bowGroup) {
+      bowGroup.traverse((o) => {
+        if (o.isMesh && o.material) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((bm) => {
+            if (!bm._origBowColor && bm.color) bm._origBowColor = bm.color.clone();
+            if (isIce) {
+              if (bm.color) bm.color.set('#bae6fd');
+              if (bm.emissive) { bm.emissive.set('#0ea5e9'); bm.emissiveIntensity = 0.48; }
+              bm.roughness = 0.2; bm.metalness = 0.65;
+            } else {
+              if (bm._origBowColor && bm.color) bm.color.copy(bm._origBowColor);
+              if (bm.emissive) { bm.emissive.setHex(0x000000); bm.emissiveIntensity = 0; }
+            }
+          });
+        }
+      });
+    }
   }
 
   function attachBowToHand() {
@@ -797,9 +879,14 @@ export function createArcher() {
               const cm = m.clone();
               clonedMaterials.push({
                 mat: cm,
+                meshName: (obj.name || '').toLowerCase(),
+                matName: (cm.name || '').toLowerCase(),
                 origColor: cm.color ? cm.color.clone() : new THREE.Color(0xffffff),
                 origEmissive: cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000),
                 origEmissiveInt: cm.emissiveIntensity || 0,
+                origRoughness: typeof cm.roughness === 'number' ? cm.roughness : 0.7,
+                origMetalness: typeof cm.metalness === 'number' ? cm.metalness : 0.1,
+                origEmissiveMap: cm.emissiveMap || null,
               });
               return cm;
             });
@@ -807,9 +894,14 @@ export function createArcher() {
             const cm = obj.material.clone();
             clonedMaterials.push({
               mat: cm,
+              meshName: (obj.name || '').toLowerCase(),
+              matName: (cm.name || '').toLowerCase(),
               origColor: cm.color ? cm.color.clone() : new THREE.Color(0xffffff),
               origEmissive: cm.emissive ? cm.emissive.clone() : new THREE.Color(0x000000),
               origEmissiveInt: cm.emissiveIntensity || 0,
+              origRoughness: typeof cm.roughness === 'number' ? cm.roughness : 0.7,
+              origMetalness: typeof cm.metalness === 'number' ? cm.metalness : 0.1,
+              origEmissiveMap: cm.emissiveMap || null,
             });
             obj.material = cm;
           }
