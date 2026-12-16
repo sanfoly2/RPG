@@ -976,7 +976,10 @@ export function createArcher() {
       clone.traverse((obj) => {
         if (obj.isMesh || obj.isSkinnedMesh) {
           obj.frustumCulled = false;
-          if ((obj.name || '').toLowerCase().includes('clothes')) clothesMeshes.push(obj);
+          const _mNames = (Array.isArray(obj.material) ? obj.material : [obj.material]).map((m) => (m && m.name ? m.name.toLowerCase() : '')).join(' ');
+          if ((obj.name || '').toLowerCase().includes('clothes') || _mNames.includes('akai')) {
+            clothesMeshes.push(obj);
+          }
           if (Array.isArray(obj.material)) {
             obj.material = obj.material.map((m) => {
               const cm = m.clone();
