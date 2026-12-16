@@ -260,9 +260,6 @@ function initArcher3D() {
     if (typeof requestCampaignGLB === 'function') {
       requestCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb');
       requestCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb');
-      requestCampaignGLB('./assets/skins/skin_fenix_arqueira.glb');
-      requestCampaignGLB('./assets/skins/arco_fenix.glb');
-      requestCampaignGLB('./assets/skins/flecha_fenix.glb');
     }
     syncArcher3DRendererSize();
   } catch (err) {
@@ -761,7 +758,7 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
 
 function build3DArrowGroup(isMulti) {
   const grp = new THREE.Group();
-  const fbArrow = createArrow3DModel(isMulti, save.equippedSkin === 'phoenix');
+  const fbArrow = createArrow3DModel(isMulti);
   if (fbArrow) {
     fbArrow.scale.set(1.85, 1.35, 1.85);
     grp.add(fbArrow);
@@ -1441,8 +1438,7 @@ function tryFullscreen(){
 
 /* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */
 const SKINS = {
-  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'},
-  phoenix:    {name:'Skin de Fênix', price:1, currency:'gold', theme:'#ff2a1f', accent:'#ffb703', body:'#9b111e', pants:'#590d14', skin:'#ffd8a8', fx:'phoenix', isGLB:true}
+  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
 };
 function calcSkinPower(s){
   if(!s || !s.statBonus) return 0;
@@ -1821,18 +1817,6 @@ function skinSprite(cls, skinKey, gender){
 
 /* ÍCONES SVG BONITOS PARA TODAS AS 9 HABILIDADES */
 function abilityIconSVG(id){
-  if (id === 'shield' || id === 'taunt' || id === 'fortify' || id === 'heal') {
-    spawnSkillVFX3D('shield', entity.x, entity.y, ang, 1.8, 1.05, entity);
-  } else if (id === 'rain' || id === 'multishot' || id === 'arrowRain' || id === 'barrage') {
-    const tx = entity.x + Math.cos(ang) * 180, ty = entity.y + Math.sin(ang) * 180;
-    spawnSkillVFX3D('rain', tx, ty, ang, 1.1, 1.15);
-  } else if (id === 'bash' || id === 'whirlwind' || id === 'slam' || id === 'cleave') {
-    spawnSkillVFX3D('basic', entity.x + Math.cos(ang) * 45, entity.y + Math.sin(ang) * 45, ang, 0.45, 1.25);
-  } else {
-    const tx = t ? t.x : (entity.x + Math.cos(ang) * 140);
-    const ty = t ? t.y : (entity.y + Math.sin(ang) * 140);
-    spawnSkillVFX3D('aoe', tx, ty, ang, 0.95, 1.1);
-  }
   switch(id){
     case 'bash': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_bash" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="50%" stop-color="#ffd54f"/><stop offset="100%" stop-color="#e65100"/></linearGradient></defs><path d="M20 4 L32 9 V20 C32 28 26 33 20 36 C14 33 8 28 8 20 V9 Z" fill="url(#ab_bash)" stroke="#4e2a00" stroke-width="2"/><path d="M20 9 L27 12 V20 C27 25 23 29 20 31 Z" fill="#fff" opacity=".35"/><path d="M14 20 L26 20 M20 14 L20 26" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     case 'taunt': return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#b71c1c" stroke="#ff8a80" stroke-width="2"/><path d="M12 13 L18 17 M28 13 L22 17" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="15" cy="19" r="2.2" fill="#ffd54f"/><circle cx="25" cy="19" r="2.2" fill="#ffd54f"/><path d="M14 27 Q20 22 26 27" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M6 10 L10 14 M34 10 L30 14" stroke="#ffab40" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -3001,6 +2985,18 @@ function castAbility(entity, id, targetEnemy, aimOverride){
   if(hasAim || t) entity.facing = ang;
   const aimDistRatio = hasAim ? Math.max(0.25, Math.min(1, aimOverride.distRatio || 0.75)) : 0.75;
   const use3D = (entity === state.player && shouldUseArcher3D(entity));
+  if (id === 'shield' || id === 'taunt' || id === 'fortify' || id === 'heal') {
+    spawnSkillVFX3D('shield', entity.x, entity.y, ang, 1.8, 1.05, entity);
+  } else if (id === 'rain' || id === 'multishot' || id === 'arrowRain' || id === 'barrage') {
+    const tx = entity.x + Math.cos(ang) * 180, ty = entity.y + Math.sin(ang) * 180;
+    spawnSkillVFX3D('rain', tx, ty, ang, 1.1, 1.15);
+  } else if (id === 'bash' || id === 'whirlwind' || id === 'slam' || id === 'cleave') {
+    spawnSkillVFX3D('basic', entity.x + Math.cos(ang) * 45, entity.y + Math.sin(ang) * 45, ang, 0.45, 1.25);
+  } else {
+    const tx = t ? t.x : (entity.x + Math.cos(ang) * 140);
+    const ty = t ? t.y : (entity.y + Math.sin(ang) * 140);
+    spawnSkillVFX3D('aoe', tx, ty, ang, 0.95, 1.1);
+  }
   switch(id){
     case 'bash': {
       const dashDist = hasAim ? Math.round(90 + 150 * aimDistRatio) : (t ? Math.max(0, Math.min(240, dist(entity, t) - 40)) : 160);
@@ -3679,9 +3675,7 @@ function update(dt){
     resolveCampaignTreeCollisions(p);
     const c = clampToMap(p.x, p.y, p.r); p.x = c.x; p.y = c.y;
     if(moving) p.walkAnim += dt * (getActiveMount() ? 15 : 12); else p.walkAnim *= 0.85;
-    if(moving && save.equippedSkin === 'phoenix' && Math.random() < 0.85){
-      state.particles.push({ x: p.x + rand(-10,10), y: p.y + 10 + rand(-4,6), vx: rand(-22,22), vy: rand(-30,10), color: Math.random() < 0.65 ? '#ff2a1f' : '#ff6b1a', life: 0.55, maxLife: 0.55, r: rand(3.5,6.5) });
-    }
+
     const actMt = getActiveMount();
     if(moving && actMt && actMt.currency === 'diamond' && Math.random() < 0.65){
       state.particles.push({ x: p.x + rand(-10,10), y: p.y + 12, vx: rand(-25,25), vy: rand(-35,-10), color: Math.random()<0.5?actMt.mane:actMt.accent, life: 0.45, maxLife: 0.45, r: rand(2.5,4.5) });
