@@ -133,8 +133,8 @@ function normalizeHorseGLB(gltf) {
   finalBox.getCenter(finalCenter);
   wrapper.position.set(-finalCenter.x, -finalBox.min.y, -finalCenter.z);
   const horseHeight = Math.max(0.8, finalBox.max.y - finalBox.min.y);
-  _shared.mountSeatY = Math.max(0.68, Math.min(0.95, horseHeight * 0.62));
-  _shared.mountSeatOffsetY = _shared.mountSeatY - 0.94;
+  _shared.mountSeatY = Math.max(0.74, Math.min(1.02, horseHeight * 0.60));
+  _shared.mountSeatOffsetY = _shared.mountSeatY - 0.92;
   return { scene: wrapper, clip: (gltf.animations && gltf.animations[0]) || null };
 }
 
@@ -534,6 +534,7 @@ export function createArcher() {
   let isCurrentlyMoving = false;
   let handBone = null;
   let leftHandBone = null;
+  let hipsBone = null;
   let spineLowerBone = null;
   let spineMidBone = null;
   let spineUpperBone = null;
@@ -660,9 +661,9 @@ export function createArcher() {
 
       const invBase = _shared.baseScale > 0 ? (1 / _shared.baseScale) : 100;
       bowGroup = new THREE.Group();
-      // bowTemplate já tem o eixo longo em +Y e a frente em +X; orienta o conjunto na mão esquerda sem duplicar a rotação Z
-      bowGroup.rotation.set(Math.PI * 0.5, 0, 0);
-      bowGroup.position.set(0, 0.04 * invBase, 0);
+      // Orientação inicial; no update() é estabilizada em relação ao torso para nunca ficar torta na mão
+      bowGroup.rotation.set(0, -Math.PI * 0.5, 0);
+      bowGroup.position.set(0, 0.03 * invBase, 0);
 
       const bowClone = bowTemplate.clone(true);
       bowClone.scale.setScalar(_shared.bowNormScale * invBase);
@@ -726,6 +727,7 @@ export function createArcher() {
       rigWrapper.add(modelRoot);
       loaderGroup.visible = false;
 
+      hipsBone = findBone(modelRoot, ['hips', 'pelvis', 'root']);
       spineLowerBone = findBone(modelRoot, ['spine']);
       spineMidBone = findBone(modelRoot, ['spine1']);
       spineUpperBone = findBone(modelRoot, ['spine2']);
@@ -979,13 +981,11 @@ export function createArcher() {
       }
     } else {
       rigWrapper.rotation.x += (0 - rigWrapper.rotation.x) * Math.min(1, safeDt * 14);
-      const seatY = typeof _shared.mountSeatY === 'number' ? _shared.mountSeatY : 0.79;
-      const standingOffset = typeof _shared.mountSeatOffsetY === 'number' ? _shared.mountSeatOffsetY : -0.15;
-      const crouchOffset = seatY - 0.56;
-      const targetRigY = isMounted ? (activeState === 'mountIdle' ? crouchOffset : standingOffset) : 0;
-      const targetRigZ = isMounted ? -0.04 : 0;
-      rigWrapper.position.y += (targetRigY - rigWrapper.position.y) * Math.min(1, safeDt * 14);
+      const targetRigZ = isMounted ? 0.06 : 0;
       rigWrapper.position.z += (targetRigZ - rigWrapper.position.z) * Math.min(1, safeDt * 14);
+      if (!isMounted) {
+        rigWrapper.position.y += (0 - rigWrapper.position.y) * Math.min(1, safeDt * 14);
+      }
     }
 
     if (hitAnimTimer > 0) {
@@ -1028,20 +1028,41 @@ export function createArcher() {
         const spd = Math.max(0.85, Math.min(1.5, Number(moveIntensity) || 1));
         mountRunMixer.update(safeDt * spd);
       }
+      // Posiciona o quadril (hipsBone) exatamente sobre a sela do cavalo
+      const seatY = typeof _shared.mountSeatY === 'number' ? _shared.mountSeatY : 0.80;
+      if (hipsBone && dashAnimTimer <= 0) {
+        mesh.updateMatrixWorld(true);
+        const hipWorld = new THREE.Vector3();
+        hipsBone.getWorldPosition(hipWorld);
+        mesh.worldToLocal(hipWorld);
+        const animHipY = hipWorld.y - rigWrapper.position.y;
+        const targetRigY = seatY - animHipY;
+        rigWrapper.position.y = targetRigY;
+      }
+
+      // Abre as coxas e dobra os joelhos no espaço do personagem (rigWrapper) para montar no cavalo
+      const applyRigDeltaToBone = (bone, eulerX, eulerY, eulerZ) => {
+        if (!bone || !bone.parent) return;
+        bone.parent.updateWorldMatrix(true, false);
+        rigWrapper.updateWorldMatrix(true, false);
+        const rigQuat = new THREE.Quaternion();
+        rigWrapper.getWorldQuaternion(rigQuat);
+        const parentQuat = new THREE.Quaternion();
+        bone.parent.getWorldQuaternion(parentQuat);
+        const worldDelta = new THREE.Quaternion().setFromEuler(new THREE.Euler(eulerX, eulerY, eulerZ, 'XYZ'));
+        const rigInParent = parentQuat.clone().invert().multiply(rigQuat);
+        const localDelta = rigInParent.clone().multiply(worldDelta).multiply(rigInParent.clone().invert());
+        bone.quaternion.premultiply(localDelta);
+      };
+
       const isCrouchMount = activeState === 'mountIdle';
-      const thighPitch = isCrouchMount ? 0.18 : 0.56;
-      const thighSpread = isCrouchMount ? 0.42 : 0.46;
-      const kneeBend = isCrouchMount ? 0.28 : 0.78;
-      if (leftUpLegBone) {
-        leftUpLegBone.rotation.x -= thighPitch;
-        leftUpLegBone.rotation.z += thighSpread;
-      }
-      if (rightUpLegBone) {
-        rightUpLegBone.rotation.x -= thighPitch;
-        rightUpLegBone.rotation.z -= thighSpread;
-      }
-      if (leftLegBone) leftLegBone.rotation.x += kneeBend;
-      if (rightLegBone) rightLegBone.rotation.x += kneeBend;
+      const thighPitch = isCrouchMount ? 0.24 : 0.62;
+      const thighSpread = isCrouchMount ? 0.46 : 0.52;
+      const kneeBend = isCrouchMount ? 0.36 : 0.86;
+      applyRigDeltaToBone(leftUpLegBone, -thighPitch, 0, thighSpread);
+      applyRigDeltaToBone(rightUpLegBone, -thighPitch, 0, -thighSpread);
+      applyRigDeltaToBone(leftLegBone, kneeBend, 0, 0);
+      applyRigDeltaToBone(rightLegBone, kneeBend, 0, 0);
 
       if (aimYawOffset !== undefined) {
         targetAimTwist = Math.max(-2.15, Math.min(2.15, Number(aimYawOffset) || 0));
@@ -1067,6 +1088,22 @@ export function createArcher() {
       if (headBone && Math.abs(currentAimTwist) > 1.4) {
         headBone.rotation.y += (currentAimTwist - Math.sign(currentAimTwist) * 1.4) * 0.25;
       }
+    }
+
+    // Estabiliza o arco na mão esquerda no espaço do personagem para não entortar nas animações
+    if (bowGroup && leftHandBone && modelRoot) {
+      mesh.updateMatrixWorld(true);
+      const rigWorldQuat = new THREE.Quaternion();
+      rigWrapper.getWorldQuaternion(rigWorldQuat);
+      const handWorldQuat = new THREE.Quaternion();
+      leftHandBone.getWorldQuaternion(handWorldQuat);
+      const cant = attackTimer > 0 ? -0.08 : -0.22;
+      const yawTwist = isMounted ? currentAimTwist : 0;
+      const desiredLocalToRig = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(cant, -Math.PI * 0.5 + yawTwist, 0.05, 'YXZ')
+      );
+      const desiredWorldQuat = rigWorldQuat.clone().multiply(desiredLocalToRig);
+      bowGroup.quaternion.copy(handWorldQuat).invert().multiply(desiredWorldQuat);
     }
 
     if (spineBone && modelRoot) {
@@ -1160,6 +1197,7 @@ export function createArcher() {
     applySkin,
     applyWing,
     setAimYawOffset,
+    getArrowOrigin,
     triggerAttack,
     triggerDash,
     triggerHit,
