@@ -497,12 +497,32 @@ function ensureMageFireballModel() {
   if (_shared.mageFireballPromise) return _shared.mageFireballPromise;
   _shared.mageFireballPromise = loadGLBRaw(MAGE_FIREBALL_FILE, MAGE_BASE)
     .then((glb) => {
+      glb.traverse((o) => {
+        if (o.isMesh && o.material) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => {
+            if (o.name === 'FlameShellA' || o.name === 'FlameShellB' || o.name === 'FlameTendrils' || o.name === 'EmberSparks') {
+              m.transparent = true;
+              m.blending = THREE.AdditiveBlending;
+              m.depthWrite = false;
+              m.side = THREE.DoubleSide;
+              m.emissiveIntensity = 1.65;
+            } else if (o.name === 'MagmaShell') {
+              m.transparent = true;
+              m.depthWrite = false;
+              m.emissiveIntensity = 1.45;
+            } else if (o.name === 'PlasmaCore') {
+              m.emissiveIntensity = 1.8;
+            }
+          });
+        }
+      });
       glb.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(glb);
       const size = new THREE.Vector3();
       box.getSize(size);
       const maxDim = Math.max(size.x, size.y, size.z, 0.01);
-      _shared.mageFireballNormScale = 0.28 / maxDim;
+      _shared.mageFireballNormScale = 0.34 / maxDim;
       const wrapper = new THREE.Group();
       wrapper.add(glb);
       _shared.mageFireballScene = wrapper;
@@ -1022,6 +1042,9 @@ export function createArcher(options = {}) {
         const fbClone = fbTemplate.clone(true);
         fbClone.scale.setScalar(_shared.mageFireballNormScale);
         mageFireballGroup.add(fbClone);
+        const fireLight = new THREE.PointLight(0xff6b1a, 2.2, 2.6);
+        fireLight.name = 'MageFireLight';
+        mageFireballGroup.add(fireLight);
         rigWrapper.add(mageFireballGroup);
       });
       return;
@@ -1599,8 +1622,27 @@ export function createArcher(options = {}) {
       }
       rigWrapper.worldToLocal(targetWorld);
       mageFireballGroup.position.copy(targetWorld);
-      mageFireballGroup.rotation.y += dt * 3.4;
-      const pulse = 1.0 + Math.sin(idleTime * 6.0) * 0.08;
+      mageFireballGroup.rotation.y += dt * 2.1;
+      mageFireballGroup.traverse((part) => {
+        if (part.name === 'MagmaShell') {
+          part.rotation.y -= dt * 2.6;
+          part.rotation.x += dt * 1.1;
+        } else if (part.name === 'FlameShellA') {
+          part.rotation.y += dt * 4.2;
+          part.rotation.z -= dt * 1.8;
+        } else if (part.name === 'FlameShellB') {
+          part.rotation.y -= dt * 3.5;
+          part.rotation.x -= dt * 2.2;
+        } else if (part.name === 'FlameTendrils') {
+          part.rotation.y += dt * 5.2;
+        } else if (part.name === 'EmberSparks') {
+          part.rotation.y -= dt * 3.8;
+          part.rotation.z += dt * 2.4;
+        } else if (part.name === 'MageFireLight') {
+          part.intensity = 2.0 + Math.sin(idleTime * 14.0) * 0.45 + Math.cos(idleTime * 23.0) * 0.25;
+        }
+      });
+      const pulse = 1.0 + Math.sin(idleTime * 6.5) * 0.085;
       mageFireballGroup.scale.setScalar(pulse);
     }
     if (charClass === 'warrior' && swordGroup && rightHandBone && modelRoot) {
