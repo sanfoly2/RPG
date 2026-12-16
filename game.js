@@ -563,13 +563,14 @@ function requestCampaignGLB(url) {
 
 function getCampaignEnemyGLBUrl(e) {
   if (!e) return null;
+  const base = './assets/mobs%20e%20chefes';
   if (e.type === 'boss' && e.bossSpec) {
-    return `./assets/chefes/${e.bossSpec.slug}.glb`;
+    return `${base}/${e.bossSpec.slug}.glb`;
   }
   if (e.ranged) {
-    return './assets/mobs/mob_atirador_arcano.glb';
+    return `${base}/mob_atirador_arcano.glb`;
   }
-  return './assets/mobs/mob_guerreiro_sombrio.glb';
+  return `${base}/mob_guerreiro_sombrio.glb`;
 }
 
 function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
