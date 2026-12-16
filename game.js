@@ -377,8 +377,17 @@ function triggerArcher3DAttack(ang, isMulti) {
   if (!archer3d.ready || !archer3d.archer) return;
   archer3d.attackAimAng = ang;
   archer3d.attackAimTimer = isMulti ? 0.42 : 0.30;
-  const targetRotY = Math.PI * 0.5 - ang;
-  archer3d.archer.mesh.rotation.y = targetRotY;
+  const mounted = !!getActiveMount();
+  if (!mounted) {
+    const targetRotY = Math.PI * 0.5 - ang;
+    archer3d.archer.mesh.rotation.y = targetRotY;
+  } else if (typeof archer3d.archer.setAimYawOffset === 'function') {
+    const moveFacing = state.player ? (state.player.facing || 0) : 0;
+    let aimOff = moveFacing - ang;
+    while (aimOff > Math.PI) aimOff -= Math.PI * 2;
+    while (aimOff < -Math.PI) aimOff += Math.PI * 2;
+    archer3d.archer.setAimYawOffset(aimOff, true);
+  }
   const fixedForward = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)).normalize();
   const skillType = isMulti ? 'multiShot' : 'basic';
   archer3d.archer.triggerAttack((origin) => {
@@ -476,10 +485,11 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   const inst = archerPreview3d.archer;
   syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null);
   if (archerPreview3d.camera) {
-    const camZ = opts.isMounted ? 3.24 : 2.92;
-    const camY = opts.isMounted ? 1.06 : 1.02;
+    const camZ = opts.isMounted ? 3.85 : 2.92;
+    const camY = opts.isMounted ? 1.18 : 1.02;
+    const lookY = opts.isMounted ? 1.04 : 0.94;
     archerPreview3d.camera.position.set(0, camY, camZ);
-    archerPreview3d.camera.lookAt(0, 0.94, 0);
+    archerPreview3d.camera.lookAt(0, lookY, 0);
   }
   inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
   inst.update(dt, false, !!opts.isMounted);
@@ -517,17 +527,24 @@ function updateArcher3D(dt) {
   archer3d._prevHitFlash = p.hitFlash || 0;
 
   if (archer3d.attackAimTimer > 0) archer3d.attackAimTimer = Math.max(0, archer3d.attackAimTimer - dt);
-  const aimFacing = archer3d.attackAimTimer > 0 ? archer3d.attackAimAng : (p.facing || 0);
+  const mounted = !!getActiveMount();
+  const moveFacing = p.facing || 0;
+  const aimFacing = (!mounted && archer3d.attackAimTimer > 0) ? archer3d.attackAimAng : moveFacing;
   const targetRotY = Math.PI * 0.5 - aimFacing;
   let diff = (targetRotY - archer3d.archer.mesh.rotation.y) % (Math.PI * 2);
   if (diff > Math.PI) diff -= Math.PI * 2;
   if (diff < -Math.PI) diff += Math.PI * 2;
   archer3d.archer.mesh.rotation.y += diff * Math.min(1, dt * 16);
 
-  const mounted = !!getActiveMount();
+  let aimYawOffset = 0;
+  if (mounted && archer3d.attackAimTimer > 0) {
+    aimYawOffset = moveFacing - archer3d.attackAimAng;
+    while (aimYawOffset > Math.PI) aimYawOffset -= Math.PI * 2;
+    while (aimYawOffset < -Math.PI) aimYawOffset += Math.PI * 2;
+  }
   const spdMag = Math.hypot(p.vx || 0, p.vy || 0);
   const moveIntensity = p.dashing > 0 ? 1.45 : Math.min(1.25, Math.max(0.35, spdMag / 160));
-  archer3d.archer.update(dt, archer3d.isMoving, mounted, moveIntensity);
+  archer3d.archer.update(dt, archer3d.isMoving, mounted, moveIntensity, aimYawOffset);
 
   for (let i = archer3d.arrows.length - 1; i >= 0; i--) {
     const a = archer3d.arrows[i];
@@ -4755,7 +4772,7 @@ function drawPlayerEntity(p){
   if (!using3D) {
     const eqWep = save.equipment && save.equipment.weapon;
     drawHeroModel(ctx2d, x, y, p.r, p.cls, save.equippedSkin, p.walkAnim, p.facing, state.time, eqWep, p.atkAnim || 0);
-  } else if (getActiveMount()) {
+  } else if (getActiveMount() && !getActiveMount().is3D) {
     drawHeroModel(ctx2d, x, y, p.r, p.cls, save.equippedSkin, p.walkAnim, p.facing, state.time, null, 0, save.gender, { mountOnly: true });
   }
 
@@ -6275,15 +6292,7 @@ function renderTowerShop(){
   const sub = document.getElementById('towerShopSub');
   if(sub) sub.innerHTML = `Suas Moedas da Torre: <b>${bossCoinSVG(13)} ${(save.bossCoins || 0).toLocaleString('pt-BR')}</b>`;
   list.innerHTML = '';
-  if(!window._mountThumbUrl && typeof createMountThumbnailDataURL === 'function'){
-    createMountThumbnailDataURL().then((url) => {
-      if(!url) return;
-      window._mountThumbUrl = url;
-      document.querySelectorAll('.mount-thumb-slot[data-mount="cavalo"]').forEach((el) => {
-        el.innerHTML = `<img src="${url}" alt="Cavalo" style="width:100%;height:100%;object-fit:contain">`;
-      });
-    });
-  }
+  ensureMountThumbnailLoaded();
   for(const key in MOUNTS){
     const m = MOUNTS[key];
     if(m.currency !== 'bossCoins') continue;
@@ -6797,6 +6806,7 @@ function renderMounts(){
     banner.style.color = '#8bd48b';
   }
   const list = document.getElementById('mountShopList');
+  ensureMountThumbnailLoaded();
   if(!list) return;
   list.innerHTML = '';
   for(const key in MOUNTS){
@@ -6876,7 +6886,18 @@ function openMyMountsModal(){
   renderMyMounts();
   openModal('myMountsModal');
 }
+function ensureMountThumbnailLoaded(){
+  if(window._mountThumbUrl || typeof createMountThumbnailDataURL !== 'function') return;
+  createMountThumbnailDataURL().then((url) => {
+    if(!url) return;
+    window._mountThumbUrl = url;
+    document.querySelectorAll('.mount-thumb-slot[data-mount="cavalo"]').forEach((el) => {
+      el.innerHTML = `<img src="${url}" alt="Cavalo" style="width:100%;height:100%;object-fit:contain">`;
+    });
+  });
+}
 function renderMyMounts(){
+  ensureMountThumbnailLoaded();
   const banner = document.getElementById('myMountsBanner');
   const levelUnlocked = (save.level || 1) >= MOUNT_UNLOCK_LEVEL;
   if(banner){
@@ -9598,7 +9619,7 @@ function renderClanUI(){
             : `<button type="button" class="btn-primary" style="padding:7px 10px;font-size:11px;width:100%" onclick="buyClanMount('${k}')">Comprar (${m.price.toLocaleString('pt-BR')} Moedas)</button>`;
         return `<div class="shop-card" style="margin:0">
           <div>
-            <div class="swatch" style="color:${m.mane}">${mountSprite(k)}</div>
+            <div class="swatch mount-thumb-slot" data-mount="${k}" style="color:${m.mane}">${window._mountThumbUrl && m.is3D ? `<img src="${window._mountThumbUrl}" alt="${m.name}" style="width:100%;height:100%;object-fit:contain">` : mountSprite(k)}</div>
             <h4 style="color:#fde047">${m.name}</h4>
             <div class="card-power">+${Math.round(m.speedBonus*100)}% Vel. • +${pwr.toLocaleString('pt-BR')} Poder</div>
           </div>
@@ -9608,6 +9629,7 @@ function renderClanUI(){
           </div>
         </div>`;
       }).join('');
+      ensureMountThumbnailLoaded();
       shopPane.innerHTML = `<div class="clan-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
           <div class="clan-section-title" style="color:#fbbf24;font-size:14px;margin-bottom:0">🐴 Loja Exclusiva do Clã</div>
