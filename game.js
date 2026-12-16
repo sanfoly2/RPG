@@ -708,14 +708,14 @@ function clearBattle3DScene() {
 }
 
 const SKILL_GLB_FILES = {
-  basic: './assets/skills/skill_ataque_basico.glb',
-  aoe:   './assets/skills/skill_explosao_arcana.glb',
-  rain:  './assets/skills/skill_chuva_flechas_energia.glb',
-  shield:'./assets/skills/skill_escudo_runico.glb',
-  wbasic:'./assets/skills/skill_corte_navalha.glb',
-  wshield:'./assets/skills/skill_escudo_guerreira.glb',
-  wpull: './assets/skills/skill_puxao_guerreira.glb',
-  wult:  './assets/skills/skill_ult_espada_guerreira.glb',
+  basic: './assets/skills/skill_arqueira_ataque_basico.glb',
+  aoe:   './assets/skills/skill_arqueira_multitiro.glb',
+  rain:  './assets/skills/skill_arqueira_chuva_flechas.glb',
+  shield:'./assets/skills/skill_arqueira_armadilha.glb',
+  wbasic:'./assets/skills/skill_guerreira_corte_navalha.glb',
+  wshield:'./assets/skills/skill_guerreira_escudo_real.glb',
+  wpull: './assets/skills/skill_guerreira_atracao.glb',
+  wult:  './assets/skills/skill_guerreira_espada_celeste.glb',
   mbasic:'./assets/skills/skill_mago_ataque_magico.glb',
   mfire: './assets/skills/skill_mago_ataque_forte.glb',
   mnova: './assets/skills/skill_mago_lentidao.glb',
