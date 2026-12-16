@@ -253,7 +253,7 @@ function loadGLBRaw(file, baseDir = ASSET_BASE) {
   return new Promise((resolve, reject) => {
     const gltfLoader = new GLTFLoader();
     gltfLoader.load(
-      baseDir + encodeURIComponent(file),
+      baseDir + encodeURIComponent(file) + (file === 'roupa_fenix_realista.glb' ? '?v=70' : ''),
       (gltf) => resolve(gltf.scene),
       undefined,
       (err) => reject(err)
@@ -792,7 +792,7 @@ export function createArcher() {
               c.castShadow = true;
               c.receiveShadow = true;
               c.frustumCulled = false;
-              if (c.material && typeof c.material.emissiveIntensity === 'number') c.material.emissiveIntensity = 0.65;
+              if (c.material && typeof c.material.emissiveIntensity === 'number') c.material.emissiveIntensity = 0.35;
             }
           });
           cfg.bone.add(node);
