@@ -75,15 +75,15 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 .modal.show{display:flex}
 .modal h1{font-size:22px;margin-bottom:4px;background:linear-gradient(90deg,#9d8cff,#ff8bd4);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;font-weight:900;letter-spacing:2px;text-align:center}
 .modal p{font-size:12px;color:#b2c4b2;margin-bottom:14px;text-align:center}
-.classes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:520px;width:100%;margin-top:8px}
+.classes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:760px;width:100%;margin-top:6px}
 .gender-row{display:flex;gap:10px;justify-content:center;margin:8px 0 4px}.gender-btn{padding:8px 18px;border-radius:12px;border:1.5px solid rgba(255,255,255,.2);background:rgba(20,30,22,.85);color:#cbd5e1;font-size:13px;font-weight:800;cursor:pointer;transition:.15s}.gender-btn.active{border-color:#ffd740;background:linear-gradient(135deg,rgba(255,215,0,.22),rgba(255,105,180,.2));color:#fff;box-shadow:0 0 12px rgba(255,215,0,.35)}
-.classCard{background:linear-gradient(180deg,rgba(26,48,28,.92),rgba(14,26,16,.95));border:2px solid rgba(120,200,120,.4);border-radius:14px;padding:12px;cursor:pointer;text-align:center;touch-action:manipulation;transition:transform .12s,border-color .12s,background .12s;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.classCard{background:linear-gradient(180deg,rgba(26,48,28,.92),rgba(14,26,16,.95));border:2px solid rgba(120,200,120,.4);border-radius:14px;padding:9px 8px;cursor:pointer;text-align:center;touch-action:manipulation;transition:transform .12s,border-color .12s,background .12s;box-shadow:0 4px 14px rgba(0,0,0,.4);min-width:0}
 .classCard:active{transform:scale(.97)}
 .classCard.selected{border-color:#8bd48b;background:linear-gradient(180deg,rgba(58,102,58,.95),rgba(32,62,34,.98));box-shadow:0 0 24px rgba(139,212,139,.6);transform:scale(1.03)}
-.classCard h3{font-size:14px;margin-bottom:4px}
-.classCard p{font-size:10px;color:#aaa;margin-bottom:6px}
-.classCard .stats{font-size:10px;color:#9ab09a;line-height:1.5}
-.classCard .sprite{width:110px;height:110px;margin:0 auto 6px}
+.classCard h3{font-size:13px;margin-bottom:3px}
+.classCard p{font-size:9.5px;color:#aaa;margin-bottom:5px;line-height:1.3}
+.classCard .stats{font-size:9.5px;color:#9ab09a;line-height:1.4}
+.classCard .sprite{width:92px;height:92px;margin:0 auto 4px}
 .classCard.selected h3{color:#8bd48b}
 .modeCard{background:linear-gradient(180deg,rgba(26,52,28,.94),rgba(14,28,16,.96));border:2px solid rgba(130,220,130,.55);border-radius:18px;padding:26px 36px;cursor:pointer;text-align:center;transition:transform .15s,border-color .15s;min-width:200px;box-shadow:0 8px 24px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15)}
 .modeCard:active{transform:scale(.96)}

@@ -20,14 +20,14 @@ const SAVE_VERSION = 'epicos_save_v20_';
 const ACCOUNTS_KEY = 'epicos_accounts_v18';
 (function wipeAllLocalAccountsOnce(){
   try {
-    if(localStorage.getItem('epicos_wipe_v2') !== '1'){
+    if(localStorage.getItem('epicos_wipe_v3') !== '1'){
       const toDel = [];
       for(let i = 0; i < localStorage.length; i++){
         const k = localStorage.key(i);
         if(k && (k.startsWith('epicos_') || k === LAST_USER_KEY)) toDel.push(k);
       }
       for(const k of toDel) localStorage.removeItem(k);
-      localStorage.setItem('epicos_wipe_v2', '1');
+      localStorage.setItem('epicos_wipe_v3', '1');
     }
   } catch(e){}
 })();
@@ -235,7 +235,8 @@ function initArcher3D() {
     camera.position.set(0, archer3d.camY, archer3d.camZ);
     camera.lookAt(0, 0, 0);
 
-    const archer = createArcher({ characterClass: (typeof save !== 'undefined' && save && save.cls === 'warrior') ? 'warrior' : 'archer' });
+    const initBattleCls = (typeof save !== 'undefined' && save && (save.cls === 'warrior' || save.cls === 'mage')) ? save.cls : 'archer';
+    const archer = createArcher({ characterClass: initBattleCls });
     archer.mesh.scale.setScalar(0.86);
     scene.add(archer.mesh);
 
@@ -1257,7 +1258,7 @@ function initArcherPreview3D() {
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
     camera.position.set(0, 0.98, 3.55);
     camera.lookAt(0, 0.90, 0);
-    const initCls = (typeof save !== 'undefined' && save && save.cls === 'warrior') ? 'warrior' : 'archer';
+    const initCls = (typeof save !== 'undefined' && save && (save.cls === 'warrior' || save.cls === 'mage')) ? save.cls : 'archer';
     const archer = createArcher({ characterClass: initCls });
     scene.add(archer.mesh);
     archerPreview3d.canvas = cv;
@@ -2202,8 +2203,9 @@ function getSaveStorageKey(){
 }
 function normalizeSaveData(raw){
   const s = Object.assign({}, DEFAULT_SAVE, raw || {});
-  if(s.cls && s.cls !== 'archer' && s.cls !== 'warrior') s.cls = 'archer';
+  if(s.cls && s.cls !== 'archer' && s.cls !== 'warrior' && s.cls !== 'mage') s.cls = 'archer';
   if(s.cls === 'archer' || s.cls === 'warrior') s.gender = 'female';
+  if(s.cls === 'mage') s.gender = 'male';
   if(!Array.isArray(s.inventory)) s.inventory = [];
   s.inventory = s.inventory.map(normalizeItem).filter(Boolean);
   if(!Array.isArray(s.ownedSkins)) s.ownedSkins = ['default'];
@@ -2211,7 +2213,7 @@ function normalizeSaveData(raw){
   if(s.equippedMount === undefined) s.equippedMount = null;
   if(!Array.isArray(s.ownedWings)) s.ownedWings = [];
   if(s.equippedWing === undefined) s.equippedWing = null;
-  if(!s.profileIcon) s.profileIcon = (s.cls === 'warrior') ? 'warrior_face' : 'archer_face';
+  if(!s.profileIcon) s.profileIcon = (s.cls === 'warrior') ? 'warrior_face' : (s.cls === 'mage' ? 'mage_face' : 'archer_face');
   if(typeof s.claimedPurpleWingEvent !== 'boolean') s.claimedPurpleWingEvent = false;
   if(typeof s.claimedOneMillionDiamondEvent !== 'boolean') s.claimedOneMillionDiamondEvent = false;
   if(!s.clanSnapshot || typeof s.clanSnapshot !== 'object') s.clanSnapshot = null;
@@ -3126,7 +3128,7 @@ function tryBasicAttack(){
   if(p.range > 150){
     const isArcher = p.cls === 'archer';
     const isMage = p.cls === 'mage';
-    const use3D = isArcher && shouldUseArcher3D(p);
+    const use3D = (isArcher || isMage) && shouldUseArcher3D(p);
     if (use3D) triggerArcher3DAttack(ang, false);
     const basicPr = {
       x:p.x, y:p.y, vx:Math.cos(ang)*650, vy:Math.sin(ang)*650,
@@ -7131,7 +7133,7 @@ function renderClassCards(){
     const card = document.createElement('div');
     card.className = 'classCard' + (pendingClass === cls ? ' selected' : '');
     card.innerHTML = `
-      <div class="sprite"><canvas id="classPickerCanvas_${cls}" width="140" height="140" style="width:110px;height:110px;display:block;margin:0 auto"></canvas></div>
+      <div class="sprite"><canvas id="classPickerCanvas_${cls}" width="140" height="140" style="width:92px;height:92px;display:block;margin:0 auto"></canvas></div>
       <h3>${titles[cls] || c.name}</h3>
       <p>${desc[cls] || ''}</p>
       <div class="stats">❤️ ${Math.round(c.hp)} • ⚔️ ${Math.round(c.dmg)}<br>🛡️ ${c.def} • 🎯 ${c.range}</div>`;
@@ -10607,7 +10609,7 @@ function renderOnlineProfiles(){
 function openPlayerProfile(playerId){
   const players = getKnownOnlinePlayers();
   const pl = players.find(p => p.id === playerId) || { id: playerId, name: 'Herói', cls: 'archer', level: 1, power: 0, xp: 0, duelWins: 0, towerFloor: 1 };
-  const clsInfo = CLASSES[pl.cls] || { name: pl.cls === 'warrior' ? 'Guerreira' : (pl.cls || 'Herói'), color: '#7ce8ff' };
+  const clsInfo = CLASSES[pl.cls] || { name: pl.cls === 'warrior' ? 'Guerreira' : (pl.cls === 'mage' ? 'Mago' : (pl.cls || 'Herói')), color: '#7ce8ff' };
   let clanName = 'Sem clã';
   const allClans = (clanStateCache && Array.isArray(clanStateCache.ranking)) ? clanStateCache.ranking : [];
   const foundClan = allClans.find(c => Array.isArray(c.members) && c.members.some(m => (typeof m === 'string' ? m === pl.id : m && m.id === pl.id)));

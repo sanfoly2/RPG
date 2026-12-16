@@ -185,7 +185,7 @@ app.get('/pix/:id', async (req, res) => {
 
 // === MODO ONLINE: BANCO DE DADOS (NOMES ÚNICOS + RANKING + CHAT) ===
 const DB_FILE = path.join(__dirname, 'players_db.json');
-const DB_RESET_EPOCH = 2;
+const DB_RESET_EPOCH = 3;
 const onlinePlayers = new Map();
 const usedNames = new Map(); // lowercaseName -> playerId
 const cloudSaves = new Map(); // playerId -> full save object
