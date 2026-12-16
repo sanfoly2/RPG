@@ -7,7 +7,7 @@ const ASSET_BASE = './assets/arqueira/';
 const ANIM_FILES = {
   idle: 'Standing Aim Idle 02 Looking.fbx',
   aimIdle: 'Standing Aim Idle 02 Looking.fbx',
-  mountIdle: 'Crouch Idle 02 Looking Around.fbx',
+  mountIdle: 'Sits_down_on_a_chair.fbx',
   walk: 'Female Start Walking.fbx',
   run: 'Running.fbx',
   draw: 'Standing Draw Arrow.fbx',
@@ -71,6 +71,31 @@ function sanitizeClip(rawClip, name, upperBodyOnly = false) {
     }
   }
   return new THREE.AnimationClip(name, rawClip.duration, tracks);
+}
+
+// Extrai apenas a pose final sentada do clipe (ex: Sits_down_on_a_chair.fbx) para não ficar levantando em loop
+function extractSeatedPoseClip(rawClip, name) {
+  if (!rawClip) return null;
+  const tracks = [];
+  for (const track of rawClip.tracks) {
+    const tName = track.name || '';
+    const vSize = track.getValueSize ? track.getValueSize() : 3;
+    const values = track.values;
+    if (!values || values.length < vSize) continue;
+    const lastOffset = values.length - vSize;
+    const poseVals = new Float32Array(vSize * 2);
+    for (let i = 0; i < vSize; i++) {
+      let val = values[lastOffset + i];
+      if (/Hips\.position$/i.test(tName) && (i === 0 || i === 2)) {
+        val = 0;
+      }
+      poseVals[i] = val;
+      poseVals[vSize + i] = val;
+    }
+    const TrackCtor = track.constructor || THREE.KeyframeTrack;
+    tracks.push(new TrackCtor(tName, [0, 1], poseVals));
+  }
+  return new THREE.AnimationClip(name, 1, tracks);
 }
 
 function fixMeshMaterials(root) {
@@ -357,9 +382,13 @@ function ensureClip(key) {
   _shared.clipPromises[key] = loadFBXRaw(filename)
     .then((fbx) => {
       if (fbx && fbx.animations && fbx.animations.length > 0) {
-        _shared.clips[key] = sanitizeClip(fbx.animations[0], key);
-        if (key === 'shoot') {
-          _shared.clips.shootUpper = sanitizeClip(fbx.animations[0], 'shootUpper', true);
+        if (key === 'mountIdle') {
+          _shared.clips[key] = extractSeatedPoseClip(fbx.animations[0], key);
+        } else {
+          _shared.clips[key] = sanitizeClip(fbx.animations[0], key);
+          if (key === 'shoot') {
+            _shared.clips.shootUpper = sanitizeClip(fbx.animations[0], 'shootUpper', true);
+          }
         }
       }
       return _shared.clips[key] || null;
@@ -532,6 +561,7 @@ export function createArcher() {
   let activeState = 'idle';
   let upperAttackAction = null;
   let isCurrentlyMoving = false;
+  let isCurrentlyMounted = false;
   let handBone = null;
   let leftHandBone = null;
   let hipsBone = null;
@@ -557,6 +587,9 @@ export function createArcher() {
   let mountRunModel = null;
   let mountIdleMixer = null;
   let mountRunMixer = null;
+  let mountIdleSaddleBone = null;
+  let mountRunSaddleBone = null;
+  let mountBaseSaddleY = null;
   let mountInitStarted = false;
 
   // Materiais originais para aplicar tint sutil de skin sem quebrar texturas
@@ -821,7 +854,7 @@ export function createArcher() {
     pendingReleaseCb = typeof onReleaseCallback === 'function' ? onReleaseCallback : null;
     combatTimer = 3.5;
 
-    if (isCurrentlyMoving && mixer) {
+    if ((isCurrentlyMoving || isCurrentlyMounted) && mixer) {
       if (!actions.shootUpper && _shared.clips.shootUpper) {
         bindAction('shootUpper', _shared.clips.shootUpper);
       }
@@ -886,10 +919,12 @@ export function createArcher() {
     mountInitStarted = true;
     ensureMountModels().then(([idleData, runData]) => {
       if (disposed) return;
+      const findSaddleBone = (root) => findBone(root, ['saddle', 'spine2', 'spine1', 'spine', 'chest', 'hips', 'pelvis', 'root']);
       if (idleData && idleData.scene) {
         mountIdleModel = SkeletonUtils.clone(idleData.scene);
         mountIdleModel.visible = true;
         mountGroup.add(mountIdleModel);
+        mountIdleSaddleBone = findSaddleBone(mountIdleModel);
         if (idleData.clip) {
           mountIdleMixer = new THREE.AnimationMixer(mountIdleModel);
           const act = mountIdleMixer.clipAction(idleData.clip);
@@ -901,6 +936,7 @@ export function createArcher() {
         mountRunModel = SkeletonUtils.clone(runData.scene);
         mountRunModel.visible = false;
         mountGroup.add(mountRunModel);
+        mountRunSaddleBone = findSaddleBone(mountRunModel);
         if (runData.clip) {
           mountRunMixer = new THREE.AnimationMixer(mountRunModel);
           const actRun = mountRunMixer.clipAction(runData.clip);
@@ -920,6 +956,7 @@ export function createArcher() {
   function update(dt, isMoving = false, isMounted = false, moveIntensity = 1, aimYawOffset = undefined) {
     const safeDt = Math.min(0.08, Math.max(0.001, dt || 0.016));
     isCurrentlyMoving = !!isMoving && !isMounted;
+    isCurrentlyMounted = !!isMounted;
     idleTime += safeDt;
     if (combatTimer > 0) combatTimer = Math.max(0, combatTimer - safeDt);
 
@@ -1016,7 +1053,7 @@ export function createArcher() {
       mixer.update(safeDt);
     }
 
-    // Montaria 3D: alterna cavalo_idle / cavalo_run e abre as pernas da arqueira na sela
+    // Montaria 3D: o cavalo guia o movimento/balanço do selim e a arqueira permanece sentada nele
     if (isMounted) {
       ensureMountAttached();
       mountGroup.visible = true;
@@ -1028,19 +1065,34 @@ export function createArcher() {
         const spd = Math.max(0.85, Math.min(1.5, Number(moveIntensity) || 1));
         mountRunMixer.update(safeDt * spd);
       }
-      // Posiciona o quadril (hipsBone) exatamente sobre a sela do cavalo
-      const seatY = typeof _shared.mountSeatY === 'number' ? _shared.mountSeatY : 0.80;
+
+      // Mede a posição do selim/dorso do cavalo ativo para que o cavalo guie o personagem
+      mesh.updateMatrixWorld(true);
+      let seatY = typeof _shared.mountSeatY === 'number' ? _shared.mountSeatY : 0.80;
+      let seatZ = 0.04;
+      const activeHorseModel = horseMoving && mountRunModel ? mountRunModel : mountIdleModel;
+      const activeSaddleBone = horseMoving && mountRunModel ? mountRunSaddleBone : mountIdleSaddleBone;
+      if (activeSaddleBone && activeHorseModel) {
+        const sPos = new THREE.Vector3();
+        activeSaddleBone.getWorldPosition(sPos);
+        mesh.worldToLocal(sPos);
+        if (mountBaseSaddleY === null) mountBaseSaddleY = sPos.y;
+        const bobDelta = Math.max(-0.14, Math.min(0.14, sPos.y - mountBaseSaddleY));
+        seatY += bobDelta;
+        seatZ = Math.max(-0.12, Math.min(0.18, sPos.z));
+      }
+
+      // Posiciona o quadril (hipsBone) exatamente sobre o selim do cavalo
       if (hipsBone && dashAnimTimer <= 0) {
-        mesh.updateMatrixWorld(true);
         const hipWorld = new THREE.Vector3();
         hipsBone.getWorldPosition(hipWorld);
         mesh.worldToLocal(hipWorld);
         const animHipY = hipWorld.y - rigWrapper.position.y;
-        const targetRigY = seatY - animHipY;
-        rigWrapper.position.y = targetRigY;
+        rigWrapper.position.y = seatY - animHipY;
+        rigWrapper.position.z = seatZ;
       }
 
-      // Abre as coxas e dobra os joelhos no espaço do personagem (rigWrapper) para montar no cavalo
+      // Abre suavemente as coxas no espaço do personagem para abraçar o dorso do cavalo mantendo a pose sentada
       const applyRigDeltaToBone = (bone, eulerX, eulerY, eulerZ) => {
         if (!bone || !bone.parent) return;
         bone.parent.updateWorldMatrix(true, false);
@@ -1055,10 +1107,10 @@ export function createArcher() {
         bone.quaternion.premultiply(localDelta);
       };
 
-      const isCrouchMount = activeState === 'mountIdle';
-      const thighPitch = isCrouchMount ? 0.24 : 0.62;
-      const thighSpread = isCrouchMount ? 0.46 : 0.52;
-      const kneeBend = isCrouchMount ? 0.36 : 0.86;
+      const isSeatedClip = activeState === 'mountIdle';
+      const thighPitch = isSeatedClip ? 0.06 : 0.62;
+      const thighSpread = isSeatedClip ? 0.38 : 0.52;
+      const kneeBend = isSeatedClip ? 0.08 : 0.86;
       applyRigDeltaToBone(leftUpLegBone, -thighPitch, 0, thighSpread);
       applyRigDeltaToBone(rightUpLegBone, -thighPitch, 0, -thighSpread);
       applyRigDeltaToBone(leftLegBone, kneeBend, 0, 0);
