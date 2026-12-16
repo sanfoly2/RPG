@@ -263,6 +263,17 @@ function loadGLBRaw(file, baseDir = ASSET_BASE) {
 
 
 
+function ensurePhoenixArmorModel() {
+  if (_shared.phoenixArmorPromise) return _shared.phoenixArmorPromise;
+  _shared.phoenixArmorPromise = loadGLBRaw('roupa_fenix_realista.glb', './assets/skins/')
+    .catch(() => loadGLBRaw('roupa_fenix_realista.glb', ASSET_BASE))
+    .catch((err) => {
+      console.warn('[Archer3D] Erro ao carregar roupa_fenix_realista.glb:', err);
+      return null;
+    });
+  return _shared.phoenixArmorPromise;
+}
+
 function ensureBowModel() {
   if (_shared.bowPromise) return _shared.bowPromise;
   _shared.bowPromise = loadGLBRaw('arco_realista.glb')
@@ -614,6 +625,13 @@ export function createArcher() {
   let rightUpLegBone = null;
   let leftLegBone = null;
   let rightLegBone = null;
+  let leftArmBone = null;
+  let rightArmBone = null;
+  let leftForeArmBone = null;
+  let rightForeArmBone = null;
+  const clothesMeshes = [];
+  const phoenixArmorNodes = [];
+  let phoenixArmorLoading = false;
   let bowGroup = null;
   let nockedArrow = null;
 
@@ -734,17 +752,76 @@ export function createArcher() {
     return _iceArcaneTex;
   }
 
+  function syncPhoenixArmor(isPhoenix) {
+    clothesMeshes.forEach((m) => { m.visible = !isPhoenix; });
+    phoenixArmorNodes.forEach((n) => { n.visible = isPhoenix; });
+    if (!isPhoenix || phoenixArmorNodes.length > 0 || phoenixArmorLoading || !modelRoot) return;
+    phoenixArmorLoading = true;
+    ensurePhoenixArmorModel().then((armorScene) => {
+      phoenixArmorLoading = false;
+      if (disposed || !armorScene || !modelRoot) return;
+      const invBase = _shared.baseScale > 0 ? (1 / _shared.baseScale) : 100;
+      const clone = armorScene.clone(true);
+      const boneMap = {
+        ArmorCorset: { bone: spineMidBone || spineLowerBone, pos: [0, 0, 0] },
+        ArmorSkirt: { bone: hipsBone, pos: [0, 0, 0] },
+        ArmorMantle: { bone: spineUpperBone || spineMidBone, pos: [0, 0, 0] },
+        ArmorPauldronL: { bone: leftArmBone, pos: [0, 0, 0] },
+        ArmorPauldronR: { bone: rightArmBone, pos: [0, 0, 0] },
+        ArmorBracerL: { bone: leftForeArmBone, pos: [0, 0.10 * invBase, 0] },
+        ArmorBracerR: { bone: rightForeArmBone, pos: [0, 0.10 * invBase, 0] },
+        ArmorGreaveL: { bone: leftLegBone, pos: [0, 0.20 * invBase, 0] },
+        ArmorGreaveR: { bone: rightLegBone, pos: [0, 0.20 * invBase, 0] },
+      };
+      const found = [];
+      clone.traverse((obj) => {
+        if (obj.name && boneMap[obj.name]) found.push(obj);
+      });
+      found.forEach((node) => {
+        const cfg = boneMap[node.name];
+        if (!cfg || !cfg.bone) return;
+        node.scale.setScalar(invBase);
+        node.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+        node.rotation.set(0, 0, 0);
+        node.traverse((c) => {
+          if (c.isMesh) {
+            c.castShadow = true;
+            c.receiveShadow = true;
+            c.frustumCulled = false;
+          }
+        });
+        cfg.bone.add(node);
+        phoenixArmorNodes.push(node);
+      });
+      const activeNow = (currentSkin && currentSkin.key === 'phoenix');
+      clothesMeshes.forEach((m) => { m.visible = !activeNow; });
+      phoenixArmorNodes.forEach((n) => { n.visible = activeNow; });
+    });
+  }
+
   function applySkinToMaterials() {
     if (!clonedMaterials.length) return;
     const skKey = (currentSkin && currentSkin.key) ? currentSkin.key : 'default';
     const isDefault = skKey === 'default';
     const isIce = skKey === 'iceArcane';
+    const isPhoenix = skKey === 'phoenix';
+    syncPhoenixArmor(isPhoenix);
     const accentHex = currentSkin && currentSkin.accent ? currentSkin.accent : '#38bdf8';
     const themeHex = currentSkin && currentSkin.theme ? currentSkin.theme : '#10b981';
 
     clonedMaterials.forEach((rec) => {
       const { mat, meshName, matName, origColor, origEmissive, origEmissiveInt, origRoughness, origMetalness, origEmissiveMap } = rec;
       if (isDefault) {
+        mat.color.copy(origColor);
+        if (typeof origRoughness === 'number') mat.roughness = origRoughness;
+        if (typeof origMetalness === 'number') mat.metalness = origMetalness;
+        if (mat.emissive) {
+          mat.emissive.copy(origEmissive);
+          mat.emissiveIntensity = origEmissiveInt;
+          mat.emissiveMap = origEmissiveMap || null;
+        }
+        mat.needsUpdate = true;
+      } else if (isPhoenix) {
         mat.color.copy(origColor);
         if (typeof origRoughness === 'number') mat.roughness = origRoughness;
         if (typeof origMetalness === 'number') mat.metalness = origMetalness;
@@ -803,7 +880,11 @@ export function createArcher() {
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           mats.forEach((bm) => {
             if (!bm._origBowColor && bm.color) bm._origBowColor = bm.color.clone();
-            if (isIce) {
+            if (isPhoenix) {
+              if (bm.color) bm.color.set('#fb923c');
+              if (bm.emissive) { bm.emissive.set('#ef4444'); bm.emissiveIntensity = 0.65; }
+              bm.roughness = 0.22; bm.metalness = 0.72;
+            } else if (isIce) {
               if (bm.color) bm.color.set('#bae6fd');
               if (bm.emissive) { bm.emissive.set('#0ea5e9'); bm.emissiveIntensity = 0.48; }
               bm.roughness = 0.2; bm.metalness = 0.65;
@@ -868,12 +949,17 @@ export function createArcher() {
       nockedArrow = null;
       if (modelRoot && modelRoot.parent) modelRoot.parent.remove(modelRoot);
       clonedMaterials.length = 0;
+      clothesMeshes.length = 0;
+      phoenixArmorNodes.forEach((n) => { if (n.parent) n.parent.remove(n); });
+      phoenixArmorNodes.length = 0;
+      phoenixArmorLoading = false;
 
       activeModelKey = modelKey;
       const clone = SkeletonUtils.clone(base);
       clone.traverse((obj) => {
         if (obj.isMesh || obj.isSkinnedMesh) {
           obj.frustumCulled = false;
+          if ((obj.name || '').toLowerCase().includes('clothes')) clothesMeshes.push(obj);
           if (Array.isArray(obj.material)) {
             obj.material = obj.material.map((m) => {
               const cm = m.clone();
@@ -925,6 +1011,10 @@ export function createArcher() {
     rightUpLegBone = findBone(modelRoot, ['rightupleg', 'right_up_leg']);
     leftLegBone = findBone(modelRoot, ['leftleg', 'left_leg']);
     rightLegBone = findBone(modelRoot, ['rightleg', 'right_leg']);
+    leftArmBone = findBone(modelRoot, ['leftarm', 'left_arm']);
+    rightArmBone = findBone(modelRoot, ['rightarm', 'right_arm']);
+    leftForeArmBone = findBone(modelRoot, ['leftforearm', 'left_forearm']);
+    rightForeArmBone = findBone(modelRoot, ['rightforearm', 'right_forearm']);
 
     mixer = new THREE.AnimationMixer(modelRoot);
     Object.keys(_shared.clips).forEach((k) => {
