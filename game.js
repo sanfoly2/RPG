@@ -291,7 +291,7 @@ function shouldUseArcher3D(p) {
   return !!(
     p &&
     is3DHeroClass(p.cls) &&
-    p.hp > 0 &&
+    (p.hp > 0 || state.playerDying) &&
     state.gameStarted &&
     !state.gameOver &&
     !archer3d.failed
@@ -716,7 +716,7 @@ const SKILL_GLB_FILES = {
   wshield:'./assets/skills/skill_guerreira_escudo_real.glb',
   wpull: './assets/skills/skill_guerreira_atracao.glb',
   wult:  './assets/skills/skill_guerreira_espada_celeste.glb',
-  mbasic:'./assets/skills/skill_mago_ataque_magico.glb',
+  mbasic:'./assets/skills/fireball.glb',
   mfire: './assets/skills/skill_mago_ataque_forte.glb',
   mnova: './assets/skills/skill_mago_lentidao.glb',
   mmeteor:'./assets/skills/skill_mago_area.glb',
@@ -1155,6 +1155,47 @@ function attach3DArrowToProjectile(pr, isMulti) {
   pr.targetWy = 0.58;
   pr.maxLife = pr.life;
   pr.isMulti = !!isMulti;
+}
+
+function attach3DFireballToProjectile(pr) {
+  if (!pr || !archer3d.ready || !archer3d.scene) return;
+  const url = SKILL_GLB_FILES.mbasic;
+  requestCampaignGLB(url);
+  const gltf = campaignGLB.cache.get(url);
+  if (!gltf || !gltf.scene) return;
+  const group = new THREE.Group();
+  const clone = gltf.scene.clone(true);
+  clone.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(clone);
+  const size = new THREE.Vector3();
+  const center = new THREE.Vector3();
+  box.getSize(size);
+  box.getCenter(center);
+  const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+  const s = 0.72 / maxDim;
+  clone.scale.setScalar(s);
+  clone.position.set(-center.x * s, -center.y * s, -center.z * s);
+  group.add(clone);
+  group.add(new THREE.PointLight(0xff6b1a, 1.8, 2.4));
+  const pos2d = world2Dto3D(pr.x, pr.y);
+  let wy = 1.08;
+  if (archer3d.archer && typeof archer3d.archer.getArrowOrigin === 'function') {
+    const o = archer3d.archer.getArrowOrigin();
+    if (o && Number.isFinite(o.y)) wy = Math.max(0.75, Math.min(1.45, o.y));
+  }
+  group.position.set(pos2d.wx, wy, pos2d.wz);
+  group.rotation.y = Math.PI * 0.5 - (pr.ang || 0);
+  archer3d.scene.add(group);
+  pr.mesh3d = group;
+  pr.isFireball3d = true;
+  pr.invisible = true;
+  pr.startWy = wy;
+  pr.targetWy = 0.92;
+  pr.maxLife = pr.life;
+  if (gltf.animations && gltf.animations.length > 0) {
+    pr.mixer3d = new THREE.AnimationMixer(clone);
+    pr.mixer3d.clipAction(gltf.animations[0]).play();
+  }
 }
 
 function triggerArcher3DAttack(ang, isMulti) {
@@ -3004,6 +3045,7 @@ function playerDeath(){
   document.getElementById('stun-vignette').classList.remove('show');
   persist();
   if(state.mode === 'duel'){
+    if (archer3d.ready && archer3d.archer && typeof archer3d.archer.triggerDeath === 'function') archer3d.archer.triggerDeath();
     state.gameOver = true;
     stopDuelTimers();
     stopDuel1v1RematchPoll();
@@ -3019,9 +3061,11 @@ function playerDeath(){
     return;
   }
   state.playerDying = true;
-  state.playerDying = false;
   state.gameOver = false;
   state.gameStarted = true;
+  if (archer3d.ready && archer3d.archer && typeof archer3d.archer.triggerDeath === 'function') {
+    archer3d.archer.triggerDeath();
+  }
   showWave('💀 VOCÊ MORREU!');
   const dieMode = state.mode;
   const diePhase = state.phase;
@@ -3043,6 +3087,7 @@ function playerDeath(){
 }
 function respawnInPhase(){
   document.getElementById('gameOverModal').classList.remove('show');
+  if (archer3d.ready && archer3d.archer && typeof archer3d.archer.resetDeath === 'function') archer3d.archer.resetDeath();
   if(state.mode === 'tower'){
     startTowerFloor();
     return;
@@ -3072,6 +3117,7 @@ function respawnInPhase(){
   toast('De volta à FASE ' + state.phase + '!', '#8bd48b');
 }
 function returnToLobbyFromDeath(){
+  if (archer3d.ready && archer3d.archer && typeof archer3d.archer.resetDeath === 'function') archer3d.archer.resetDeath();
   clearBattle3DScene();
   if(typeof leaveSanctuary === 'function') leaveSanctuary(); if(typeof stopDuelTimers==='function') stopDuelTimers(); if(typeof stopDuel1v1RematchPoll==='function') stopDuel1v1RematchPoll();
   document.getElementById('gameOverModal').classList.remove('show');
@@ -3151,6 +3197,7 @@ function tryBasicAttack(){
       isArrow: isArcher, isFireball: isMage, ang: ang, invisible: isArcher && use3D
     };
     if (isArcher && use3D) attach3DArrowToProjectile(basicPr, false);
+    if (isMage && use3D) attach3DFireballToProjectile(basicPr);
     state.projectiles.push(basicPr);
     if (isMage) {
       Audio.sfx.shootMagic();
@@ -4102,7 +4149,10 @@ function update(dt){
       const targetWy = typeof pr.targetWy === 'number' ? pr.targetWy : 0.58;
       const wy = startWy + (targetWy - startWy) * prog;
       pr.mesh3d.position.set(wx, wy, wz);
-      if(prevMeshPos){
+      if(pr.isFireball3d){
+        if(pr.mixer3d) pr.mixer3d.update(dt);
+        pr.mesh3d.rotation.y += dt * 4.5;
+      } else if(prevMeshPos){
         const delta3d = pr.mesh3d.position.clone().sub(prevMeshPos);
         if(delta3d.lengthSq() > 1e-8){
           pr.mesh3d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta3d.normalize());
@@ -4110,7 +4160,7 @@ function update(dt){
       }
     }
     if(pr.owner && pr.owner.isPlayer){
-      if(pr.mesh3d && Math.random() < 0.7) particle(pr.x, pr.y, pr.isMulti ? '#34d399' : '#fde047', 1, 22, 0.22);
+      if(pr.mesh3d && Math.random() < 0.7) particle(pr.x, pr.y, pr.isFireball ? '#ff7020' : (pr.isMulti ? '#34d399' : '#fde047'), 1, 22, 0.22);
       else if(!pr.invisible && Math.random() < 0.6) particle(pr.x, pr.y, pr.color, 1, 25, 0.25);
       for(const e of state.enemies){
         if(!isHostileToPlayer(e)) continue;

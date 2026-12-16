@@ -1370,6 +1370,14 @@ export function createArcher(options = {}) {
     playState('death', 0.12, 1.0, true);
   }
 
+  function resetDeath() {
+    isDead = false;
+    attackTimer = 0;
+    dashAnimTimer = 0;
+    hitAnimTimer = 0;
+    playState('idle', 0.1, 1.0, true);
+  }
+
   function ensureMountAttached() {
     if (mountInitStarted) return;
     mountInitStarted = true;
@@ -1803,6 +1811,7 @@ export function createArcher(options = {}) {
     triggerDash,
     triggerHit,
     triggerDeath,
+    resetDeath,
     update,
     dispose,
   };
