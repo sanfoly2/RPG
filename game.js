@@ -711,6 +711,10 @@ const SKILL_GLB_FILES = {
   aoe:   './assets/skills/skill_explosao_arcana.glb',
   rain:  './assets/skills/skill_chuva_flechas_energia.glb',
   shield:'./assets/skills/skill_escudo_runico.glb',
+  wbasic:'./assets/skills/skill_corte_navalha.glb',
+  wshield:'./assets/skills/skill_escudo_guerreira.glb',
+  wpull: './assets/skills/skill_puxao_guerreira.glb',
+  wult:  './assets/skills/skill_ult_espada_guerreira.glb',
 };
 
 const activeSkillVFX3D = [];
@@ -1166,18 +1170,31 @@ function syncArcher3DMeshPos(p, shakeX = 0, shakeY = 0) {
 }
 
 function spawn3DFallingSwordVFX(x2d, y2d) {
-  if (!archer3d.ready || !archer3d.scene || typeof createGreatSword3DModel !== 'function') return;
+  if (!archer3d.ready || !archer3d.scene) return;
   const { wx, wz } = world2Dto3D(x2d, y2d);
-  const sword = createGreatSword3DModel();
-  sword.scale.setScalar(3.4);
-  sword.rotation.x = Math.PI;
-  sword.rotation.y = Math.random() * Math.PI * 2;
+  const ultUrl = SKILL_GLB_FILES.wult;
+  requestCampaignGLB(ultUrl);
+  const cached = campaignGLB.cache.get(ultUrl);
+  let sword = null;
+  if (cached && cached.scene) {
+    sword = cached.scene.clone(true);
+    sword.scale.setScalar(2.4);
+  } else if (typeof createGreatSword3DModel === 'function') {
+    sword = createGreatSword3DModel();
+    if (sword) {
+      sword.scale.setScalar(3.2);
+      sword.rotation.x = Math.PI;
+    }
+  }
+  if (!sword) return;
+  sword.rotation.y = 0;
   sword.position.set(wx, 12.0, wz);
   archer3d.scene.add(sword);
   archer3d.effects.push({
     type: 'fallingSword',
     mesh: sword,
     wx, wz,
+    targetY: cached && cached.scene ? 3.8 : 0.28,
     elapsed: 0,
     impactDelay: 0.36,
     impacted: false,
@@ -1435,11 +1452,12 @@ function updateArcher3D(dt) {
       }
     } else if (fx.type === 'fallingSword') {
       fx.elapsed = (fx.elapsed || 0) + dt;
+      const landY = Number.isFinite(fx.targetY) ? fx.targetY : 0.28;
       if (fx.elapsed < fx.impactDelay) {
         const k = Math.min(1, fx.elapsed / fx.impactDelay);
-        fx.mesh.position.y = 12.0 + (0.28 - 12.0) * (k * k);
+        fx.mesh.position.y = 12.0 + (landY - 12.0) * (k * k);
       } else {
-        fx.mesh.position.y = 0.28;
+        fx.mesh.position.y = landY;
         if (!fx.impacted) {
           fx.impacted = true;
           const w = new THREE.Mesh(
@@ -3111,8 +3129,12 @@ function tryBasicAttack(){
         }
       }
     }
-    state.fx.push({type:'slash', x:p.x + Math.cos(ang)*p.range*0.5, y:p.y + Math.sin(ang)*p.range*0.5, ang, life:0.22, maxLife:0.22, color:isWarrior ? '#fbbf24' : p.color, radius: isWarrior ? 72 : 48});
-    spawnSkillVFX3D('basic', p.x + Math.cos(ang)*32, p.y + Math.sin(ang)*32, ang, 0.36, 0.95);
+    if (isWarrior) {
+      spawnSkillVFX3D('wbasic', p.x + Math.cos(ang)*44, p.y + Math.sin(ang)*44, ang, 0.28, 1.15);
+    } else {
+      state.fx.push({type:'slash', x:p.x + Math.cos(ang)*p.range*0.5, y:p.y + Math.sin(ang)*p.range*0.5, ang, life:0.22, maxLife:0.22, color:p.color, radius:48});
+      spawnSkillVFX3D('basic', p.x + Math.cos(ang)*32, p.y + Math.sin(ang)*32, ang, 0.36, 0.95);
+    }
     Audio.sfx.shoot();
   }
   if(state.mode === 'duel' && state.duelOutActions){
@@ -3274,8 +3296,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       entity.slow = 0;
       entity.stun = 0;
       floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
-      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.55, maxLife:0.55, radius:95, color:'#fde047'});
-      particle(entity.x, entity.y, '#fde047', 26, 200, 0.55);
+      spawnSkillVFX3D('wshield', entity.x, entity.y, 0, 3.0, 0.95, entity);
       break;
     }
     case 'wpull': {
@@ -3294,8 +3315,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
           pulled++;
         }
       });
-      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.5, maxLife:0.5, radius:460, color:'#38bdf8'});
-      particle(entity.x, entity.y, '#38bdf8', 32, 240, 0.6);
+      spawnSkillVFX3D('wpull', entity.x, entity.y, ang, 0.65, 1.9);
       if(pulled > 0) floatText(entity.x, entity.y - 34, '🧲 ATRAÇÃO!', '#38bdf8');
       break;
     }
@@ -6130,12 +6150,17 @@ function drawEnemy(e){
       ctx2d.beginPath(); ctx2d.moveTo(x + e.r*0.6, baseY - e.r*0.9); ctx2d.lineTo(x + e.r*0.3, baseY - e.r*1.4); ctx2d.lineTo(x + e.r*0.1, baseY - e.r*0.9); ctx2d.fill();
     }
   }
-  const bw = e.r*2;
-  const barY = y - e.r - 14;
-  ctx2d.fillStyle = 'rgba(0,0,0,.7)';
-  ctx2d.fillRect(x - bw/2 - 1, barY - 1, bw + 2, 5);
-  ctx2d.fillStyle = e.type === 'boss' ? '#ff2040' : '#e04040';
-  ctx2d.fillRect(x - bw/2, barY, bw*(e.hp/e.maxHp), 3);
+  const bw = Math.max(38, e.r * 2.2);
+  const barY = y + e.r + 10;
+  const pctHp = Math.max(0, Math.min(1, e.hp / e.maxHp));
+  ctx2d.fillStyle = 'rgba(0,0,0,.85)';
+  ctx2d.fillRect(x - bw/2 - 1.5, barY - 1.5, bw + 3, 9);
+  ctx2d.fillStyle = 'rgba(40,12,14,.9)';
+  ctx2d.fillRect(x - bw/2, barY, bw, 6);
+  ctx2d.fillStyle = e.type === 'boss' ? '#ff1744' : '#ef4444';
+  ctx2d.fillRect(x - bw/2, barY, bw * pctHp, 6);
+  ctx2d.fillStyle = 'rgba(255,255,255,.28)';
+  ctx2d.fillRect(x - bw/2, barY, bw * pctHp, 2);
   if(e.hitFlash > 0){
     ctx2d.globalAlpha = Math.min(1, e.hitFlash * 4);
     ctx2d.fillStyle = '#fff';
@@ -6746,26 +6771,115 @@ function vkbType(ch){
   vkbTarget.dispatchEvent(new Event('input', { bubbles: true }));
   updateVKBPreview();
 }
+let _vkbTarget = null, _vkbShift = false, _vkbMode = 'abc';
+function isPortraitRotated(){ return window.innerHeight > window.innerWidth; }
+function renderVKB(){
+  const box = document.getElementById('vkb');
+  if(!box || !_vkbTarget) return;
+  const rows = _vkbMode === '123'
+    ? [
+        ['1','2','3','4','5','6','7','8','9','0'],
+        ['@','#','$','_','&','-','+','(',')','/'],
+        ['ABC','.',',','!','?',':','*','⌫']
+      ]
+    : [
+        ['q','w','e','r','t','y','u','i','o','p'],
+        ['a','s','d','f','g','h','j','k','l'],
+        ['⇧','z','x','c','v','b','n','m','⌫'],
+        ['123',' ','OK']
+      ];
+  const val = _vkbTarget.value || '';
+  const ph = _vkbTarget.getAttribute('placeholder') || 'Digite aqui';
+  box.innerHTML = `
+    <div class="vkb-bar">
+      <span class="vkb-label">⌨️ ${ph}</span>
+      <div class="vkb-preview">${val ? val.replace(/</g,'&lt;') : '<span style="opacity:.45">...</span>'}</div>
+      <button type="button" class="vkb-close" id="vkbDoneBtn">Fechar</button>
+    </div>` + rows.map(r => `<div class="vkb-row">${r.map(k => {
+      let label = k, cls = 'vkb-key';
+      if(k === ' '){ label = 'ESPAÇO'; cls += ' space'; }
+      else if(k === 'OK'){ cls += ' ok'; }
+      else if(k === '⇧'){ cls += ' wide' + (_vkbShift ? ' shift-on' : ''); }
+      else if(k === '⌫' || k === '123' || k === 'ABC'){ cls += ' wide'; }
+      else if(_vkbShift && /^[a-z]$/.test(k)) label = k.toUpperCase();
+      return `<button type="button" class="${cls}" data-k="${k}">${label}</button>`;
+    }).join('')}</div>`).join('');
+  const doneBtn = document.getElementById('vkbDoneBtn');
+  if(doneBtn) doneBtn.onclick = (ev) => { ev.preventDefault(); closeVKB(); };
+  box.querySelectorAll('.vkb-key').forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.preventDefault();
+      if(!_vkbTarget) return;
+      const k = btn.getAttribute('data-k');
+      const maxLen = parseInt(_vkbTarget.getAttribute('maxlength') || '64', 10);
+      if(k === 'OK'){ closeVKB(); return; }
+      if(k === '123'){ _vkbMode = '123'; renderVKB(); return; }
+      if(k === 'ABC'){ _vkbMode = 'abc'; renderVKB(); return; }
+      if(k === '⇧'){ _vkbShift = !_vkbShift; renderVKB(); return; }
+      let cur = _vkbTarget.value || '';
+      if(k === '⌫'){
+        cur = cur.slice(0, -1);
+      } else {
+        const ch = (_vkbShift && /^[a-z]$/.test(k)) ? k.toUpperCase() : k;
+        if(cur.length < maxLen) cur += ch;
+        if(_vkbShift && /^[a-z]$/.test(k)) _vkbShift = false;
+      }
+      _vkbTarget.value = cur;
+      _vkbTarget.dispatchEvent(new Event('input', { bubbles: true }));
+      renderVKB();
+    };
+  });
+}
 function openVKB(inputEl){
   if(!inputEl) return;
-  inputEl.removeAttribute('readonly');
-  inputEl.removeAttribute('inputmode');
-  try { inputEl.focus(); } catch(e){}
+  if(!isPortraitRotated()){
+    inputEl.removeAttribute('readonly');
+    inputEl.removeAttribute('inputmode');
+    try { inputEl.focus(); } catch(e){}
+    return;
+  }
+  _vkbTarget = inputEl;
+  _vkbShift = (inputEl.value || '').length === 0;
+  _vkbMode = 'abc';
+  inputEl.setAttribute('readonly', 'readonly');
+  inputEl.setAttribute('inputmode', 'none');
+  const box = document.getElementById('vkb');
+  if(box) box.classList.add('show');
+  const mod = inputEl.closest('.modal');
+  if(mod) mod.classList.add('vkb-open');
+  renderVKB();
 }
-function closeVKB(){}
-(function setupNativeKeyboardLandscape(){
+function closeVKB(){
+  const box = document.getElementById('vkb');
+  if(box) box.classList.remove('show');
+  document.querySelectorAll('.modal.vkb-open').forEach(m => m.classList.remove('vkb-open'));
+  _vkbTarget = null;
+}
+(function setupLandscapeKeyboardRouter(){
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    if(!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
+    if(t.type === 'range' || t.type === 'checkbox' || t.type === 'radio') return;
+    if(isPortraitRotated()){
+      e.preventDefault();
+      openVKB(t);
+    }
+  });
   document.addEventListener('focusin', (e) => {
     const t = e.target;
     if(!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA')) return;
     if(t.type === 'range' || t.type === 'checkbox' || t.type === 'radio') return;
-    t.removeAttribute('readonly');
-    t.removeAttribute('inputmode');
-    document.body.classList.add('kb-active');
-    try { if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); } catch(err){}
-    setTimeout(() => {
-      layout();
-      try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch(err){}
-    }, 180);
+    if(isPortraitRotated()){
+      t.setAttribute('readonly', 'readonly');
+      t.setAttribute('inputmode', 'none');
+      try { t.blur(); } catch(err){}
+      openVKB(t);
+    } else {
+      t.removeAttribute('readonly');
+      t.removeAttribute('inputmode');
+      document.body.classList.add('kb-active');
+      setTimeout(() => { layout(); }, 180);
+    }
   });
   document.addEventListener('focusout', () => {
     setTimeout(() => {
@@ -6872,7 +6986,22 @@ function startClassPickerHeroAnim(){
           yaw: Math.sin(t * 1.1 + i * 0.7) * 0.25
         });
         if (!drew) {
-          drawHeroModel(c2, item.cv.width * 0.5, item.cv.height * 0.62, 34, item.cls, save.equippedSkin || 'default', 0, Math.PI * 0.5 + Math.sin(t * 1.1 + i * 0.7) * 0.25, t, null, 0, 'female');
+          if (item.cls === 'warrior') {
+            c2.save();
+            const cx = item.cv.width * 0.5, cy = item.cv.height * 0.52;
+            c2.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+            c2.lineWidth = 3;
+            c2.beginPath();
+            c2.arc(cx, cy, 22, t * 4, t * 4 + Math.PI * 1.45);
+            c2.stroke();
+            c2.fillStyle = '#fde047';
+            c2.font = '700 11px sans-serif';
+            c2.textAlign = 'center';
+            c2.fillText('Carregando 3D...', cx, cy + 40);
+            c2.restore();
+          } else {
+            drawHeroModel(c2, item.cv.width * 0.5, item.cv.height * 0.62, 34, item.cls, save.equippedSkin || 'default', 0, Math.PI * 0.5 + Math.sin(t * 1.1 + i * 0.7) * 0.25, t, null, 0, 'female');
+          }
         }
       }
     } finally {
@@ -6926,7 +7055,7 @@ function showClassPicker(){
   nameInput.oninput = () => { pendingName = nameInput.value.trim(); updateConfirmBtn(); };
   renderClassCards();
   updateConfirmBtn();
-  setTimeout(() => { nameInput.removeAttribute('readonly'); nameInput.focus(); }, 250);
+  setTimeout(() => { if(!isPortraitRotated()){ nameInput.removeAttribute('readonly'); nameInput.focus(); } else { nameInput.setAttribute('readonly','readonly'); } }, 250);
 }
 document.getElementById('confirmCharBtn').addEventListener('click', async () => {
   if(!pendingClass){ toast('Escolha uma classe', '#ff6b6b'); return; }
@@ -7290,7 +7419,7 @@ function drawLobbyBgFromGLB(bgCtx, bw, bh, t) {
 
 // Pré-carrega imediatamente o modelo base 3D e cenário para aparecerem rápido no lobby
 try { preloadArcherBase(); } catch (e) {}
-try { if (typeof save !== 'undefined' && save && save.cls === 'warrior') preloadWarriorBase(); } catch (e) {}
+try { preloadWarriorBase(); } catch (e) {}
 try { loadLobbyBgFromGLB(); } catch (e) {}
 try { initArcherPreview3D(); } catch (e) {}
 

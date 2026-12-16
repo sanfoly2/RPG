@@ -888,7 +888,7 @@ export function createArcher(options = {}) {
         if (swordGroup && swordGroup.parent) swordGroup.parent.remove(swordGroup);
         const invBase = _shared.warriorBaseScale > 0 ? (1 / _shared.warriorBaseScale) : 100;
         swordGroup = new THREE.Group();
-        swordGroup.rotation.set(Math.PI * 0.48, 0, -Math.PI * 0.06);
+        swordGroup.rotation.set(-Math.PI * 0.46, 0, Math.PI * 0.08);
         const swordClone = swordTemplate.clone(true);
         swordClone.scale.setScalar(_shared.swordNormScale * invBase);
         swordGroup.add(swordClone);
