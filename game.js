@@ -1,6 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js';
 import { createArcherMobileController } from './archerMobileController.js';
 
@@ -6055,193 +6053,78 @@ function startAuthHeroesAnim(){
   authHeroesAnimId = requestAnimationFrame(frame);
 }
 
-const lobbyBg3d = {
-  canvas: null,
-  renderer: null,
-  scene: null,
-  camera: null,
-  mixer: null,
-  root: null,
-  isBackdropPlane: false,
-  planeSize: new THREE.Vector2(16, 9),
-  baseCamPos: new THREE.Vector3(0, 4.5, 12),
-  lookTarget: new THREE.Vector3(0, 2.0, 0),
+const lobbyBgImg = {
+  img: null,
   ready: false,
-  failed: false,
   loading: false,
-  glbLoaded: false,
-  lastTime: 0
+  failed: false
 };
 
-function initLobbyBg3D(canvasEl) {
-  if (!canvasEl) return false;
-  if (lobbyBg3d.ready && lobbyBg3d.canvas === canvasEl) return true;
-  if (lobbyBg3d.failed) return false;
-  try {
-    const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, alpha: false, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.setClearColor(0x14221a, 1);
-
-    const scene = new THREE.Scene();
-    const hemi = new THREE.HemisphereLight(0xfff6dc, 0x3b5230, 1.4);
-    scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xffe7b3, 2.1);
-    sun.position.set(14, 22, 12);
-    scene.add(sun);
-
-    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 300);
-    camera.position.copy(lobbyBg3d.baseCamPos);
-    camera.lookAt(lobbyBg3d.lookTarget);
-
-    lobbyBg3d.canvas = canvasEl;
-    lobbyBg3d.renderer = renderer;
-    lobbyBg3d.scene = scene;
-    lobbyBg3d.camera = camera;
-    lobbyBg3d.ready = true;
-    lobbyBg3d.lastTime = performance.now();
-
-    if (!lobbyBg3d.loading && !lobbyBg3d.glbLoaded) {
-      lobbyBg3d.loading = true;
-      const gltfLoader = new GLTFLoader();
+function loadLobbyBgFromGLB() {
+  if (lobbyBgImg.ready || lobbyBgImg.loading || lobbyBgImg.failed) return;
+  lobbyBgImg.loading = true;
+  (async () => {
+    const urls = [
+      './assets/cenarios/cenario_principal_jogo.glb',
+      './cenarios/cenario_principal_jogo.glb',
+      './assets/cenario_principal_jogo.glb'
+    ];
+    for (const u of urls) {
       try {
-        const draco = new DRACOLoader();
-        draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
-        gltfLoader.setDRACOLoader(draco);
+        const res = await fetch(encodeURI(u));
+        if (!res.ok) continue;
+        const buf = await res.arrayBuffer();
+        if (buf.byteLength < 28) continue;
+        const dv = new DataView(buf);
+        if (dv.getUint32(0, true) !== 0x46546C67) continue;
+        const jsonLen = dv.getUint32(12, true);
+        const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+        const binStart = 20 + jsonLen + 8;
+        const imgDef = gltf.images && gltf.images[0];
+        if (!imgDef || imgDef.bufferView === undefined) continue;
+        const bv = gltf.bufferViews[imgDef.bufferView];
+        const off = binStart + (bv.byteOffset || 0);
+        const imgBytes = new Uint8Array(buf, off, bv.byteLength);
+        const blob = new Blob([imgBytes], { type: imgDef.mimeType || 'image/jpeg' });
+        const blobUrl = URL.createObjectURL(blob);
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = reject;
+          img.src = blobUrl;
+        });
+        lobbyBgImg.img = img;
+        lobbyBgImg.ready = true;
+        lobbyBgImg.loading = false;
+        return;
       } catch (e) {}
-
-      const candidateUrls = [
-        './assets/cenarios/cenario_principal_jogo.glb',
-        './cenarios/cenario_principal_jogo.glb',
-        './assets/cenario_principal_jogo.glb'
-      ];
-      const tryLoad = (idx) => {
-        if (idx >= candidateUrls.length) {
-          lobbyBg3d.loading = false;
-          lobbyBg3d.failed = true;
-          console.warn('[LobbyBg3D] Não foi possível carregar cenario_principal_jogo.glb');
-          return;
-        }
-        gltfLoader.load(
-          encodeURI(candidateUrls[idx]),
-          (gltf) => {
-            const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-            if (!root) { tryLoad(idx + 1); return; }
-            const box = new THREE.Box3().setFromObject(root);
-            const size = box.getSize(new THREE.Vector3());
-            const center = box.getCenter(new THREE.Vector3());
-            const maxDim = Math.max(size.x, size.y, size.z, 1);
-            const isFlatBackdrop = size.z < 0.05 || (size.z / maxDim) < 0.02;
-            lobbyBg3d.isBackdropPlane = isFlatBackdrop;
-
-            if (isFlatBackdrop) {
-              root.position.set(-center.x, -center.y, -center.z);
-              root.traverse((obj) => {
-                if (obj.isMesh && obj.material) {
-                  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-                  const newMats = mats.map((m) => {
-                    if (m && m.map) {
-                      m.map.colorSpace = THREE.SRGBColorSpace;
-                      m.map.generateMipmaps = false;
-                      m.map.minFilter = THREE.LinearFilter;
-                      m.map.magFilter = THREE.LinearFilter;
-                      m.map.wrapS = THREE.ClampToEdgeWrapping;
-                      m.map.wrapT = THREE.ClampToEdgeWrapping;
-                      m.map.needsUpdate = true;
-                      return new THREE.MeshBasicMaterial({ map: m.map, side: THREE.DoubleSide, toneMapped: false });
-                    }
-                    return m;
-                  });
-                  obj.material = Array.isArray(obj.material) ? newMats : newMats[0];
-                }
-              });
-              lobbyBg3d.planeSize.set(Math.max(1, size.x), Math.max(1, size.y));
-              lobbyBg3d.lookTarget.set(0, 0, 0);
-            } else {
-              renderer.toneMapping = THREE.ACESFilmicToneMapping;
-              renderer.toneMappingExposure = 1.15;
-              scene.fog = new THREE.FogExp2(0xd9e8d8, 0.0085);
-              const scale = 28 / maxDim;
-              root.scale.setScalar(scale);
-              root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-              root.traverse((obj) => {
-                if (obj.isMesh && obj.material) {
-                  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-                  mats.forEach((m) => {
-                    if (m && m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-                  });
-                }
-              });
-              const nBox = new THREE.Box3().setFromObject(root);
-              const nSize = nBox.getSize(new THREE.Vector3());
-              const camDist = Math.max(8, Math.min(22, nSize.z * 0.52 + 3.5));
-              const camH = Math.max(2.2, Math.min(9.5, nSize.y * 0.34 + 1.1));
-              lobbyBg3d.baseCamPos.set(nSize.x * 0.05, camH, camDist);
-              lobbyBg3d.lookTarget.set(0, Math.max(1.2, nSize.y * 0.24), 0);
-            }
-
-            scene.add(root);
-            lobbyBg3d.root = root;
-            if (gltf.animations && gltf.animations.length > 0) {
-              lobbyBg3d.mixer = new THREE.AnimationMixer(root);
-              gltf.animations.forEach((clip) => lobbyBg3d.mixer.clipAction(clip).play());
-            }
-
-            lobbyBg3d.glbLoaded = true;
-            lobbyBg3d.loading = false;
-          },
-          undefined,
-          () => tryLoad(idx + 1)
-        );
-      };
-      tryLoad(0);
     }
-    return true;
-  } catch (e) {
-    lobbyBg3d.failed = true;
-    return false;
-  }
+    lobbyBgImg.loading = false;
+    lobbyBgImg.failed = true;
+  })();
 }
 
-function renderLobbyBg3D(bw, bh, t, now) {
-  if (!lobbyBg3d.ready || !lobbyBg3d.renderer || !lobbyBg3d.camera) return false;
-  const dt = Math.min(0.05, Math.max(0.004, (now - (lobbyBg3d.lastTime || now)) / 1000));
-  lobbyBg3d.lastTime = now;
-  if (lobbyBg3d.lastBw !== bw || lobbyBg3d.lastBh !== bh) {
-    lobbyBg3d.lastBw = bw;
-    lobbyBg3d.lastBh = bh;
-    lobbyBg3d.renderer.setSize(bw, bh, false);
-  }
-  const aspect = bw / Math.max(1, bh);
-  if (Math.abs(lobbyBg3d.camera.aspect - aspect) > 0.001) {
-    lobbyBg3d.camera.aspect = aspect;
-    lobbyBg3d.camera.updateProjectionMatrix();
-  }
-  if (lobbyBg3d.mixer) lobbyBg3d.mixer.update(dt);
-
-  if (lobbyBg3d.isBackdropPlane) {
-    const halfTan = Math.tan(THREE.MathUtils.degToRad(lobbyBg3d.camera.fov * 0.5));
-    const dFitH = lobbyBg3d.planeSize.y / (2 * halfTan);
-    const dFitW = lobbyBg3d.planeSize.x / (2 * halfTan * aspect);
-    const dist = Math.min(dFitH, dFitW) * 0.96;
-    lobbyBg3d.camera.position.set(
-      Math.sin(t * 0.35) * 0.12,
-      Math.sin(t * 0.25) * 0.05,
-      dist
-    );
-    lobbyBg3d.camera.lookAt(0, 0, 0);
-  } else {
-    lobbyBg3d.camera.position.set(
-      lobbyBg3d.baseCamPos.x + Math.sin(t * 0.28) * 0.35,
-      lobbyBg3d.baseCamPos.y + Math.sin(t * 0.2) * 0.12,
-      lobbyBg3d.baseCamPos.z
-    );
-    lobbyBg3d.camera.lookAt(lobbyBg3d.lookTarget);
-  }
-  lobbyBg3d.renderer.render(lobbyBg3d.scene, lobbyBg3d.camera);
+function drawLobbyBgFromGLB(bgCtx, bw, bh, t) {
+  if (!lobbyBgImg.ready || !lobbyBgImg.img) return false;
+  const img = lobbyBgImg.img;
+  const iw = img.naturalWidth || img.width || 1344;
+  const ih = img.naturalHeight || img.height || 756;
+  const scale = Math.max(bw / iw, bh / ih) * 1.03;
+  const dw = iw * scale;
+  const dh = ih * scale;
+  const swayX = Math.sin(t * 0.35) * Math.min(10, (dw - bw) * 0.45 + 4);
+  const swayY = Math.sin(t * 0.25) * Math.min(6, (dh - bh) * 0.45 + 2);
+  const dx = (bw - dw) * 0.5 + swayX;
+  const dy = (bh - dh) * 0.5 + swayY;
+  bgCtx.drawImage(img, dx, dy, dw, dh);
   return true;
 }
+
+// Pré-carrega o cenário e o modelo 3D da arqueira assim que o jogo abre para aparecerem rápido no lobby
+setTimeout(() => {
+  try { loadLobbyBgFromGLB(); } catch (e) {}
+  try { initArcherPreview3D(); } catch (e) {}
+}, 80);
 
 let _lastAvatarSig = '';
 function renderLobbyAvatarPortrait(force = false) {
@@ -6254,7 +6137,22 @@ function renderLobbyAvatarPortrait(force = false) {
   if (!force && sig === _lastAvatarSig && avCv._drawnOk) return;
   const avCtx = avCv.getContext('2d');
   if (!avCtx) return;
-  avCtx.clearRect(0, 0, avCv.width, avCv.height);
+
+  // Mostra cache instantâneo do retrato enquanto o modelo 3D termina de carregar
+  if (!avCv._cacheTried) {
+    avCv._cacheTried = true;
+    try {
+      const cached = localStorage.getItem('epicos_avatar_v1_' + sig);
+      if (cached) {
+        const tmpImg = new Image();
+        tmpImg.onload = () => {
+          if (!avCv._drawnOk) avCtx.drawImage(tmpImg, 0, 0, avCv.width, avCv.height);
+        };
+        tmpImg.src = cached;
+      }
+    } catch (e) {}
+  }
+
   const ok = drawArcher3DPreview(avCtx, avCv.width * 0.5, avCv.height * 0.5, avCv.width, {
     isPortrait: true,
     gender: g,
@@ -6266,7 +6164,9 @@ function renderLobbyAvatarPortrait(force = false) {
   if (ok) {
     _lastAvatarSig = sig;
     avCv._drawnOk = true;
+    try { localStorage.setItem('epicos_avatar_v1_' + sig, avCv.toDataURL('image/png')); } catch (e) {}
   } else if (archerPreview3d.failed && !avCv._drawnOk) {
+    avCtx.clearRect(0, 0, avCv.width, avCv.height);
     drawHeroModel(avCtx, avCv.width * 0.5, avCv.height * 0.85, 32, save.cls || 'archer', activeLobbySkin, 0, 0, 0, null, 0);
     avCv._drawnOk = true;
   }
@@ -6279,8 +6179,8 @@ function startLobbyHeroAnim(){
   const mp = document.getElementById('modePicker');
   if(!cv) return;
   const c2 = cv.getContext('2d');
-  const use3DBg = bgCv ? initLobbyBg3D(bgCv) : false;
-  const bgCtx = (!use3DBg && bgCv) ? bgCv.getContext('2d') : null;
+  const bgCtx = bgCv ? bgCv.getContext('2d') : null;
+  loadLobbyBgFromGLB();
   const embers = Array.from({length:14}, (_,i) => ({ x:(i*43)%cv.width, y:(i*61)%cv.height, sp:12+(i%5)*5, sz:1.4+(i%3)*0.8, ph:i*0.9 }));
   let lastBgDraw = 0;
   function drawFrame(now){
@@ -6290,22 +6190,17 @@ function startLobbyHeroAnim(){
     if(modalOpen) return;
     try {
     const t = now * 0.001;
-    if(bgCv){
+    if(bgCv && bgCtx){
       const bw = Math.max(320, mp.clientWidth || window.innerWidth || 800);
       const bh = Math.max(240, mp.clientHeight || window.innerHeight || 450);
-      if(lobbyBg3d.ready && !lobbyBg3d.failed){
-        renderLobbyBg3D(bw, bh, t, now);
-      } else {
-        const fbCtx = bgCtx || bgCv.getContext('2d');
-        if(fbCtx){
-          const resized = (bgCv.width !== bw || bgCv.height !== bh);
-          if(resized){ bgCv.width = bw; bgCv.height = bh; }
-          if(resized || (now - lastBgDraw) >= 66){
-            lastBgDraw = now;
-            fbCtx.setTransform(1, 0, 0, 1, 0, 0);
-            fbCtx.globalAlpha = 1;
-            drawLobbyBg(fbCtx, bw, bh, t);
-          }
+      const resized = (bgCv.width !== bw || bgCv.height !== bh);
+      if(resized){ bgCv.width = bw; bgCv.height = bh; }
+      if(resized || (now - lastBgDraw) >= 45){
+        lastBgDraw = now;
+        bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+        bgCtx.globalAlpha = 1;
+        if(!drawLobbyBgFromGLB(bgCtx, bw, bh, t)){
+          drawLobbyBg(bgCtx, bw, bh, t);
         }
       }
     }
