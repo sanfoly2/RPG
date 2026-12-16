@@ -257,6 +257,13 @@ function initArcher3D() {
     archer3d.arrowAuraMulti = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.ready = true;
     if (typeof SKILL_GLB_FILES !== 'undefined') Object.values(SKILL_GLB_FILES).forEach((u) => requestCampaignGLB(u));
+    if (typeof requestCampaignGLB === 'function') {
+      requestCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb');
+      requestCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb');
+      requestCampaignGLB('./assets/skins/skin_fenix_arqueira.glb');
+      requestCampaignGLB('./assets/skins/arco_fenix.glb');
+      requestCampaignGLB('./assets/skins/flecha_fenix.glb');
+    }
     syncArcher3DRendererSize();
   } catch (err) {
     console.warn('3D Archer fallback to 2D:', err);
@@ -575,7 +582,7 @@ function getCampaignEnemyGLBUrl(e) {
 }
 
 function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
-  const grp = archer3d.campaignGroup;
+  const grp = (state.mode === 'campaign' && archer3d.campaignGroup) ? archer3d.campaignGroup : archer3d.scene;
   if (!grp) return;
   const activeSet = new Set();
   const enemies = state.enemies || [];
@@ -645,27 +652,14 @@ const SKILL_GLB_FILES = {
 const activeSkillVFX3D = [];
 
 function spawnSkillVFX3D(kind, x2d, y2d, ang = 0, duration = 0.55, scale = 1.0, followEntity = null) {
+  if (!archer3d.ready && !archer3d.failed) initArcher3D();
   if (!archer3d.ready || !archer3d.scene || archer3d.failed) return;
   const url = SKILL_GLB_FILES[kind];
   if (!url) return;
   requestCampaignGLB(url);
-  const gltf = campaignGLB.cache.get(url);
-  if (!gltf || !gltf.scene) return;
-
-  const mesh = gltf.scene.clone(true);
-  mesh.scale.multiplyScalar(scale);
-  const { wx, wz } = world2Dto3D(x2d, y2d);
-  mesh.position.set(wx, 0, wz);
-  mesh.rotation.y = Math.PI * 0.5 - ang;
-
-  const mixer = new THREE.AnimationMixer(mesh);
-  if (gltf.animations && gltf.animations.length > 0) {
-    const act = mixer.clipAction(gltf.animations[0]);
-    act.play();
-  }
-  archer3d.scene.add(mesh);
   activeSkillVFX3D.push({
-    mesh, mixer, life: duration, maxLife: duration,
+    url, mesh: null, mixer: null, ang, scale: scale * 1.35,
+    life: duration, maxLife: duration,
     x: x2d, y: y2d, followEntity,
   });
 }
@@ -674,19 +668,36 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
   if (!archer3d.ready || !archer3d.scene) return;
   for (let i = activeSkillVFX3D.length - 1; i >= 0; i--) {
     const fx = activeSkillVFX3D[i];
+    if (!fx.mesh) {
+      const gltf = campaignGLB.cache.get(fx.url);
+      if (gltf && gltf.scene) {
+        const mesh = gltf.scene.clone(true);
+        mesh.scale.multiplyScalar(fx.scale);
+        mesh.rotation.y = Math.PI * 0.5 - fx.ang;
+        const mixer = new THREE.AnimationMixer(mesh);
+        if (gltf.animations && gltf.animations.length > 0) {
+          mixer.clipAction(gltf.animations[0]).play();
+        }
+        archer3d.scene.add(mesh);
+        fx.mesh = mesh;
+        fx.mixer = mixer;
+      }
+    }
     if (dt > 0) {
       fx.life -= dt;
       if (fx.mixer) fx.mixer.update(dt);
     }
     if (fx.life <= 0) {
-      archer3d.scene.remove(fx.mesh);
+      if (fx.mesh) archer3d.scene.remove(fx.mesh);
       activeSkillVFX3D.splice(i, 1);
       continue;
     }
-    const tx = fx.followEntity ? fx.followEntity.x : fx.x;
-    const ty = fx.followEntity ? fx.followEntity.y : fx.y;
-    const { wx, wz } = world2Dto3D(tx + shakeX, ty + shakeY);
-    fx.mesh.position.set(wx, 0, wz);
+    if (fx.mesh) {
+      const tx = fx.followEntity ? fx.followEntity.x : fx.x;
+      const ty = fx.followEntity ? fx.followEntity.y : fx.y;
+      const { wx, wz } = world2Dto3D(tx + shakeX, ty + shakeY);
+      fx.mesh.position.set(wx, 0.18, wz);
+    }
   }
 }
 
@@ -750,7 +761,7 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
 
 function build3DArrowGroup(isMulti) {
   const grp = new THREE.Group();
-  const fbArrow = createArrow3DModel(isMulti);
+  const fbArrow = createArrow3DModel(isMulti, save.equippedSkin === 'phoenix');
   if (fbArrow) {
     fbArrow.scale.set(1.85, 1.35, 1.85);
     grp.add(fbArrow);
@@ -1179,7 +1190,8 @@ function updateArcher3D(dt) {
   const p = state.player;
   const activeArcher = shouldUseArcher3D(p);
   const activeCampaign = shouldRenderCampaign3D();
-  const active = activeArcher || activeCampaign || activeSkillVFX3D.length > 0;
+  const activeBattle3D = !!(state.gameStarted && !state.gameOver && state.mode !== 'sanctuary' && !archer3d.failed);
+  const active = activeArcher || activeCampaign || activeBattle3D || activeSkillVFX3D.length > 0;
   if (active && !archer3d.ready && !archer3d.failed) initArcher3D();
   if (!archer3d.canvas) return;
   if (!active || !archer3d.ready) {
@@ -1201,6 +1213,9 @@ function updateArcher3D(dt) {
   archer3d.canvas.style.display = 'block';
   if (archer3d.archer && archer3d.archer.mesh) archer3d.archer.mesh.visible = activeArcher;
   try { updateCampaign3D(dt, 0, 0); } catch (e) { console.warn('[Campaign3D]', e); }
+  if (!activeCampaign && activeBattle3D) {
+    try { syncCampaignEnemies3D(dt, 0, 0); } catch (e) { console.warn('[BattleEnemies3D]', e); }
+  }
   try { updateSkillVFX3D(dt, 0, 0); } catch (e) { console.warn('[SkillVFX3D]', e); }
   if (!activeArcher) return;
 
@@ -1372,7 +1387,8 @@ function updateArcher3D(dt) {
 function renderArcher3D(shakeX = 0, shakeY = 0) {
   const activeArcher = shouldUseArcher3D(state.player);
   const activeCampaign = shouldRenderCampaign3D();
-  if (!archer3d.ready || (!activeArcher && !activeCampaign && activeSkillVFX3D.length === 0)) {
+  const activeBattle3D = !!(state.gameStarted && !state.gameOver && state.mode !== 'sanctuary' && !archer3d.failed);
+  if (!archer3d.ready || (!activeArcher && !activeCampaign && !activeBattle3D && activeSkillVFX3D.length === 0)) {
     if (archer3d.canvas) archer3d.canvas.style.display = 'none';
     return;
   }
@@ -1425,7 +1441,8 @@ function tryFullscreen(){
 
 /* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */
 const SKINS = {
-  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
+  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'},
+  phoenix:    {name:'Skin de Fênix', price:1, currency:'gold', theme:'#ff2a1f', accent:'#ffb703', body:'#9b111e', pants:'#590d14', skin:'#ffd8a8', fx:'phoenix', isGLB:true}
 };
 function calcSkinPower(s){
   if(!s || !s.statBonus) return 0;
@@ -2503,7 +2520,7 @@ function createEnemy(type, x, y, phase){
   let displayName = t.name;
   let walkStyle = t.ranged ? 'strafe' : 'charge';
   let homingTurnRate = (state.mode === 'campaign' && t.ranged) ? 0.42 : 0;
-  if (state.mode === 'campaign' && type === 'boss') {
+  if (type === 'boss') {
     const bossIdx = ((Math.max(1, Math.floor(phase / 5)) - 1) % CAMPAIGN_BOSS_LIST.length);
     bossSpec = CAMPAIGN_BOSS_LIST[bossIdx];
     displayName = bossSpec.name;
@@ -3662,6 +3679,9 @@ function update(dt){
     resolveCampaignTreeCollisions(p);
     const c = clampToMap(p.x, p.y, p.r); p.x = c.x; p.y = c.y;
     if(moving) p.walkAnim += dt * (getActiveMount() ? 15 : 12); else p.walkAnim *= 0.85;
+    if(moving && save.equippedSkin === 'phoenix' && Math.random() < 0.85){
+      state.particles.push({ x: p.x + rand(-10,10), y: p.y + 10 + rand(-4,6), vx: rand(-22,22), vy: rand(-30,10), color: Math.random() < 0.65 ? '#ff2a1f' : '#ff6b1a', life: 0.55, maxLife: 0.55, r: rand(3.5,6.5) });
+    }
     const actMt = getActiveMount();
     if(moving && actMt && actMt.currency === 'diamond' && Math.random() < 0.65){
       state.particles.push({ x: p.x + rand(-10,10), y: p.y + 12, vx: rand(-25,25), vy: rand(-35,-10), color: Math.random()<0.5?actMt.mane:actMt.accent, life: 0.45, maxLife: 0.45, r: rand(2.5,4.5) });
@@ -5806,7 +5826,7 @@ function drawEnemy(e){
   ctx2d.fillStyle = grd;
   ctx2d.beginPath(); ctx2d.arc(x, y, e.r*2, 0, Math.PI*2); ctx2d.fill();
   const walk = e.walkAnim || 0, bob = Math.sin(walk) * 2, baseY = y + bob;
-  if(e._hasGLB3D && state.mode === 'campaign') {
+  if(e._hasGLB3D) {
     // 3D GLB renderizado em #c3d; mantém sombra, aura e barra de vida em 2D
   } else if(e.type === 'slime'){
     const squash = 1 + Math.sin(walk*2) * 0.08;
