@@ -19,7 +19,7 @@ const ANIM_FILES = {
 
 const TARGET_HEIGHT = 1.85;
 const TARGET_BOW_LENGTH = 1.18;
-const TARGET_ARROW_LENGTH = 0.88;
+const TARGET_ARROW_LENGTH = 1.45;
 
 // Cache global compartilhado entre Lobby, Batalha e Perfil para não baixar os FBX múltiplas vezes
 const _shared = {
@@ -354,7 +354,7 @@ function ensureBaseModel() {
       // Pré-carrega arco, flecha e animações essenciais em paralelo
       ensureBowModel();
       ensureArrowModel();
-      ['run', 'shoot', 'walk', 'mountIdle'].forEach((k) => ensureClip(k));
+      ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
       setTimeout(() => {
         ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
       }, 300);
@@ -564,6 +564,7 @@ export function createArcher() {
   let isCurrentlyMounted = false;
   let handBone = null;
   let leftHandBone = null;
+  let leftHandMiddle1Bone = null;
   let hipsBone = null;
   let spineLowerBone = null;
   let spineMidBone = null;
@@ -701,7 +702,8 @@ export function createArcher() {
       const bowClone = bowTemplate.clone(true);
       bowClone.scale.setScalar(_shared.bowNormScale * invBase);
       bowClone.rotation.set(0, 0, 0);
-      bowClone.position.set(0, 0, 0);
+      // Desloca o arco levemente para trás no eixo X para a empunhadura de madeira ficar no centro da palma
+      bowClone.position.set(-0.035 * invBase, 0, 0);
       bowGroup.add(bowClone);
 
       // Flecha encaixada no arco ao mirar/atirar (ponta em +X, saindo pela frente do arco)
@@ -767,6 +769,7 @@ export function createArcher() {
       spineBone = spineUpperBone || spineMidBone || spineLowerBone;
     headBone = findBone(modelRoot, ['head']);
     leftHandBone = findBone(modelRoot, ['lefthand', 'left_hand']);
+    leftHandMiddle1Bone = findBone(modelRoot, ['lefthandmiddle1', 'left_hand_middle1', 'lefthandindex1']);
     handBone = leftHandBone || findBone(modelRoot, ['righthand', 'right_hand']);
     leftUpLegBone = findBone(modelRoot, ['leftupleg', 'left_up_leg']);
     rightUpLegBone = findBone(modelRoot, ['rightupleg', 'right_up_leg']);
@@ -955,8 +958,10 @@ export function createArcher() {
 
   function update(dt, isMoving = false, isMounted = false, moveIntensity = 1, aimYawOffset = undefined) {
     const safeDt = Math.min(0.08, Math.max(0.001, dt || 0.016));
-    isCurrentlyMoving = !!isMoving && !isMounted;
-    isCurrentlyMounted = !!isMounted;
+    // Montarias temporariamente desativadas
+    isMounted = false;
+    isCurrentlyMoving = !!isMoving;
+    isCurrentlyMounted = false;
     idleTime += safeDt;
     if (combatTimer > 0) combatTimer = Math.max(0, combatTimer - safeDt);
 
@@ -1142,17 +1147,25 @@ export function createArcher() {
       }
     }
 
-    // Estabiliza o arco na mão esquerda no espaço do personagem para não entortar nas animações
+    // Acopla o arco exatamente na palma da mão esquerda e mantém a orientação firme em qualquer animação
     if (bowGroup && leftHandBone && modelRoot) {
       mesh.updateMatrixWorld(true);
+      if (leftHandMiddle1Bone) {
+        const palmWorld = new THREE.Vector3();
+        leftHandMiddle1Bone.getWorldPosition(palmWorld);
+        leftHandBone.worldToLocal(palmWorld);
+        bowGroup.position.copy(palmWorld);
+      } else {
+        const invBase = _shared.baseScale > 0 ? (1 / _shared.baseScale) : 100;
+        bowGroup.position.set(0, 0.075 * invBase, 0);
+      }
       const rigWorldQuat = new THREE.Quaternion();
       rigWrapper.getWorldQuaternion(rigWorldQuat);
       const handWorldQuat = new THREE.Quaternion();
       leftHandBone.getWorldQuaternion(handWorldQuat);
-      const cant = attackTimer > 0 ? -0.08 : -0.22;
-      const yawTwist = isMounted ? currentAimTwist : 0;
+      const cant = attackTimer > 0 ? -0.06 : -0.18;
       const desiredLocalToRig = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(cant, -Math.PI * 0.5 + yawTwist, 0.05, 'YXZ')
+        new THREE.Euler(cant, -Math.PI * 0.5, 0.04, 'YXZ')
       );
       const desiredWorldQuat = rigWorldQuat.clone().multiply(desiredLocalToRig);
       bowGroup.quaternion.copy(handWorldQuat).invert().multiply(desiredWorldQuat);
