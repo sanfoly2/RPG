@@ -12,8 +12,8 @@ const MAGE_ANIM_FILES = {
   idle: 'Standing Idle 04.fbx',
   aimIdle: 'Standing Idle 04.fbx',
   mountIdle: '../arqueira/Sits_down_on_a_chair.fbx',
-  walk: '../arqueira/Running.fbx',
-  run: '../arqueira/Running.fbx',
+  walk: '../guerreira/Great Sword Run.fbx',
+  run: '../guerreira/Great Sword Run.fbx',
   draw: 'Standing 1H Magic Attack 01.fbx',
   shoot: 'Standing 1H Magic Attack 01.fbx',
   recoil: 'Standing 1H Magic Attack 01.fbx',
@@ -640,6 +640,17 @@ function ensureMageClip(key) {
     .catch((err) => {
       console.warn(`[Mage3D] Erro ao carregar animacao "${filename}":`, err);
       _shared.mageClipPromises[key] = null;
+      if (key === 'run' || key === 'walk') {
+        return loadFBXRaw('../arqueira/Running.fbx', MAGE_BASE).then((fbx2) => {
+          if (fbx2 && fbx2.animations && fbx2.animations.length > 0) {
+            const c2 = sanitizeClip(fbx2.animations[0], key);
+            _shared.mageClips.run = c2;
+            _shared.mageClips.walk = c2;
+            return c2;
+          }
+          return null;
+        }).catch(() => null);
+      }
       return null;
     });
   return _shared.mageClipPromises[key];
@@ -680,15 +691,15 @@ export function preloadWarriorBase() {
 
 export function isClassAssetsReady(cls) {
   if (cls === 'mage') {
-    return !!(_shared.mageBaseScene && _shared.mageClips.idle && _shared.mageClips.run && _shared.mageClips.shoot);
+    return !!(_shared.mageBaseScene && _shared.mageClips.idle && _shared.mageClips.run && _shared.mageClips.shoot && _shared.mageClips.hit && _shared.mageClips.death && _shared.mageFireballScene);
   }
   if (cls === 'warrior') {
-    return !!(_shared.warriorBaseScene && _shared.warriorClips.idle && _shared.warriorClips.run && _shared.warriorClips.shoot);
+    return !!(_shared.warriorBaseScene && _shared.warriorClips.idle && _shared.warriorClips.run && _shared.warriorClips.shoot && _shared.warriorClips.hit && _shared.warriorClips.death && _shared.swordScene);
   }
   if (cls === 'archer') {
-    return !!(_shared.baseScene && _shared.clips.idle && _shared.clips.run && _shared.clips.shoot);
+    return !!(_shared.baseScene && _shared.clips.idle && _shared.clips.run && _shared.clips.shoot && _shared.clips.hit && _shared.clips.death && _shared.bowScene && _shared.arrowScene);
   }
-  return isClassAssetsReady('mage') && isClassAssetsReady('archer') && isClassAssetsReady('warrior');
+  return isClassAssetsReady('mage') && isClassAssetsReady('archer') && isClassAssetsReady('warrior') && !!(_shared.mountIdleScene && _shared.mountRunScene);
 }
 
 export function preloadClassAssets(cls) {
@@ -699,6 +710,9 @@ export function preloadClassAssets(cls) {
         ensureMageClip('idle'),
         ensureMageClip('run'),
         ensureMageClip('shoot'),
+        ensureMageClip('hit'),
+        ensureMageClip('death'),
+        ensureMageClip('mountIdle'),
         ensureMageFireballModel(),
       ]);
     }
@@ -708,6 +722,9 @@ export function preloadClassAssets(cls) {
         ensureWarriorClip('idle'),
         ensureWarriorClip('run'),
         ensureWarriorClip('shoot'),
+        ensureWarriorClip('hit'),
+        ensureWarriorClip('death'),
+        ensureWarriorClip('mountIdle'),
         ensureSwordModel(),
       ]);
     }
@@ -717,6 +734,9 @@ export function preloadClassAssets(cls) {
         ensureClip('idle'),
         ensureClip('run'),
         ensureClip('shoot'),
+        ensureClip('hit'),
+        ensureClip('death'),
+        ensureClip('mountIdle'),
         ensureBowModel(),
         ensureArrowModel(),
       ]);
@@ -725,6 +745,7 @@ export function preloadClassAssets(cls) {
       preloadClassAssets('mage'),
       preloadClassAssets('archer'),
       preloadClassAssets('warrior'),
+      ensureMountModels(),
     ]);
   } catch (e) {
     return Promise.resolve([]);
@@ -1598,6 +1619,13 @@ export function createArcher(options = {}) {
     if (mixer) {
       mixer.update(safeDt);
     }
+    if (isMoving && !isMounted && !isDead && activeState !== 'run' && activeState !== 'walk' && leftUpLegBone && rightUpLegBone) {
+      const stride = Math.sin(idleTime * 12.0) * 0.65;
+      leftUpLegBone.rotation.x += stride;
+      rightUpLegBone.rotation.x -= stride;
+      if (leftLegBone) leftLegBone.rotation.x += Math.max(0, -stride) * 0.85;
+      if (rightLegBone) rightLegBone.rotation.x += Math.max(0, stride) * 0.85;
+    }
 
     // Montaria 3D: o cavalo guia o movimento/balanço do selim e a arqueira permanece sentada nele
     if (isMounted) {
@@ -1879,7 +1907,7 @@ export function createArcher(options = {}) {
 
   return {
     mesh,
-    isLoaded: () => Boolean(modelRoot && activeAction),
+    isLoaded: () => Boolean(modelRoot && activeAction && clonedMaterials.length > 0),
     getHeadWorldPosition,
     setCharacterClass,
     setGender,
