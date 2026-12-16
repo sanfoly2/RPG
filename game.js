@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js';
 import { createArcherMobileController } from './archerMobileController.js';
 
@@ -514,6 +515,124 @@ function initCampaign3D() {
   archer3d.campaignReady = true;
 }
 
+const CAMPAIGN_BOSS_LIST = [
+  { slug: 'boss_01_tita_obsidiana',      name: 'Titã de Obsidiana',        walk: 'stomp', ability: 'seismic_hybrid', homing: 1.75 },
+  { slug: 'boss_02_senhor_ossos',        name: 'Senhor dos Ossos',         walk: 'hover', ability: 'homing_volley',  homing: 2.05 },
+  { slug: 'boss_03_demonio_abissal',     name: 'Demônio Abissal',          walk: 'prowl', ability: 'charge_cleave',  homing: 0.0  },
+  { slug: 'boss_04_colosso_ferro',       name: 'Colosso de Ferro Sangrento',walk:'stomp', ability: 'shockwave_slam', homing: 0.0  },
+  { slug: 'boss_05_arcanjo_caido',       name: 'Arcanjo Caído',            walk: 'hover', ability: 'feather_homing', homing: 1.95 },
+  { slug: 'boss_06_lich_necrotico',      name: 'Lich Necrótico',           walk: 'hover', ability: 'homing_volley',  homing: 2.15 },
+  { slug: 'boss_07_fera_carniceira',     name: 'Fera Carniceira',          walk: 'prowl', ability: 'feral_lunge',    homing: 0.0  },
+  { slug: 'boss_08_golem_magma',         name: 'Golem de Magma',           walk: 'stomp', ability: 'magma_eruption', homing: 1.80 },
+  { slug: 'boss_09_espectro_vazio',      name: 'Espectro do Vazio',        walk: 'hover', ability: 'void_homing',    homing: 2.20 },
+  { slug: 'boss_10_senhor_peste',        name: 'Senhor da Peste',          walk: 'march', ability: 'plague_homing',  homing: 1.95 },
+  { slug: 'boss_11_cavaleiro_maldito',   name: 'Cavaleiro Maldito',        walk: 'march', ability: 'cursed_dash',    homing: 0.0  },
+  { slug: 'boss_12_behemoth_glacial',    name: 'Behemoth Glacial',         walk: 'stomp', ability: 'frost_burst',    homing: 1.80 },
+  { slug: 'boss_13_rei_escorpiao',       name: 'Rei Escorpião Sombrio',    walk: 'prowl', ability: 'venom_rush',     homing: 0.0  },
+  { slug: 'boss_14_inquisidor_sangue',   name: 'Inquisidor de Sangue',     walk: 'march', ability: 'blood_homing',   homing: 2.10 },
+  { slug: 'boss_15_kraken_terrestre',    name: 'Devastador Abissal',       walk: 'march', ability: 'abyss_slam',     homing: 1.85 },
+  { slug: 'boss_16_arquidemonio_cinzas', name: 'Arquidemônio das Cinzas',  walk: 'prowl', ability: 'ash_nova',       homing: 1.95 },
+  { slug: 'boss_17_colosso_runico',      name: 'Colosso Rúnico',           walk: 'stomp', ability: 'rune_homing',    homing: 2.05 },
+  { slug: 'boss_18_ceifador_almas',      name: 'Ceifador de Almas',        walk: 'hover', ability: 'soul_homing',    homing: 2.25 },
+  { slug: 'boss_19_dragao_humanoide',    name: 'Senhor Dracônico',         walk: 'prowl', ability: 'dragon_breath',  homing: 1.90 },
+  { slug: 'boss_20_imperador_caos',      name: 'Imperador do Caos',        walk: 'march', ability: 'chaos_storm',    homing: 2.25 },
+];
+
+const campaignGLB = {
+  loader: new GLTFLoader(),
+  cache: new Map(),
+  loading: new Set(),
+  instances: new Map(),
+};
+
+function requestCampaignGLB(url) {
+  if (campaignGLB.cache.has(url) || campaignGLB.loading.has(url)) return;
+  campaignGLB.loading.add(url);
+  campaignGLB.loader.load(
+    url,
+    (gltf) => {
+      campaignGLB.loading.delete(url);
+      campaignGLB.cache.set(url, gltf);
+    },
+    undefined,
+    () => {
+      campaignGLB.loading.delete(url);
+    }
+  );
+}
+
+function getCampaignEnemyGLBUrl(e) {
+  if (!e) return null;
+  if (e.type === 'boss' && e.bossSpec) {
+    return `./assets/chefes/${e.bossSpec.slug}.glb`;
+  }
+  if (e.ranged) {
+    return './assets/mobs/mob_atirador_arcano.glb';
+  }
+  return './assets/mobs/mob_guerreiro_sombrio.glb';
+}
+
+function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
+  const grp = archer3d.campaignGroup;
+  if (!grp) return;
+  const activeSet = new Set();
+  const enemies = state.enemies || [];
+
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e || e.hp <= 0 || e.isDuelRival || e.isBrawlHero || e.isDungeonAlly) continue;
+    const url = getCampaignEnemyGLBUrl(e);
+    if (!url) continue;
+    if (!e._uid3d) e._uid3d = 'ce_' + Math.random().toString(36).slice(2) + '_' + i;
+    activeSet.add(e._uid3d);
+
+    let rec = campaignGLB.instances.get(e._uid3d);
+    if (!rec) {
+      requestCampaignGLB(url);
+      const gltf = campaignGLB.cache.get(url);
+      if (gltf && gltf.scene) {
+        const mesh = gltf.scene.clone(true);
+        const baseScale = e.type === 'boss' ? 0.92 : 0.78;
+        mesh.scale.multiplyScalar(baseScale);
+        const mixer = new THREE.AnimationMixer(mesh);
+        const idleClip = gltf.animations && gltf.animations.find(a => a.name === 'Idle');
+        const atkClip = gltf.animations && gltf.animations.find(a => a.name === 'Attack');
+        const idleAct = idleClip ? mixer.clipAction(idleClip) : null;
+        const atkAct = atkClip ? mixer.clipAction(atkClip) : null;
+        if (idleAct) idleAct.play();
+        if (atkAct) { atkAct.loop = THREE.LoopOnce; atkAct.clampWhenFinished = true; }
+        grp.add(mesh);
+        rec = { mesh, mixer, idleAct, atkAct, url };
+        campaignGLB.instances.set(e._uid3d, rec);
+        e._hasGLB3D = true;
+      }
+    }
+
+    if (rec) {
+      e._hasGLB3D = true;
+      const { wx, wz } = world2Dto3D(e.x + shakeX, e.y + shakeY);
+      const hoverY = (e.walkStyle === 'hover') ? (0.22 + Math.sin((state.time || 0) * 3.2 + (e.x * 0.02)) * 0.14) : 0;
+      rec.mesh.position.set(wx, hoverY, wz);
+      rec.mesh.rotation.y = Math.PI * 0.5 - (e.facing || 0);
+      if (e._triggerAtk3D) {
+        e._triggerAtk3D = false;
+        if (rec.atkAct) {
+          rec.atkAct.reset();
+          rec.atkAct.play();
+        }
+      }
+      if (dt > 0 && rec.mixer) rec.mixer.update(dt);
+    }
+  }
+
+  campaignGLB.instances.forEach((rec, key) => {
+    if (!activeSet.has(key)) {
+      grp.remove(rec.mesh);
+      campaignGLB.instances.delete(key);
+    }
+  });
+}
+
 function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
   if (!archer3d.ready || !archer3d.scene) return;
   if (!archer3d.campaignReady) initCampaign3D();
@@ -549,6 +668,8 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
     lf.mesh.position.set(lf.ox, lf.oy + flutter * 0.35, lf.oz);
     lf.mesh.rotation.set(tNow * lf.spin, tNow * lf.spin * 0.7, flutter * 0.8);
   }
+
+  syncCampaignEnemies3D(dt, shakeX, shakeY);
 
   const traps = (state.traps || []).filter(tr => tr.isSpinningTrap);
   while (archer3d.campaignTrapMeshes.length < traps.length) {
@@ -2307,7 +2428,18 @@ function createEnemy(type, x, y, phase){
   }
   x = Math.max(MAP_BOUNDS.minX + 80, Math.min(MAP_BOUNDS.maxX - 80, x));
   y = Math.max(MAP_BOUNDS.minY + 80, Math.min(MAP_BOUNDS.maxY - 80, y));
-  return { type, x, y, r:t.r, hp, maxHp:hp, dmg, speed:Math.round(t.speed * lv40Spd), xp:Math.max(1, Math.round(t.xp * 0.28 * (1 + (phase-1)*0.06))), color:t.color, body:t.body, accent:t.accent, name:t.name, atkCd:0, hitFlash:0, stun:0, slow:0, summonCd:8, walkAnim:0, facing:0, ranged: !!t.ranged, isPuller: !!t.isPuller, atkRange: t.atkRange || 0, atkCooldown, projSpeed, projDmgRatio: t.projDmgRatio || 0, projColor: t.projColor || '#ff4444' };
+  let bossSpec = null;
+  let displayName = t.name;
+  let walkStyle = t.ranged ? 'strafe' : 'charge';
+  let homingTurnRate = (state.mode === 'campaign' && t.ranged) ? 1.85 : 0;
+  if (state.mode === 'campaign' && type === 'boss') {
+    const bossIdx = ((Math.max(1, Math.floor(phase / 5)) - 1) % CAMPAIGN_BOSS_LIST.length);
+    bossSpec = CAMPAIGN_BOSS_LIST[bossIdx];
+    displayName = bossSpec.name;
+    walkStyle = bossSpec.walk;
+    homingTurnRate = bossSpec.homing || 0;
+  }
+  return { type, x, y, r:t.r, hp, maxHp:hp, dmg, speed:Math.round(t.speed * lv40Spd), xp:Math.max(1, Math.round(t.xp * 0.28 * (1 + (phase-1)*0.06))), color:t.color, body:t.body, accent:t.accent, name:displayName, atkCd:0, hitFlash:0, stun:0, slow:0, summonCd:8, specialCd:4.5, atkCount:0, walkAnim:0, facing:0, ranged: !!t.ranged, isPuller: !!t.isPuller, atkRange: t.atkRange || 0, atkCooldown, projSpeed, projDmgRatio: t.projDmgRatio || 0, projColor: t.projColor || '#ff4444', bossSpec, walkStyle, homingTurnRate };
 }
 
 /* UTILS */
@@ -3141,7 +3273,52 @@ function updateEnemy(e, dt){
       return;
     }
   }
-  if(e.type === 'boss'){ e.summonCd -= dt; if(e.summonCd <= 0){ e.summonCd = 8; for(let i=0; i<2; i++){ const a = Math.random() * Math.PI * 2; state.enemies.push(createEnemy('skeleton', e.x + Math.cos(a)*100, e.y + Math.sin(a)*100, state.phase)); } floatText(e.x, e.y - 60, '☠️ INVOCAÇÃO!', '#ff3366'); } }
+  if(e.type === 'boss'){
+    e.summonCd -= dt;
+    if(e.summonCd <= 0){
+      e.summonCd = 8;
+      for(let i=0; i<2; i++){
+        const a = Math.random() * Math.PI * 2;
+        state.enemies.push(createEnemy(i === 0 ? 'skeleton' : 'archer', e.x + Math.cos(a)*100, e.y + Math.sin(a)*100, state.phase));
+      }
+      floatText(e.x, e.y - 60, '☠️ INVOCAÇÃO!', '#ff3366');
+    }
+    if(state.mode === 'campaign' && e.bossSpec){
+      e.specialCd = (e.specialCd || 4.5) - dt;
+      if(e.specialCd <= 0){
+        e.specialCd = 5.2;
+        e._triggerAtk3D = true;
+        const angToP = Math.atan2(target.y - e.y, target.x - e.x);
+        if(e.homingTurnRate > 0){
+          for(const off of [-0.32, 0, 0.32]){
+            const ang = angToP + off;
+            state.enemyProjectiles.push({
+              x: e.x, y: e.y,
+              vx: Math.cos(ang) * (e.projSpeed || 245),
+              vy: Math.sin(ang) * (e.projSpeed || 245),
+              r: 13, dmg: (target.maxHp || 500) * 0.16,
+              color: e.projColor || '#ff4060', life: 3.4, isFire: true,
+              homingTurnRate: e.homingTurnRate, homingLife: 2.3
+            });
+          }
+          floatText(e.x, e.y - 75, '🔥 ' + e.name.toUpperCase() + '!', '#ff5566');
+        } else {
+          // Melee/charge boss shockwave + dash
+          e.x += Math.cos(angToP) * 95;
+          e.y += Math.sin(angToP) * 95;
+          resolveCampaignTreeCollisions(e);
+          state.fx.push({ type: 'ring', x: e.x, y: e.y, r: 110, life: 0.38, maxLife: 0.38, color: '#ff3344' });
+          if(dist(e, target) < 125 && target.dashing <= 0){
+            const sDmg = applyDefense(e.dmg * 1.35, target.def);
+            target.hp -= sDmg; target.hitFlash = 0.2;
+            damageNum(target.x, target.y - 30, Math.round(sDmg), '#ff3344');
+            if(target.hp <= 0){ playerDeath(); return; }
+          }
+          floatText(e.x, e.y - 75, '💥 IMPACTO COLOSSAL!', '#ff5566');
+        }
+      }
+    }
+  }
   const d = dist(e, target);
   const speedMult = e.slow > 0 ? 0.4 : 1;
   if(e.slow > 0) e.slow -= dt;
@@ -3149,34 +3326,58 @@ function updateEnemy(e, dt){
     const preferredDist = e.atkRange * 0.7;
     if(d > preferredDist + 40){ const dx = target.x - e.x, dy = target.y - e.y, dd = Math.hypot(dx, dy); e.x += (dx/dd) * e.speed * speedMult * dt; e.y += (dy/dd) * e.speed * speedMult * dt; e.walkAnim += dt * 10; e.facing = Math.atan2(dy, dx); }
     else if(d < preferredDist - 80){ const dx = target.x - e.x, dy = target.y - e.y, dd = Math.hypot(dx, dy); e.x -= (dx/dd) * e.speed * speedMult * dt * 0.7; e.y -= (dy/dd) * e.speed * speedMult * dt * 0.7; e.walkAnim += dt * 10; e.facing = Math.atan2(dy, dx); }
-    else { e.facing = Math.atan2(target.y - e.y, target.x - e.x); }
+    else {
+      e.facing = Math.atan2(target.y - e.y, target.x - e.x);
+      if(state.mode === 'campaign'){
+        const strafeDir = ((e.x + e.y) % 2 > 1 ? 1 : -1) * Math.sin((state.time || 0) * 1.4 + (e.r || 18));
+        const perp = e.facing + Math.PI * 0.5;
+        e.x += Math.cos(perp) * e.speed * 0.55 * strafeDir * dt;
+        e.y += Math.sin(perp) * e.speed * 0.55 * strafeDir * dt;
+      }
+    }
+    resolveCampaignTreeCollisions(e);
     const c = clampToMap(e.x, e.y, e.r); e.x = c.x; e.y = c.y;
     e.atkCd = (e.atkCd || 0) + dt;
     if(e.atkCd >= e.atkCooldown && d < e.atkRange){
       e.atkCd = 0;
+      e._triggerAtk3D = true;
       const a = Math.atan2(target.y - e.y, target.x - e.x);
       let projDmg = (target.maxHp || 500) * e.projDmgRatio;
       if(e.type === 'boss' && state.phase >= 10) projDmg *= 2.0;
       const isFire = e.projColor === '#d88bff' || e.projColor === '#ff4060';
+      const homingRate = state.mode === 'campaign' ? (e.homingTurnRate || 1.85) : 0;
+      const homingDur = homingRate > 0 ? 2.2 : 0;
       if(e.type === 'boss' && state.phase >= 10){
         for(const off of [-0.26, 0, 0.26]){
           const ang = a + off;
-          state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * e.projSpeed, vy: Math.sin(ang) * e.projSpeed, r: 12, dmg: projDmg, color: e.projColor, life: 3.0, isFire: true });
+          state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * e.projSpeed, vy: Math.sin(ang) * e.projSpeed, r: 12, dmg: projDmg, color: e.projColor, life: 3.2, isFire: true, homingTurnRate: homingRate, homingLife: homingDur });
         }
       } else if(e.isPuller){
-        state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: 10, dmg: projDmg, color: e.projColor, life: 2.2, isPullHook: true, owner: e });
+        state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: 10, dmg: projDmg, color: e.projColor, life: 2.2, isPullHook: true, owner: e, homingTurnRate: homingRate * 0.7, homingLife: homingDur });
       } else {
-        state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: isFire ? 12 : 7, dmg: projDmg, color: e.projColor, life: 3.0, isFire });
+        state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: isFire ? 12 : 7, dmg: projDmg, color: e.projColor, life: 3.2, isFire, homingTurnRate: homingRate, homingLife: homingDur });
       }
       particle(e.x, e.y, e.projColor, 10, 150, 0.4);
     }
     return;
   }
-  if(d > 40){ const dx = target.x - e.x, dy = target.y - e.y, dd = Math.hypot(dx, dy); e.x += (dx/dd) * e.speed * speedMult * dt; e.y += (dy/dd) * e.speed * speedMult * dt; e.walkAnim += dt * 10; e.facing = Math.atan2(dy, dx); const c = clampToMap(e.x, e.y, e.r); e.x = c.x; e.y = c.y; }
-  else {
+  if(d > 40){
+    const dx = target.x - e.x, dy = target.y - e.y, dd = Math.hypot(dx, dy);
+    const lungeBoost = (state.mode === 'campaign' && d < 175 && e.walkStyle === 'charge') ? 1.32 : 1.0;
+    e.x += (dx/dd) * e.speed * speedMult * lungeBoost * dt;
+    e.y += (dy/dd) * e.speed * speedMult * lungeBoost * dt;
+    e.walkAnim += dt * 10; e.facing = Math.atan2(dy, dx);
+    resolveCampaignTreeCollisions(e);
+    const c = clampToMap(e.x, e.y, e.r); e.x = c.x; e.y = c.y;
+  } else {
     e.atkCd = (e.atkCd || 0) + dt;
     if(e.atkCd > 1.2){
       e.atkCd = 0;
+      e._triggerAtk3D = true;
+      e.atkCount = (e.atkCount || 0) + 1;
+      if(state.mode === 'campaign' && e.atkCount % 3 === 0){
+        state.fx.push({ type: 'ring', x: e.x, y: e.y, r: 80, life: 0.3, maxLife: 0.3, color: '#ef4444' });
+      }
       let dmg = e.dmg;
       if(target.buffs && target.buffs.shield > 0) dmg *= 0.5;
       const actual = applyDefense(dmg, target.def);
@@ -3481,6 +3682,19 @@ function update(dt){
 
   for(let i = state.enemyProjectiles.length-1; i >= 0; i--){
     const pr = state.enemyProjectiles[i];
+    if(pr.homingTurnRate && (pr.homingLife || 0) > 0 && p && p.hp > 0){
+      pr.homingLife -= dt;
+      const curAng = Math.atan2(pr.vy, pr.vx);
+      const spd = Math.hypot(pr.vx, pr.vy) || 240;
+      const targetAng = Math.atan2(p.y - pr.y, p.x - pr.x);
+      let diff = targetAng - curAng;
+      while(diff > Math.PI) diff -= Math.PI * 2;
+      while(diff < -Math.PI) diff += Math.PI * 2;
+      const maxTurn = pr.homingTurnRate * dt;
+      const newAng = curAng + Math.max(-maxTurn, Math.min(maxTurn, diff));
+      pr.vx = Math.cos(newAng) * spd;
+      pr.vy = Math.sin(newAng) * spd;
+    }
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
     if(pr.life <= 0){ state.enemyProjectiles.splice(i,1); continue; }
     if(Math.random() < 0.5) particle(pr.x, pr.y, pr.color, 1, 30, 0.3);
@@ -5519,7 +5733,9 @@ function drawEnemy(e){
   ctx2d.fillStyle = grd;
   ctx2d.beginPath(); ctx2d.arc(x, y, e.r*2, 0, Math.PI*2); ctx2d.fill();
   const walk = e.walkAnim || 0, bob = Math.sin(walk) * 2, baseY = y + bob;
-  if(e.type === 'slime'){
+  if(e._hasGLB3D && state.mode === 'campaign') {
+    // 3D GLB renderizado em #c3d; mantém sombra, aura e barra de vida em 2D
+  } else if(e.type === 'slime'){
     const squash = 1 + Math.sin(walk*2) * 0.08;
     const slimeGrad = ctx2d.createRadialGradient(x - e.r*0.35, baseY - e.r*0.05, 1, x, baseY + e.r*0.3, e.r);
     slimeGrad.addColorStop(0, '#ffffff'); slimeGrad.addColorStop(0.25, lightenColor(e.body, 45)); slimeGrad.addColorStop(1, darkenColor(e.body, 25));
