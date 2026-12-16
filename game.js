@@ -745,6 +745,21 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
       const gltf = campaignGLB.cache.get(fx.url);
       if (gltf && gltf.scene) {
         const mesh = gltf.scene.clone(true);
+        mesh.traverse((o) => {
+          if (o.isMesh && o.material && o.name && o.name.startsWith('Additive')) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            o.material = mats.map((m) => {
+              const cm = m.clone();
+              cm.transparent = true;
+              cm.blending = THREE.AdditiveBlending;
+              cm.depthWrite = false;
+              cm.side = THREE.DoubleSide;
+              cm.emissiveIntensity = 1.65;
+              return cm;
+            });
+            if (!Array.isArray(o.material) || o.material.length === 1) o.material = o.material[0];
+          }
+        });
         mesh.scale.multiplyScalar(fx.scale);
         mesh.rotation.y = Math.PI * 0.5 - fx.ang;
         const mixer = new THREE.AnimationMixer(mesh);
