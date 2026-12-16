@@ -6143,6 +6143,12 @@ function initLobbyBg3D(canvasEl) {
                   const newMats = mats.map((m) => {
                     if (m && m.map) {
                       m.map.colorSpace = THREE.SRGBColorSpace;
+                      m.map.generateMipmaps = false;
+                      m.map.minFilter = THREE.LinearFilter;
+                      m.map.magFilter = THREE.LinearFilter;
+                      m.map.wrapS = THREE.ClampToEdgeWrapping;
+                      m.map.wrapT = THREE.ClampToEdgeWrapping;
+                      m.map.needsUpdate = true;
                       return new THREE.MeshBasicMaterial({ map: m.map, side: THREE.DoubleSide, toneMapped: false });
                     }
                     return m;
@@ -6202,8 +6208,9 @@ function renderLobbyBg3D(bw, bh, t, now) {
   if (!lobbyBg3d.ready || !lobbyBg3d.renderer || !lobbyBg3d.camera) return false;
   const dt = Math.min(0.05, Math.max(0.004, (now - (lobbyBg3d.lastTime || now)) / 1000));
   lobbyBg3d.lastTime = now;
-  const cv = lobbyBg3d.canvas;
-  if (cv && (cv.width !== bw || cv.height !== bh)) {
+  if (lobbyBg3d.lastBw !== bw || lobbyBg3d.lastBh !== bh) {
+    lobbyBg3d.lastBw = bw;
+    lobbyBg3d.lastBh = bh;
     lobbyBg3d.renderer.setSize(bw, bh, false);
   }
   const aspect = bw / Math.max(1, bh);
