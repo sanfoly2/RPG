@@ -256,7 +256,7 @@ function initArcher3D() {
     archer3d.arrowAuraBasic = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.arrowAuraMulti = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.ready = true;
-    Object.values(SKILL_GLB_FILES).forEach((u) => requestCampaignGLB(u));
+    if (typeof SKILL_GLB_FILES !== 'undefined') Object.values(SKILL_GLB_FILES).forEach((u) => requestCampaignGLB(u));
     syncArcher3DRendererSize();
   } catch (err) {
     console.warn('3D Archer fallback to 2D:', err);
@@ -1200,8 +1200,8 @@ function updateArcher3D(dt) {
   }
   archer3d.canvas.style.display = 'block';
   if (archer3d.archer && archer3d.archer.mesh) archer3d.archer.mesh.visible = activeArcher;
-  updateCampaign3D(dt, 0, 0);
-  updateSkillVFX3D(dt, 0, 0);
+  try { updateCampaign3D(dt, 0, 0); } catch (e) { console.warn('[Campaign3D]', e); }
+  try { updateSkillVFX3D(dt, 0, 0); } catch (e) { console.warn('[SkillVFX3D]', e); }
   if (!activeArcher) return;
 
   syncArcher3DAppearance(archer3d.archer, save.gender || 'female', save.equippedSkin || 'default', save.equippedWing || null);
@@ -1377,8 +1377,8 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
     return;
   }
   if (activeArcher) syncArcher3DMeshPos(state.player, shakeX, shakeY);
-  if (activeCampaign) updateCampaign3D(0, shakeX, shakeY);
-  if (activeSkillVFX3D.length > 0) updateSkillVFX3D(0, shakeX, shakeY);
+  if (activeCampaign) try { updateCampaign3D(0, shakeX, shakeY); } catch (e) {}
+  if (activeSkillVFX3D.length > 0) try { updateSkillVFX3D(0, shakeX, shakeY); } catch (e) {}
   archer3d.renderer.render(archer3d.scene, archer3d.camera);
 }
 let W = 0, H = 0, isRotated = false, _chatPortraitMode = false;
@@ -6295,6 +6295,11 @@ function buildAbilities(){
 }
 function updateAbilityButtons(){
   if(!state.player) return;
+  const cont = document.getElementById('abilities');
+  if(cont && cont.children.length === 0 && state.gameStarted && !state.gameOver && state.mode !== 'sanctuary'){
+    buildAbilities();
+    return;
+  }
   const ab = CLASSES[state.player.cls].abilities;
   for(const a of ab){
     const btn = document.getElementById('ab_' + a.id);
