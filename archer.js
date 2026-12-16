@@ -777,22 +777,38 @@ export function createArcher() {
       clone.traverse((obj) => {
         if (obj.name && boneMap[obj.name]) found.push(obj);
       });
-      found.forEach((node) => {
-        const cfg = boneMap[node.name];
-        if (!cfg || !cfg.bone) return;
-        node.scale.setScalar(invBase);
-        node.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
-        node.rotation.set(0, 0, 0);
-        node.traverse((c) => {
+      if (found.length > 0) {
+        found.forEach((node) => {
+          const cfg = boneMap[node.name];
+          if (!cfg || !cfg.bone) return;
+          node.scale.setScalar(invBase);
+          node.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+          node.rotation.set(0, 0, 0);
+          node.traverse((c) => {
+            if (c.isMesh) {
+              c.castShadow = true;
+              c.receiveShadow = true;
+              c.frustumCulled = false;
+            }
+          });
+          cfg.bone.add(node);
+          phoenixArmorNodes.push(node);
+        });
+      } else {
+        // Fallback para GLB de nó único: acopla no quadril mantendo a altura correta
+        clone.scale.setScalar(invBase);
+        clone.position.set(0, hipsBone ? (-0.96 * invBase) : 0, 0);
+        clone.rotation.set(0, 0, 0);
+        clone.traverse((c) => {
           if (c.isMesh) {
             c.castShadow = true;
             c.receiveShadow = true;
             c.frustumCulled = false;
           }
         });
-        cfg.bone.add(node);
-        phoenixArmorNodes.push(node);
-      });
+        (hipsBone || modelRoot).add(clone);
+        phoenixArmorNodes.push(clone);
+      }
       const activeNow = (currentSkin && currentSkin.key === 'phoenix');
       clothesMeshes.forEach((m) => { m.visible = !activeNow; });
       phoenixArmorNodes.forEach((n) => { n.visible = activeNow; });
@@ -929,6 +945,7 @@ export function createArcher() {
       });
 
       leftHandBone.add(bowGroup);
+      applySkinToMaterials();
     });
   }
 
