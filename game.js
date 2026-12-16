@@ -313,20 +313,116 @@ function build3DArrowGroup(isMulti) {
       depthWrite: false
     })
   );
-  trail.position.y = -0.34;
-  const tipGlow = new THREE.Mesh(
-    new THREE.SphereGeometry(0.11, 8, 8),
-    new THREE.MeshBasicMaterial({
-      color: isMulti ? 0x6ee7b7 : 0xffffff,
+  trail.position.y = -0.36;
+  const tipGlow = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getVfxGlowTex(),
+      color: isMulti ? 0x6ee7b7 : 0xfef08a,
       transparent: true,
       opacity: 0.92,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     })
   );
+  tipGlow.scale.set(0.46, 0.46, 1);
   tipGlow.position.y = 0.64;
   grp.add(trail, tipGlow);
   return grp;
+}
+
+let _vfxGlowTex = null;
+function getVfxGlowTex() {
+  if (_vfxGlowTex) return _vfxGlowTex;
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.22, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.55, 'rgba(255,255,255,0.22)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  _vfxGlowTex = new THREE.CanvasTexture(c);
+  _vfxGlowTex.colorSpace = THREE.SRGBColorSpace;
+  return _vfxGlowTex;
+}
+
+const _vfxRuneCache = {};
+function getVfxRuneTex(kind) {
+  if (_vfxRuneCache[kind]) return _vfxRuneCache[kind];
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  const isRain = kind === 'rain';
+  const mainCol = isRain ? '#34d399' : '#fb923c';
+  const hiCol = isRain ? '#a7f3d0' : '#fde047';
+
+  const bg = ctx.createRadialGradient(128, 128, 12, 128, 128, 124);
+  bg.addColorStop(0, isRain ? 'rgba(52,211,153,0.34)' : 'rgba(251,146,60,0.42)');
+  bg.addColorStop(0.65, isRain ? 'rgba(16,185,129,0.16)' : 'rgba(234,88,12,0.18)');
+  bg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 256, 256);
+
+  ctx.strokeStyle = hiCol;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(128, 128, 114, 0, Math.PI * 2); ctx.stroke();
+
+  ctx.strokeStyle = mainCol;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(128, 128, 96, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(128, 128, 62, 0, Math.PI * 2); ctx.stroke();
+
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.strokeStyle = i % 2 === 0 ? hiCol : mainCol;
+    ctx.lineWidth = i % 2 === 0 ? 2.6 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(128 + Math.cos(a) * 96, 128 + Math.sin(a) * 96);
+    ctx.lineTo(128 + Math.cos(a) * 114, 128 + Math.sin(a) * 114);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  _vfxRuneCache[kind] = tex;
+  return tex;
+}
+
+function spawn3DSparks(wx, wy, wz, colorHex, count = 10, speed = 3.6, gravity = 8.5, scale = 0.28) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  const tex = getVfxGlowTex();
+  for (let i = 0; i < count; i++) {
+    const sp = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: tex,
+        color: i % 3 === 0 ? 0xffffff : colorHex,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    const sc = scale * (0.65 + Math.random() * 0.7);
+    sp.scale.set(sc, sc, 1);
+    sp.position.set(wx, wy, wz);
+    const ang = Math.random() * Math.PI * 2;
+    const hSpd = speed * (0.45 + Math.random() * 0.75);
+    const vSpd = speed * (0.35 + Math.random() * 0.85);
+    const life = 0.24 + Math.random() * 0.24;
+    archer3d.scene.add(sp);
+    archer3d.effects.push({
+      type: 'spark',
+      mesh: sp,
+      vx: Math.cos(ang) * hSpd,
+      vy: vSpd,
+      vz: Math.sin(ang) * hSpd,
+      gravity,
+      baseScale: sc,
+      life,
+      maxLife: life
+    });
+  }
 }
 
 function spawn3DVisualArrow(origin, dir, speed, isMulti) {
@@ -350,82 +446,116 @@ function world2Dto3D(x2d, y2d) {
 function spawn3DMuzzleBurst(origin, isMulti) {
   if (!archer3d.ready || !archer3d.scene) return;
   const col = isMulti ? 0x34d399 : 0xfbbf24;
-  const geo = new THREE.RingGeometry(0.10, 0.26, 22);
-  const mat = new THREE.MeshBasicMaterial({
-    color: col,
-    transparent: true, opacity: 0.92, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
-  });
-  const m = new THREE.Mesh(geo, mat);
-  m.position.copy(origin);
-  m.rotation.x = -Math.PI * 0.5;
-  archer3d.scene.add(m);
-  archer3d.effects.push({ type: 'burst', mesh: m, life: 0.24, maxLife: 0.24 });
-
-  const core = new THREE.Mesh(
-    new THREE.SphereGeometry(isMulti ? 0.16 : 0.11, 10, 10),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+  const flash = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getVfxGlowTex(),
+      color: col,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
   );
-  core.position.copy(origin);
-  archer3d.scene.add(core);
-  archer3d.effects.push({ type: 'burst', mesh: core, life: 0.14, maxLife: 0.14 });
+  flash.position.copy(origin);
+  flash.scale.set(isMulti ? 1.1 : 0.72, isMulti ? 1.1 : 0.72, 1);
+  archer3d.scene.add(flash);
+  archer3d.effects.push({ type: 'burst', mesh: flash, baseScale: flash.scale.x, grow: 1.5, life: 0.16, maxLife: 0.16 });
+  spawn3DSparks(origin.x, origin.y, origin.z, col, isMulti ? 8 : 5, 2.8, 5.0, 0.22);
 }
 
 function spawn3DTrapVFX(x2d, y2d) {
   if (!archer3d.ready || !archer3d.scene) return;
   const { wx, wz } = world2Dto3D(x2d, y2d);
   const grp = new THREE.Group();
-  const outer = new THREE.Mesh(
-    new THREE.RingGeometry(1.75, 2.05, 32),
-    new THREE.MeshBasicMaterial({ color: 0xff8a65, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  const rune = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.2, 4.2),
+    new THREE.MeshBasicMaterial({
+      map: getVfxRuneTex('trap'),
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
   );
-  outer.rotation.x = -Math.PI * 0.5;
-  const inner = new THREE.Mesh(
-    new THREE.RingGeometry(0.85, 1.05, 6),
-    new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  rune.rotation.x = -Math.PI * 0.5;
+  const core = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getVfxGlowTex(),
+      color: 0xfb923c,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
   );
-  inner.rotation.x = -Math.PI * 0.5;
-  grp.add(outer, inner);
+  core.scale.set(1.9, 1.9, 1);
+  core.position.y = 0.25;
+  grp.add(rune, core);
   grp.position.set(wx, 0.05, wz);
   archer3d.scene.add(grp);
-  archer3d.effects.push({ type: 'trap', mesh: grp, x2d, y2d, life: 8.0, maxLife: 8.0 });
+  archer3d.effects.push({ type: 'trap', mesh: grp, core, x2d, y2d, tick: 0, life: 8.0, maxLife: 8.0 });
+  spawn3DSparks(wx, 0.2, wz, 0xfb923c, 12, 3.8, 6.0, 0.34);
 }
 
 function spawn3DRainVFX(x2d, y2d) {
   if (!archer3d.ready || !archer3d.scene) return;
   const { wx, wz } = world2Dto3D(x2d, y2d);
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(3.4, 3.8, 36),
-    new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.72, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+  const rune = new THREE.Mesh(
+    new THREE.PlaneGeometry(7.6, 7.6),
+    new THREE.MeshBasicMaterial({
+      map: getVfxRuneTex('rain'),
+      transparent: true,
+      opacity: 0.88,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
   );
-  ring.rotation.x = -Math.PI * 0.5;
-  ring.position.set(wx, 0.06, wz);
-  archer3d.scene.add(ring);
-  archer3d.effects.push({ type: 'rain', mesh: ring, x2d, y2d, tick: 0, life: 4.0, maxLife: 4.0 });
+  rune.rotation.x = -Math.PI * 0.5;
+  rune.position.set(wx, 0.06, wz);
+  archer3d.scene.add(rune);
+  archer3d.effects.push({ type: 'rain', mesh: rune, x2d, y2d, tick: 0, life: 4.0, maxLife: 4.0 });
 }
 
 function spawn3DImpactVFX(x2d, y2d, isMulti) {
   if (!archer3d.ready || !archer3d.scene) return;
   const { wx, wz } = world2Dto3D(x2d, y2d);
-  const col = isMulti ? 0x34d399 : 0xfde047;
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.14, 0.38, 20),
-    new THREE.MeshBasicMaterial({
+  const col = isMulti ? 0x34d399 : 0xfbbf24;
+
+  const flash = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getVfxGlowTex(),
       color: col,
-      transparent: true, opacity: 0.95, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+      transparent: true,
+      opacity: 0.96,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
     })
   );
-  ring.position.set(wx, 0.62, wz);
-  ring.rotation.x = -Math.PI * 0.5;
-  archer3d.scene.add(ring);
-  archer3d.effects.push({ type: 'burst', mesh: ring, life: 0.22, maxLife: 0.22 });
+  flash.position.set(wx, 0.64, wz);
+  const fScale = isMulti ? 1.45 : 1.05;
+  flash.scale.set(fScale, fScale, 1);
+  archer3d.scene.add(flash);
+  archer3d.effects.push({ type: 'burst', mesh: flash, baseScale: fScale, grow: 1.8, life: 0.16, maxLife: 0.16 });
 
-  const core = new THREE.Mesh(
-    new THREE.SphereGeometry(isMulti ? 0.22 : 0.16, 10, 10),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false })
+  const wave = new THREE.Mesh(
+    new THREE.RingGeometry(0.16, 0.32, 24),
+    new THREE.MeshBasicMaterial({
+      color: col,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
   );
-  core.position.set(wx, 0.64, wz);
-  archer3d.scene.add(core);
-  archer3d.effects.push({ type: 'burst', mesh: core, life: 0.14, maxLife: 0.14 });
+  wave.position.set(wx, 0.22, wz);
+  wave.rotation.x = -Math.PI * 0.5;
+  archer3d.scene.add(wave);
+  archer3d.effects.push({ type: 'shockwave', mesh: wave, life: 0.26, maxLife: 0.26 });
+
+  spawn3DSparks(wx, 0.62, wz, col, isMulti ? 12 : 8, isMulti ? 4.4 : 3.4, 9.5, 0.3);
 }
 
 function removeProjectile3DMesh(pr) {
@@ -634,6 +764,17 @@ function updateArcher3D(dt) {
     a.mesh.position.addScaledVector(a.dir, a.speed * dt);
     a.life -= dt;
     if (a.life <= 0) {
+      if (a.isRainDrop) {
+        const w = new THREE.Mesh(
+          new THREE.RingGeometry(0.12, 0.26, 16),
+          new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        w.position.set(a.impactX, 0.08, a.impactZ);
+        w.rotation.x = -Math.PI * 0.5;
+        archer3d.scene.add(w);
+        archer3d.effects.push({ type: 'shockwave', mesh: w, life: 0.22, maxLife: 0.22 });
+        spawn3DSparks(a.impactX, 0.14, a.impactZ, 0x6ee7b7, 3, 2.4, 7.5, 0.22);
+      }
       archer3d.scene.remove(a.mesh);
       archer3d.arrows.splice(i, 1);
     }
@@ -642,30 +783,53 @@ function updateArcher3D(dt) {
   for (let i = archer3d.effects.length - 1; i >= 0; i--) {
     const fx = archer3d.effects[i];
     fx.life -= dt;
+    const p = Math.min(1, Math.max(0, 1 - fx.life / fx.maxLife));
     if (fx.type === 'burst') {
-      const p = 1 - fx.life / fx.maxLife;
-      fx.mesh.scale.setScalar(1 + p * 2.4);
-      fx.mesh.material.opacity = Math.max(0, (1 - p) * 0.85);
+      const sc = (fx.baseScale || 1) * (1 + p * (fx.grow || 1.6));
+      fx.mesh.scale.set(sc, sc, 1);
+      fx.mesh.material.opacity = Math.max(0, (1 - p) * (1 - p) * 0.92);
+    } else if (fx.type === 'shockwave') {
+      fx.mesh.scale.setScalar(1 + p * 3.4);
+      fx.mesh.material.opacity = Math.max(0, (1 - p) * (1 - p) * 0.85);
+    } else if (fx.type === 'spark') {
+      fx.vy -= (fx.gravity || 8.5) * dt;
+      fx.mesh.position.x += fx.vx * dt;
+      fx.mesh.position.y = Math.max(0.04, fx.mesh.position.y + fx.vy * dt);
+      fx.mesh.position.z += fx.vz * dt;
+      const sc = (fx.baseScale || 0.25) * (1 - p * 0.65);
+      fx.mesh.scale.set(sc, sc, 1);
+      fx.mesh.material.opacity = Math.max(0, 1 - p * p);
     } else if (fx.type === 'trap') {
       const { wx, wz } = world2Dto3D(fx.x2d, fx.y2d);
       fx.mesh.position.set(wx, 0.05, wz);
-      fx.mesh.rotation.y += dt * 1.8;
+      fx.mesh.rotation.y += dt * 1.4;
+      if (fx.core) {
+        const pulse = 1.6 + Math.sin(performance.now() * 0.008) * 0.35;
+        fx.core.scale.set(pulse, pulse, 1);
+      }
+      fx.tick -= dt;
+      if (fx.tick <= 0) {
+        fx.tick = 0.14;
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.random() * 1.6;
+        spawn3DSparks(wx + Math.cos(a) * r, 0.15, wz + Math.sin(a) * r, 0xfb923c, 1, 1.4, -1.8, 0.28);
+      }
     } else if (fx.type === 'rain') {
       const { wx, wz } = world2Dto3D(fx.x2d, fx.y2d);
       fx.mesh.position.set(wx, 0.06, wz);
-      fx.mesh.rotation.z += dt * 1.4;
+      fx.mesh.rotation.z += dt * 1.1;
       fx.tick -= dt;
       if (fx.tick <= 0) {
-        fx.tick = 0.08;
+        fx.tick = 0.07;
         const angR = Math.random() * Math.PI * 2;
         const radR = Math.random() * 3.2;
         const ox = wx + Math.cos(angR) * radR;
         const oz = wz + Math.sin(angR) * radR;
         const drop = build3DArrowGroup(true);
-        drop.position.set(ox, 7.5, oz);
+        drop.position.set(ox, 7.8, oz);
         drop.rotation.x = Math.PI;
         archer3d.scene.add(drop);
-        archer3d.arrows.push({ mesh: drop, dir: new THREE.Vector3(0, -1, 0), speed: 22, life: 0.36 });
+        archer3d.arrows.push({ mesh: drop, dir: new THREE.Vector3(0, -1, 0), speed: 24, life: 0.33, isRainDrop: true, impactX: ox, impactZ: oz });
       }
     }
     if (fx.life <= 0) {
