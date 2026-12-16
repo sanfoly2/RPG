@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js?v=69';
+import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js?v=70';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
