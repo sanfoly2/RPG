@@ -158,6 +158,21 @@ function fixMeshMaterials(root) {
         if (!m) return;
         if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
         if (m.emissiveMap) m.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+        // Evita silhueta preta quando FBX vem com color/diffuse preto ou metalness=1 sem envMap
+        if (m.color) {
+          const lum = m.color.r * 0.299 + m.color.g * 0.587 + m.color.b * 0.114;
+          if (lum < 0.08) m.color.setHex(0xffffff);
+        }
+        if (typeof m.metalness === 'number' && m.metalness > 0.35 && !m.envMap) {
+          m.metalness = 0.12;
+        }
+        if (typeof m.roughness === 'number' && m.roughness > 0.92) {
+          m.roughness = 0.72;
+        }
+        if (m.emissive && (!m.emissiveIntensity || m.emissiveIntensity <= 0)) {
+          m.emissive.setHex(0x161822);
+          m.emissiveIntensity = 0.28;
+        }
         m.needsUpdate = true;
       });
     }
