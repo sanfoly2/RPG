@@ -196,6 +196,7 @@ const archer3d = {
   attackAimAng: 0,
   attackAimTimer: 0,
   _prevHitFlash: 0,
+  remoteActors: new Map(),
 };
 
 function initArcher3D() {
@@ -408,8 +409,8 @@ function syncArcher3DMeshPos(p, shakeX = 0, shakeY = 0) {
 function syncArcher3DAppearance(inst, gender, skinKey, wingKey) {
   if (!inst) return;
   const g = gender === 'female' ? 'female' : 'male';
-  const skKey = skinKey || 'default';
-  const wkKey = wingKey || '';
+  const skKey = (skinKey && typeof SKINS !== 'undefined' && SKINS[skinKey]) ? skinKey : 'default';
+  const wkKey = (wingKey && typeof WINGS !== 'undefined' && WINGS[wingKey]) ? wingKey : '';
   const sig = `${g}|${skKey}|${wkKey}`;
   if (inst._lastSig === sig) return;
   inst._lastSig = sig;
@@ -474,10 +475,16 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   archerPreview3d.lastTime = now;
   const inst = archerPreview3d.archer;
   syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null);
+  if (archerPreview3d.camera) {
+    const camZ = opts.isMounted ? 3.24 : 2.92;
+    const camY = opts.isMounted ? 1.06 : 1.02;
+    archerPreview3d.camera.position.set(0, camY, camZ);
+    archerPreview3d.camera.lookAt(0, 0.94, 0);
+  }
   inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
   inst.update(dt, false, !!opts.isMounted);
   archerPreview3d.renderer.render(archerPreview3d.scene, archerPreview3d.camera);
-  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * 0.56, sizePx, sizePx);
+  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * 0.54, sizePx, sizePx);
   return true;
 }
 
@@ -488,6 +495,15 @@ function updateArcher3D(dt) {
   if (!archer3d.canvas) return;
   if (!active || !archer3d.ready) {
     archer3d.canvas.style.display = 'none';
+    if (archer3d.remoteActors && archer3d.remoteActors.size > 0 && archer3d.scene) {
+      archer3d.remoteActors.forEach((rec) => {
+        if (rec && rec.inst) {
+          archer3d.scene.remove(rec.inst.mesh);
+          if (typeof rec.inst.dispose === 'function') rec.inst.dispose();
+        }
+      });
+      archer3d.remoteActors.clear();
+    }
     return;
   }
   archer3d.canvas.style.display = 'block';
@@ -556,6 +572,63 @@ function updateArcher3D(dt) {
       archer3d.scene.remove(fx.mesh);
       archer3d.effects.splice(i, 1);
     }
+  }
+
+  // Sincroniza aliados da Masmorra e rivais 3D com suas skins, montarias e asas
+  if (archer3d.remoteActors && archer3d.scene && Array.isArray(state.enemies)) {
+    const activeKeys = new Set();
+    const thetaR = Math.atan2(archer3d.camY, archer3d.camZ);
+    const sinThetaR = Math.sin(thetaR) || 1;
+    state.enemies.forEach((e, idx) => {
+      if (!e || e.hp <= 0) return;
+      if (!(e.isDungeonAlly || e.isDuelRival || e.isBrawlHero)) return;
+      if ((e.rivalCls || 'archer') !== 'archer') return;
+      const rKey = e.allyId || e.duelId || e.brawlId || ('r_' + idx + '_' + (e.name || 'ally'));
+      activeKeys.add(rKey);
+      let rec = archer3d.remoteActors.get(rKey);
+      if (!rec) {
+        const inst = createArcher();
+        inst.mesh.scale.setScalar(0.86);
+        archer3d.scene.add(inst.mesh);
+        rec = { inst, prevX: e.x, prevY: e.y, prevAtkAnim: 0 };
+        archer3d.remoteActors.set(rKey, rec);
+      }
+      const inst = rec.inst;
+      syncArcher3DAppearance(inst, e.rivalGender || 'female', e.rivalSkin || 'default', e.rivalWing || null);
+      const rMounted = !!(e.rivalMount && MOUNTS[e.rivalMount]);
+      const rGroundOffset = rMounted ? ((e.r || 22) * 0.45) : ((e.r || 22) * 0.85);
+      const wx = (e.x - state.camera.x) / archer3d.ppu;
+      const wz = (e.y - state.camera.y + rGroundOffset) / (archer3d.ppu * sinThetaR);
+      inst.mesh.position.set(wx, 0, wz);
+
+      const targetRotY = Math.PI * 0.5 - (e.facing || 0);
+      let rDiff = (targetRotY - inst.mesh.rotation.y) % (Math.PI * 2);
+      if (rDiff > Math.PI) rDiff -= Math.PI * 2;
+      if (rDiff < -Math.PI) rDiff += Math.PI * 2;
+      inst.mesh.rotation.y += rDiff * Math.min(1, dt * 16);
+
+      const moveDist = Math.hypot((e.x || 0) - (rec.prevX || 0), (e.y || 0) - (rec.prevY || 0));
+      rec.prevX = e.x;
+      rec.prevY = e.y;
+      const spdMag = Math.max(Math.hypot(e.vx || 0, e.vy || 0), moveDist / Math.max(0.008, dt));
+      const isMoving = spdMag > 10;
+      const curAtk = e.atkAnim || 0;
+      if (curAtk > (rec.prevAtkAnim || 0) + 0.02 && typeof inst.triggerAttack === 'function') {
+        inst.triggerAttack(null, 'basic');
+      }
+      rec.prevAtkAnim = curAtk;
+      const moveIntensity = Math.min(1.25, Math.max(0.35, spdMag / 160));
+      inst.update(dt, isMoving, rMounted, moveIntensity);
+    });
+    archer3d.remoteActors.forEach((rec, key) => {
+      if (!activeKeys.has(key)) {
+        if (rec && rec.inst) {
+          archer3d.scene.remove(rec.inst.mesh);
+          if (typeof rec.inst.dispose === 'function') rec.inst.dispose();
+        }
+        archer3d.remoteActors.delete(key);
+      }
+    });
   }
 }
 
@@ -4714,7 +4787,20 @@ function drawEnemy(e){
   if(e.isDuelRival || e.isBrawlHero || e.isDungeonAlly){
     const s = w2s(e.x, e.y);
     if(s.x < -120 || s.x > W + 120 || s.y < -120 || s.y > H + 120) return;
-    drawHeroModel(ctx2d, s.x, s.y, e.r || 22, e.rivalCls || 'tank', e.rivalSkin || 'default', e.walkAnim || 0, e.facing || 0, state.time || 0, null, e.atkAnim || 0, e.rivalGender || 'male', e.isDungeonAlly ? { mountKey: e.rivalMount || null, wingKey: e.rivalWing || null } : undefined);
+    const useRemote3D = archer3d.ready && !archer3d.failed && state.gameStarted && !state.gameOver && ((e.rivalCls || 'archer') === 'archer') && e.hp > 0;
+    if(useRemote3D){
+      const rMounted = !!(e.rivalMount && MOUNTS[e.rivalMount]);
+      const shY = s.y + (e.r || 22) * (rMounted ? 0.85 : 0.96);
+      const shRx = (e.r || 22) * (rMounted ? 1.35 : 0.95);
+      const shRy = (e.r || 22) * (rMounted ? 0.50 : 0.36);
+      const shG = ctx2d.createRadialGradient(s.x, shY, 2, s.x, shY, shRx);
+      shG.addColorStop(0, 'rgba(0,0,0,0.48)');
+      shG.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx2d.fillStyle = shG;
+      ctx2d.beginPath(); ctx2d.ellipse(s.x, shY, shRx, shRy, 0, 0, Math.PI * 2); ctx2d.fill();
+    } else {
+      drawHeroModel(ctx2d, s.x, s.y, e.r || 22, e.rivalCls || 'tank', e.rivalSkin || 'default', e.walkAnim || 0, e.facing || 0, state.time || 0, null, e.atkAnim || 0, e.rivalGender || 'male', e.isDungeonAlly ? { mountKey: e.rivalMount || null, wingKey: e.rivalWing || null } : undefined);
+    }
     ctx2d.save();
     ctx2d.font = 'bold 11px system-ui'; ctx2d.textAlign = 'center';
     const isBlue = (e.isBrawlHero && e.team === 'blue') || e.isDungeonAlly;
@@ -5827,7 +5913,7 @@ function startLobbyHeroAnim(){
     c2.setTransform(1, 0, 0, 1, 0, 0);
     c2.globalAlpha = 1;
     c2.clearRect(0, 0, cv.width, cv.height);
-    const cx = cv.width / 2, cy = cv.height * 0.58;
+    const cx = cv.width / 2, cy = cv.height * 0.56;
     const cls = 'archer';
     const prevPreviewFlag = window._usingLobbyPreview;
     window._usingLobbyPreview = true;
@@ -5852,7 +5938,7 @@ function startLobbyHeroAnim(){
       const py = ey < 0 ? ey + cv.height : ey;
       const px = em.x + Math.sin(t * 1.8 + em.ph) * 9;
       c2.globalAlpha = 0.25 + 0.35 * Math.sin(t * 3 + em.ph);
-      c2.fillStyle = sk.accent;
+      c2.fillStyle = '#fde68a';
       c2.beginPath(); c2.arc(px, py, em.sz, 0, Math.PI * 2); c2.fill();
     }
     c2.globalAlpha = 1;
@@ -5870,7 +5956,7 @@ function startLobbyHeroAnim(){
     if(typeof cv._swayWeight !== 'number') cv._swayWeight = 1;
     if(!cv._dragging && Math.abs(cv._lobbyYawVel) > 0.0005){
       cv._lobbyYaw += cv._lobbyYawVel;
-      cv._lobbyYawVel *= 0.88;
+      cv._lobbyYawVel *= 0.92;
     } else if(!cv._dragging){
       cv._lobbyYawVel = 0;
     }
@@ -5887,7 +5973,7 @@ function startLobbyHeroAnim(){
       if(mount && !mount.is3D){
         drawHeroModel(c2, cx, cy, 52, cls, activeLobbySkin, t * 5.2, swayFacing, t, null, 0, save.gender || 'male', { mountOnly: true });
       }
-      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 6, 268, {
+      drew3DLobby = drawArcher3DPreview(c2, cx, cy + 2, 294, {
         gender: save.gender || 'female',
         skinKey: activeLobbySkin,
         wingKey: lobbyWing,
@@ -5929,34 +6015,44 @@ function startLobbyHeroAnim(){
     cv._smoothLobbyYaw = Math.PI * 0.5;
     cv._lobbyYawVel = 0;
     cv._swayWeight = 1;
-    let dragStartX = 0, dragMoved = 0, activePid = null;
+    let dragStartX = 0, dragStartY = 0, dragMoved = 0, activePid = null;
     cv.addEventListener('touchstart', (e) => { if(e.cancelable) e.preventDefault(); }, { passive: false });
     cv.addEventListener('touchmove', (e) => { if(e.cancelable) e.preventDefault(); }, { passive: false });
     cv.addEventListener('pointerdown', (e) => {
       if(e.cancelable) e.preventDefault();
       activePid = e.pointerId;
+      try { cv.setPointerCapture(e.pointerId); } catch(_e) {}
       dragStartX = e.clientX;
+      dragStartY = e.clientY;
       dragMoved = 0;
       cv._dragging = true;
       cv._lobbyYawVel = 0;
       cv.style.cursor = 'grabbing';
     });
-    window.addEventListener('pointermove', (e) => {
+    const onDragMove = (e) => {
       if(!cv._dragging || (activePid !== null && e.pointerId !== activePid)) return;
       const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
       dragStartX = e.clientX;
-      dragMoved += Math.abs(dx);
-      const step = dx * 0.025;
+      dragStartY = e.clientY;
+      const delta = (typeof isRotated !== 'undefined' && isRotated) ? dy : dx;
+      dragMoved += Math.abs(delta);
+      const step = delta * 0.036;
       cv._lobbyYaw = (typeof cv._lobbyYaw === 'number' ? cv._lobbyYaw : Math.PI * 0.5) + step;
-      cv._lobbyYawVel = step * 0.65;
-    }, { passive: true });
+      cv._lobbyYawVel = step * 0.72;
+    };
+    cv.addEventListener('pointermove', onDragMove, { passive: true });
+    window.addEventListener('pointermove', onDragMove, { passive: true });
     const endDrag = (e) => {
       if(!cv._dragging || (activePid !== null && e.pointerId !== activePid)) return;
+      try { if(activePid !== null) cv.releasePointerCapture(activePid); } catch(_e) {}
       cv._dragging = false;
       activePid = null;
       cv.style.cursor = 'grab';
       if(dragMoved < 6){ cv._lobbyYawVel = 0; cv._tapAtk = performance.now() * 0.001; }
     };
+    cv.addEventListener('pointerup', endDrag);
+    cv.addEventListener('pointercancel', endDrag);
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
   }
@@ -8080,7 +8176,7 @@ function renderEvents(){
     switchEventTab('kills');
     return;
   }
-  if(spActive && spList){
+  if(spActive && spList && WINGS.flame_purple){
     const w = WINGS.flame_purple;
     const owned = (save.ownedWings || []).includes('flame_purple');
     const pwr = calcWingPower(w);
@@ -8648,7 +8744,7 @@ function startProfileHeroAnim(pl){
       let drew3DPP = false;
       if(pCls === 'archer'){
         drew3DPP = drawArcher3DPreview(c2, cv.width/2, cv.height*0.62 + 4, 128, {
-          gender: 'female',
+          gender: pl.gender === 'male' ? 'male' : 'female',
           skinKey: pl.equippedSkin || 'default',
           wingKey: pl.equippedWing || null,
           isMounted: false,
