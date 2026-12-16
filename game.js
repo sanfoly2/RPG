@@ -1438,7 +1438,8 @@ function tryFullscreen(){
 
 /* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */
 const SKINS = {
-  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
+  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'},
+  iceArcane:  {name:'Gelo Arcano', price:1, currency:'gold', theme:'#0ea5e9', accent:'#bae6fd', body:'#0369a1', pants:'#0c4a6e', skin:'#ffd8a8', fx:'ice', statBonus:{dmg:15, hp:80, atkSpd:0.08}}
 };
 function calcSkinPower(s){
   if(!s || !s.statBonus) return 0;
@@ -3675,6 +3676,9 @@ function update(dt){
     resolveCampaignTreeCollisions(p);
     const c = clampToMap(p.x, p.y, p.r); p.x = c.x; p.y = c.y;
     if(moving) p.walkAnim += dt * (getActiveMount() ? 15 : 12); else p.walkAnim *= 0.85;
+    if(moving && save.equippedSkin === 'iceArcane' && Math.random() < 0.72){
+      state.particles.push({ x: p.x + rand(-10,10), y: p.y + 10 + rand(-4,6), vx: rand(-18,18), vy: rand(-26,8), color: Math.random() < 0.6 ? '#38bdf8' : '#e0f2fe', life: 0.5, maxLife: 0.5, r: rand(2.5,5.0) });
+    }
 
     const actMt = getActiveMount();
     if(moving && actMt && actMt.currency === 'diamond' && Math.random() < 0.65){
