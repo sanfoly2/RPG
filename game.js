@@ -2718,6 +2718,17 @@ function calcTowerBossHitDmg(rawDmg, target, floor, hpPct){
   if(target.buffs && target.buffs.shield > 0) dmg *= 0.55;
   return dmg;
 }
+function isWarriorImmune(ent){
+  return Boolean(ent && ent.buffs && ent.buffs.warriorShield > 0);
+}
+function floatWarriorImmune(ent){
+  if(!ent) return;
+  const nowMs = performance.now();
+  if(!ent._lastImmuneFloat || nowMs - ent._lastImmuneFloat > 450){
+    ent._lastImmuneFloat = nowMs;
+    floatText(ent.x, ent.y - 28, '🛡️ IMUNE', '#fde047');
+  }
+}
 function dealDamage(target, amount, killer){
   if(target.hp <= 0) return;
   if(target.dashing > 0) return;
@@ -3531,7 +3542,7 @@ function updateEnemy(e, dt){
     e.atkCd = (e.atkCd || 0) + dt;
     if(d <= 92 && e.atkCd >= 0.95){
       e.atkCd = 0;
-      if(target.dashing <= 0){
+      if(target.dashing <= 0 && !isWarriorImmune(target)){
         const actual = calcTowerBossHitDmg(e.dmg, target, e.towerFloor, 0.24);
         target.hp -= actual; target.hitFlash = 0.12;
         Audio.sfx.playerHurt();
@@ -3713,6 +3724,7 @@ function updateEnemy(e, dt){
       if(target.buffs && target.buffs.shield > 0) dmg *= 0.5;
       const actual = applyDefense(dmg, target.def);
       if(target.dashing > 0) return;
+      if(isWarriorImmune(target)){ floatWarriorImmune(target); return; }
       target.hp -= actual; target.hitFlash = 0.1;
       Audio.sfx.playerHurt();
       state.camera.shake = Math.min(state.camera.shake + 2, 8);
@@ -3953,6 +3965,7 @@ function update(dt){
     if(trap.hitCd > 0) trap.hitCd -= dt;
     if(p.hp > 0 && trap.hitCd <= 0 && dist(p, trap) < trap.r + p.r && p.stun <= 0 && p.dashing <= 0){
       trap.hitCd = 3.0;
+      if(isWarriorImmune(p)){ floatWarriorImmune(p); return; }
       const dmg = applyDefense(trap.dmg, p.def);
       p.hp -= dmg; p.hitFlash = 0.2; p.stun = trap.isSpinningTrap ? 1.8 : 1.0;
       Audio.sfx.trap();
@@ -4054,6 +4067,7 @@ function update(dt){
       if(pr.team === 'blue') continue; // Projéteis do seu time não acertam você!
     }
     if(p.hp > 0 && dist(pr, p) < p.r + pr.r && p.dashing <= 0){
+      if(isWarriorImmune(p)){ floatWarriorImmune(p); state.projectiles.splice(i, 1); continue; }
       const actual = pr.isTowerBossProj ? calcTowerBossHitDmg(pr.dmg, p, pr.towerFloor, pr.hpPct || 0.12) : applyDefense(pr.dmg, p.def);
       p.hp -= actual; p.hitFlash = 0.15;
       Audio.sfx.playerHurt();
@@ -4077,8 +4091,8 @@ function update(dt){
         const cl = clampToMap(fx.x2, fx.y2, b.r || 42);
         const p = state.player;
         if(p && p.hp > 0 && p.dashing <= 0 && pointToSegmentDist(p, b.x, b.y, cl.x, cl.y) < 52 + p.r){
-          const actual = calcTowerBossHitDmg(fx.dmg, p, b.towerFloor || 1, 0.42);
-          p.hp -= actual; p.hitFlash = 0.18; Audio.sfx.playerHurt();
+          const actual = isWarriorImmune(p) ? 0 : calcTowerBossHitDmg(fx.dmg, p, b.towerFloor || 1, 0.42);
+          if(actual > 0) p.hp -= actual; else floatWarriorImmune(p); p.hitFlash = 0.18; Audio.sfx.playerHurt();
           damageNum(p.x, p.y - 30, Math.round(actual), '#ff1744');
           if(p.hp <= 0){ playerDeath(); return; }
         }
@@ -4090,8 +4104,8 @@ function update(dt){
       fx.hit = true;
       const p = state.player;
       if(p && p.hp > 0 && p.dashing <= 0 && dist(p, fx) < fx.radius){
-        const actual = calcTowerBossHitDmg(fx.dmg, p, fx.towerFloor || 1, 0.48);
-        p.hp -= actual; p.hitFlash = 0.2; Audio.sfx.playerHurt();
+        const actual = isWarriorImmune(p) ? 0 : calcTowerBossHitDmg(fx.dmg, p, fx.towerFloor || 1, 0.48);
+        if(actual > 0) p.hp -= actual; else floatWarriorImmune(p); p.hitFlash = 0.2; Audio.sfx.playerHurt();
         damageNum(p.x, p.y - 30, Math.round(actual), '#ff1744');
         if(p.hp <= 0){ playerDeath(); return; }
       }

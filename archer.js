@@ -886,13 +886,11 @@ export function createArcher(options = {}) {
       ensureSwordModel().then((swordTemplate) => {
         if (disposed || !swordTemplate || !rightHandBone || charClass !== 'warrior') return;
         if (swordGroup && swordGroup.parent) swordGroup.parent.remove(swordGroup);
-        const invBase = _shared.warriorBaseScale > 0 ? (1 / _shared.warriorBaseScale) : 100;
         swordGroup = new THREE.Group();
-        swordGroup.rotation.set(-Math.PI * 0.46, 0, Math.PI * 0.08);
         const swordClone = swordTemplate.clone(true);
-        swordClone.scale.setScalar(_shared.swordNormScale * invBase);
+        swordClone.scale.setScalar(_shared.swordNormScale);
         swordGroup.add(swordClone);
-        rightHandBone.add(swordGroup);
+        rigWrapper.add(swordGroup);
         applySkinToMaterials();
       });
       return;
@@ -1433,14 +1431,29 @@ export function createArcher(options = {}) {
 
     if (modelRoot) mesh.updateMatrixWorld(true);
     if (charClass === 'warrior' && swordGroup && rightHandBone && modelRoot) {
-      if (rightHandMiddle1Bone) {
-        const palmWorld = new THREE.Vector3();
-        rightHandMiddle1Bone.getWorldPosition(palmWorld);
-        rightHandBone.worldToLocal(palmWorld);
-        swordGroup.position.copy(palmWorld);
+      const pRight = new THREE.Vector3();
+      (rightHandMiddle1Bone || rightHandBone).getWorldPosition(pRight);
+      const pLeft = new THREE.Vector3();
+      if (leftHandMiddle1Bone || leftHandBone) {
+        (leftHandMiddle1Bone || leftHandBone).getWorldPosition(pLeft);
       } else {
-        const invBase = _shared.warriorBaseScale > 0 ? (1 / _shared.warriorBaseScale) : 100;
-        swordGroup.position.set(0, 0.08 * invBase, 0);
+        pLeft.copy(pRight).add(new THREE.Vector3(0, -0.18, 0));
+      }
+      const handVec = pRight.clone().sub(pLeft);
+      if (handVec.lengthSq() > 0.002) {
+        const dir = handVec.normalize();
+        const midWorld = pLeft.clone().lerp(pRight, 0.52);
+        rigWrapper.worldToLocal(midWorld);
+        swordGroup.position.copy(midWorld);
+
+        const rigWorldQuat = new THREE.Quaternion();
+        rigWrapper.getWorldQuaternion(rigWorldQuat);
+        const worldQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+        const localQ = rigWorldQuat.clone().invert().multiply(worldQ);
+        swordGroup.quaternion.copy(localQ);
+      } else {
+        rigWrapper.worldToLocal(pRight);
+        swordGroup.position.copy(pRight);
       }
     }
     // Acopla o arco exatamente na palma da mão esquerda e mantém a orientação firme em qualquer animação
