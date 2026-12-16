@@ -131,8 +131,8 @@
   </div>
 
   <div class="modal" id="classPicker">
-    <h1>CRIAR ARQUEIRA</h1>
-    <p>Escolha o nome da sua heroína</p>
+    <h1>CRIAR PERSONAGEM</h1>
+    <p>Escolha sua classe e o nome da sua heroína</p>
     <div id="classPickerId" style="display:none"></div>
     <input type="text" class="auth-input" id="charName" placeholder="Nome da personagem (obrigatório)" autocomplete="off" maxlength="16">
     <div class="classes" id="classList"></div>
@@ -147,13 +147,16 @@
   <div class="modal" id="modePicker">
     <canvas id="lobbyBgCanvas"></canvas>
     <div class="lobby-top">
-      <div class="lobby-user">
-        <div class="lobby-avatar-wrap">
-          <canvas id="lobbyAvatarCanvas" width="84" height="84"></canvas>
+      <div class="lobby-user" onclick="openMyProfileModal()" role="button" tabindex="0" title="Ver Perfil">
+        <div class="lobby-user-avatar-col">
+          <div class="lobby-avatar-wrap">
+            <canvas id="lobbyAvatarCanvas" width="84" height="84"></canvas>
+          </div>
+          <div class="lobby-user-level" id="lobbyUserLevel">Lv 1</div>
         </div>
         <div class="lobby-user-info">
           <div class="lobby-user-name" id="lobbyUserName">Herói</div>
-          <div class="lobby-user-sub" id="modeWelcome">Lv 1 • ⚡ Poder 0</div>
+          <div class="lobby-user-sub" id="modeWelcome" style="display:none"></div>
         </div>
       </div>
       <div class="lobby-res">
@@ -397,7 +400,7 @@
 
   
   
-  <div class="modal" id="buyConfirmModal" style="z-index:160;background:rgba(4,8,16,0.82);backdrop-filter:blur(4px)">
+  <div class="modal" id="buyConfirmModal" style="z-index:260;background:rgba(4,8,16,0.82);backdrop-filter:blur(4px)">
     <div style="width:100%;max-width:340px;margin:auto;background:linear-gradient(180deg,rgba(24,40,28,0.98),rgba(10,18,12,0.99));border:2px solid rgba(251,191,36,0.7);border-radius:16px;padding:16px 14px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.75)">
       <div style="font-size:15px;font-weight:900;color:#fde68a;margin-bottom:6px">Confirmar Compra</div>
       <div id="buyConfirmMsg" style="font-size:12.5px;color:#e2e8f0;line-height:1.45;margin-bottom:14px">Comprar esse equipamento? Tem certeza?</div>
@@ -408,7 +411,7 @@
     </div>
   </div>
 
-  <div class="modal" id="sellConfirmModal" style="z-index:160;background:rgba(4,8,16,0.82);backdrop-filter:blur(4px)">
+  <div class="modal" id="sellConfirmModal" style="z-index:260;background:rgba(4,8,16,0.82);backdrop-filter:blur(4px)">
     <div style="width:100%;max-width:340px;margin:auto;background:linear-gradient(180deg,rgba(24,40,28,0.98),rgba(10,18,12,0.99));border:2px solid rgba(251,191,36,0.7);border-radius:16px;padding:16px 14px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.75)">
       <div style="font-size:15px;font-weight:900;color:#fde68a;margin-bottom:6px">Confirmar Venda</div>
       <div id="sellConfirmMsg" style="font-size:12.5px;color:#e2e8f0;line-height:1.45;margin-bottom:14px">Tem certeza que quer vender o equipamento?</div>
@@ -740,6 +743,42 @@
     </div>
   </div>
 
+  <div class="modal" id="myProfileModal">
+    <div class="profile-modal-box">
+      <div class="profile-modal-head">
+        <h2>👤 MEU PERFIL</h2>
+        <button type="button" class="qsw-close" onclick="closeModal('myProfileModal')">✕</button>
+      </div>
+      <div class="profile-modal-body">
+        <div class="profile-hero-col">
+          <canvas id="myProfileHeroCanvas" width="200" height="220"></canvas>
+          <div class="profile-hero-badge" id="myProfileSkinTag">Skin Padrão</div>
+        </div>
+        <div class="profile-info-col">
+          <div class="profile-id-row">
+            <div class="profile-face-thumb">
+              <canvas id="myProfileIconCanvas" width="84" height="84"></canvas>
+            </div>
+            <div>
+              <div class="profile-name" id="myProfileName">Herói</div>
+              <div class="profile-id-txt" id="myProfileIdTxt">ID: —</div>
+            </div>
+          </div>
+          <div class="profile-stats-grid">
+            <div class="profile-stat-card"><span>Nível</span><b id="myProfileLevel">Lv 1</b></div>
+            <div class="profile-stat-card"><span>Poder</span><b id="myProfilePower">⚡ 0</b></div>
+            <div class="profile-stat-card"><span>Troféus</span><b id="myProfileTrophies">🏆 0</b></div>
+            <div class="profile-stat-card"><span>Clã</span><b id="myProfileClan">Sem Clã</b></div>
+          </div>
+          <div class="profile-icons-section">
+            <div class="profile-icons-title">🖼️ Ícone de Perfil</div>
+            <div class="profile-icon-grid" id="profileIconGrid"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="logoutModal" style="justify-content:center">
     <h1>SAIR DA CONTA</h1>
     <p>Seu progresso está salvo localmente. Deseja trocar ou sair da conta?</p>
@@ -759,7 +798,7 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=71"></script>
+<script type="module" src="./game.js?v=75"></script>
 </body>
 </html>
 ```

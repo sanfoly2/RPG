@@ -5,6 +5,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const ASSET_BASE = './assets/arqueira/';
 const BASE_MODEL_FILE = 'Erika Archer.fbx';
+const WARRIOR_BASE = './assets/guerreira/';
+const WARRIOR_MODEL_FILE = 'Maria J J Ong.fbx';
+const WARRIOR_SWORD_FILE = 'espada_grande_guerreira.glb';
+const WARRIOR_ANIM_FILES = {
+  idle: 'Great Sword Idle.fbx',
+  aimIdle: 'Great Sword Idle.fbx',
+  mountIdle: '../arqueira/Sits_down_on_a_chair.fbx',
+  walk: 'Great Sword Run.fbx',
+  run: 'Great Sword Run.fbx',
+  draw: 'Great Sword Slash.fbx',
+  shoot: 'Great Sword Slash.fbx',
+  recoil: 'Great Sword Slash.fbx',
+  hit: '../arqueira/Standing React Small From Front 02.fbx',
+  death: '../arqueira/Standing Death Left 02.fbx',
+};
 const ANIM_FILES = {
   idle: 'Standing Aim Idle 02 Looking.fbx',
   aimIdle: 'Standing Aim Idle 02 Looking.fbx',
@@ -38,6 +53,14 @@ const _shared = {
   arrowNormScale: 1,
   clips: {},
   clipPromises: {},
+  warriorBasePromise: null,
+  warriorBaseScene: null,
+  warriorBaseScale: 1,
+  warriorClips: {},
+  warriorClipPromises: {},
+  swordPromise: null,
+  swordScene: null,
+  swordNormScale: 1,
   gltfLoader: new GLTFLoader(),
   mountIdlePromise: null,
   mountIdleScene: null,
@@ -118,9 +141,9 @@ function fixMeshMaterials(root) {
   });
 }
 
-function loadFBXRaw(filename) {
+function loadFBXRaw(filename, baseDir = ASSET_BASE) {
   return new Promise((resolve, reject) => {
-    const url = encodeURI(ASSET_BASE + filename);
+    const url = encodeURI(baseDir + filename);
     _shared.loader.load(url, resolve, undefined, reject);
   });
 }
@@ -336,6 +359,41 @@ export function createArrow3DModel(isMulti = false) {
   return grp;
 }
 
+function ensureSwordModel() {
+  if (_shared.swordPromise) return _shared.swordPromise;
+  _shared.swordPromise = loadGLBRaw(WARRIOR_SWORD_FILE, WARRIOR_BASE)
+    .then((glb) => {
+      glb.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(glb);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+      _shared.swordNormScale = 1.58 / maxDim;
+      const wrapper = new THREE.Group();
+      wrapper.add(glb);
+      _shared.swordScene = wrapper;
+      return wrapper;
+    })
+    .catch((err) => {
+      console.warn('[Warrior3D] Erro ao carregar espada_grande_guerreira.glb:', err);
+      _shared.swordPromise = null;
+      return null;
+    });
+  return _shared.swordPromise;
+}
+
+export function createGreatSword3DModel() {
+  if (!_shared.swordScene) {
+    ensureSwordModel();
+    return null;
+  }
+  const grp = new THREE.Group();
+  const model = _shared.swordScene.clone(true);
+  model.scale.setScalar(_shared.swordNormScale);
+  grp.add(model);
+  return grp;
+}
+
 function normalizeCharacterFBX(fbx, saveBaseScale = false) {
   fbx.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(fbx);
@@ -378,14 +436,9 @@ function ensureSkinModel(filename) {
 
 function ensureBaseModel() {
   if (_shared.basePromise) return _shared.basePromise;
-  // Dispara downloads em paralelo imediatamente para reduzir o tempo de carregamento pela metade
+  // Prioriza 100% da banda para o modelo base + idle + arco para aparecer instantaneamente no lobby
   const idleP = ensureClip('idle');
   ensureBowModel();
-  ensureArrowModel();
-  ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
-  setTimeout(() => {
-    ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
-  }, 400);
 
   _shared.basePromise = loadFBXRaw(BASE_MODEL_FILE)
     .catch(() => loadFBXRaw(ANIM_FILES.idle))
@@ -393,7 +446,17 @@ function ensureBaseModel() {
       normalizeCharacterFBX(fbx, true);
       _shared.baseScene = fbx;
       _shared.skinModelScenes[BASE_MODEL_FILE] = fbx;
-      return idleP.catch(() => null).then(() => fbx);
+      return idleP.catch(() => null).then(() => {
+        // Só após o modelo principal estar pronto no lobby, pré-carrega os demais assets em segundo plano
+        ensureArrowModel();
+        setTimeout(() => {
+          ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
+          setTimeout(() => {
+            ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
+          }, 350);
+        }, 120);
+        return fbx;
+      });
     })
     .catch((err) => {
       console.warn('[Archer3D] Erro ao carregar modelo base FBX:', err);
@@ -401,6 +464,77 @@ function ensureBaseModel() {
       return null;
     });
   return _shared.basePromise;
+}
+
+export function preloadArcherBase() {
+  try { return ensureBaseModel(); } catch (e) { return Promise.resolve(null); }
+}
+
+function ensureWarriorBaseModel() {
+  if (_shared.warriorBasePromise) return _shared.warriorBasePromise;
+  const idleP = ensureWarriorClip('idle');
+  ensureSwordModel();
+  _shared.warriorBasePromise = loadFBXRaw(WARRIOR_MODEL_FILE, WARRIOR_BASE)
+    .catch(() => loadFBXRaw(WARRIOR_ANIM_FILES.idle, WARRIOR_BASE))
+    .then((fbx) => {
+      normalizeCharacterFBX(fbx, false);
+      _shared.warriorBaseScale = fbx.scale.x || 1;
+      _shared.warriorBaseScene = fbx;
+      _shared.skinModelScenes[WARRIOR_MODEL_FILE] = fbx;
+      return idleP.catch(() => null).then(() => {
+        setTimeout(() => {
+          ['run', 'shoot'].forEach((k) => ensureWarriorClip(k));
+          setTimeout(() => {
+            ['hit', 'death', 'mountIdle'].forEach((k) => ensureWarriorClip(k));
+          }, 300);
+        }, 120);
+        return fbx;
+      });
+    })
+    .catch((err) => {
+      console.warn('[Warrior3D] Erro ao carregar Maria J J Ong.fbx:', err);
+      _shared.warriorBasePromise = null;
+      return null;
+    });
+  return _shared.warriorBasePromise;
+}
+
+export function preloadWarriorBase() {
+  try { return ensureWarriorBaseModel(); } catch (e) { return Promise.resolve(null); }
+}
+
+function ensureWarriorClip(key) {
+  if (_shared.warriorClips[key]) return Promise.resolve(_shared.warriorClips[key]);
+  if (_shared.warriorClipPromises[key]) return _shared.warriorClipPromises[key];
+  const filename = WARRIOR_ANIM_FILES[key];
+  if (!filename) return Promise.resolve(null);
+  if (key === 'aimIdle' || key === 'walk') {
+    const alias = key === 'aimIdle' ? 'idle' : 'run';
+    return ensureWarriorClip(alias);
+  }
+  _shared.warriorClipPromises[key] = loadFBXRaw(filename, WARRIOR_BASE)
+    .then((fbx) => {
+      if (fbx && fbx.animations && fbx.animations.length > 0) {
+        if (key === 'mountIdle') {
+          _shared.warriorClips[key] = extractSeatedPoseClip(fbx.animations[0], key);
+        } else {
+          _shared.warriorClips[key] = sanitizeClip(fbx.animations[0], key);
+          if (key === 'idle') _shared.warriorClips.aimIdle = _shared.warriorClips[key];
+          if (key === 'run') _shared.warriorClips.walk = _shared.warriorClips[key];
+          if (key === 'shoot') {
+            _shared.warriorClips.shootUpper = sanitizeClip(fbx.animations[0], 'shootUpper', true);
+            _shared.warriorClips.draw = _shared.warriorClips[key];
+            _shared.warriorClips.recoil = _shared.warriorClips[key];
+          }
+        }
+      }
+      return _shared.warriorClips[key] || null;
+    })
+    .catch((err) => {
+      console.warn(`[Warrior3D] Erro ao carregar animação "${key}":`, err);
+      return null;
+    });
+  return _shared.warriorClipPromises[key];
 }
 
 function ensureClip(key) {
@@ -454,7 +588,8 @@ function findBone(root, candidates) {
   return found;
 }
 
-export function createArcher() {
+export function createArcher(options = {}) {
+  let charClass = (options && options.characterClass === 'warrior') ? 'warrior' : 'archer';
   const mesh = new THREE.Group();
   const rigWrapper = new THREE.Group();
   mesh.add(rigWrapper);
@@ -602,6 +737,8 @@ export function createArcher() {
   let handBone = null;
   let leftHandBone = null;
   let leftHandMiddle1Bone = null;
+  let rightHandBone = null;
+  let rightHandMiddle1Bone = null;
   let hipsBone = null;
   let spineLowerBone = null;
   let spineMidBone = null;
@@ -617,6 +754,7 @@ export function createArcher() {
 
   let bowGroup = null;
   let nockedArrow = null;
+  let swordGroup = null;
 
   // Grupo da montaria 3D (cavalo_idle.glb / cavalo_run.glb)
   const mountGroup = new THREE.Group();
@@ -671,11 +809,13 @@ export function createArcher() {
 
   function playState(key, fade = 0.14, timeScale = 1, forceRestart = false) {
     if (!mixer) return false;
+    const clipPool = charClass === 'warrior' ? _shared.warriorClips : _shared.clips;
+    const clipLoader = charClass === 'warrior' ? ensureWarriorClip : ensureClip;
     if (!actions[key]) {
-      if (_shared.clips[key]) {
-        bindAction(key, _shared.clips[key]);
+      if (clipPool[key]) {
+        bindAction(key, clipPool[key]);
       } else {
-        ensureClip(key).then((clip) => {
+        clipLoader(key).then((clip) => {
           if (!disposed && clip && mixer) {
             bindAction(key, clip);
             if (!activeAction && (key === 'idle' || key === activeState)) {
@@ -740,7 +880,24 @@ export function createArcher() {
   }
 
   function attachBowToHand() {
-    if (disposed || !modelRoot || !leftHandBone) return;
+    if (disposed || !modelRoot) return;
+    if (charClass === 'warrior') {
+      if (!rightHandBone) return;
+      ensureSwordModel().then((swordTemplate) => {
+        if (disposed || !swordTemplate || !rightHandBone || charClass !== 'warrior') return;
+        if (swordGroup && swordGroup.parent) swordGroup.parent.remove(swordGroup);
+        const invBase = _shared.warriorBaseScale > 0 ? (1 / _shared.warriorBaseScale) : 100;
+        swordGroup = new THREE.Group();
+        swordGroup.rotation.set(Math.PI * 0.48, 0, -Math.PI * 0.06);
+        const swordClone = swordTemplate.clone(true);
+        swordClone.scale.setScalar(_shared.swordNormScale * invBase);
+        swordGroup.add(swordClone);
+        rightHandBone.add(swordGroup);
+        applySkinToMaterials();
+      });
+      return;
+    }
+    if (!leftHandBone) return;
     ensureBowModel().then((bowTemplate) => {
       if (disposed || !bowTemplate || !leftHandBone) return;
       if (bowGroup && bowGroup.parent) bowGroup.parent.remove(bowGroup);
@@ -788,6 +945,7 @@ export function createArcher() {
       upperAttackAction = null;
       if (bowGroup && bowGroup.parent) bowGroup.parent.remove(bowGroup);
       bowGroup = null;
+      swordGroup = null;
       nockedArrow = null;
       if (modelRoot && modelRoot.parent) modelRoot.parent.remove(modelRoot);
       clonedMaterials.length = 0;
@@ -843,15 +1001,18 @@ export function createArcher() {
     headBone = findBone(modelRoot, ['head']);
     leftHandBone = findBone(modelRoot, ['lefthand', 'left_hand']);
     leftHandMiddle1Bone = findBone(modelRoot, ['lefthandmiddle1', 'left_hand_middle1', 'lefthandindex1']);
-    handBone = leftHandBone || findBone(modelRoot, ['righthand', 'right_hand']);
+    rightHandBone = findBone(modelRoot, ['righthand', 'right_hand']);
+    rightHandMiddle1Bone = findBone(modelRoot, ['righthandmiddle1', 'right_hand_middle1', 'righthandindex1']);
+    handBone = charClass === 'warrior' ? (rightHandBone || leftHandBone) : (leftHandBone || rightHandBone);
     leftUpLegBone = findBone(modelRoot, ['leftupleg', 'left_up_leg']);
     rightUpLegBone = findBone(modelRoot, ['rightupleg', 'right_up_leg']);
     leftLegBone = findBone(modelRoot, ['leftleg', 'left_leg']);
     rightLegBone = findBone(modelRoot, ['rightleg', 'right_leg']);
 
     mixer = new THREE.AnimationMixer(modelRoot);
-    Object.keys(_shared.clips).forEach((k) => {
-      if (_shared.clips[k]) bindAction(k, _shared.clips[k]);
+    const activeClipPool = charClass === 'warrior' ? _shared.warriorClips : _shared.clips;
+    Object.keys(activeClipPool).forEach((k) => {
+      if (activeClipPool[k]) bindAction(k, activeClipPool[k]);
     });
 
       attachBowToHand();
@@ -866,14 +1027,37 @@ export function createArcher() {
   // Inicializa carregamento do modelo FBX garantindo que o clip 'idle' já esteja pronto antes de montar (sem T-pose)
   function loadBaseIntoInstance() {
     if (disposed || modelRoot) return;
-    Promise.all([ensureSkinModel(requestedModelKey), ensureClip('idle')]).then(([base]) => {
-      if (disposed || modelRoot) return;
+    const expectedClass = charClass;
+    const modelPromise = expectedClass === 'warrior' ? ensureWarriorBaseModel() : ensureSkinModel(requestedModelKey);
+    const idlePromise = expectedClass === 'warrior' ? ensureWarriorClip('idle') : ensureClip('idle');
+    Promise.all([modelPromise, idlePromise]).then(([base]) => {
+      if (disposed || modelRoot || charClass !== expectedClass) return;
       if (!base) {
         setTimeout(loadBaseIntoInstance, 1200);
         return;
       }
-      mountModelScene(base, requestedModelKey);
+      mountModelScene(base, expectedClass === 'warrior' ? WARRIOR_MODEL_FILE : requestedModelKey);
     });
+  }
+
+  function setCharacterClass(nextCls) {
+    const norm = nextCls === 'warrior' ? 'warrior' : 'archer';
+    if (norm === charClass) return;
+    charClass = norm;
+    if (mixer) {
+      mixer.stopAllAction();
+      mixer = null;
+    }
+    actions = {};
+    activeAction = null;
+    upperAttackAction = null;
+    if (modelRoot && modelRoot.parent) modelRoot.parent.remove(modelRoot);
+    modelRoot = null;
+    bowGroup = null;
+    swordGroup = null;
+    nockedArrow = null;
+    loaderGroup.visible = true;
+    loadBaseIntoInstance();
   }
   loadBaseIntoInstance();
 
@@ -903,7 +1087,9 @@ export function createArcher() {
     crownGroup.visible = Boolean(currentSkin && currentSkin.hasCrown);
     crownMat.color.set(accent);
 
-    const desiredModelKey = (currentSkin && (currentSkin.fbx || currentSkin.modelFile)) || BASE_MODEL_FILE;
+    const desiredModelKey = charClass === 'warrior'
+      ? WARRIOR_MODEL_FILE
+      : ((currentSkin && (currentSkin.fbx || currentSkin.modelFile)) || BASE_MODEL_FILE);
     requestedModelKey = desiredModelKey;
     if (desiredModelKey !== activeModelKey && modelRoot) {
       Promise.all([ensureSkinModel(desiredModelKey), ensureClip('idle')]).then(([skinScene]) => {
@@ -974,7 +1160,7 @@ export function createArcher() {
       upperAttackAction = null;
     }
     if (!playState('shoot', 0.06, 2.2, true)) {
-      ensureClip('shoot');
+      if (charClass === 'warrior') ensureWarriorClip('shoot'); else ensureClip('shoot');
     }
   }
 
@@ -995,7 +1181,7 @@ export function createArcher() {
     }
 
     if (!playState('run', 0.05, 2.2, false)) {
-      ensureClip('run');
+      if (charClass === 'warrior') ensureWarriorClip('run'); else ensureClip('run');
     }
   }
 
@@ -1245,9 +1431,20 @@ export function createArcher() {
       }
     }
 
+    if (modelRoot) mesh.updateMatrixWorld(true);
+    if (charClass === 'warrior' && swordGroup && rightHandBone && modelRoot) {
+      if (rightHandMiddle1Bone) {
+        const palmWorld = new THREE.Vector3();
+        rightHandMiddle1Bone.getWorldPosition(palmWorld);
+        rightHandBone.worldToLocal(palmWorld);
+        swordGroup.position.copy(palmWorld);
+      } else {
+        const invBase = _shared.warriorBaseScale > 0 ? (1 / _shared.warriorBaseScale) : 100;
+        swordGroup.position.set(0, 0.08 * invBase, 0);
+      }
+    }
     // Acopla o arco exatamente na palma da mão esquerda e mantém a orientação firme em qualquer animação
-    if (bowGroup && leftHandBone && modelRoot) {
-      mesh.updateMatrixWorld(true);
+    if (charClass === 'archer' && bowGroup && leftHandBone && modelRoot) {
       if (leftHandMiddle1Bone) {
         const palmWorld = new THREE.Vector3();
         leftHandMiddle1Bone.getWorldPosition(palmWorld);
@@ -1353,9 +1550,22 @@ export function createArcher() {
     clonedMaterials.forEach(({ mat }) => mat.dispose());
   }
 
+  function getHeadWorldPosition(outVec) {
+    const v = outVec || new THREE.Vector3();
+    if (headBone && modelRoot) {
+      mesh.updateMatrixWorld(true);
+      headBone.getWorldPosition(v);
+      return v;
+    }
+    v.set(0, 1.56, 0);
+    return v;
+  }
+
   return {
     mesh,
     isLoaded: () => Boolean(modelRoot && activeAction),
+    getHeadWorldPosition,
+    setCharacterClass,
     setGender,
     applySkin,
     applyWing,

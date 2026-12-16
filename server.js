@@ -77,7 +77,17 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(__dirname, { dotfiles: 'deny', index: 'index.html' }));
+app.use(express.static(__dirname, {
+  dotfiles: 'deny',
+  index: 'index.html',
+  setHeaders: (res, filePath) => {
+    if (/\.(html|js|css|json)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  }
+}));
 
 const MP_ACCESS_TOKEN = process.env.MP_ACCESS_TOKEN || '';
 
@@ -2218,6 +2228,9 @@ app.post('/online/sanctuary/leave', (req, res) => {
 });
 
 app.get(['/', '/index.html'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 

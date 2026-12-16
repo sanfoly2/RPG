@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js?v=71';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase } from './archer.js?v=74';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -215,7 +215,7 @@ function initArcher3D() {
       antialias: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = false;
 
@@ -235,7 +235,7 @@ function initArcher3D() {
     camera.position.set(0, archer3d.camY, archer3d.camZ);
     camera.lookAt(0, 0, 0);
 
-    const archer = createArcher();
+    const archer = createArcher({ characterClass: (typeof save !== 'undefined' && save && save.cls === 'warrior') ? 'warrior' : 'archer' });
     archer.mesh.scale.setScalar(0.86);
     scene.add(archer.mesh);
 
@@ -271,7 +271,7 @@ function initArcher3D() {
 
 function syncArcher3DRendererSize() {
   if (!archer3d.ready || !archer3d.renderer || !archer3d.camera || !W || !H) return;
-  archer3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  archer3d.renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
   archer3d.renderer.setSize(W, H, false);
   const hw = (W * 0.5) / archer3d.ppu;
   const hh = (H * 0.5) / archer3d.ppu;
@@ -282,10 +282,14 @@ function syncArcher3DRendererSize() {
   archer3d.camera.updateProjectionMatrix();
 }
 
+function is3DHeroClass(cls) {
+  return cls === 'archer' || cls === 'warrior';
+}
+
 function shouldUseArcher3D(p) {
   return !!(
     p &&
-    p.cls === 'archer' &&
+    is3DHeroClass(p.cls) &&
     p.hp > 0 &&
     state.gameStarted &&
     !state.gameOver &&
@@ -488,17 +492,17 @@ function initCampaign3D() {
   const leafTex = createCampaignLeafTex();
   const flyLeafGeo = new THREE.PlaneGeometry(0.24, 0.14);
   const flyLeafColors = [0x84a946, 0xa3b84c, 0x6c8f3b, 0xc29b48];
+  const flyLeafMats = flyLeafColors.map((col) => new THREE.MeshBasicMaterial({
+    map: leafTex,
+    color: col,
+    transparent: true,
+    alphaTest: 0.2,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  }));
   archer3d.campaignLeaves = [];
   for (let i = 0; i < 42; i++) {
-    const mat = new THREE.MeshBasicMaterial({
-      map: leafTex,
-      color: flyLeafColors[i % flyLeafColors.length],
-      transparent: true,
-      alphaTest: 0.2,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    });
-    const m = new THREE.Mesh(flyLeafGeo, mat);
+    const m = new THREE.Mesh(flyLeafGeo, flyLeafMats[i % flyLeafMats.length]);
     const lx = (Math.random() - 0.5) * 26;
     const ly = 0.5 + Math.random() * 3.8;
     const lz = (Math.random() - 0.5) * 20;
@@ -633,10 +637,73 @@ function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
 
   campaignGLB.instances.forEach((rec, key) => {
     if (!activeSet.has(key)) {
-      grp.remove(rec.mesh);
+      if (rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
       campaignGLB.instances.delete(key);
     }
   });
+}
+
+function dispose3DObjectMaterials(obj) {
+  if (!obj) return;
+  obj.traverse((ch) => {
+    if (ch.material) {
+      if (Array.isArray(ch.material)) ch.material.forEach((m) => m && m.dispose && m.dispose());
+      else if (ch.material.dispose) ch.material.dispose();
+    }
+  });
+}
+
+function clearBattle3DScene() {
+  state._phaseSeq = (state._phaseSeq || 0) + 1;
+  campaignGLB.instances.forEach((rec) => {
+    if (rec && rec.mesh && rec.mesh.parent) rec.mesh.parent.remove(rec.mesh);
+  });
+  campaignGLB.instances.clear();
+
+  for (let i = activeSkillVFX3D.length - 1; i >= 0; i--) {
+    const fx = activeSkillVFX3D[i];
+    if (fx && fx.mesh && fx.mesh.parent) fx.mesh.parent.remove(fx.mesh);
+  }
+  activeSkillVFX3D.length = 0;
+
+  if (archer3d.arrows && archer3d.arrows.length > 0) {
+    for (let i = archer3d.arrows.length - 1; i >= 0; i--) {
+      const a = archer3d.arrows[i];
+      if (a && a.mesh && a.mesh.parent) a.mesh.parent.remove(a.mesh);
+    }
+    archer3d.arrows.length = 0;
+  }
+
+  if (archer3d.effects && archer3d.effects.length > 0) {
+    for (let i = archer3d.effects.length - 1; i >= 0; i--) {
+      const fx = archer3d.effects[i];
+      if (fx && fx.mesh) {
+        if (fx.mesh.parent) fx.mesh.parent.remove(fx.mesh);
+        dispose3DObjectMaterials(fx.mesh);
+      }
+    }
+    archer3d.effects.length = 0;
+  }
+
+  if (Array.isArray(archer3d.campaignTrapMeshes)) {
+    for (let i = 0; i < archer3d.campaignTrapMeshes.length; i++) {
+      if (archer3d.campaignTrapMeshes[i]) archer3d.campaignTrapMeshes[i].visible = false;
+    }
+  }
+  if (archer3d.campaignGroup) archer3d.campaignGroup.visible = false;
+
+  if (Array.isArray(state.projectiles)) {
+    for (let i = 0; i < state.projectiles.length; i++) removeProjectile3DMesh(state.projectiles[i]);
+  }
+  if (archer3d.remoteActors && archer3d.remoteActors.size > 0) {
+    archer3d.remoteActors.forEach((rec) => {
+      if (rec && rec.inst) {
+        if (rec.inst.mesh && rec.inst.mesh.parent) rec.inst.mesh.parent.remove(rec.inst.mesh);
+        if (typeof rec.inst.dispose === 'function') rec.inst.dispose();
+      }
+    });
+    archer3d.remoteActors.clear();
+  }
 }
 
 const SKILL_GLB_FILES = {
@@ -778,27 +845,31 @@ function build3DArrowGroup(isMulti) {
   }
   // Efeito luminoso e rastro de energia na flecha para ficar bem visível em batalha
   const glowCol = isMulti ? 0x34d399 : 0xfde047;
-  const trail = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.025, 0.14, 1.45, 10),
-    new THREE.MeshBasicMaterial({
+  if (!archer3d._arrowTrailGeo) archer3d._arrowTrailGeo = new THREE.CylinderGeometry(0.025, 0.14, 1.45, 8);
+  const trailMatKey = isMulti ? '_arrowTrailMatMulti' : '_arrowTrailMatBasic';
+  if (!archer3d[trailMatKey]) {
+    archer3d[trailMatKey] = new THREE.MeshBasicMaterial({
       color: glowCol,
       transparent: true,
       opacity: 0.72,
       blending: THREE.AdditiveBlending,
       depthWrite: false
-    })
-  );
+    });
+  }
+  const trail = new THREE.Mesh(archer3d._arrowTrailGeo, archer3d[trailMatKey]);
   trail.position.y = -0.36;
-  const tipGlow = new THREE.Sprite(
-    new THREE.SpriteMaterial({
+  const tipMatKey = isMulti ? '_arrowTipGlowMulti' : '_arrowTipGlowBasic';
+  if (!archer3d[tipMatKey]) {
+    archer3d[tipMatKey] = new THREE.SpriteMaterial({
       map: getVfxGlowTex(),
       color: isMulti ? 0x6ee7b7 : 0xfef08a,
       transparent: true,
       opacity: 0.92,
       blending: THREE.AdditiveBlending,
       depthWrite: false
-    })
-  );
+    });
+  }
+  const tipGlow = new THREE.Sprite(archer3d[tipMatKey]);
   tipGlow.scale.set(0.46, 0.46, 1);
   tipGlow.position.y = 0.64;
   grp.add(trail, tipGlow);
@@ -866,8 +937,9 @@ function getVfxRuneTex(kind) {
 
 function spawn3DSparks(wx, wy, wz, colorHex, count = 10, speed = 3.6, gravity = 8.5, scale = 0.28) {
   if (!archer3d.ready || !archer3d.scene) return;
+  const finalCount = archer3d._lowPerfMode ? Math.max(2, Math.ceil(count * 0.5)) : count;
   const tex = getVfxGlowTex();
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < finalCount; i++) {
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: tex,
@@ -943,7 +1015,7 @@ function spawn3DTrapVFX(x2d, y2d) {
   const { wx, wz } = world2Dto3D(x2d, y2d);
   const grp = new THREE.Group();
   const rune = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.2, 4.2),
+    archer3d._trapPlaneGeo || (archer3d._trapPlaneGeo = new THREE.PlaneGeometry(4.2, 4.2)),
     new THREE.MeshBasicMaterial({
       map: getVfxRuneTex('trap'),
       transparent: true,
@@ -977,7 +1049,7 @@ function spawn3DRainVFX(x2d, y2d) {
   if (!archer3d.ready || !archer3d.scene) return;
   const { wx, wz } = world2Dto3D(x2d, y2d);
   const rune = new THREE.Mesh(
-    new THREE.PlaneGeometry(7.6, 7.6),
+    archer3d._rainPlaneGeo || (archer3d._rainPlaneGeo = new THREE.PlaneGeometry(7.6, 7.6)),
     new THREE.MeshBasicMaterial({
       map: getVfxRuneTex('rain'),
       transparent: true,
@@ -1015,7 +1087,7 @@ function spawn3DImpactVFX(x2d, y2d, isMulti) {
   archer3d.effects.push({ type: 'burst', mesh: flash, baseScale: fScale, grow: 1.8, life: 0.16, maxLife: 0.16 });
 
   const wave = new THREE.Mesh(
-    new THREE.RingGeometry(0.16, 0.32, 24),
+    archer3d._waveRingGeo || (archer3d._waveRingGeo = new THREE.RingGeometry(0.16, 0.32, 20)),
     new THREE.MeshBasicMaterial({
       color: col,
       transparent: true,
@@ -1093,17 +1165,40 @@ function syncArcher3DMeshPos(p, shakeX = 0, shakeY = 0) {
   archer3d.archer.mesh.position.set(wx, wy, wz);
 }
 
-function syncArcher3DAppearance(inst, gender, skinKey, wingKey) {
+function spawn3DFallingSwordVFX(x2d, y2d) {
+  if (!archer3d.ready || !archer3d.scene || typeof createGreatSword3DModel !== 'function') return;
+  const { wx, wz } = world2Dto3D(x2d, y2d);
+  const sword = createGreatSword3DModel();
+  sword.scale.setScalar(3.4);
+  sword.rotation.x = Math.PI;
+  sword.rotation.y = Math.random() * Math.PI * 2;
+  sword.position.set(wx, 12.0, wz);
+  archer3d.scene.add(sword);
+  archer3d.effects.push({
+    type: 'fallingSword',
+    mesh: sword,
+    wx, wz,
+    elapsed: 0,
+    impactDelay: 0.36,
+    impacted: false,
+    life: 1.35,
+    maxLife: 1.35
+  });
+}
+
+function syncArcher3DAppearance(inst, gender, skinKey, wingKey, clsOverride) {
   if (!inst) return;
+  const cls = (clsOverride || (typeof save !== 'undefined' && save && save.cls) || 'archer') === 'warrior' ? 'warrior' : 'archer';
   const g = gender === 'female' ? 'female' : 'male';
   if (typeof save !== 'undefined' && save.equippedSkin && !SKINS[save.equippedSkin]) save.equippedSkin = 'default';
   const skKey = (skinKey && typeof SKINS !== 'undefined' && SKINS[skinKey]) ? skinKey : 'default';
   const wkKey = (wingKey && typeof WINGS !== 'undefined' && WINGS[wingKey]) ? wingKey : '';
-  const sig = `${g}|${skKey}|${wkKey}`;
+  const sig = `${cls}|${g}|${skKey}|${wkKey}`;
   if (inst._lastSig === sig) return;
   inst._lastSig = sig;
+  if (typeof inst.setCharacterClass === 'function') inst.setCharacterClass(cls);
   if (typeof inst.setGender === 'function') inst.setGender(g);
-  if (typeof inst.applySkin === 'function') inst.applySkin({ ...getEffectiveSkin('archer', skKey, g), key: skKey });
+  if (typeof inst.applySkin === 'function') inst.applySkin({ ...getEffectiveSkin(cls, skKey, g), key: skKey });
   if (typeof inst.applyWing === 'function') inst.applyWing(wkKey ? (WINGS[wkKey] || null) : null);
 }
 
@@ -1113,6 +1208,7 @@ const archerPreview3d = {
   scene: null,
   camera: null,
   archer: null,
+  actors: {},
   ready: false,
   failed: false,
   lastTime: 0
@@ -1125,7 +1221,7 @@ function initArcherPreview3D() {
     cv.width = 360;
     cv.height = 360;
     const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(1);
     renderer.setSize(360, 360, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
@@ -1139,13 +1235,15 @@ function initArcherPreview3D() {
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
     camera.position.set(0, 0.98, 3.55);
     camera.lookAt(0, 0.90, 0);
-    const archer = createArcher();
+    const initCls = (typeof save !== 'undefined' && save && save.cls === 'warrior') ? 'warrior' : 'archer';
+    const archer = createArcher({ characterClass: initCls });
     scene.add(archer.mesh);
     archerPreview3d.canvas = cv;
     archerPreview3d.renderer = renderer;
     archerPreview3d.scene = scene;
     archerPreview3d.camera = camera;
     archerPreview3d.archer = archer;
+    archerPreview3d.actors[initCls] = archer;
     archerPreview3d.ready = true;
     archerPreview3d.lastTime = performance.now();
     return true;
@@ -1157,27 +1255,45 @@ function initArcherPreview3D() {
 
 function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   if (!archerPreview3d.ready && !archerPreview3d.failed) initArcherPreview3D();
-  if (!archerPreview3d.ready || !archerPreview3d.archer) return false;
+  if (!archerPreview3d.ready || !archerPreview3d.scene) return false;
   const now = performance.now();
   const dt = Math.min(0.05, Math.max(0.008, (now - (archerPreview3d.lastTime || now)) / 1000));
   archerPreview3d.lastTime = now;
-  const inst = archerPreview3d.archer;
-  syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null);
-  if (archerPreview3d.camera) {
-    let camZ = opts.isMounted ? 4.35 : 3.55;
-    let camY = opts.isMounted ? 1.26 : 0.98;
-    let lookY = opts.isMounted ? 0.96 : 0.90;
-    if (opts.isPortrait) {
-      camZ = 0.96;
-      camY = 1.56;
-      lookY = 1.53;
-    }
-    archerPreview3d.camera.position.set(0, camY, camZ);
-    archerPreview3d.camera.lookAt(0, lookY, 0);
+  const targetCls = (opts.cls || (typeof save !== 'undefined' && save && save.cls) || 'archer') === 'warrior' ? 'warrior' : 'archer';
+  let inst = archerPreview3d.actors[targetCls];
+  if (!inst) {
+    inst = createArcher({ characterClass: targetCls });
+    archerPreview3d.scene.add(inst.mesh);
+    archerPreview3d.actors[targetCls] = inst;
   }
+  for (const k in archerPreview3d.actors) {
+    const a = archerPreview3d.actors[k];
+    if (a && a.mesh) a.mesh.visible = (k === targetCls);
+  }
+  archerPreview3d.archer = inst;
+  syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null, targetCls);
   inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
   inst.update(opts.isPortrait ? 0 : dt, false, !!opts.isMounted);
   if (typeof inst.isLoaded === 'function' && !inst.isLoaded()) return false;
+  if (archerPreview3d.camera) {
+    let camZ = opts.isMounted ? 4.35 : 3.55;
+    let camY = opts.isMounted ? 1.26 : 0.98;
+    let lookX = 0;
+    let lookY = opts.isMounted ? 0.96 : 0.90;
+    let lookZ = 0;
+    if (opts.isPortrait) {
+      const hp = (typeof inst.getHeadWorldPosition === 'function') ? inst.getHeadWorldPosition() : { x: 0, y: 1.55, z: 0 };
+      camZ = hp.z + 0.72;
+      camY = hp.y + 0.02;
+      lookX = hp.x;
+      lookY = hp.y + 0.01;
+      lookZ = hp.z;
+      archerPreview3d.camera.position.set(hp.x, camY, camZ);
+    } else {
+      archerPreview3d.camera.position.set(0, camY, camZ);
+    }
+    archerPreview3d.camera.lookAt(lookX, lookY, lookZ);
+  }
   archerPreview3d.renderer.render(archerPreview3d.scene, archerPreview3d.camera);
   const offsetY = opts.isPortrait ? 0.5 : 0.52;
   targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * offsetY, sizePx, sizePx);
@@ -1217,7 +1333,7 @@ function updateArcher3D(dt) {
   try { updateSkillVFX3D(dt, 0, 0); } catch (e) { console.warn('[SkillVFX3D]', e); }
   if (!activeArcher) return;
 
-  syncArcher3DAppearance(archer3d.archer, save.gender || 'female', save.equippedSkin || 'default', save.equippedWing || null);
+  syncArcher3DAppearance(archer3d.archer, save.gender || 'female', save.equippedSkin || 'default', save.equippedWing || null, p.cls || (save && save.cls) || 'archer');
   syncArcher3DMeshPos(p, 0, 0);
 
   if (p.hitFlash > 0 && (archer3d._prevHitFlash || 0) <= 0 && typeof archer3d.archer.triggerHit === 'function') {
@@ -1252,7 +1368,7 @@ function updateArcher3D(dt) {
     if (a.life <= 0) {
       if (a.isRainDrop) {
         const w = new THREE.Mesh(
-          new THREE.RingGeometry(0.12, 0.26, 16),
+          archer3d._rainRingGeo || (archer3d._rainRingGeo = new THREE.RingGeometry(0.12, 0.26, 14)),
           new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.78, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
         );
         w.position.set(a.impactX, 0.08, a.impactZ);
@@ -1317,9 +1433,34 @@ function updateArcher3D(dt) {
         archer3d.scene.add(drop);
         archer3d.arrows.push({ mesh: drop, dir: new THREE.Vector3(0, -1, 0), speed: 24, life: 0.33, isRainDrop: true, impactX: ox, impactZ: oz });
       }
+    } else if (fx.type === 'fallingSword') {
+      fx.elapsed = (fx.elapsed || 0) + dt;
+      if (fx.elapsed < fx.impactDelay) {
+        const k = Math.min(1, fx.elapsed / fx.impactDelay);
+        fx.mesh.position.y = 12.0 + (0.28 - 12.0) * (k * k);
+      } else {
+        fx.mesh.position.y = 0.28;
+        if (!fx.impacted) {
+          fx.impacted = true;
+          const w = new THREE.Mesh(
+            archer3d._swordRingGeo || (archer3d._swordRingGeo = new THREE.RingGeometry(0.28, 0.56, 20)),
+            new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
+          );
+          w.position.set(fx.wx, 0.1, fx.wz);
+          w.rotation.x = -Math.PI * 0.5;
+          archer3d.scene.add(w);
+          archer3d.effects.push({ type: 'shockwave', mesh: w, life: 0.45, maxLife: 0.45 });
+          spawn3DSparks(fx.wx, 0.35, fx.wz, 0xfbbf24, 14, 5.2, 10.0, 0.48);
+        }
+        if (fx.life < 0.35) {
+          const fade = Math.max(0, fx.life / 0.35);
+          fx.mesh.scale.setScalar(3.4 * (0.75 + 0.25 * fade));
+        }
+      }
     }
     if (fx.life <= 0) {
       archer3d.scene.remove(fx.mesh);
+      dispose3DObjectMaterials(fx.mesh);
       archer3d.effects.splice(i, 1);
     }
   }
@@ -1332,19 +1473,20 @@ function updateArcher3D(dt) {
     state.enemies.forEach((e, idx) => {
       if (!e || e.hp <= 0) return;
       if (!(e.isDungeonAlly || e.isDuelRival || e.isBrawlHero)) return;
-      if ((e.rivalCls || 'archer') !== 'archer') return;
+      const rCls = (e.rivalCls || 'archer');
+      if (!is3DHeroClass(rCls)) return;
       const rKey = e.allyId || e.duelId || e.brawlId || ('r_' + (e.name || 'ally'));
       activeKeys.add(rKey);
       let rec = archer3d.remoteActors.get(rKey);
       if (!rec) {
-        const inst = createArcher();
+        const inst = createArcher({ characterClass: rCls === 'warrior' ? 'warrior' : 'archer' });
         inst.mesh.scale.setScalar(0.86);
         archer3d.scene.add(inst.mesh);
         rec = { inst, prevX: e.x, prevY: e.y, prevAtkAnim: 0 };
         archer3d.remoteActors.set(rKey, rec);
       }
       const inst = rec.inst;
-      syncArcher3DAppearance(inst, e.rivalGender || 'female', e.rivalSkin || 'default', e.rivalWing || null);
+      syncArcher3DAppearance(inst, e.rivalGender || 'female', e.rivalSkin || 'default', e.rivalWing || null, rCls);
       const rMounted = false;
       const rGroundOffset = rMounted ? ((e.r || 22) * 0.45) : ((e.r || 22) * 0.85);
       const wx = (e.x - state.camera.x) / archer3d.ppu;
@@ -1723,6 +1865,7 @@ function getEffectiveSkin(cls, skinKey, gender){
   if(gender === 'female' && (!skinKey || skinKey === 'default')){
     if(cls === 'mage')   return Object.assign({}, base, { name:'Maguinha Rosa',    theme:'#ec4899', accent:'#fbcfe8', body:'#db2777', pants:'#9d174d', skin:'#ffe0cc' });
     if(cls === 'archer') return Object.assign({}, base, { name:'Arqueira Élfica',  theme:'#a855f7', accent:'#f5d0fe', body:'#7e22ce', pants:'#581c87', skin:'#ffe0cc' });
+    if(cls === 'warrior') return Object.assign({}, base, { name:'Guerreira Real',  theme:'#f59e0b', accent:'#fde68a', body:'#b45309', pants:'#451a03', skin:'#ffe0cc' });
     if(cls === 'tank')   return Object.assign({}, base, { name:'Valquíria Rubi',   theme:'#e11d48', accent:'#fde047', body:'#be123c', pants:'#881337', skin:'#ffe0cc' });
   }
   return base;
@@ -1828,6 +1971,9 @@ function abilityIconSVG(id){
     case 'fireball': return `<svg viewBox="0 0 40 40"><defs><radialGradient id="ab_fb"><stop offset="0%" stop-color="#fff"/><stop offset="45%" stop-color="#ffeb3b"/><stop offset="100%" stop-color="#dd2c00"/></radialGradient></defs><path d="M20 4 C27 11 32 17 31 24 C30 31 25 35 20 35 C14 35 9 30 9 23 C9 16 14 12 16 7 C17 11 19 12 20 4 Z" fill="url(#ab_fb)" stroke="#ff6d00" stroke-width="1.5"/><circle cx="20" cy="24" r="6" fill="#fff" opacity=".65"/></svg>`;
     case 'nova': return `<svg viewBox="0 0 40 40"><g stroke="#80d8ff" stroke-width="2.5" stroke-linecap="round"><line x1="20" y1="5" x2="20" y2="35"/><line x1="5" y1="20" x2="35" y2="20"/><line x1="9" y1="9" x2="31" y2="31"/><line x1="31" y1="9" x2="9" y2="31"/></g><circle cx="20" cy="20" r="6" fill="#e1f5fe" stroke="#00b0ff" stroke-width="2"/></svg>`;
     case 'meteor': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_mt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff59d"/><stop offset="55%" stop-color="#ff9100"/><stop offset="100%" stop-color="#b71c1c"/></linearGradient></defs><path d="M32 6 L18 20 L24 26 L36 10 Z" fill="#ffab40" opacity=".75"/><circle cx="17" cy="24" r="10" fill="url(#ab_mt)" stroke="#4e0000" stroke-width="1.8"/><circle cx="14" cy="21" r="3" fill="#fff" opacity=".7"/></svg>`;
+    case 'wshield': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_ws" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/></linearGradient></defs><path d="M20 4 L32 9 V20 C32 28 26 34 20 37 C14 34 8 28 8 20 V9 Z" fill="url(#ab_ws)" stroke="#fffbeb" stroke-width="1.8"/><path d="M20 9 L28 12.5 V20 C28 25.5 24 30 20 32.5 C16 30 12 25.5 12 20 V12.5 Z" fill="#fef3c7" opacity=".4"/><circle cx="20" cy="20" r="4.5" fill="#fffbeb"/></svg>`;
+    case 'wpull': return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="rgba(56,189,248,.18)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3"/><path d="M7 11 L15 17 M33 11 L25 17 M7 29 L15 23 M33 29 L25 23" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round"/><circle cx="20" cy="20" r="5" fill="#38bdf8" stroke="#fff" stroke-width="1.6"/></svg>`;
+    case 'wult': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_wu" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffbeb"/><stop offset="55%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><polygon points="20,3 24,25 20,32 16,25" fill="url(#ab_wu)" stroke="#fef3c7" stroke-width="1.2"/><rect x="13" y="23" width="14" height="3.2" rx="1.4" fill="#fde047" stroke="#78350f" stroke-width="1"/><ellipse cx="20" cy="34" rx="13" ry="3.2" fill="none" stroke="#f59e0b" stroke-width="2"/></svg>`;
     default: return '';
   }
 }
@@ -1835,6 +1981,7 @@ function abilityIconSVG(id){
 /* SPRITES DE EQUIPAMENTOS (6 SLOTS + ARMA ADAPTADA À CLASSE) */
 function getWeaponDisplay(cls, tierName){
   if(cls === 'archer') return { name: `Arco ${tierName}`, type:'bow' };
+  if(cls === 'warrior') return { name: `Espada Grande ${tierName}`, type:'sword' };
   if(cls === 'mage') return { name: `Cajado ${tierName}`, type:'staff' };
   return { name: `Machado ${tierName}`, type:'axe' };
 }
@@ -1960,7 +2107,7 @@ const DEFAULT_SAVE = {
   equipment:{weapon:null,armor:null,ornament:null,helmet:null,necklace:null,ring:null},
   inventory:[], ownedSkins:['default'], equippedSkin:'default',
   ownedMounts:[], equippedMount:null,
-  ownedWings:[], equippedWing:null, claimedPurpleWingEvent:false, claimedOneMillionDiamondEvent:false,
+  ownedWings:[], equippedWing:null, profileIcon:'archer_face', claimedPurpleWingEvent:false, claimedOneMillionDiamondEvent:false,
   gems:{ white:0, green:0, yellow:0, red:0 },
   attrGems:{ atk:{1:0}, def:{1:0}, hp:{1:0}, spd:{1:0} },
   purchasedItems: [],
@@ -2028,8 +2175,8 @@ function getSaveStorageKey(){
 }
 function normalizeSaveData(raw){
   const s = Object.assign({}, DEFAULT_SAVE, raw || {});
-  if(s.cls && s.cls !== 'archer') s.cls = 'archer';
-  if(s.cls === 'archer') s.gender = 'female';
+  if(s.cls && s.cls !== 'archer' && s.cls !== 'warrior') s.cls = 'archer';
+  if(s.cls === 'archer' || s.cls === 'warrior') s.gender = 'female';
   if(!Array.isArray(s.inventory)) s.inventory = [];
   s.inventory = s.inventory.map(normalizeItem).filter(Boolean);
   if(!Array.isArray(s.ownedSkins)) s.ownedSkins = ['default'];
@@ -2037,6 +2184,7 @@ function normalizeSaveData(raw){
   if(s.equippedMount === undefined) s.equippedMount = null;
   if(!Array.isArray(s.ownedWings)) s.ownedWings = [];
   if(s.equippedWing === undefined) s.equippedWing = null;
+  if(!s.profileIcon) s.profileIcon = (s.cls === 'warrior') ? 'warrior_face' : 'archer_face';
   if(typeof s.claimedPurpleWingEvent !== 'boolean') s.claimedPurpleWingEvent = false;
   if(typeof s.claimedOneMillionDiamondEvent !== 'boolean') s.claimedOneMillionDiamondEvent = false;
   if(!s.clanSnapshot || typeof s.clanSnapshot !== 'object') s.clanSnapshot = null;
@@ -2132,7 +2280,8 @@ function persist(){
 /* CLASSES */
 const BASE = { hp:220, mp:140, def:25, dmg:24, atkCd:0.38, speed:185 };
 const CLASSES = {
-  archer: { name:'Arqueira', hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg,       range:430, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'multishot', name:'Multi-Tiro', cd:4, mp:20},{id:'trap', name:'Armadilha', cd:8, mp:30},{id:'rain', name:'Chuva Flechas', cd:16, mp:55}]},
+  archer: { name:'Arqueira', hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg, range:430, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'multishot', name:'Multi-Tiro', cd:4, mp:20},{id:'trap', name:'Armadilha', cd:8, mp:30},{id:'rain', name:'Chuva Flechas', cd:16, mp:55}]},
+  warrior: { name:'Guerreira', hp:Math.round(BASE.hp*1.28), mp:BASE.mp, def:Math.round(BASE.def*1.25), dmg:Math.round(BASE.dmg*1.12), range:145, speed:BASE.speed, atkCd:0.42, abilities:[{id:'wshield', name:'Escudo Real', cd:9, mp:25},{id:'wpull', name:'Atração', cd:8, mp:30},{id:'wult', name:'Espada Celeste', cd:15, mp:55}]},
 };
 
 /* INIMIGOS (DROP DE PEDRAS E GEMAS BEM MAIS DIFÍCIL) */
@@ -2554,6 +2703,14 @@ function calcTowerBossHitDmg(rawDmg, target, floor, hpPct){
 function dealDamage(target, amount, killer){
   if(target.hp <= 0) return;
   if(target.dashing > 0) return;
+  if(target.buffs && target.buffs.warriorShield > 0){
+    const nowMs = performance.now();
+    if(!target._lastImmuneFloat || nowMs - target._lastImmuneFloat > 450){
+      target._lastImmuneFloat = nowMs;
+      floatText(target.x, target.y - 28, '🛡️ IMUNE', '#fde047');
+    }
+    return;
+  }
   if(state.mode === 'brawl'){
     const killerTeam = (!killer || killer.isPlayer) ? 'blue' : (killer.team || 'red');
     const targetTeam = target.isPlayer ? 'blue' : (target.team || 'red');
@@ -2843,6 +3000,7 @@ function respawnInPhase(){
   toast('De volta à FASE ' + state.phase + '!', '#8bd48b');
 }
 function returnToLobbyFromDeath(){
+  clearBattle3DScene();
   if(typeof leaveSanctuary === 'function') leaveSanctuary(); if(typeof stopDuelTimers==='function') stopDuelTimers(); if(typeof stopDuel1v1RematchPoll==='function') stopDuel1v1RematchPoll();
   document.getElementById('gameOverModal').classList.remove('show');
   Audio.sfx.click();
@@ -2923,14 +3081,37 @@ function tryBasicAttack(){
     if (!isArcher) spawnSkillVFX3D('basic', p.x + Math.cos(ang)*28, p.y + Math.sin(ang)*28, ang, 0.34, 0.8);
     if(isArcher) Audio.sfx.shoot(); else Audio.sfx.shootMagic();
   } else {
-    if(target) dealDamage(target, p.dmg*mult);
-    else {
-      for(const e of state.enemies){
-        if(!isHostileToPlayer(e)) continue;
-        if(pointToSegmentDist(e, p.x, p.y, p.x + Math.cos(ang)*p.range, p.y + Math.sin(ang)*p.range) < 30 + e.r){ dealDamage(e, p.dmg*mult); break; }
+    const isWarrior = p.cls === 'warrior';
+    const use3D = isWarrior && shouldUseArcher3D(p);
+    if (use3D) triggerArcher3DAttack(ang, false);
+    if (isWarrior) {
+      let hitCount = 0;
+      for (const e of state.enemies) {
+        if (!isHostileToPlayer(e)) continue;
+        const dE = dist(e, p);
+        if (dE <= p.range + (e.r || 18) * 0.55) {
+          const angToE = Math.atan2(e.y - p.y, e.x - p.x);
+          let diffA = angToE - ang;
+          while (diffA > Math.PI) diffA -= Math.PI * 2;
+          while (diffA < -Math.PI) diffA += Math.PI * 2;
+          if (Math.abs(diffA) <= 1.25 || dE <= 60) {
+            dealDamage(e, p.dmg * mult * (hitCount === 0 ? 1 : 0.85));
+            hitCount++;
+            if (hitCount >= 4) break;
+          }
+        }
+      }
+      if (hitCount === 0 && target) dealDamage(target, p.dmg * mult);
+    } else {
+      if(target) dealDamage(target, p.dmg*mult);
+      else {
+        for(const e of state.enemies){
+          if(!isHostileToPlayer(e)) continue;
+          if(pointToSegmentDist(e, p.x, p.y, p.x + Math.cos(ang)*p.range, p.y + Math.sin(ang)*p.range) < 30 + e.r){ dealDamage(e, p.dmg*mult); break; }
+        }
       }
     }
-    state.fx.push({type:'slash', x:p.x + Math.cos(ang)*p.range*0.5, y:p.y + Math.sin(ang)*p.range*0.5, ang, life:0.2, maxLife:0.2, color:p.color});
+    state.fx.push({type:'slash', x:p.x + Math.cos(ang)*p.range*0.5, y:p.y + Math.sin(ang)*p.range*0.5, ang, life:0.22, maxLife:0.22, color:isWarrior ? '#fbbf24' : p.color, radius: isWarrior ? 72 : 48});
     spawnSkillVFX3D('basic', p.x + Math.cos(ang)*32, p.y + Math.sin(ang)*32, ang, 0.36, 0.95);
     Audio.sfx.shoot();
   }
@@ -2961,6 +3142,9 @@ function getAbilityAimMeta(id){
     case 'taunt':     return { kind:'self',  range:0,   radius:350, color:'#ff5252' };
     case 'quake':     return { kind:'self',  range:0,   radius:250, color:'#ff9800' };
     case 'nova':      return { kind:'self',  range:0,   radius:210, color:'#40c4ff' };
+    case 'wshield':   return { kind:'self',  range:0,   radius:95,  color:'#fde047' };
+    case 'wpull':     return { kind:'self',  range:0,   radius:460, color:'#38bdf8' };
+    case 'wult':      return { kind:'point', range:240, radius:195, color:'#f59e0b' };
     default:          return { kind:'line',  range:260, radius:60,  color:'#7ce8ff' };
   }
 }
@@ -2986,7 +3170,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
   if(hasAim || t) entity.facing = ang;
   const aimDistRatio = hasAim ? Math.max(0.25, Math.min(1, aimOverride.distRatio || 0.75)) : 0.75;
   const use3D = (entity === state.player && shouldUseArcher3D(entity));
-  if (id === 'shield' || id === 'taunt' || id === 'fortify' || id === 'heal') {
+  if (id === 'wshield' || id === 'shield' || id === 'taunt' || id === 'fortify' || id === 'heal') {
     spawnSkillVFX3D('shield', entity.x, entity.y, ang, 1.8, 1.05, entity);
   } else if (id === 'rain' || id === 'multishot' || id === 'arrowRain' || id === 'barrage') {
     const tx = entity.x + Math.cos(ang) * 180, ty = entity.y + Math.sin(ang) * 180;
@@ -3082,6 +3266,46 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
       const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
       state.fx.push({type:'meteor', x:tx, y:ty, life:0.9, maxLife:0.9, dmg:entity.dmg*4.5, radius:185, hit:false, owner:entity});
+      break;
+    }
+    case 'wshield': {
+      entity.buffs.warriorShield = 3;
+      entity.buffs.shield = 3;
+      entity.slow = 0;
+      entity.stun = 0;
+      floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
+      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.55, maxLife:0.55, radius:95, color:'#fde047'});
+      particle(entity.x, entity.y, '#fde047', 26, 200, 0.55);
+      break;
+    }
+    case 'wpull': {
+      let pulled = 0;
+      state.enemies.forEach(e => {
+        if(!isHostileToPlayer(e)) return;
+        if(dist(e, entity) <= 460){
+          const destX = entity.x + Math.cos(ang) * 68 + rand(-22, 22);
+          const destY = entity.y + Math.sin(ang) * 68 + rand(-22, 22);
+          const clampedP = clampToMap(destX, destY, e.r || 18);
+          state.fx.push({type:'dash', from:{x:e.x, y:e.y}, to:{x:clampedP.x, y:clampedP.y}, life:0.26, maxLife:0.26, color:'#38bdf8'});
+          e.x = clampedP.x;
+          e.y = clampedP.y;
+          e.stun = Math.max(e.stun || 0, 0.55);
+          dealDamage(e, entity.dmg * 1.15);
+          pulled++;
+        }
+      });
+      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.5, maxLife:0.5, radius:460, color:'#38bdf8'});
+      particle(entity.x, entity.y, '#38bdf8', 32, 240, 0.6);
+      if(pulled > 0) floatText(entity.x, entity.y - 34, '🧲 ATRAÇÃO!', '#38bdf8');
+      break;
+    }
+    case 'wult': {
+      const dUlt = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(240, dist(entity, t)) : 130);
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dUlt;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dUlt;
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
+      state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg*6.8, radius:195, hit:false, owner:entity});
+      if (archer3d.ready && !archer3d.failed) spawn3DFallingSwordVFX(tx, ty);
       break;
     }
   }
@@ -3525,13 +3749,14 @@ function spawnTraps(phase){
   }
 }
 function startPhase(phase){
+  const phaseSeq = ++state._phaseSeq || (state._phaseSeq = 1);
   state.enemies = []; state.projectiles = []; state.enemyProjectiles = [];
   state.fx = []; state.traps = [];
   state.phaseInProgress = false;
   showWave(isBossPhase(phase) ? 'FASE ' + phase + ' ☠️' : 'FASE ' + phase);
   flashScreen();
   setTimeout(() => {
-    if(state.gameOver || !state.gameStarted) return;
+    if(state.gameOver || !state.gameStarted || state.mode !== 'campaign' || state._phaseSeq !== phaseSeq) return;
     if(isBossPhase(phase)){
       Audio.sfx.bossSpawn();
       state.enemies.push(createEnemy('boss', state.player.x + 300, state.player.y, phase));
@@ -3578,6 +3803,7 @@ function nextPhase(){
   });
 }
 function returnToLobby(){
+  clearBattle3DScene();
   closeModal('phaseCompleteModal');
   Audio.sfx.click();
   Audio.stopMusic();
@@ -3651,18 +3877,23 @@ function update(dt){
     if(p.dashing <= 0){ p.dashVx = 0; p.dashVy = 0; }
     p.vx = 0; p.vy = 0;
     moving = true;
-  } else if(p.stun > 0){
+  } else if(p.stun > 0 && !(p.buffs && p.buffs.warriorShield > 0)){
     p.stun -= dt;
     p.vx = 0; p.vy = 0;
   } else {
+    if(p.buffs && p.buffs.warriorShield > 0){
+      p.slow = 0;
+      p.stun = 0;
+    }
+    const _wShieldSpd = (p.buffs && p.buffs.warriorShield > 0) ? 1.28 : 1;
     const jx = state.input.joy.x, jy = state.input.joy.y;
     const joyMag = Math.hypot(jx, jy);
     if(joyMag > 0.02){
       const nx = jx / joyMag, ny = jy / joyMag;
       const strength = Math.min(1, Math.pow(joyMag, 0.78));
       const mobBoost = 1.18;
-      p.vx = nx * p.speed * mobBoost * strength;
-      p.vy = ny * p.speed * mobBoost * strength;
+      p.vx = nx * p.speed * _wShieldSpd * mobBoost * strength;
+      p.vy = ny * p.speed * _wShieldSpd * mobBoost * strength;
       p.facing = Math.atan2(ny, nx);
       moving = true;
     } else { p.vx *= 0.55; p.vy *= 0.55; if(Math.abs(p.vx)<2) p.vx=0; if(Math.abs(p.vy)<2) p.vy=0; }
@@ -3671,7 +3902,7 @@ function update(dt){
     if(state.keys['s'] || state.keys['arrowdown']) ky += 1;
     if(state.keys['a'] || state.keys['arrowleft']) kx -= 1;
     if(state.keys['d'] || state.keys['arrowright']) kx += 1;
-    if(kx || ky){ const m = Math.hypot(kx, ky); p.vx = (kx/m)*p.speed; p.vy = (ky/m)*p.speed; p.facing = Math.atan2(p.vy, p.vx); moving = true; }
+    if(kx || ky){ const m = Math.hypot(kx, ky); p.vx = (kx/m)*p.speed*_wShieldSpd; p.vy = (ky/m)*p.speed*_wShieldSpd; p.facing = Math.atan2(p.vy, p.vx); moving = true; }
     p.x += p.vx * dt; p.y += p.vy * dt;
     resolveCampaignTreeCollisions(p);
     const c = clampToMap(p.x, p.y, p.r); p.x = c.x; p.y = c.y;
@@ -3848,6 +4079,20 @@ function update(dt){
       particle(fx.x, fx.y, '#ff5252', 28, 260, 0.7);
       state.camera.shake = Math.max(state.camera.shake, 14);
     }
+    if(fx.type === 'wultSword' && fx.life < fx.maxLife - 0.36 && !fx.hit){
+      fx.hit = true;
+      state.enemies.forEach(e => {
+        if(isHostileToPlayer(e) && dist(e, fx) < fx.radius){
+          dealDamage(e, fx.dmg);
+          e.stun = Math.max(e.stun || 0, 1.2);
+        }
+      });
+      for(let k=0; k<3; k++){ particle(fx.x + rand(-34,34), fx.y + rand(-34,34), k===0?'#fef08a':k===1?'#f59e0b':'#ef4444', 24, 340, 1.0); }
+      state.fx.push({type:'ring', x:fx.x, y:fx.y, life:0.7, maxLife:0.7, radius:fx.radius, color:'#f59e0b'});
+      state.camera.shake = 24;
+      flashScreen();
+      Audio.sfx.hit();
+    }
     if(fx.type === 'meteor' && fx.life < fx.maxLife - 0.4 && !fx.hit){
       fx.hit = true;
       state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, fx) < fx.radius) dealDamage(e, fx.dmg); });
@@ -4005,10 +4250,15 @@ function drawCampaignWorld() {
   ctx2d.strokeRect(MAP_BOUNDS.minX, MAP_BOUNDS.minY, MAP_BOUNDS.maxX - MAP_BOUNDS.minX, MAP_BOUNDS.maxY - MAP_BOUNDS.minY);
   ctx2d.restore();
 
-  const fog = ctx2d.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.44, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
-  fog.addColorStop(0, 'rgba(0,0,0,0)');
-  fog.addColorStop(1, 'rgba(5,12,6,0.48)');
-  ctx2d.fillStyle = fog;
+  if (!drawCampaignWorld._fog || drawCampaignWorld._fogW !== W || drawCampaignWorld._fogH !== H) {
+    const fg = ctx2d.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.44, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+    fg.addColorStop(0, 'rgba(0,0,0,0)');
+    fg.addColorStop(1, 'rgba(5,12,6,0.48)');
+    drawCampaignWorld._fog = fg;
+    drawCampaignWorld._fogW = W;
+    drawCampaignWorld._fogH = H;
+  }
+  ctx2d.fillStyle = drawCampaignWorld._fog;
   ctx2d.fillRect(0, 0, W, H);
 }
 
@@ -4049,39 +4299,45 @@ function drawWorld(){
     ctx2d.restore();
     return;
   }
-  const bgGrad = ctx2d.createLinearGradient(0, 0, W, H);
-  bgGrad.addColorStop(0, '#447844'); bgGrad.addColorStop(0.5, '#356235'); bgGrad.addColorStop(1, '#284d28');
-  ctx2d.fillStyle = bgGrad; ctx2d.fillRect(0, 0, W, H);
-
-  const tileSize = 64;
-  const camX = state.camera.x, camY = state.camera.y;
-  const startTileX = Math.floor((camX - W/2) / tileSize) - 1, endTileX = Math.floor((camX + W/2) / tileSize) + 1;
-  const startTileY = Math.floor((camY - H/2) / tileSize) - 1, endTileY = Math.floor((camY + H/2) / tileSize) + 1;
-  for(let tx = startTileX; tx <= endTileX; tx++){
-    for(let ty = startTileY; ty <= endTileY; ty++){
-      const h = hash2(tx, ty, 1), h2 = hash2(tx, ty, 2), h3 = hash2(tx, ty, 3);
-      const sx = tx * tileSize - camX + W/2, sy = ty * tileSize - camY + H/2;
-      const worldX = tx * tileSize, worldY = ty * tileSize;
-      if(worldX < MAP_BOUNDS.minX - tileSize || worldX > MAP_BOUNDS.maxX || worldY < MAP_BOUNDS.minY - tileSize || worldY > MAP_BOUNDS.maxY){ ctx2d.fillStyle = '#122012'; ctx2d.fillRect(sx, sy, tileSize, tileSize); continue; }
-      const g = 96 + Math.floor(h * 28), r = 54 + Math.floor(h2 * 18), b = 46 + Math.floor(h3 * 14);
-      ctx2d.fillStyle = `rgb(${r},${g},${b})`; ctx2d.fillRect(sx, sy, tileSize, tileSize);
-      if(h > 0.78){
-        const rx = sx + 16 + h2 * 32, ry = sy + 16 + h3 * 32;
-        ctx2d.fillStyle = 'rgba(0,0,0,.25)'; ctx2d.beginPath(); ctx2d.ellipse(rx+2, ry+3, 7, 4, 0, 0, Math.PI*2); ctx2d.fill();
-        ctx2d.fillStyle = '#7d8580'; ctx2d.beginPath(); ctx2d.ellipse(rx, ry, 6, 4.5, 0, 0, Math.PI*2); ctx2d.fill();
-        ctx2d.fillStyle = '#aab4ae'; ctx2d.beginPath(); ctx2d.ellipse(rx-1.5, ry-1.5, 2.5, 1.5, 0, 0, Math.PI*2); ctx2d.fill();
-      } else if(h > 0.35){
-        ctx2d.strokeStyle = `rgb(${r-8},${g+24},${b-8})`; ctx2d.lineWidth = 1.6;
-        for(let i=0; i<3; i++){
-          const gx = sx + 10 + (h2 * 44 + i * 15) % 44, gy = sy + 12 + (h3 * 40 + i * 12) % 40;
-          ctx2d.beginPath();
-          ctx2d.moveTo(gx, gy); ctx2d.lineTo(gx - 2.5, gy - 7);
-          ctx2d.moveTo(gx, gy); ctx2d.lineTo(gx + 2.5, gy - 8);
-          ctx2d.stroke();
+  if (!drawWorld._grassPat) {
+    const off = document.createElement('canvas');
+    off.width = 512; off.height = 512;
+    const octx = off.getContext('2d');
+    const tileSize = 64;
+    for (let tx = 0; tx < 8; tx++) {
+      for (let ty = 0; ty < 8; ty++) {
+        const h = hash2(tx, ty, 1), h2 = hash2(tx, ty, 2), h3 = hash2(tx, ty, 3);
+        const sx = tx * tileSize, sy = ty * tileSize;
+        const g = 96 + Math.floor(h * 28), r = 54 + Math.floor(h2 * 18), b = 46 + Math.floor(h3 * 14);
+        octx.fillStyle = `rgb(${r},${g},${b})`;
+        octx.fillRect(sx, sy, tileSize, tileSize);
+        if (h > 0.78) {
+          const rx = sx + 16 + h2 * 32, ry = sy + 16 + h3 * 32;
+          octx.fillStyle = 'rgba(0,0,0,.25)'; octx.beginPath(); octx.ellipse(rx+2, ry+3, 7, 4, 0, 0, Math.PI*2); octx.fill();
+          octx.fillStyle = '#7d8580'; octx.beginPath(); octx.ellipse(rx, ry, 6, 4.5, 0, 0, Math.PI*2); octx.fill();
+          octx.fillStyle = '#aab4ae'; octx.beginPath(); octx.ellipse(rx-1.5, ry-1.5, 2.5, 1.5, 0, 0, Math.PI*2); octx.fill();
+        } else if (h > 0.35) {
+          octx.strokeStyle = `rgb(${r-8},${g+24},${b-8})`; octx.lineWidth = 1.6;
+          for (let i = 0; i < 3; i++) {
+            const gx = sx + 10 + (h2 * 44 + i * 15) % 44, gy = sy + 12 + (h3 * 40 + i * 12) % 40;
+            octx.beginPath();
+            octx.moveTo(gx, gy); octx.lineTo(gx - 2.5, gy - 7);
+            octx.moveTo(gx, gy); octx.lineTo(gx + 2.5, gy - 8);
+            octx.stroke();
+          }
         }
       }
     }
+    drawWorld._grassPat = ctx2d.createPattern(off, 'repeat');
   }
+  ctx2d.fillStyle = '#122012';
+  ctx2d.fillRect(0, 0, W, H);
+  const camX = state.camera.x, camY = state.camera.y;
+  ctx2d.save();
+  ctx2d.translate(-camX + W * 0.5, -camY + H * 0.5);
+  ctx2d.fillStyle = drawWorld._grassPat || '#356235';
+  ctx2d.fillRect(MAP_BOUNDS.minX, MAP_BOUNDS.minY, MAP_BOUNDS.maxX - MAP_BOUNDS.minX, MAP_BOUNDS.maxY - MAP_BOUNDS.minY);
+  ctx2d.restore();
   drawEdgeMountains();
   const palmSpacing = 480;
   const palmCX0 = Math.floor((camX - W/2) / palmSpacing) - 1, palmCX1 = Math.floor((camX + W/2) / palmSpacing) + 1;
@@ -5749,7 +6005,7 @@ function drawPlayerEntity(p){
     ctx2d.beginPath(); ctx2d.arc(x, y, p.r + 16, 0, Math.PI*2); ctx2d.stroke();
   }
 
-  if (!using3D && (p.cls !== 'archer' || archer3d.failed)) {
+  if (!using3D && (!is3DHeroClass(p.cls) || archer3d.failed)) {
     const eqWep = save.equipment && save.equipment.weapon;
     drawHeroModel(ctx2d, x, y, p.r, p.cls, save.equippedSkin, p.walkAnim, p.facing, state.time, eqWep, p.atkAnim || 0);
   }
@@ -5784,7 +6040,7 @@ function drawEnemy(e){
     if(s.x < -120 || s.x > W + 120 || s.y < -120 || s.y > H + 120) return;
     const rKeyDraw = e.allyId || e.duelId || e.brawlId || ('r_' + (e.name || 'ally'));
     const rRecDraw = archer3d.remoteActors ? archer3d.remoteActors.get(rKeyDraw) : null;
-    const useRemote3D = archer3d.ready && !archer3d.failed && state.gameStarted && !state.gameOver && ((e.rivalCls || 'archer') === 'archer') && e.hp > 0 && rRecDraw && rRecDraw.inst && (!rRecDraw.inst.isLoaded || rRecDraw.inst.isLoaded());
+    const useRemote3D = archer3d.ready && !archer3d.failed && state.gameStarted && !state.gameOver && is3DHeroClass(e.rivalCls || 'archer') && e.hp > 0 && rRecDraw && rRecDraw.inst && (!rRecDraw.inst.isLoaded || rRecDraw.inst.isLoaded());
     if(useRemote3D){
       const rMounted = false;
       const shY = s.y + (e.r || 22) * (rMounted ? 0.85 : 0.96);
@@ -5795,7 +6051,7 @@ function drawEnemy(e){
       shG.addColorStop(1, 'rgba(0,0,0,0)');
       ctx2d.fillStyle = shG;
       ctx2d.beginPath(); ctx2d.ellipse(s.x, shY, shRx, shRy, 0, 0, Math.PI * 2); ctx2d.fill();
-    } else if ((e.rivalCls || 'archer') !== 'archer' || archer3d.failed) {
+    } else if (!is3DHeroClass(e.rivalCls || 'archer') || archer3d.failed) {
       drawHeroModel(ctx2d, s.x, s.y, e.r || 22, e.rivalCls || 'tank', e.rivalSkin || 'default', e.walkAnim || 0, e.facing || 0, state.time || 0, null, e.atkAnim || 0, e.rivalGender || 'male', e.isDungeonAlly ? { mountKey: e.rivalMount || null, wingKey: e.rivalWing || null } : undefined);
     }
     ctx2d.save();
@@ -5994,6 +6250,14 @@ function drawFX(fx){
     ctx2d.strokeStyle = fx.color; ctx2d.globalAlpha = 1 - t; ctx2d.lineWidth = 8 * (1-t);
     ctx2d.beginPath(); ctx2d.arc(0, 0, fx.radius || 48, -0.75, 0.75); ctx2d.stroke();
     ctx2d.restore(); ctx2d.globalAlpha = 1;
+  } else if(fx.type === 'wultSword'){
+    const target = w2s(fx.x, fx.y);
+    if(!fx.hit){
+      ctx2d.strokeStyle = '#f59e0b'; ctx2d.lineWidth = 2.5;
+      ctx2d.beginPath(); ctx2d.arc(target.x, target.y, fx.radius * (0.35 + 0.65 * t), 0, Math.PI * 2); ctx2d.stroke();
+      ctx2d.fillStyle = 'rgba(245,158,11,.22)';
+      ctx2d.beginPath(); ctx2d.arc(target.x, target.y, fx.radius * t, 0, Math.PI * 2); ctx2d.fill();
+    }
   } else if(fx.type === 'meteor'){
     const target = w2s(fx.x, fx.y);
     if(!fx.hit){
@@ -6085,8 +6349,8 @@ function drawHeroGhosts(){
     const a = Math.max(0, Math.min(0.42, (g.life / (g.maxLife || 0.22)) * 0.42));
     ctx2d.save();
     ctx2d.globalAlpha = a;
-    if(g.cls === 'archer' && !archer3d.failed){
-      const sk = getEffectiveSkin('archer', g.skinKey, save.gender || 'female');
+    if(is3DHeroClass(g.cls) && !archer3d.failed){
+      const sk = getEffectiveSkin(g.cls, g.skinKey, save.gender || 'female');
       ctx2d.strokeStyle = sk.accent || '#38bdf8';
       ctx2d.lineWidth = 2.5;
       ctx2d.beginPath(); ctx2d.ellipse(x, y + 6, 18, 9, 0, 0, Math.PI * 2); ctx2d.stroke();
@@ -6224,10 +6488,25 @@ function drawArenaCountdownOverlay(){
 }
 
 /* GAME LOOP */
+let _perfFpsFrames = 0, _perfFpsAcc = 0;
 function gameLoop(t){
   requestAnimationFrame(gameLoop);
-  const dt = Math.min(0.05, (t - state.lastT) / 1000 || 0);
+  const rawDt = (t - state.lastT) / 1000 || 0;
+  const dt = Math.min(0.05, rawDt);
   state.lastT = t;
+  if (state.gameStarted && !state.gameOver && rawDt > 0 && rawDt < 0.25 && archer3d.ready && !archer3d._lowPerfMode) {
+    _perfFpsFrames++;
+    _perfFpsAcc += rawDt;
+    if (_perfFpsAcc >= 1.6) {
+      const avgFps = _perfFpsFrames / _perfFpsAcc;
+      if (avgFps < 38) {
+        archer3d._lowPerfMode = true;
+        if (archer3d.renderer) archer3d.renderer.setPixelRatio(1);
+      }
+      _perfFpsFrames = 0;
+      _perfFpsAcc = 0;
+    }
+  }
   try {
     if(state.gameStarted && !state.gameOver) update(dt);
   } catch(err){ console.error('update err:', err); }
@@ -6565,26 +6844,37 @@ function stopClassPickerHeroAnim(){
 }
 function startClassPickerHeroAnim(){
   stopClassPickerHeroAnim();
-  const cv = document.getElementById('classPickerArcherCanvas');
   const modal = document.getElementById('classPicker');
-  if(!cv || !modal) return;
-  const c2 = cv.getContext('2d');
+  if(!modal) return;
+  const canvases = [
+    { cls: 'archer', cv: document.getElementById('classPickerCanvas_archer') },
+    { cls: 'warrior', cv: document.getElementById('classPickerCanvas_warrior') }
+  ].filter(x => x.cv);
+  if(!canvases.length) return;
   function frame(now){
-    if(!modal.classList.contains('show') || !document.body.contains(cv)){ _classPickerAnimId = null; return; }
+    if(!modal.classList.contains('show') || !document.body.contains(canvases[0].cv)){ _classPickerAnimId = null; return; }
     _classPickerAnimId = requestAnimationFrame(frame);
     const t = now * 0.001;
-    c2.setTransform(1, 0, 0, 1, 0, 0);
-    c2.clearRect(0, 0, cv.width, cv.height);
     const prevFlag = window._usingLobbyPreview;
     window._usingLobbyPreview = true;
     try {
-      drawArcher3DPreview(c2, cv.width * 0.5, cv.height * 0.56, 134, {
-        gender: pendingGender === 'male' ? 'male' : 'female',
-        skinKey: save.equippedSkin || 'default',
-        wingKey: null,
-        isMounted: false,
-        yaw: Math.sin(t * 1.1) * 0.25
-      });
+      for (let i = 0; i < canvases.length; i++) {
+        const item = canvases[i];
+        const c2 = item.cv.getContext('2d');
+        c2.setTransform(1, 0, 0, 1, 0, 0);
+        c2.clearRect(0, 0, item.cv.width, item.cv.height);
+        const drew = drawArcher3DPreview(c2, item.cv.width * 0.5, item.cv.height * 0.56, 134, {
+          cls: item.cls,
+          gender: 'female',
+          skinKey: save.equippedSkin || 'default',
+          wingKey: null,
+          isMounted: false,
+          yaw: Math.sin(t * 1.1 + i * 0.7) * 0.25
+        });
+        if (!drew) {
+          drawHeroModel(c2, item.cv.width * 0.5, item.cv.height * 0.62, 34, item.cls, save.equippedSkin || 'default', 0, Math.PI * 0.5 + Math.sin(t * 1.1 + i * 0.7) * 0.25, t, null, 0, 'female');
+        }
+      }
     } finally {
       window._usingLobbyPreview = prevFlag;
     }
@@ -6595,16 +6885,19 @@ function renderClassCards(){
   const list = document.getElementById('classList');
   if(!list) return;
   list.innerHTML = '';
-  const titles = { archer:'Arqueira Élfica' };
-  const desc = { archer:'Atiradora ágil de longo alcance com precisão letal' };
+  const titles = { archer:'Arqueira Élfica', warrior:'Guerreira Real' };
+  const desc = {
+    archer:'Atiradora ágil de longo alcance com precisão letal',
+    warrior:'Espadachim poderosa com escudo imune, atração e espada gigante'
+  };
   for(const cls in CLASSES){
     const c = CLASSES[cls];
     const card = document.createElement('div');
     card.className = 'classCard' + (pendingClass === cls ? ' selected' : '');
     card.innerHTML = `
-      <div class="sprite"><canvas id="classPickerArcherCanvas" width="140" height="140" style="width:110px;height:110px;display:block;margin:0 auto"></canvas></div>
-      <h3>${titles[cls]}</h3>
-      <p>${desc[cls]}</p>
+      <div class="sprite"><canvas id="classPickerCanvas_${cls}" width="140" height="140" style="width:110px;height:110px;display:block;margin:0 auto"></canvas></div>
+      <h3>${titles[cls] || c.name}</h3>
+      <p>${desc[cls] || ''}</p>
       <div class="stats">❤️ ${Math.round(c.hp)} • ⚔️ ${Math.round(c.dmg)}<br>🛡️ ${c.def} • 🎯 ${c.range}</div>`;
     card.onclick = () => {
       pendingClass = cls;
@@ -6621,6 +6914,7 @@ function showClassPicker(){
   closeVKB();
   closeModal('authModal'); stopAuthHeroesAnim(); closeModal('modePicker');
   if(save.cls){ showModePicker(); return; }
+  try { preloadWarriorBase(); } catch (e) {}
   openModal('classPicker');
   const cpId = document.getElementById('classPickerId');
   if(cpId) cpId.style.display = 'none';
@@ -6665,7 +6959,8 @@ document.getElementById('confirmCharBtn').addEventListener('click', async () => 
   }
   if(btn){ btn.disabled = false; btn.textContent = '✅ CONFIRMAR E ENTRAR'; }
   closeVKB();
-  save.charName = cleanName; save.cls = pendingClass; save.gender = pendingGender || 'male';
+  save.charName = cleanName; save.cls = pendingClass; save.gender = (pendingClass === 'archer' || pendingClass === 'warrior') ? 'female' : (pendingGender || 'female');
+  save.profileIcon = (pendingClass === 'warrior') ? 'warrior_face' : 'archer_face';
   if(!save.createdAt) save.createdAt = Date.now();
   persist(); syncCloudSave(true); Audio.sfx.click();
   try {
@@ -6993,55 +7288,171 @@ function drawLobbyBgFromGLB(bgCtx, bw, bh, t) {
   return true;
 }
 
-// Pré-carrega o cenário e o modelo 3D da arqueira assim que o jogo abre para aparecerem rápido no lobby
-setTimeout(() => {
-  try { loadLobbyBgFromGLB(); } catch (e) {}
-  try { initArcherPreview3D(); } catch (e) {}
-}, 80);
+// Pré-carrega imediatamente o modelo base 3D e cenário para aparecerem rápido no lobby
+try { preloadArcherBase(); } catch (e) {}
+try { if (typeof save !== 'undefined' && save && save.cls === 'warrior') preloadWarriorBase(); } catch (e) {}
+try { loadLobbyBgFromGLB(); } catch (e) {}
+try { initArcherPreview3D(); } catch (e) {}
 
-let _lastAvatarSig = '';
+const PROFILE_ICONS = [
+  { id: 'archer_face', name: 'Arqueira', cls: 'archer' },
+  { id: 'warrior_face', name: 'Guerreira', cls: 'warrior' }
+];
+const _profileIconImgCache = {};
+let _lastAvatarIconId = '';
+
+function getDefaultProfileIconId() {
+  return (typeof save !== 'undefined' && save && save.cls === 'warrior') ? 'warrior_face' : 'archer_face';
+}
+function getFixedProfileIconDataURL(iconId) {
+  const id = iconId || getDefaultProfileIconId();
+  if (_profileIconImgCache[id] && _profileIconImgCache[id]._dataUrl) return _profileIconImgCache[id]._dataUrl;
+  try {
+    const cached = localStorage.getItem('epicos_profile_icon_v3_' + id);
+    if (cached) return cached;
+  } catch (e) {}
+  return null;
+}
+
+function drawProfileIconToCanvas(targetCv, iconId) {
+  if (!targetCv) return false;
+  const ctx = targetCv.getContext('2d');
+  if (!ctx) return false;
+  const id = iconId || getDefaultProfileIconId();
+  const iconCls = (id === 'warrior_face') ? 'warrior' : 'archer';
+  const cachedUrl = getFixedProfileIconDataURL(id);
+  if (cachedUrl) {
+    let img = _profileIconImgCache[id];
+    if (!img) {
+      img = new Image();
+      img._dataUrl = cachedUrl;
+      img.src = cachedUrl;
+      _profileIconImgCache[id] = img;
+    }
+    if (img.complete && img.naturalWidth > 0) {
+      ctx.clearRect(0, 0, targetCv.width, targetCv.height);
+      ctx.drawImage(img, 0, 0, targetCv.width, targetCv.height);
+      return true;
+    }
+    img.onload = () => {
+      ctx.clearRect(0, 0, targetCv.width, targetCv.height);
+      ctx.drawImage(img, 0, 0, targetCv.width, targetCv.height);
+    };
+  }
+  // Fallback visual imediato antes do 3D terminar de baixar na 1ª visita
+  if (!targetCv._fallbackDrawn) {
+    targetCv._fallbackDrawn = true;
+    ctx.clearRect(0, 0, targetCv.width, targetCv.height);
+    drawHeroModel(ctx, targetCv.width * 0.5, targetCv.height * 0.92, targetCv.width * 0.45, iconCls, 'default', 0, 0, 0, null, 0);
+  }
+  // Captura única e fixa apenas do rosto da personagem
+  const off = document.createElement('canvas');
+  off.width = 128; off.height = 128;
+  const octx = off.getContext('2d');
+  const ok = drawArcher3DPreview(octx, 64, 64, 128, {
+    isPortrait: true,
+    cls: iconCls,
+    gender: 'female',
+    skinKey: 'default',
+    wingKey: null,
+    isMounted: false,
+    yaw: 0.08
+  });
+  if (ok) {
+    ctx.clearRect(0, 0, targetCv.width, targetCv.height);
+    ctx.drawImage(off, 0, 0, targetCv.width, targetCv.height);
+    try {
+      const dataUrl = off.toDataURL('image/png');
+      localStorage.setItem('epicos_profile_icon_v3_' + id, dataUrl);
+      const img = new Image();
+      img._dataUrl = dataUrl;
+      img.src = dataUrl;
+      _profileIconImgCache[id] = img;
+    } catch (e) {}
+    return true;
+  }
+  return false;
+}
+
 function renderLobbyAvatarPortrait(force = false) {
   const avCv = document.getElementById('lobbyAvatarCanvas');
   if (!avCv) return;
-  const activeLobbySkin = window._lobbyPreviewSkin || save.equippedSkin || 'default';
-  const lobbyWing = (window._lobbyPreviewWing !== undefined) ? window._lobbyPreviewWing : (save.equippedWing || null);
-  const g = save.gender || 'female';
-  const sig = `${g}|${activeLobbySkin}|${lobbyWing || ''}`;
-  if (!force && sig === _lastAvatarSig && avCv._drawnOk) return;
-  const avCtx = avCv.getContext('2d');
-  if (!avCtx) return;
+  const iconId = (save && save.profileIcon) ? save.profileIcon : getDefaultProfileIconId();
+  if (!force && iconId === _lastAvatarIconId && avCv._lockedPortrait) return;
+  const ok = drawProfileIconToCanvas(avCv, iconId);
+  if (ok) {
+    _lastAvatarIconId = iconId;
+    avCv._lockedPortrait = true;
+  }
+}
 
-  // Mostra cache instantâneo do retrato enquanto o modelo 3D termina de carregar
-  if (!avCv._cacheTried) {
-    avCv._cacheTried = true;
-    try {
-      const cached = localStorage.getItem('epicos_avatar_v1_' + sig);
-      if (cached) {
-        const tmpImg = new Image();
-        tmpImg.onload = () => {
-          if (!avCv._drawnOk) avCtx.drawImage(tmpImg, 0, 0, avCv.width, avCv.height);
-        };
-        tmpImg.src = cached;
-      }
-    } catch (e) {}
+function openMyProfileModal() {
+  renderMyProfileModal();
+  openModal('myProfileModal');
+}
+
+function selectProfileIcon(iconId) {
+  if (!PROFILE_ICONS.some((ic) => ic.id === iconId)) return;
+  save.profileIcon = iconId;
+  persist();
+  _lastAvatarIconId = '';
+  const avCv = document.getElementById('lobbyAvatarCanvas');
+  if (avCv) avCv._lockedPortrait = false;
+  renderLobbyAvatarPortrait(true);
+  renderMyProfileModal();
+}
+
+function renderMyProfileModal() {
+  const name = save.charName || save.playerName || 'Herói';
+  const sk = SKINS[save.equippedSkin] || SKINS.default;
+  const iconId = save.profileIcon || getDefaultProfileIconId();
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt('myProfileName', name);
+  setTxt('myProfileIdTxt', 'ID: ' + (save.onlineId || 'Local'));
+  setTxt('myProfileLevel', 'Lv ' + (save.level || 1));
+  setTxt('myProfilePower', '⚡ ' + calcPlayerPower().toLocaleString('pt-BR'));
+  setTxt('myProfileTrophies', '🏆 ' + (save.duelWins || 0));
+  setTxt('myProfileClan', save.clanName ? save.clanName : 'Sem Clã');
+  setTxt('myProfileSkinTag', 'Skin: ' + (sk ? sk.name : 'Padrão'));
+
+  const iconCv = document.getElementById('myProfileIconCanvas');
+  if (iconCv) drawProfileIconToCanvas(iconCv, iconId);
+
+  const heroCv = document.getElementById('myProfileHeroCanvas');
+  if (heroCv) {
+    const hctx = heroCv.getContext('2d');
+    hctx.clearRect(0, 0, heroCv.width, heroCv.height);
+    const myCls = (save && save.cls) || 'archer';
+    const drew = drawArcher3DPreview(hctx, heroCv.width * 0.5, heroCv.height * 0.52, 185, {
+      cls: myCls,
+      gender: save.gender || 'female',
+      skinKey: save.equippedSkin || 'default',
+      wingKey: save.equippedWing || null,
+      isMounted: false,
+      yaw: 0.14
+    });
+    if (!drew) {
+      drawHeroModel(hctx, heroCv.width * 0.5, heroCv.height * 0.58, 44, myCls, save.equippedSkin || 'default', 0, Math.PI * 0.5, 0, null, 0);
+    }
   }
 
-  const ok = drawArcher3DPreview(avCtx, avCv.width * 0.5, avCv.height * 0.5, avCv.width, {
-    isPortrait: true,
-    gender: g,
-    skinKey: activeLobbySkin,
-    wingKey: lobbyWing,
-    isMounted: false,
-    yaw: 0.16
-  });
-  if (ok) {
-    _lastAvatarSig = sig;
-    avCv._drawnOk = true;
-    try { localStorage.setItem('epicos_avatar_v1_' + sig, avCv.toDataURL('image/png')); } catch (e) {}
-  } else if (archerPreview3d.failed && !avCv._drawnOk) {
-    avCtx.clearRect(0, 0, avCv.width, avCv.height);
-    drawHeroModel(avCtx, avCv.width * 0.5, avCv.height * 0.85, 32, save.cls || 'archer', activeLobbySkin, 0, 0, 0, null, 0);
-    avCv._drawnOk = true;
+  const grid = document.getElementById('profileIconGrid');
+  if (grid) {
+    grid.innerHTML = '';
+    PROFILE_ICONS.forEach((ic) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'profile-icon-card' + (iconId === ic.id ? ' active' : '');
+      btn.onclick = () => selectProfileIcon(ic.id);
+      const c = document.createElement('canvas');
+      c.width = 64; c.height = 64;
+      drawProfileIconToCanvas(c, ic.id);
+      const lbl = document.createElement('span');
+      lbl.textContent = ic.name;
+      btn.appendChild(c);
+      btn.appendChild(lbl);
+      grid.appendChild(btn);
+    });
   }
 }
 
@@ -7059,7 +7470,7 @@ function startLobbyHeroAnim(){
   function drawFrame(now){
     if(!mp || !mp.classList.contains('show')){ lobbyAnimId = null; return; }
     lobbyAnimId = requestAnimationFrame(drawFrame);
-    const modalOpen = document.getElementById('shopModal')?.classList.contains('show') || document.getElementById('equipModal')?.classList.contains('show') || document.getElementById('forgeModal')?.classList.contains('show') || document.getElementById('pixModal')?.classList.contains('show') || document.getElementById('firstRechargeModal')?.classList.contains('show');
+    const modalOpen = document.getElementById('shopModal')?.classList.contains('show') || document.getElementById('equipModal')?.classList.contains('show') || document.getElementById('forgeModal')?.classList.contains('show') || document.getElementById('pixModal')?.classList.contains('show') || document.getElementById('firstRechargeModal')?.classList.contains('show') || document.getElementById('myProfileModal')?.classList.contains('show');
     if(modalOpen) return;
     try {
     const t = now * 0.001;
@@ -7081,7 +7492,7 @@ function startLobbyHeroAnim(){
     c2.globalAlpha = 1;
     c2.clearRect(0, 0, cv.width, cv.height);
     const cx = cv.width / 2, cy = cv.height * 0.52;
-    const cls = 'archer';
+    const cls = (save && save.cls) ? save.cls : 'archer';
     const prevPreviewFlag = window._usingLobbyPreview;
     window._usingLobbyPreview = true;
     const activeLobbySkin = window._lobbyPreviewSkin || save.equippedSkin;
@@ -7134,10 +7545,11 @@ function startLobbyHeroAnim(){
 
 
     let drew3DLobby = false;
-    if(cls === 'archer'){
+    if(is3DHeroClass(cls)){
       const yaw3d = swayFacing - Math.PI * 0.5;
       const lobbyWing = (window._lobbyPreviewWing !== undefined) ? window._lobbyPreviewWing : (save.equippedWing || null);
       drew3DLobby = drawArcher3DPreview(c2, cx, cy, 278, {
+        cls: cls,
         gender: save.gender || 'female',
         skinKey: activeLobbySkin,
         wingKey: lobbyWing,
@@ -7145,8 +7557,38 @@ function startLobbyHeroAnim(){
         yaw: yaw3d
       });
     }
-    if(!drew3DLobby && (cls !== 'archer' || archerPreview3d.failed)){
-      drawHeroModel(c2, cx + lungeX, cy + hopY, 52, cls, activeLobbySkin, t * 8.5, swayFacing, t, eqWep, atkPhase);
+    const heroSnapSig = `${cls}|${save.gender||'female'}|${activeLobbySkin}|${(window._lobbyPreviewWing !== undefined ? window._lobbyPreviewWing : (save.equippedWing || ''))}|${mount ? 1 : 0}`;
+    if (drew3DLobby) {
+      if (!cv._snapSaved || cv._snapSavedSig !== heroSnapSig) {
+        cv._snapSaved = true;
+        cv._snapSavedSig = heroSnapSig;
+        try {
+          if (archerPreview3d.canvas) {
+            const snapUrl = archerPreview3d.canvas.toDataURL('image/png');
+            localStorage.setItem('epicos_hero_snap_v1_' + heroSnapSig, snapUrl);
+            window._heroSnapImgCache = window._heroSnapImgCache || {};
+            const im = new Image(); im.src = snapUrl;
+            window._heroSnapImgCache[heroSnapSig] = im;
+          }
+        } catch (e) {}
+      }
+    } else {
+      let drewSnap = false;
+      try {
+        window._heroSnapImgCache = window._heroSnapImgCache || {};
+        let im = window._heroSnapImgCache[heroSnapSig];
+        if (!im) {
+          const cachedSnap = localStorage.getItem('epicos_hero_snap_v1_' + heroSnapSig);
+          if (cachedSnap) { im = new Image(); im.src = cachedSnap; window._heroSnapImgCache[heroSnapSig] = im; }
+        }
+        if (im && im.complete && im.naturalWidth > 0) {
+          c2.drawImage(im, cx - 139, cy - 278 * 0.52, 278, 278);
+          drewSnap = true;
+        }
+      } catch (e) {}
+      if (!drewSnap) {
+        drawHeroModel(c2, cx + lungeX, cy + hopY, 52, cls, activeLobbySkin, t * 8.5, swayFacing, t, eqWep, atkPhase);
+      }
     }
     renderLobbyAvatarPortrait(false);
     window._usingLobbyPreview = prevPreviewFlag;
@@ -7233,8 +7675,10 @@ function updateLobbyUI(){
   if(uName){
     uName.textContent = name;
   }
+  const lvEl = document.getElementById('lobbyUserLevel');
+  if(lvEl) lvEl.textContent = `Lv ${save.level}`;
   const el = document.getElementById('modeWelcome');
-  if(el) el.textContent = `${CLASSES[cls].name} • Lv ${save.level} • ⚡ ${calcPlayerPower().toLocaleString('pt-BR')} • 🏆 ${save.duelWins || 0}`;
+  if(el) el.textContent = '';
   const info = document.getElementById('modeCampaignInfo');
   if(info) info.textContent = 'Continuar da FASE ' + save.phase;
   const lg = document.getElementById('lobbyGold');
@@ -7296,6 +7740,7 @@ function confirmExitBattle(){
 }
 function exitBattleToLobby(){
   if(!state.gameStarted && state.mode !== 'sanctuary') return;
+  clearBattle3DScene();
   if(typeof leaveSanctuary === 'function') leaveSanctuary();
   if(typeof stopDungeonTimers === 'function') stopDungeonTimers();
   if(state.mode === 'dungeon' && typeof leaveDungeonRoom === 'function') leaveDungeonRoom();
@@ -7319,6 +7764,7 @@ function exitBattleToLobby(){
   toast('Voltou ao Menu Principal', '#8bd48b');
 }
 function startCampaign(){
+  clearBattle3DScene();
   closeModal('modePicker');
   Audio.stopMusic();
   const targetPhase = save.phase || 1;
@@ -7353,6 +7799,7 @@ function updateDailyBossHUD(){
   document.getElementById('dbStonesText').innerHTML = `${stoneDiamond('red',13)} ${stones} Pedra${stones === 1 ? '' : 's'}`;
 }
 function startDailyBoss(){
+  clearBattle3DScene();
   if(!canPlayDailyBossToday()){
     toast('Você já enfrentou o Chefão Diário hoje! Volte amanhã.', '#ffd54f');
     return;
@@ -7389,6 +7836,7 @@ function startDailyBoss(){
 }
 function finishDailyBoss(){
   if(state.transitioning) return;
+  clearBattle3DScene();
   state.transitioning = true;
   state.gameStarted = false;
   Audio.stopMusic();
@@ -7505,6 +7953,7 @@ function openTowerModal(){
   openModal('towerModal');
 }
 function startTowerFloor(){
+  clearBattle3DScene();
   closeModal('towerModal');
   closeModal('modePicker');
   closeModal('towerResultModal');
@@ -7544,6 +7993,7 @@ function startTowerFloor(){
 }
 function finishTowerFloor(floor){
   if(state.transitioning) return;
+  clearBattle3DScene();
   state.transitioning = true;
   Audio.stopMusic();
   Audio.sfx.phaseComplete();
@@ -7569,6 +8019,7 @@ function nextTowerFloor(){
   startTowerFloor();
 }
 function returnToTowerFromResult(){
+  clearBattle3DScene();
   closeModal('towerResultModal');
   state.transitioning = false;
   state.mode = 'campaign';
@@ -7580,6 +8031,7 @@ function returnToTowerFromResult(){
 }
 
 function returnToLobbyFromDailyBoss(){
+  clearBattle3DScene();
   closeModal('dailyBossResultModal');
   Audio.sfx.click();
   state.mode = 'campaign';
@@ -7901,7 +8353,7 @@ function buyAttrGemWithDia(level, type){
   if(!gp) return;
   if((save.diamonds || 0) < gp.price){ toast(`Precisa de ${gp.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}`, '#ff6b6b'); return; }
   const info = ATTR_GEMS[type];
-  openBuyConfirm(`Comprar <b style="color:#ffd740">${info.icon} ${info.name} Nv.${level}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${gp.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}</span>`, () => {
+  openBuyConfirm(`Tem certeza que quer comprar <b style="color:#ffd740">${info.icon} Gema de ${info.name} (Nível ${level})</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Custo: ${gp.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}</span>`, () => {
     if((save.diamonds || 0) < gp.price) return;
     spendDiamonds(gp.price);
     addAttrGem(type, level, 1);
@@ -8137,7 +8589,7 @@ function renderQuickSkinWing(){
       if(equipped || previewing) card.style.borderColor = previewing ? '#60a5fa' : '#4ade80';
       card.innerHTML = `
         <div>
-          <div class="swatch" style="color:${s.theme}"><img src="data:image/svg+xml;utf8,${encodeURIComponent(skinSprite(cls, key, save.gender || 'male'))}"></div>
+          <div class="swatch" style="color:${s.theme}"><canvas class="skin-thumb-3d" width="96" height="96" style="width:100%;height:100%;object-fit:contain;display:block"></canvas></div>
           <h4 style="color:${s.accent || '#fff'}">${s.name}</h4>
           <div class="card-power">${pwr > 0 ? '⚡ +' + pwr.toLocaleString('pt-BR') + ' Poder' : 'Skin Base'}</div>
         </div>
@@ -8158,6 +8610,7 @@ function renderQuickSkinWing(){
         };
       }
       list.appendChild(card);
+      renderSkinThumbToCanvas(card.querySelector('canvas.skin-thumb-3d'), key);
     }
   } else {
     const keys = Object.keys(WINGS).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
@@ -8359,6 +8812,8 @@ function openBuyConfirm(msgHtml, onConfirm){
       if(typeof fn === 'function') fn();
     };
   }
+  const modalEl = document.getElementById('buyConfirmModal');
+  if(modalEl) modalEl.style.zIndex = '260';
   openModal('buyConfirmModal');
 }
 function buyShopItem(item){
@@ -8393,6 +8848,68 @@ function buyShopItem(item){
     renderShop(); updateHUD();
   });
 }
+const _skinThumbImgCache = {};
+function renderSkinThumbToCanvas(cv, skinKey) {
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return;
+  const cls = (save && save.cls) ? save.cls : 'archer';
+  const g = (save && save.gender) ? save.gender : 'female';
+  const sig = `${cls}|${g}|${skinKey || 'default'}`;
+  const cacheKey = 'epicos_skin_thumb_v2_' + sig;
+
+  let img = _skinThumbImgCache[sig];
+  if (!img) {
+    try {
+      const savedUrl = localStorage.getItem(cacheKey);
+      if (savedUrl) {
+        img = new Image();
+        img.src = savedUrl;
+        _skinThumbImgCache[sig] = img;
+      }
+    } catch (e) {}
+  }
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    return;
+  }
+  if (img) {
+    img.onload = () => {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    };
+  }
+
+  const off = document.createElement('canvas');
+  off.width = 144; off.height = 144;
+  const octx = off.getContext('2d');
+  const ok = drawArcher3DPreview(octx, 72, 76, 136, {
+    cls: cls,
+    gender: g,
+    skinKey: skinKey || 'default',
+    wingKey: null,
+    isMounted: false,
+    yaw: 0.14
+  });
+  if (ok) {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    try {
+      const dataUrl = off.toDataURL('image/png');
+      localStorage.setItem(cacheKey, dataUrl);
+      const im = new Image();
+      im.src = dataUrl;
+      _skinThumbImgCache[sig] = im;
+    } catch (e) {}
+  } else if (!cv._retryCount || cv._retryCount < 8) {
+    cv._retryCount = (cv._retryCount || 0) + 1;
+    setTimeout(() => {
+      if (document.body.contains(cv)) renderSkinThumbToCanvas(cv, skinKey);
+    }, 350);
+  }
+}
+
 function renderSkins(){
   const goldEl = document.getElementById('shopGold');
   if(goldEl) goldEl.textContent = save.gold.toLocaleString('pt-BR');
@@ -8406,7 +8923,7 @@ function renderSkins(){
     const card = document.createElement('div');
     card.className = 'shop-card';
     card.innerHTML = `
-      <div class="swatch" style="color:${s.theme}"><img src="data:image/svg+xml;utf8,${encodeURIComponent(skinSprite(save.cls || 'mage', key))}"></div>
+      <div class="swatch" style="color:${s.theme}"><canvas class="skin-thumb-3d" width="96" height="96" style="width:100%;height:100%;object-fit:contain;display:block"></canvas></div>
       <h4>${s.name}</h4>
       ${s.statBonus ? `<div class="card-power">⚡ +${calcSkinPower(s).toLocaleString('pt-BR')} Poder</div><div class="card-stats">⚔️ +${s.statBonus.dmg} • ❤️ +${s.statBonus.hp}<br>🛡️ +${s.statBonus.def} • ⚡ +${s.statBonus.atkSpd}% Vel.Atk</div>` : '<div class="card-stats">Visual Inicial</div>'}
       <div class="price">${coinIconSVG(13)} ${s.price.toLocaleString('pt-BR')}</div>
@@ -8416,6 +8933,7 @@ function renderSkins(){
     else if(owned) btn.onclick = () => equipSkin(key);
     else btn.onclick = () => buySkin(key);
     list.appendChild(card);
+    renderSkinThumbToCanvas(card.querySelector('canvas.skin-thumb-3d'), key);
   }
 }
 function renderDiamondSkins(){
@@ -8432,7 +8950,7 @@ function renderDiamondSkins(){
     card.className = 'shop-card premium';
     card.innerHTML = `
       <div>
-        <div class="swatch" style="color:${s.theme}"><img src="data:image/svg+xml;utf8,${encodeURIComponent(skinSprite(save.cls || 'mage', key))}"></div>
+        <div class="swatch" style="color:${s.theme}"><canvas class="skin-thumb-3d" width="96" height="96" style="width:100%;height:100%;object-fit:contain;display:block"></canvas></div>
         <h4 style="color:${s.accent}">${s.name}</h4>
         <div class="card-power">⚡ +${calcSkinPower(s).toLocaleString('pt-BR')} Poder</div>
         <div class="card-stats">${s.statBonus ? `⚔️ +${s.statBonus.dmg} • ❤️ +${s.statBonus.hp}<br>🛡️ +${s.statBonus.def} • ⚡ +${s.statBonus.atkSpd}% Vel.Atk` : '✨ Aura &amp; Chamas Animadas'}</div>
@@ -8446,6 +8964,7 @@ function renderDiamondSkins(){
     else if(owned) btn.onclick = () => equipSkin(key);
     else btn.onclick = () => buyDiamondSkin(key);
     list.appendChild(card);
+    renderSkinThumbToCanvas(card.querySelector('canvas.skin-thumb-3d'), key);
   }
 }
 function buySkin(key){
@@ -8534,7 +9053,7 @@ function renderEquip(){
   const cls = save.cls || 'tank';
   const sk = SKINS[save.equippedSkin] || SKINS.default;
   const charName = save.charName || save.playerName || 'Herói';
-  const portraitHtml = cls === 'archer'
+  const portraitHtml = is3DHeroClass(cls)
     ? `<canvas id="equipArcherCanvas" width="130" height="130" style="width:86px;height:86px;display:block;margin:0 auto"></canvas>`
     : skinSprite(cls, save.equippedSkin);
   centerEl.innerHTML = `
@@ -8545,7 +9064,7 @@ function renderEquip(){
     <div style="font-size:9px;color:${sk.accent};margin-top:3px">Skin: ${sk.name}</div>
     ${save.equippedWing && WINGS[save.equippedWing] ? `<div style="font-size:9px;color:${WINGS[save.equippedWing].edge};margin-top:2px">🔥 ${WINGS[save.equippedWing].name}</div>` : ''}`;
 
-  if(cls === 'archer'){
+  if(is3DHeroClass(cls)){
     const eqCv = document.getElementById('equipArcherCanvas');
     if(eqCv){
       const eqCtx = eqCv.getContext('2d');
@@ -8554,6 +9073,7 @@ function renderEquip(){
       try {
         eqCtx.clearRect(0, 0, eqCv.width, eqCv.height);
         drawArcher3DPreview(eqCtx, eqCv.width * 0.5, eqCv.height * 0.56, 122, {
+          cls: cls,
           gender: save.gender || 'female',
           skinKey: save.equippedSkin || 'default',
           wingKey: save.equippedWing || null,
@@ -9932,11 +10452,12 @@ function startProfileHeroAnim(pl){
     const prevFlag = window._usingLobbyPreview;
     window._usingLobbyPreview = true;
     try {
-      const pCls = 'archer';
+      const pCls = pl.cls || 'archer';
       const pYaw = Math.PI*0.5 + Math.sin(t*1.2)*0.18;
       let drew3DPP = false;
-      if(pCls === 'archer'){
+      if(is3DHeroClass(pCls)){
         drew3DPP = drawArcher3DPreview(c2, cv.width/2, cv.height*0.62 + 4, 128, {
+          cls: pCls,
           gender: pl.gender === 'male' ? 'male' : 'female',
           skinKey: pl.equippedSkin || 'default',
           wingKey: pl.equippedWing || null,
@@ -9944,7 +10465,7 @@ function startProfileHeroAnim(pl){
           yaw: -(pYaw - Math.PI * 0.5)
         });
       }
-      if(!drew3DPP && (pCls !== 'archer' || archerPreview3d.failed)){
+      if(!drew3DPP && (!is3DHeroClass(pCls) || archerPreview3d.failed)){
         drawHeroModel(c2, cv.width/2, cv.height*0.6, 30, pCls, pl.equippedSkin || 'default', t * 7.5, pYaw, t, null, 0, pl.gender || 'male', { mountKey: pl.equippedMount || null, wingKey: pl.equippedWing || null });
       }
     } finally {
@@ -10917,8 +11438,9 @@ function startArenaHeroPreviews(){
       c2.restore();
 
       let drew3D = false;
-      if(mCls === 'archer'){
+      if(is3DHeroClass(mCls)){
         drew3D = drawArcher3DPreview(c2, cx, cy + 4, 122, {
+          cls: mCls,
           gender: mGen,
           skinKey: mSkin,
           wingKey: m.equippedWing || null,
@@ -10926,7 +11448,7 @@ function startArenaHeroPreviews(){
           yaw: swayFacing - Math.PI * 0.5
         });
       }
-      if(!drew3D && (mCls !== 'archer' || archerPreview3d.failed)){
+      if(!drew3D && (!is3DHeroClass(mCls) || archerPreview3d.failed)){
         drawHeroModel(c2, cx + lungeX, cy + hopY, 32, mCls, mSkin, tOff * 8.5, swayFacing, tOff, null, atkPhase, mGen, {
           mountKey: null,
           wingKey: m.equippedWing || null
@@ -11445,6 +11967,7 @@ function applyRemoteDuelAction(rv, act){
 
 function startOnlineDuel(rival, matchId){
   if(!requireInternetConnection()) return;
+  clearBattle3DScene();
   stopDuelTimers();
   state.lastDuelRival = rival;
   const me = getMyOnlineProfile();
@@ -11674,7 +12197,12 @@ runLoadingScreen('APRESENTA', CONFIG.splashDuration, () => { try { Audio.sfx.spl
 console.log('Épicos RPG v20 — carregado');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.getRegistrations()
+      .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
+      .catch(() => {});
+    if (window.caches && typeof caches.keys === 'function') {
+      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k).catch(() => {}))).catch(() => {});
+    }
   });
 }
 
@@ -11973,8 +12501,9 @@ function startDungeonHeroPreviews(){
       c2.restore();
 
       let drew3D = false;
-      if(mCls === 'archer'){
+      if(is3DHeroClass(mCls)){
         drew3D = drawArcher3DPreview(c2, cx, cy + 4, 122, {
+          cls: mCls,
           gender: mGen,
           skinKey: mSkin,
           wingKey: m.equippedWing || null,
@@ -11982,7 +12511,7 @@ function startDungeonHeroPreviews(){
           yaw: swayFacing - Math.PI * 0.5
         });
       }
-      if(!drew3D && (mCls !== 'archer' || archerPreview3d.failed)){
+      if(!drew3D && (!is3DHeroClass(mCls) || archerPreview3d.failed)){
         drawHeroModel(c2, cx + lungeX, cy + hopY, 32, mCls, mSkin, tOff * 8.5, swayFacing, tOff, null, atkPhase, mGen, {
           mountKey: null,
           wingKey: m.equippedWing || null
@@ -12167,6 +12696,7 @@ function spawnDungeonWaveBoss(wave, diff){
 }
 
 function enterDungeonBattle(room){
+  clearBattle3DScene();
   stopDungeonTimers();
   closeModal('onlineModal');
   closeModal('modePicker');
@@ -12937,6 +13467,7 @@ function handleSanctuaryMobKill(e){
 }
 
 function enterSanctuary(){
+  clearBattle3DScene();
   closeModal('onlineModal');
   closeModal('modePicker');
   Audio.stopMusic();
@@ -13283,6 +13814,8 @@ Object.assign(window, {
   drawWorld,
   ensureWeeklyEvent,
   enterBattleArena,
+  openMyProfileModal,
+  selectProfileIcon,
   enterDungeonBattle,
   enterSanctuary,
   equipItem,
