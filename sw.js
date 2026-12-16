@@ -1,4 +1,4 @@
-const CACHE_NAME = 'epicos-rpg-v70';
+const CACHE_NAME = 'epicos-rpg-v71';
 const ASSETS = [
   './',
   './index.html',
