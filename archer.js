@@ -731,18 +731,17 @@ export function createArcher() {
     trailEnabled = skKey !== 'default';
     particleMat.color.set(accent);
 
-    const hasLegendAura = ['celestial', 'inferno', 'shadow', 'legendary', 'crimson', 'arcane', 'emerald', 'frost', 'imperial', 'jade', 'dark_elf', 'royal'].includes(skKey);
+    const hasLegendAura = Boolean(currentSkin && currentSkin.hasAura);
     groundAuraRing.visible = hasLegendAura;
     groundAuraMat.color.set(accent);
 
-    const hasHalo = ['celestial', 'imperial', 'royal', 'legendary'].includes(skKey);
-    haloGroup.visible = hasHalo;
+    haloGroup.visible = Boolean(currentSkin && currentSkin.hasHalo);
     haloMat.color.set(accent);
 
-    backHaloGroup.visible = ['celestial', 'arcane', 'frost', 'inferno'].includes(skKey);
+    backHaloGroup.visible = Boolean(currentSkin && currentSkin.hasBackHalo);
     backHaloMat.color.set(theme);
 
-    crownGroup.visible = ['imperial', 'royal', 'legendary'].includes(skKey);
+    crownGroup.visible = Boolean(currentSkin && currentSkin.hasCrown);
     crownMat.color.set(accent);
 
     applySkinToMaterials();
