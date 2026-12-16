@@ -249,13 +249,44 @@ export function createMountThumbnailDataURL() {
   return _shared.mountThumbPromise;
 }
 
+function loadGLBRaw(file, baseDir = ASSET_BASE) {
+  return new Promise((resolve, reject) => {
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      baseDir + encodeURIComponent(file),
+      (gltf) => resolve(gltf.scene),
+      undefined,
+      (err) => reject(err)
+    );
+  });
+}
+
+let _phoenixSkinPromise = null;
+let _phoenixSkinScene = null;
+let _phoenixArrowScene = null;
+let _phoenixBowScene = null;
+
+function ensurePhoenixAssets() {
+  if (_phoenixSkinPromise) return _phoenixSkinPromise;
+  _phoenixSkinPromise = Promise.all([
+    loadGLBRaw('skin_fenix_arqueira.glb', './assets/skins/').catch(() => null),
+    loadGLBRaw('arco_fenix.glb', './assets/skins/').catch(() => null),
+    loadGLBRaw('flecha_fenix.glb', './assets/skins/').catch(() => null),
+  ]).then(([skinSc, bowSc, arrSc]) => {
+    if (skinSc) _phoenixSkinScene = skinSc;
+    if (bowSc) _phoenixBowScene = bowSc;
+    if (arrSc) _phoenixArrowScene = arrSc;
+    return { skinSc, bowSc, arrSc };
+  });
+  return _phoenixSkinPromise;
+}
+
 function ensureBowModel() {
   if (_shared.bowPromise) return _shared.bowPromise;
-  _shared.bowPromise = loadFBXRaw('bow.fbx')
-    .then((fbx) => {
-      fixMeshMaterials(fbx);
-      fbx.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(fbx);
+  _shared.bowPromise = loadGLBRaw('arco_realista.glb')
+    .then((glb) => {
+      glb.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(glb);
       const size = new THREE.Vector3();
       const center = new THREE.Vector3();
       box.getSize(size);
@@ -265,16 +296,15 @@ function ensureBowModel() {
 
       const wrapper = new THREE.Group();
       const centerGroup = new THREE.Group();
-      fbx.position.sub(center);
-      centerGroup.add(fbx);
-      // bow.fbx tem eixo longo em X e corda em +Y -> gira para ficar em pé (eixo longo em +Y, corda em -X, frente em +X)
-      centerGroup.rotation.set(0, 0, Math.PI * 0.5);
+      // Empunhadura do arco_realista.glb já está centrada em (0,0,0), eixo longo em +Y e corda em -X
+      glb.position.set(0, -center.y, -center.z);
+      centerGroup.add(glb);
       wrapper.add(centerGroup);
       _shared.bowScene = wrapper;
       return wrapper;
     })
     .catch((err) => {
-      console.warn('[Archer3D] Erro ao carregar bow.fbx:', err);
+      console.warn('[Archer3D] Erro ao carregar arco_realista.glb:', err);
       _shared.bowPromise = null;
       return null;
     });
@@ -283,11 +313,10 @@ function ensureBowModel() {
 
 function ensureArrowModel() {
   if (_shared.arrowPromise) return _shared.arrowPromise;
-  _shared.arrowPromise = loadFBXRaw('arrow.fbx')
-    .then((fbx) => {
-      fixMeshMaterials(fbx);
-      fbx.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(fbx);
+  _shared.arrowPromise = loadGLBRaw('flecha_realista.glb')
+    .then((glb) => {
+      glb.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(glb);
       const size = new THREE.Vector3();
       const center = new THREE.Vector3();
       box.getSize(size);
@@ -297,24 +326,31 @@ function ensureArrowModel() {
 
       const wrapper = new THREE.Group();
       const centerGroup = new THREE.Group();
-      fbx.position.sub(center);
-      centerGroup.add(fbx);
-      // arrow.fbx tem eixo longo em X e ponta em +X -> gira para ponta apontar em +Y
-      centerGroup.rotation.set(0, 0, Math.PI * 0.5);
+      glb.position.sub(center);
+      centerGroup.add(glb);
+      // flecha_realista.glb já tem eixo longo em +Y e ponta apontando para +Y
       wrapper.add(centerGroup);
       wrapper.scale.setScalar(_shared.arrowNormScale);
       _shared.arrowScene = wrapper;
       return wrapper;
     })
     .catch((err) => {
-      console.warn('[Archer3D] Erro ao carregar arrow.fbx:', err);
+      console.warn('[Archer3D] Erro ao carregar flecha_realista.glb:', err);
       _shared.arrowPromise = null;
       return null;
     });
   return _shared.arrowPromise;
 }
 
-export function createArrow3DModel(isMulti = false) {
+export function createArrow3DModel(isMulti = false, isPhoenix = false) {
+  if (isPhoenix) {
+    ensurePhoenixAssets();
+    if (_phoenixArrowScene) {
+      const grp = new THREE.Group();
+      grp.add(_phoenixArrowScene.clone(true));
+      return grp;
+    }
+  }
   if (!_shared.arrowScene) {
     ensureArrowModel();
     return null;
@@ -856,9 +892,25 @@ export function createArcher() {
     currentGender = g === 'male' ? 'male' : 'female';
   }
 
+  let phoenixMesh = null;
   function applySkin(skinObj) {
     currentSkin = skinObj || { key: 'default' };
     const skKey = currentSkin.key || 'default';
+    if (skKey === 'phoenix') {
+      ensurePhoenixAssets().then(() => {
+        if (disposed || !currentSkin || currentSkin.key !== 'phoenix') return;
+        if (_phoenixSkinScene && !phoenixMesh) {
+          phoenixMesh = _phoenixSkinScene.clone(true);
+          phoenixMesh.scale.setScalar(1.08);
+          mesh.add(phoenixMesh);
+        }
+        if (phoenixMesh) phoenixMesh.visible = true;
+        if (modelRoot) modelRoot.visible = false;
+      });
+    } else {
+      if (phoenixMesh) phoenixMesh.visible = false;
+      if (modelRoot) modelRoot.visible = true;
+    }
     const accent = currentSkin.accent || '#38bdf8';
     const theme = currentSkin.theme || '#fbbf24';
 
