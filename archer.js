@@ -7,6 +7,7 @@ const ASSET_BASE = './assets/arqueira/';
 const ANIM_FILES = {
   idle: 'Standing Aim Idle 02 Looking.fbx',
   aimIdle: 'Standing Aim Idle 02 Looking.fbx',
+  mountIdle: 'Crouch Idle 02 Looking Around.fbx',
   walk: 'Female Start Walking.fbx',
   run: 'Running.fbx',
   draw: 'Standing Draw Arrow.fbx',
@@ -128,6 +129,9 @@ function normalizeHorseGLB(gltf) {
   wrapper.updateMatrixWorld(true);
 
   const finalBox = new THREE.Box3().setFromObject(wrapper);
+  const finalCenter = new THREE.Vector3();
+  finalBox.getCenter(finalCenter);
+  wrapper.position.set(-finalCenter.x, -finalBox.min.y, -finalCenter.z);
   const horseHeight = Math.max(0.8, finalBox.max.y - finalBox.min.y);
   _shared.mountSeatY = Math.max(0.68, Math.min(0.95, horseHeight * 0.62));
   _shared.mountSeatOffsetY = _shared.mountSeatY - 0.94;
@@ -325,7 +329,7 @@ function ensureBaseModel() {
       // Pré-carrega arco, flecha e animações essenciais em paralelo
       ensureBowModel();
       ensureArrowModel();
-      ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
+      ['run', 'shoot', 'walk', 'mountIdle'].forEach((k) => ensureClip(k));
       setTimeout(() => {
         ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
       }, 300);
@@ -583,6 +587,8 @@ export function createArcher() {
       act.clampWhenFinished = (key === 'death');
     } else if (key === 'idle' || key === 'aimIdle') {
       act.setLoop(THREE.LoopPingPong, Infinity);
+    } else if (key === 'mountIdle') {
+      act.setLoop(THREE.LoopRepeat, Infinity);
     } else {
       act.setLoop(THREE.LoopRepeat, Infinity);
     }
@@ -654,20 +660,23 @@ export function createArcher() {
 
       const invBase = _shared.baseScale > 0 ? (1 / _shared.baseScale) : 100;
       bowGroup = new THREE.Group();
+      // bowTemplate já tem o eixo longo em +Y e a frente em +X; orienta o conjunto na mão esquerda sem duplicar a rotação Z
+      bowGroup.rotation.set(Math.PI * 0.5, 0, 0);
+      bowGroup.position.set(0, 0.04 * invBase, 0);
+
       const bowClone = bowTemplate.clone(true);
       bowClone.scale.setScalar(_shared.bowNormScale * invBase);
-      // Orienta o arco na mão esquerda da Arqueira: eixo longo perpendicular ao antebraço (-X/+X), frente em +Y e corda em -Y
-      bowClone.rotation.set(0, 0, Math.PI * 0.5);
+      bowClone.rotation.set(0, 0, 0);
       bowClone.position.set(0, 0, 0);
       bowGroup.add(bowClone);
 
-      // Flecha encaixada no arco ao mirar/atirar (ponta em +Y, alinhada com a frente do arco)
+      // Flecha encaixada no arco ao mirar/atirar (ponta em +X, saindo pela frente do arco)
       ensureArrowModel().then((arrowTemplate) => {
         if (disposed || !arrowTemplate || !bowGroup) return;
         nockedArrow = arrowTemplate.clone(true);
         nockedArrow.scale.setScalar(_shared.arrowNormScale * invBase);
-        nockedArrow.rotation.set(0, 0, 0);
-        nockedArrow.position.set(0, 0.14 * invBase, 0);
+        nockedArrow.rotation.set(0, 0, -Math.PI * 0.5);
+        nockedArrow.position.set(0.14 * invBase, 0, 0);
         nockedArrow.visible = false;
         bowGroup.add(nockedArrow);
       });
@@ -940,7 +949,11 @@ export function createArcher() {
           upperAttackAction.fadeOut(0.12);
           upperAttackAction = null;
         }
-        if (isMoving) {
+        if (isMounted) {
+          if (!playState('mountIdle', 0.14, 0.9)) {
+            playState('idle', 0.14, 1);
+          }
+        } else if (isMoving) {
           playState('run', 0.12, 1.15);
         } else {
           playState('idle', 0.14, 1);
@@ -966,8 +979,11 @@ export function createArcher() {
       }
     } else {
       rigWrapper.rotation.x += (0 - rigWrapper.rotation.x) * Math.min(1, safeDt * 14);
-      const targetRigY = isMounted ? (typeof _shared.mountSeatOffsetY === 'number' ? _shared.mountSeatOffsetY : -0.15) : 0;
-      const targetRigZ = isMounted ? -0.08 : 0;
+      const seatY = typeof _shared.mountSeatY === 'number' ? _shared.mountSeatY : 0.79;
+      const standingOffset = typeof _shared.mountSeatOffsetY === 'number' ? _shared.mountSeatOffsetY : -0.15;
+      const crouchOffset = seatY - 0.56;
+      const targetRigY = isMounted ? (activeState === 'mountIdle' ? crouchOffset : standingOffset) : 0;
+      const targetRigZ = isMounted ? -0.04 : 0;
       rigWrapper.position.y += (targetRigY - rigWrapper.position.y) * Math.min(1, safeDt * 14);
       rigWrapper.position.z += (targetRigZ - rigWrapper.position.z) * Math.min(1, safeDt * 14);
     }
@@ -980,7 +996,11 @@ export function createArcher() {
     if (!isDead && !fullBodyBusy && hitAnimTimer <= 0 && mixer) {
       if (dashAnimTimer > 0) {
         playState('run', 0.06, 2.2);
-      } else if (isMoving && !isMounted) {
+      } else if (isMounted) {
+        if (!playState('mountIdle', 0.16, 0.9)) {
+          playState('idle', 0.18, 0.85);
+        }
+      } else if (isMoving) {
         const speedMag = Math.max(0.35, Math.min(1.5, Number(moveIntensity) || 1));
         if (speedMag < 0.55 && _shared.clips.walk) {
           playState('walk', 0.14, 1.15);
@@ -1008,16 +1028,20 @@ export function createArcher() {
         const spd = Math.max(0.85, Math.min(1.5, Number(moveIntensity) || 1));
         mountRunMixer.update(safeDt * spd);
       }
+      const isCrouchMount = activeState === 'mountIdle';
+      const thighPitch = isCrouchMount ? 0.18 : 0.56;
+      const thighSpread = isCrouchMount ? 0.42 : 0.46;
+      const kneeBend = isCrouchMount ? 0.28 : 0.78;
       if (leftUpLegBone) {
-        leftUpLegBone.rotation.x -= 0.56;
-        leftUpLegBone.rotation.z += 0.46;
+        leftUpLegBone.rotation.x -= thighPitch;
+        leftUpLegBone.rotation.z += thighSpread;
       }
       if (rightUpLegBone) {
-        rightUpLegBone.rotation.x -= 0.56;
-        rightUpLegBone.rotation.z -= 0.46;
+        rightUpLegBone.rotation.x -= thighPitch;
+        rightUpLegBone.rotation.z -= thighSpread;
       }
-      if (leftLegBone) leftLegBone.rotation.x += 0.78;
-      if (rightLegBone) rightLegBone.rotation.x += 0.78;
+      if (leftLegBone) leftLegBone.rotation.x += kneeBend;
+      if (rightLegBone) rightLegBone.rotation.x += kneeBend;
 
       if (aimYawOffset !== undefined) {
         targetAimTwist = Math.max(-2.15, Math.min(2.15, Number(aimYawOffset) || 0));
@@ -1131,6 +1155,7 @@ export function createArcher() {
 
   return {
     mesh,
+    isLoaded: () => !!modelRoot,
     setGender,
     applySkin,
     applyWing,
