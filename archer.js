@@ -375,15 +375,16 @@ function ensureBaseModel() {
       _shared.baseScene = fbx;
       _shared.skinModelScenes[BASE_MODEL_FILE] = fbx;
 
-      // Pré-carrega arco, flecha e animações essenciais em paralelo (separadas da malha da Erika)
-      ensureBowModel();
+      // Pré-carrega arco, flecha e animações essenciais em paralelo; aguarda o clip 'idle' antes de liberar o modelo para evitar T-pose inicial
+      const bowP = ensureBowModel();
       ensureArrowModel();
-      ['idle', 'run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
+      const idleP = ensureClip('idle');
+      ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
       setTimeout(() => {
         ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
       }, 300);
 
-      return fbx;
+      return Promise.all([idleP, bowP]).catch(() => null).then(() => fbx);
     })
     .catch((err) => {
       console.warn('[Archer3D] Erro ao carregar modelo base FBX:', err);
@@ -665,7 +666,14 @@ export function createArcher() {
         bindAction(key, _shared.clips[key]);
       } else {
         ensureClip(key).then((clip) => {
-          if (!disposed && clip && mixer) bindAction(key, clip);
+          if (!disposed && clip && mixer) {
+            bindAction(key, clip);
+            if (!activeAction && (key === 'idle' || key === activeState)) {
+              playState(key, 0, timeScale, true);
+              mixer.update(0.016);
+              if (modelRoot) modelRoot.updateMatrixWorld(true);
+            }
+          }
         });
         return false;
       }
@@ -682,7 +690,11 @@ export function createArcher() {
     next.setEffectiveTimeScale(timeScale);
     next.setEffectiveWeight(1);
     if (activeAction && activeAction !== next) {
-      activeAction.crossFadeTo(next, fade, true);
+      if (fade > 0.001) {
+        activeAction.crossFadeTo(next, fade, true);
+      } else {
+        activeAction.stop();
+      }
     }
     next.play();
     activeAction = next;
@@ -820,13 +832,17 @@ export function createArcher() {
 
       attachBowToHand();
       applySkinToMaterials();
-      playState(activeState || 'idle', 0.1, 1, true);
+      const initKey = activeState || 'idle';
+      if (playState(initKey, 0, 1, true) || playState('idle', 0, 1, true)) {
+        mixer.update(0.016);
+        modelRoot.updateMatrixWorld(true);
+      }
   }
 
-  // Inicializa carregamento do modelo FBX com retentativa automática caso falhe na rede
+  // Inicializa carregamento do modelo FBX garantindo que o clip 'idle' já esteja pronto antes de montar (sem T-pose)
   function loadBaseIntoInstance() {
     if (disposed || modelRoot) return;
-    ensureSkinModel(requestedModelKey).then((base) => {
+    Promise.all([ensureSkinModel(requestedModelKey), ensureClip('idle')]).then(([base]) => {
       if (disposed || modelRoot) return;
       if (!base) {
         setTimeout(loadBaseIntoInstance, 1200);
@@ -866,7 +882,7 @@ export function createArcher() {
     const desiredModelKey = (currentSkin && (currentSkin.fbx || currentSkin.modelFile)) || BASE_MODEL_FILE;
     requestedModelKey = desiredModelKey;
     if (desiredModelKey !== activeModelKey && modelRoot) {
-      ensureSkinModel(desiredModelKey).then((skinScene) => {
+      Promise.all([ensureSkinModel(desiredModelKey), ensureClip('idle')]).then(([skinScene]) => {
         if (disposed || !skinScene || requestedModelKey !== desiredModelKey) return;
         mountModelScene(skinScene, desiredModelKey);
       });
@@ -1315,7 +1331,7 @@ export function createArcher() {
 
   return {
     mesh,
-    isLoaded: () => !!modelRoot,
+    isLoaded: () => Boolean(modelRoot && activeAction),
     setGender,
     applySkin,
     applyWing,
