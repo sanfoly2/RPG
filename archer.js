@@ -4,6 +4,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const ASSET_BASE = './assets/arqueira/';
+const BASE_MODEL_FILE = 'Erika Archer.fbx';
 const ANIM_FILES = {
   idle: 'Standing Aim Idle 02 Looking.fbx',
   aimIdle: 'Standing Aim Idle 02 Looking.fbx',
@@ -27,6 +28,8 @@ const _shared = {
   basePromise: null,
   baseScene: null,
   baseScale: 1,
+  skinModelPromises: {},
+  skinModelScenes: {},
   bowPromise: null,
   bowScene: null,
   bowNormScale: 1,
@@ -323,38 +326,59 @@ export function createArrow3DModel(isMulti = false) {
   return grp;
 }
 
+function normalizeCharacterFBX(fbx, saveBaseScale = false) {
+  fbx.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(fbx);
+  const size = new THREE.Vector3();
+  box.getSize(size);
+  const h = size.y > 0.01 ? size.y : 100;
+  const scale = TARGET_HEIGHT / h;
+  if (saveBaseScale) _shared.baseScale = scale;
+
+  fbx.scale.setScalar(scale);
+  fbx.updateMatrixWorld(true);
+  const scaledBox = new THREE.Box3().setFromObject(fbx);
+  fbx.position.y -= scaledBox.min.y;
+  fbx.position.x -= (scaledBox.min.x + scaledBox.max.x) * 0.5;
+  fbx.position.z -= (scaledBox.min.z + scaledBox.max.z) * 0.5;
+  fixMeshMaterials(fbx);
+  return fbx;
+}
+
+function ensureSkinModel(filename) {
+  if (!filename || filename === BASE_MODEL_FILE) return ensureBaseModel();
+  if (_shared.skinModelScenes[filename]) return Promise.resolve(_shared.skinModelScenes[filename]);
+  if (_shared.skinModelPromises[filename]) return _shared.skinModelPromises[filename];
+  const url = (/^(\.\.?\/|https?:)/i.test(filename)) ? encodeURI(filename) : encodeURI(ASSET_BASE + filename);
+  _shared.skinModelPromises[filename] = new Promise((resolve, reject) => {
+    _shared.loader.load(url, resolve, undefined, reject);
+  })
+    .then((fbx) => {
+      normalizeCharacterFBX(fbx, false);
+      _shared.skinModelScenes[filename] = fbx;
+      return fbx;
+    })
+    .catch((err) => {
+      console.warn(`[Archer3D] Erro ao carregar skin FBX "${filename}":`, err);
+      _shared.skinModelPromises[filename] = null;
+      return null;
+    });
+  return _shared.skinModelPromises[filename];
+}
+
 function ensureBaseModel() {
   if (_shared.basePromise) return _shared.basePromise;
-  _shared.basePromise = loadFBXRaw(ANIM_FILES.idle)
+  _shared.basePromise = loadFBXRaw(BASE_MODEL_FILE)
+    .catch(() => loadFBXRaw(ANIM_FILES.idle))
     .then((fbx) => {
-      // Calcula escala para altura padrão de 1.85 unidades
-      fbx.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(fbx);
-      const size = new THREE.Vector3();
-      box.getSize(size);
-      const h = size.y > 0.01 ? size.y : 100;
-      const scale = TARGET_HEIGHT / h;
-      _shared.baseScale = scale;
-
-      fbx.scale.setScalar(scale);
-      fbx.updateMatrixWorld(true);
-      const scaledBox = new THREE.Box3().setFromObject(fbx);
-      fbx.position.y -= scaledBox.min.y;
-      fbx.position.x -= (scaledBox.min.x + scaledBox.max.x) * 0.5;
-      fbx.position.z -= (scaledBox.min.z + scaledBox.max.z) * 0.5;
-
-      fixMeshMaterials(fbx);
-
-      if (fbx.animations && fbx.animations.length > 0) {
-        _shared.clips.idle = sanitizeClip(fbx.animations[0], 'idle');
-        _shared.clips.aimIdle = _shared.clips.idle;
-      }
+      normalizeCharacterFBX(fbx, true);
       _shared.baseScene = fbx;
+      _shared.skinModelScenes[BASE_MODEL_FILE] = fbx;
 
-      // Pré-carrega arco, flecha e animações essenciais em paralelo
+      // Pré-carrega arco, flecha e animações essenciais em paralelo (separadas da malha da Erika)
       ensureBowModel();
       ensureArrowModel();
-      ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
+      ['idle', 'run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
       setTimeout(() => {
         ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
       }, 300);
@@ -375,8 +399,8 @@ function ensureClip(key) {
   const filename = ANIM_FILES[key];
   if (!filename) return Promise.resolve(null);
 
-  if (key === 'idle' || key === 'aimIdle') {
-    return ensureBaseModel().then(() => _shared.clips.idle || null);
+  if (key === 'aimIdle') {
+    return ensureClip('idle');
   }
 
   _shared.clipPromises[key] = loadFBXRaw(filename)
@@ -386,6 +410,9 @@ function ensureClip(key) {
           _shared.clips[key] = extractSeatedPoseClip(fbx.animations[0], key);
         } else {
           _shared.clips[key] = sanitizeClip(fbx.animations[0], key);
+          if (key === 'idle') {
+            _shared.clips.aimIdle = _shared.clips[key];
+          }
           if (key === 'shoot') {
             _shared.clips.shootUpper = sanitizeClip(fbx.animations[0], 'shootUpper', true);
           }
@@ -721,15 +748,25 @@ export function createArcher() {
     });
   }
 
-  // Inicializa carregamento do modelo FBX com retentativa automática caso falhe na rede
-  function loadBaseIntoInstance() {
-    if (disposed || modelRoot) return;
-    ensureBaseModel().then((base) => {
-      if (disposed || modelRoot) return;
-      if (!base) {
-        setTimeout(loadBaseIntoInstance, 1200);
-        return;
+  let activeModelKey = BASE_MODEL_FILE;
+  let requestedModelKey = BASE_MODEL_FILE;
+
+  function mountModelScene(base, modelKey) {
+      if (disposed || !base) return;
+      if (mixer) {
+        mixer.stopAllAction();
+        mixer = null;
       }
+      actions = {};
+      activeAction = null;
+      upperAttackAction = null;
+      if (bowGroup && bowGroup.parent) bowGroup.parent.remove(bowGroup);
+      bowGroup = null;
+      nockedArrow = null;
+      if (modelRoot && modelRoot.parent) modelRoot.parent.remove(modelRoot);
+      clonedMaterials.length = 0;
+
+      activeModelKey = modelKey;
       const clone = SkeletonUtils.clone(base);
       clone.traverse((obj) => {
         if (obj.isMesh || obj.isSkinnedMesh) {
@@ -783,7 +820,19 @@ export function createArcher() {
 
       attachBowToHand();
       applySkinToMaterials();
-      playState('idle', 0.1, 1, true);
+      playState(activeState || 'idle', 0.1, 1, true);
+  }
+
+  // Inicializa carregamento do modelo FBX com retentativa automática caso falhe na rede
+  function loadBaseIntoInstance() {
+    if (disposed || modelRoot) return;
+    ensureSkinModel(requestedModelKey).then((base) => {
+      if (disposed || modelRoot) return;
+      if (!base) {
+        setTimeout(loadBaseIntoInstance, 1200);
+        return;
+      }
+      mountModelScene(base, requestedModelKey);
     });
   }
   loadBaseIntoInstance();
@@ -814,7 +863,16 @@ export function createArcher() {
     crownGroup.visible = Boolean(currentSkin && currentSkin.hasCrown);
     crownMat.color.set(accent);
 
-    applySkinToMaterials();
+    const desiredModelKey = (currentSkin && (currentSkin.fbx || currentSkin.modelFile)) || BASE_MODEL_FILE;
+    requestedModelKey = desiredModelKey;
+    if (desiredModelKey !== activeModelKey && modelRoot) {
+      ensureSkinModel(desiredModelKey).then((skinScene) => {
+        if (disposed || !skinScene || requestedModelKey !== desiredModelKey) return;
+        mountModelScene(skinScene, desiredModelKey);
+      });
+    } else {
+      applySkinToMaterials();
+    }
   }
 
   function applyWing(wingObj) {
