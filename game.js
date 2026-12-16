@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js?v=70';
+import { createArcher, createArrow3DModel, createMountThumbnailDataURL } from './archer.js?v=71';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -1096,6 +1096,7 @@ function syncArcher3DMeshPos(p, shakeX = 0, shakeY = 0) {
 function syncArcher3DAppearance(inst, gender, skinKey, wingKey) {
   if (!inst) return;
   const g = gender === 'female' ? 'female' : 'male';
+  if (typeof save !== 'undefined' && save.equippedSkin && !SKINS[save.equippedSkin]) save.equippedSkin = 'default';
   const skKey = (skinKey && typeof SKINS !== 'undefined' && SKINS[skinKey]) ? skinKey : 'default';
   const wkKey = (wingKey && typeof WINGS !== 'undefined' && WINGS[wingKey]) ? wingKey : '';
   const sig = `${g}|${skKey}|${wkKey}`;
@@ -1438,9 +1439,7 @@ function tryFullscreen(){
 
 /* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */
 const SKINS = {
-  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'},
-  phoenix:    {name:'Fênix Realista', price:1, currency:'gold', theme:'#ef4444', accent:'#fb923c', body:'#991b1b', pants:'#450a0a', skin:'#ffd8a8', fx:'fire', statBonus:{dmg:22, hp:120, atkSpd:0.12}},
-  iceArcane:  {name:'Gelo Arcano', price:1, currency:'gold', theme:'#0ea5e9', accent:'#bae6fd', body:'#0369a1', pants:'#0c4a6e', skin:'#ffd8a8', fx:'ice', statBonus:{dmg:15, hp:80, atkSpd:0.08}}
+  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
 };
 function calcSkinPower(s){
   if(!s || !s.statBonus) return 0;
@@ -3677,10 +3676,6 @@ function update(dt){
     resolveCampaignTreeCollisions(p);
     const c = clampToMap(p.x, p.y, p.r); p.x = c.x; p.y = c.y;
     if(moving) p.walkAnim += dt * (getActiveMount() ? 15 : 12); else p.walkAnim *= 0.85;
-    if(moving && (save.equippedSkin === 'iceArcane' || save.equippedSkin === 'phoenix') && Math.random() < 0.72){
-      const trCol = save.equippedSkin === 'phoenix' ? (Math.random() < 0.55 ? '#fb923c' : '#fde047') : (Math.random() < 0.6 ? '#38bdf8' : '#e0f2fe');
-      state.particles.push({ x: p.x + rand(-10,10), y: p.y + 10 + rand(-4,6), vx: rand(-18,18), vy: rand(-26,8), color: trCol, life: 0.5, maxLife: 0.5, r: rand(2.5,5.0) });
-    }
 
     const actMt = getActiveMount();
     if(moving && actMt && actMt.currency === 'diamond' && Math.random() < 0.65){
