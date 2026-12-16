@@ -235,7 +235,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 .lobby-gift-btn{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(15,23,42,0.72);border:1.5px solid rgba(255,213,79,0.75);border-radius:12px;padding:5px 7px;cursor:pointer;box-shadow:0 4px 14px rgba(255,152,0,0.35);animation:giftSway 2.4s ease-in-out infinite;transform-origin:center bottom}
 .lobby-gift-btn:active{transform:scale(0.95)}
 .lobby-gift-btn span{font-size:8.5px;font-weight:900;color:#ffd54f;letter-spacing:0.3px;text-shadow:0 1px 2px #000;white-space:nowrap}
-#lobbyHeroCanvas{width:min(330px,100%);max-width:100%;height:auto;max-height:290px;display:block;object-fit:contain;touch-action:none;cursor:grab}
+#lobbyHeroCanvas{width:min(350px,100%);max-width:100%;height:auto;max-height:min(315px,100%);display:block;object-fit:contain;touch-action:none;cursor:grab}
 .lobby-hero-meta{text-align:center;margin-top:2px}
 .lobby-hero-meta .skin-tag{font-size:10px;color:#ffd54f;font-weight:800}
 .lobby-right{display:flex;flex-direction:column;gap:10px;justify-content:center;height:100%;position:relative;z-index:4}
@@ -524,8 +524,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
     padding: max(10px, env(safe-area-inset-top, 10px)) max(12px, env(safe-area-inset-right, 12px)) max(10px, env(safe-area-inset-bottom, 10px)) max(12px, env(safe-area-inset-left, 12px)) !important;
   }
   #modePicker {
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+    overflow: hidden !important;
   }
   @media (max-height: 460px), (max-width: 780px) {
     #hud { padding: 5px 8px; gap: 6px; }
@@ -547,11 +546,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
     #aimCancelZone { right: 30px; bottom: 174px; }
 
     /* Lobby & Auth compactos em telas baixas de celular */
-    .lobby-top { padding: 5px 10px; }
+    .lobby-top { padding: 4px 10px; gap: 6px; }
     .lobby-user-name { font-size: 13px; }
-    .lobby-main { margin: 3px 0; gap: 8px; }
-    .lobby-hero { min-height: 120px; }
-    #lobbyHeroCanvas { max-height: 195px; max-width: 100%; width: auto; object-fit: contain; }
+    .lobby-main { margin: 2px 0; gap: 8px; grid-template-columns: 1fr 1.15fr; }
+    .lobby-hero { min-height: 120px; overflow: visible; }
+    #lobbyHeroCanvas { max-height: min(232px, calc(100% - 42px)); max-width: 100%; width: auto; object-fit: contain; }
     .lobby-modes { gap: 6px; }
     .lobby-social-btn { padding: 4px 8px; font-size: 10px; }
     .online-mode-card { padding: 11px 8px; }
@@ -566,10 +565,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
   }
 
   @media (orientation: portrait) and (max-width: 780px) {
-    .lobby-main { grid-template-columns: 1fr; gap: 8px; align-content: start; }
-    .lobby-hero { min-height: 215px; }
-    #lobbyHeroCanvas { width: min(290px, 84vw); max-height: 240px; }
-    .lobby-right { height: auto; }
+    /* #game já é rotacionado 90° para paisagem pelo layout(), então mantém 2 colunas sem cortar */
+    .lobby-main { grid-template-columns: 1fr 1.15fr; gap: 8px; align-items: center; }
+    .lobby-hero { min-height: 120px; height: 100%; overflow: visible; }
+    #lobbyHeroCanvas { width: auto; max-width: 100%; max-height: min(232px, calc(100% - 42px)); }
+    .lobby-right { height: 100%; }
   }
 
 /* v30: Mercado Real (mobile landscape) + Atalho + de Diamantes */
