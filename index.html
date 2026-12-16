@@ -423,17 +423,18 @@
   </div>
 
   <div class="modal" id="playerProfileModal" style="z-index:125">
-    <h1 id="ppNameTitle" style="margin-bottom:4px">👤 Perfil do Jogador</h1>
-    <p id="ppSubtitle" style="margin-bottom:10px">Informações do Herói</p>
-    <div id="ppCardBody" style="width:100%;max-width:410px;margin:0 auto;background:rgba(15,23,42,0.85);border:1.5px solid rgba(56,189,248,0.4);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px"></div>
-    <div class="action-row" style="margin-top:12px;flex-wrap:wrap">
-      <button type="button" class="btn-primary" id="ppCopyIdBtn">📋 Copiar ID</button>
-      <button type="button" class="btn-primary" id="ppAddFriendBtn" style="background:linear-gradient(180deg,#16a34a,#15803d);border-color:#4ade80">➕ Adicionar Amigo</button>
-      <button type="button" class="btn-secondary" onclick="closeModal('playerProfileModal')">Fechar</button>
+    <div class="profile-modal-box">
+      <div class="profile-modal-head">
+        <h2 id="ppNameTitle">👤 PERFIL DO JOGADOR</h2>
+        <button type="button" class="qsw-close" onclick="closeModal('playerProfileModal')" aria-label="Fechar">✕</button>
+      </div>
+      <div id="ppCardBody"></div>
+      <div class="action-row" style="margin-top:10px;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button type="button" class="btn-primary" id="ppCopyIdBtn" style="padding:7px 12px;font-size:11.5px">📋 Copiar ID</button>
+        <button type="button" class="btn-primary" id="ppAddFriendBtn" style="padding:7px 12px;font-size:11.5px;background:linear-gradient(180deg,#16a34a,#15803d);border-color:#4ade80">➕ Amigo</button>
+      </div>
     </div>
   </div>
-
-
 
   <div class="modal" id="clanModal">
     <h1 style="font-family:'Cinzel','Exo 2',serif;letter-spacing:2px;background:linear-gradient(180deg,#fffbeb,#fbbf24 55%,#ea580c);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">CLÃ &amp; ALIANÇA</h1>
@@ -747,34 +748,28 @@
     <div class="profile-modal-box">
       <div class="profile-modal-head">
         <h2>👤 MEU PERFIL</h2>
-        <button type="button" class="qsw-close" onclick="closeModal('myProfileModal')">✕</button>
+        <button type="button" class="qsw-close" onclick="closeModal('myProfileModal')" aria-label="Fechar">✕</button>
       </div>
-      <div class="profile-modal-body">
-        <div class="profile-hero-col">
-          <canvas id="myProfileHeroCanvas" width="200" height="220"></canvas>
-          <div class="profile-hero-badge" id="myProfileSkinTag">Skin Padrão</div>
+      <div class="profile-compact-top">
+        <div class="profile-face-thumb">
+          <canvas id="myProfileIconCanvas" width="84" height="84"></canvas>
         </div>
-        <div class="profile-info-col">
-          <div class="profile-id-row">
-            <div class="profile-face-thumb">
-              <canvas id="myProfileIconCanvas" width="84" height="84"></canvas>
-            </div>
-            <div>
-              <div class="profile-name" id="myProfileName">Herói</div>
-              <div class="profile-id-txt" id="myProfileIdTxt">ID: —</div>
-            </div>
-          </div>
-          <div class="profile-stats-grid">
-            <div class="profile-stat-card"><span>Nível</span><b id="myProfileLevel">Lv 1</b></div>
-            <div class="profile-stat-card"><span>Poder</span><b id="myProfilePower">⚡ 0</b></div>
-            <div class="profile-stat-card"><span>Troféus</span><b id="myProfileTrophies">🏆 0</b></div>
-            <div class="profile-stat-card"><span>Clã</span><b id="myProfileClan">Sem Clã</b></div>
-          </div>
-          <div class="profile-icons-section">
-            <div class="profile-icons-title">🖼️ Ícone de Perfil</div>
-            <div class="profile-icon-grid" id="profileIconGrid"></div>
-          </div>
+        <div class="profile-compact-meta">
+          <div class="profile-name" id="myProfileName">Herói</div>
+          <div class="profile-class-txt" id="myProfileClass">Guerreira</div>
+          <div class="profile-power-badge" id="myProfilePower">⚡ 0</div>
+          <div class="profile-id-txt" id="myProfileIdTxt">ID: —</div>
         </div>
+      </div>
+      <div class="profile-stats-grid">
+        <div class="profile-stat-card"><span>Nível</span><b id="myProfileLevel">Lv 1</b></div>
+        <div class="profile-stat-card"><span>Torre</span><b id="myProfileTower">Piso 1</b></div>
+        <div class="profile-stat-card"><span>Troféus</span><b id="myProfileTrophies">🏆 0</b></div>
+        <div class="profile-stat-card"><span>Clã</span><b id="myProfileClan">Sem Clã</b></div>
+      </div>
+      <div class="profile-icons-section">
+        <div class="profile-icons-title">🖼️ Foto de Perfil</div>
+        <div class="profile-icon-grid" id="profileIconGrid"></div>
       </div>
     </div>
   </div>

@@ -1293,10 +1293,10 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   inst.update(opts.isPortrait ? 0 : dt, false, !!opts.isMounted);
   if (typeof inst.isLoaded === 'function' && !inst.isLoaded()) return false;
   if (archerPreview3d.camera) {
-    let camZ = opts.isMounted ? 4.35 : 3.55;
-    let camY = opts.isMounted ? 1.26 : 0.98;
+    let camZ = opts.isMounted ? 4.45 : (targetCls === 'warrior' ? 4.25 : 3.55);
+    let camY = opts.isMounted ? 1.26 : (targetCls === 'warrior' ? 1.15 : 0.98);
     let lookX = 0;
-    let lookY = opts.isMounted ? 0.96 : 0.90;
+    let lookY = opts.isMounted ? 0.96 : (targetCls === 'warrior' ? 1.06 : 0.90);
     let lookZ = 0;
     if (opts.isPortrait) {
       const hp = (typeof inst.getHeadWorldPosition === 'function') ? inst.getHeadWorldPosition() : { x: 0, y: 1.55, z: 0 };
@@ -7547,37 +7547,21 @@ function selectProfileIcon(iconId) {
 
 function renderMyProfileModal() {
   const name = save.charName || save.playerName || 'Herói';
-  const sk = SKINS[save.equippedSkin] || SKINS.default;
+  const myCls = (save && save.cls) || 'archer';
+  const clsTitle = (CLASSES[myCls] && CLASSES[myCls].name) || (myCls === 'warrior' ? 'Guerreira' : 'Arqueira');
   const iconId = save.profileIcon || getDefaultProfileIconId();
   const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
   setTxt('myProfileName', name);
+  setTxt('myProfileClass', clsTitle);
   setTxt('myProfileIdTxt', 'ID: ' + (save.onlineId || 'Local'));
   setTxt('myProfileLevel', 'Lv ' + (save.level || 1));
-  setTxt('myProfilePower', '⚡ ' + calcPlayerPower().toLocaleString('pt-BR'));
+  setTxt('myProfileTower', 'Piso ' + (save.towerFloor || 1));
+  setTxt('myProfilePower', '⚡ Poder ' + calcPlayerPower().toLocaleString('pt-BR'));
   setTxt('myProfileTrophies', '🏆 ' + (save.duelWins || 0));
   setTxt('myProfileClan', save.clanName ? save.clanName : 'Sem Clã');
-  setTxt('myProfileSkinTag', 'Skin: ' + (sk ? sk.name : 'Padrão'));
 
   const iconCv = document.getElementById('myProfileIconCanvas');
   if (iconCv) drawProfileIconToCanvas(iconCv, iconId);
-
-  const heroCv = document.getElementById('myProfileHeroCanvas');
-  if (heroCv) {
-    const hctx = heroCv.getContext('2d');
-    hctx.clearRect(0, 0, heroCv.width, heroCv.height);
-    const myCls = (save && save.cls) || 'archer';
-    const drew = drawArcher3DPreview(hctx, heroCv.width * 0.5, heroCv.height * 0.52, 185, {
-      cls: myCls,
-      gender: save.gender || 'female',
-      skinKey: save.equippedSkin || 'default',
-      wingKey: save.equippedWing || null,
-      isMounted: false,
-      yaw: 0.14
-    });
-    if (!drew) {
-      drawHeroModel(hctx, heroCv.width * 0.5, heroCv.height * 0.58, 44, myCls, save.equippedSkin || 'default', 0, Math.PI * 0.5, 0, null, 0);
-    }
-  }
 
   const grid = document.getElementById('profileIconGrid');
   if (grid) {
@@ -10525,44 +10509,39 @@ function renderOnlineProfiles(){
 }
 function openPlayerProfile(playerId){
   const players = getKnownOnlinePlayers();
-  const pl = players.find(p => p.id === playerId) || { id: playerId, name: 'Herói', cls: 'tank', level: 1, power: 0, xp: 0, duelWins: 0 };
-  const clsInfo = CLASSES[pl.cls] || { name: pl.cls || 'Herói', color: '#7ce8ff' };
+  const pl = players.find(p => p.id === playerId) || { id: playerId, name: 'Herói', cls: 'archer', level: 1, power: 0, xp: 0, duelWins: 0, towerFloor: 1 };
+  const clsInfo = CLASSES[pl.cls] || { name: pl.cls === 'warrior' ? 'Guerreira' : (pl.cls || 'Herói'), color: '#7ce8ff' };
   let clanName = 'Sem clã';
   const allClans = (clanStateCache && Array.isArray(clanStateCache.ranking)) ? clanStateCache.ranking : [];
   const foundClan = allClans.find(c => Array.isArray(c.members) && c.members.some(m => (typeof m === 'string' ? m === pl.id : m && m.id === pl.id)));
-  if(foundClan) clanName = '🛡️ ' + foundClan.name;
-  else if(pl.id === getMyOnlineProfile().id && save.clanName) clanName = '🛡️ ' + save.clanName;
+  if(foundClan) clanName = foundClan.name;
+  else if(pl.id === getMyOnlineProfile().id && save.clanName) clanName = save.clanName;
 
   const titleEl = document.getElementById('ppNameTitle');
-  const subEl = document.getElementById('ppSubtitle');
   const bodyEl = document.getElementById('ppCardBody');
   const copyBtn = document.getElementById('ppCopyIdBtn');
   if(titleEl) titleEl.textContent = '👤 ' + (pl.name || 'Herói');
-  if(subEl) subEl.textContent = `${clsInfo.name} • Nível ${pl.level || 1}`;
   if(bodyEl){
-    const skObj = (typeof SKINS !== 'undefined' && SKINS[pl.equippedSkin || 'default']) ? SKINS[pl.equippedSkin || 'default'] : { name: 'Aventureiro', accent: '#cbd5e1' };
-    const mntObj = (pl.equippedMount && typeof MOUNTS !== 'undefined' && MOUNTS[pl.equippedMount]) ? MOUNTS[pl.equippedMount] : null;
     bodyEl.innerHTML = `
-      <div style="display:flex;align-items:center;gap:12px">
-        <div style="width:124px;height:132px;border-radius:14px;background:radial-gradient(circle at 50% 45%,rgba(30,58,138,0.45),rgba(2,6,23,0.92));border:1.5px solid rgba(251,191,36,0.45);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;box-shadow:inset 0 0 18px rgba(0,0,0,0.6)">
-          <canvas id="ppHeroCanvas" width="148" height="154" style="width:124px;height:132px;display:block"></canvas>
+      <div class="profile-compact-top">
+        <div class="profile-face-thumb">
+          <canvas id="ppIconCanvas" width="84" height="84"></canvas>
         </div>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:15px;font-weight:900;color:#ffd740">${escapeHtml(pl.name || 'Herói')}</div>
-          <div style="font-size:11.5px;color:#7ce8ff;font-weight:800;margin-top:2px">⚡ Poder: ${(pl.power || 0).toLocaleString('pt-BR')}</div>
-          <div style="font-size:11px;color:#cbd5e1;margin-top:2px">🏆 Vitórias em Duelo: ${pl.duelWins || 0} • 🏰 Torre: Piso ${pl.towerFloor || 1}</div>
-          <div style="font-size:11px;color:#8bd48b;margin-top:2px">${escapeHtml(clanName)}</div>
-          <div style="font-size:10.5px;color:${skObj.accent || '#fde68a'};font-weight:800;margin-top:3px">✨ Skin: ${escapeHtml(skObj.name || 'Aventureiro')}</div>
-          ${mntObj ? `<div style="font-size:10.5px;color:${mntObj.accent || '#7ce8ff'};font-weight:800;margin-top:2px">🐎 ${escapeHtml(mntObj.name)}</div>` : ''}
+        <div class="profile-compact-meta">
+          <div class="profile-name">${escapeHtml(pl.name || 'Herói')}</div>
+          <div class="profile-class-txt">${escapeHtml(clsInfo.name)}</div>
+          <div class="profile-power-badge">⚡ Poder ${(pl.power || 0).toLocaleString('pt-BR')}</div>
+          <div class="profile-id-txt">ID: ${escapeHtml(pl.id || '—')}</div>
         </div>
       </div>
-      <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <div style="min-width:0">
-          <div style="font-size:10px;color:#94a3b8;font-weight:700">ID DO JOGADOR</div>
-          <div style="font-size:12px;color:#fff;font-weight:800;word-break:break-all">${escapeHtml(pl.id)}</div>
-        </div>
-        <button type="button" class="btn-secondary" style="padding:6px 10px;font-size:11px;flex-shrink:0" onclick="copyPlayerId('${escapeHtml(pl.id)}')">📋 Copiar</button>
+      <div class="profile-stats-grid">
+        <div class="profile-stat-card"><span>Nível</span><b>Lv ${pl.level || 1}</b></div>
+        <div class="profile-stat-card"><span>Torre</span><b>Piso ${pl.towerFloor || 1}</b></div>
+        <div class="profile-stat-card"><span>Troféus</span><b>🏆 ${pl.duelWins || 0}</b></div>
+        <div class="profile-stat-card"><span>Clã</span><b>${escapeHtml(clanName)}</b></div>
       </div>`;
+    const ppIcon = document.getElementById('ppIconCanvas');
+    if (ppIcon) drawProfileIconToCanvas(ppIcon, pl.profileIcon || 'face_portrait');
   }
   if(copyBtn) copyBtn.onclick = () => copyPlayerId(pl.id);
   const addFrBtn = document.getElementById('ppAddFriendBtn');
@@ -10577,7 +10556,6 @@ function openPlayerProfile(playerId){
     }
   }
   openModal('playerProfileModal');
-  startProfileHeroAnim(pl);
 }
 let _ppHeroAnimId = null;
 function startProfileHeroAnim(pl){

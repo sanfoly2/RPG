@@ -201,13 +201,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 #modePicker{padding:10px 14px;justify-content:space-between;background:#162836;overflow:hidden;z-index:90}
 #lobbyBgCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:block}
 .lobby-top,.lobby-main,.lobby-bottom{position:relative;z-index:2}
-.lobby-top{width:100%;max-width:900px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(180deg,rgba(14,28,20,.78),rgba(8,16,12,.84));backdrop-filter:blur(8px);border:1.5px solid rgba(130,220,130,.4);border-radius:14px;padding:7px 14px;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.lobby-top{width:100%;max-width:900px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap;background:linear-gradient(180deg,rgba(14,28,20,.78),rgba(8,16,12,.84));backdrop-filter:blur(8px);border:1.5px solid rgba(130,220,130,.4);border-radius:12px;padding:4px 10px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .lobby-user{display:flex;flex-direction:row;align-items:center;gap:9px;cursor:pointer;padding:2px 6px 2px 2px;border-radius:12px;transition:background .15s,transform .1s;touch-action:manipulation}
 .lobby-user:hover{background:rgba(255,255,255,.06)}
 .lobby-user:active{transform:scale(.97)}
 .lobby-user-avatar-col{display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:0}
 .lobby-user-level{font-size:9.5px;font-weight:900;color:#fde68a;background:linear-gradient(180deg,rgba(120,76,18,.88),rgba(56,34,8,.95));border:1px solid rgba(251,191,36,.65);border-radius:999px;padding:1px 7px;line-height:1.15;letter-spacing:.3px;text-shadow:0 1px 2px rgba(0,0,0,.85);white-space:nowrap}
-.lobby-avatar-wrap{width:42px;height:42px;border-radius:50%;border:2px solid rgba(251,191,36,.85);background:radial-gradient(circle at 50% 30%,#334155,#0f172a);box-shadow:0 2px 10px rgba(0,0,0,.55),0 0 8px rgba(251,191,36,.28);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.lobby-avatar-wrap{width:34px;height:34px;border-radius:50%;border:2px solid rgba(251,191,36,.85);background:radial-gradient(circle at 50% 30%,#334155,#0f172a);box-shadow:0 2px 10px rgba(0,0,0,.55),0 0 8px rgba(251,191,36,.28);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 #lobbyAvatarCanvas{width:100%;height:100%;display:block}
 .lobby-user-info{display:flex;flex-direction:column;gap:2px}
 .lobby-user-name{font-size:15px;font-weight:900;color:#fff;letter-spacing:.4px}
@@ -374,7 +374,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 .event-prog-track{width:100%;height:8px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden;margin-top:5px}
 .event-prog-fill{height:100%;background:linear-gradient(90deg,#ff9800,#ffd740);transition:width .2s}
 
-  .lobby-social-row{display:flex;align-items:center;justify-content:flex-start;gap:4px;margin-top:4px;padding-left:48px;padding-right:4px;flex-wrap:wrap;position:relative;z-index:5}
+  .lobby-social-row{display:flex;align-items:center;justify-content:flex-start;gap:4px;margin-top:2px;padding-left:2px;padding-right:4px;flex-wrap:nowrap;position:relative;z-index:5}
   .lobby-social-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 8px;border-radius:10px;background:rgba(15,23,42,0.84);border:1.5px solid rgba(251,191,36,0.45);color:#f8fafc;font-size:10.5px;font-weight:800;cursor:pointer;touch-action:manipulation;box-shadow:0 3px 10px rgba(0,0,0,0.45);transition:transform .1s,border-color .15s}
   .lobby-social-btn:active{transform:scale(.94)}
   .lobby-social-btn.rank{border-color:rgba(251,191,36,0.75);color:#fde047}
@@ -612,7 +612,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Ex
 
 /* MODAL DE PERFIL DO JOGADOR */
 #myProfileModal{justify-content:center;align-items:center;padding:12px;z-index:160}
-.profile-modal-box{width:min(620px,95vw);max-height:90vh;overflow-y:auto;background:linear-gradient(180deg,rgba(14,28,20,.97),rgba(8,16,12,.99));border:2px solid rgba(251,191,36,.6);border-radius:18px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.8);backdrop-filter:blur(8px)}
+.profile-modal-box{width:min(390px,92vw);max-height:88vh;overflow-y:auto;background:linear-gradient(180deg,rgba(14,28,20,.97),rgba(8,16,12,.99));border:2px solid rgba(251,191,36,.6);border-radius:16px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.85);backdrop-filter:blur(8px)}
+.profile-compact-top{display:flex;align-items:center;gap:12px;background:rgba(15,23,42,.55);border:1px solid rgba(139,212,139,.25);border-radius:12px;padding:10px;margin-bottom:10px}
+.profile-compact-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.profile-class-txt{font-size:11px;font-weight:700;color:#86efac}
+.profile-power-badge{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:900;color:#fde047;margin-top:1px}
 .profile-modal-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:8px;margin-bottom:12px}
 .profile-modal-head h2{margin:0;font-size:16px;font-weight:900;color:#fde68a;letter-spacing:.6px}
 .profile-modal-body{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:start}
