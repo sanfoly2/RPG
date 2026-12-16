@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const ASSET_BASE = './assets/arqueira/';
 const BASE_MODEL_FILE = 'Erika Archer.fbx';
 const MAGE_BASE = './assets/mago/';
-const MAGE_MODEL_FILE = 'Standing Idle 04.fbx';
+const MAGE_MODEL_FILE = 'Demon T Wiezzorek.fbx';
 const MAGE_FIREBALL_FILE = 'mago_bola_fogo_mao.glb';
 const MAGE_ANIM_FILES = {
   idle: 'Standing Idle 04.fbx',

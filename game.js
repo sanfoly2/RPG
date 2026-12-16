@@ -7092,7 +7092,7 @@ function startClassPickerHeroAnim(){
           yaw: Math.sin(t * 1.1 + i * 0.7) * 0.25
         });
         if (!drew) {
-          if (item.cls === 'warrior') {
+          if (item.cls === 'warrior' || item.cls === 'mage') {
             c2.save();
             const cx = item.cv.width * 0.5, cy = item.cv.height * 0.52;
             c2.strokeStyle = 'rgba(251, 191, 36, 0.85)';
