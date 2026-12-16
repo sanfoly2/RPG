@@ -568,7 +568,16 @@ function ensureMageBaseModel() {
       _shared.mageBaseScale = modelFbx.scale.x || 1;
       _shared.mageBaseScene = modelFbx;
       _shared.skinModelScenes[MAGE_MODEL_FILE] = modelFbx;
-      return idleP.then(() => modelFbx).catch(() => modelFbx);
+      return idleP.then(() => {
+        ensureMageFireballModel();
+        setTimeout(() => {
+          ['run', 'walk', 'shoot'].forEach((k) => ensureMageClip(k));
+          setTimeout(() => {
+            ['hit', 'death', 'mountIdle'].forEach((k) => ensureMageClip(k));
+          }, 250);
+        }, 80);
+        return modelFbx;
+      }).catch(() => modelFbx);
     })
     .catch((err) => {
       console.warn('[Mage3D] Erro ao carregar Standing Idle 04.fbx:', err);
@@ -652,6 +661,59 @@ function ensureWarriorBaseModel() {
 
 export function preloadWarriorBase() {
   try { return ensureWarriorBaseModel(); } catch (e) { return Promise.resolve(null); }
+}
+
+export function isClassAssetsReady(cls) {
+  if (cls === 'mage') {
+    return !!(_shared.mageBaseScene && _shared.mageClips.idle && _shared.mageClips.run && _shared.mageClips.shoot);
+  }
+  if (cls === 'warrior') {
+    return !!(_shared.warriorBaseScene && _shared.warriorClips.idle && _shared.warriorClips.run && _shared.warriorClips.shoot);
+  }
+  if (cls === 'archer') {
+    return !!(_shared.baseScene && _shared.clips.idle && _shared.clips.run && _shared.clips.shoot);
+  }
+  return isClassAssetsReady('mage') && isClassAssetsReady('archer') && isClassAssetsReady('warrior');
+}
+
+export function preloadClassAssets(cls) {
+  try {
+    if (cls === 'mage') {
+      return Promise.allSettled([
+        ensureMageBaseModel(),
+        ensureMageClip('idle'),
+        ensureMageClip('run'),
+        ensureMageClip('shoot'),
+        ensureMageFireballModel(),
+      ]);
+    }
+    if (cls === 'warrior') {
+      return Promise.allSettled([
+        ensureWarriorBaseModel(),
+        ensureWarriorClip('idle'),
+        ensureWarriorClip('run'),
+        ensureWarriorClip('shoot'),
+        ensureSwordModel(),
+      ]);
+    }
+    if (cls === 'archer') {
+      return Promise.allSettled([
+        ensureBaseModel(),
+        ensureClip('idle'),
+        ensureClip('run'),
+        ensureClip('shoot'),
+        ensureBowModel(),
+        ensureArrowModel(),
+      ]);
+    }
+    return Promise.allSettled([
+      preloadClassAssets('mage'),
+      preloadClassAssets('archer'),
+      preloadClassAssets('warrior'),
+    ]);
+  } catch (e) {
+    return Promise.resolve([]);
+  }
 }
 
 function ensureWarriorClip(key) {
@@ -1505,10 +1567,13 @@ export function createArcher(options = {}) {
         }
       } else if (isMoving) {
         const speedMag = Math.max(0.35, Math.min(1.5, Number(moveIntensity) || 1));
-        if (speedMag < 0.55 && _shared.clips.walk) {
+        const activeClipPool = charClass === 'warrior' ? _shared.warriorClips : (charClass === 'mage' ? _shared.mageClips : _shared.clips);
+        if (speedMag < 0.55 && activeClipPool.walk) {
           playState('walk', 0.14, 1.15);
         } else {
-          playState('run', 0.12, 0.95 + speedMag * 0.25);
+          if (!playState('run', 0.12, 0.95 + speedMag * 0.25)) {
+            playState('walk', 0.12, 1.15);
+          }
         }
       } else {
         playState('idle', 0.18, 0.85);
