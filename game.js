@@ -719,7 +719,7 @@ const SKILL_GLB_FILES = {
   mbasic:'./assets/skills/fireball.glb',
   mfire: './assets/skills/skill_mago_ataque_forte.glb',
   mnova: './assets/skills/skill_mago_lentidao.glb',
-  mmeteor:'./assets/skills/skill_mago_area.glb',
+  mmeteor:'./assets/skills/spell_glyph.glb',
 };
 
 const activeSkillVFX3D = [];
@@ -744,8 +744,9 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
     if (!fx.mesh) {
       const gltf = campaignGLB.cache.get(fx.url);
       if (gltf && gltf.scene) {
-        const mesh = gltf.scene.clone(true);
-        mesh.traverse((o) => {
+        const clone = gltf.scene.clone(true);
+        clone.traverse((o) => {
+          if (o.isMesh || o.isSkinnedMesh || o.isPoints || o.isLine) o.frustumCulled = false;
           if (o.isMesh && o.material && o.name && o.name.startsWith('Additive')) {
             const mats = Array.isArray(o.material) ? o.material : [o.material];
             o.material = mats.map((m) => {
@@ -760,11 +761,38 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
             if (!Array.isArray(o.material) || o.material.length === 1) o.material = o.material[0];
           }
         });
-        mesh.scale.multiplyScalar(fx.scale);
+        let mesh = clone;
+        if (fx.url && fx.url.indexOf('spell_glyph.glb') !== -1) {
+          clone.updateMatrixWorld(true);
+          const mbox = new THREE.Box3();
+          clone.traverse((o) => {
+            if ((o.isMesh || o.isSkinnedMesh || o.isPoints) && o.geometry) {
+              mbox.expandByObject(o);
+            }
+          });
+          const msize = new THREE.Vector3();
+          const mcenter = new THREE.Vector3();
+          if (!mbox.isEmpty()) {
+            mbox.getSize(msize);
+            mbox.getCenter(mcenter);
+          }
+          const maxXZ = Math.max(msize.x, msize.z, msize.y, 0.01);
+          const normS = (2.15 * fx.scale) / maxXZ;
+          const wrap = new THREE.Group();
+          clone.scale.setScalar(normS);
+          clone.position.set(-mcenter.x * normS, -mbox.min.y * normS, -mcenter.z * normS);
+          wrap.add(clone);
+          mesh = wrap;
+          fx.groundY = 0.08;
+        } else {
+          mesh.scale.multiplyScalar(fx.scale);
+        }
         mesh.rotation.y = Math.PI * 0.5 - fx.ang;
-        const mixer = new THREE.AnimationMixer(mesh);
+        const mixer = new THREE.AnimationMixer(clone);
         if (gltf.animations && gltf.animations.length > 0) {
-          mixer.clipAction(gltf.animations[0]).play();
+          for (let ai = 0; ai < gltf.animations.length; ai++) {
+            mixer.clipAction(gltf.animations[ai]).play();
+          }
         }
         archer3d.scene.add(mesh);
         fx.mesh = mesh;
@@ -784,7 +812,7 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
       const tx = fx.followEntity ? fx.followEntity.x : fx.x;
       const ty = fx.followEntity ? fx.followEntity.y : fx.y;
       const { wx, wz } = world2Dto3D(tx + shakeX, ty + shakeY);
-      fx.mesh.position.set(wx, 0.18, wz);
+      fx.mesh.position.set(wx, typeof fx.groundY === 'number' ? fx.groundY : 0.18, wz);
     }
   }
 }
@@ -1158,25 +1186,38 @@ function attach3DArrowToProjectile(pr, isMulti) {
 }
 
 function attach3DFireballToProjectile(pr) {
-  if (!pr || !archer3d.ready || !archer3d.scene) return;
+  if (!pr || pr.mesh3d || !archer3d.ready || !archer3d.scene) return;
   const url = SKILL_GLB_FILES.mbasic;
   requestCampaignGLB(url);
   const gltf = campaignGLB.cache.get(url);
   if (!gltf || !gltf.scene) return;
   const group = new THREE.Group();
   const clone = gltf.scene.clone(true);
+  clone.traverse((o) => {
+    if (o.isMesh || o.isSkinnedMesh || o.isPoints || o.isLine) o.frustumCulled = false;
+    if (o.isMesh && o.material) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => { m.side = THREE.DoubleSide; });
+    }
+  });
   clone.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(clone);
+  const box = new THREE.Box3();
+  clone.traverse((o) => {
+    if ((o.isMesh || o.isSkinnedMesh || o.isPoints) && o.geometry) {
+      box.expandByObject(o);
+    }
+  });
+  if (box.isEmpty()) box.setFromObject(clone);
   const size = new THREE.Vector3();
   const center = new THREE.Vector3();
   box.getSize(size);
   box.getCenter(center);
   const maxDim = Math.max(size.x, size.y, size.z, 0.01);
-  const s = 0.72 / maxDim;
+  const s = 0.85 / maxDim;
   clone.scale.setScalar(s);
   clone.position.set(-center.x * s, -center.y * s, -center.z * s);
   group.add(clone);
-  group.add(new THREE.PointLight(0xff6b1a, 1.8, 2.4));
+  group.add(new THREE.PointLight(0xff6b1a, 2.0, 2.6));
   const pos2d = world2Dto3D(pr.x, pr.y);
   let wy = 1.08;
   if (archer3d.archer && typeof archer3d.archer.getArrowOrigin === 'function') {
@@ -1194,7 +1235,9 @@ function attach3DFireballToProjectile(pr) {
   pr.maxLife = pr.life;
   if (gltf.animations && gltf.animations.length > 0) {
     pr.mixer3d = new THREE.AnimationMixer(clone);
-    pr.mixer3d.clipAction(gltf.animations[0]).play();
+    for (let ai = 0; ai < gltf.animations.length; ai++) {
+      pr.mixer3d.clipAction(gltf.animations[ai]).play();
+    }
   }
 }
 
@@ -3472,7 +3515,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
       const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
       if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-      spawnSkillVFX3D('mmeteor', tx, ty, 0, 0.95, 2.1);
+      spawnSkillVFX3D('mmeteor', tx, ty, 0, 1.65, 2.0);
       state.fx.push({type:'ring', x:tx, y:ty, life:0.7, maxLife:0.7, radius:200, color:'#ef4444'});
       particle(tx, ty, '#f97316', 40, 280, 0.75);
       state.enemies.forEach(e => {
@@ -4141,6 +4184,7 @@ function update(dt){
       state.projectiles.splice(i,1);
       continue;
     }
+    if(pr.isFireball && !pr.mesh3d && pr.owner && pr.owner.isPlayer && shouldUseArcher3D(pr.owner)) attach3DFireballToProjectile(pr);
     if(pr.mesh3d){
       const { wx, wz } = world2Dto3D(pr.x, pr.y);
       const elapsed = Math.max(0, (pr.maxLife || 1.0) - pr.life);
