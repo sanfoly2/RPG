@@ -368,23 +368,22 @@ function ensureSkinModel(filename) {
 
 function ensureBaseModel() {
   if (_shared.basePromise) return _shared.basePromise;
+  // Dispara downloads em paralelo imediatamente para reduzir o tempo de carregamento pela metade
+  const idleP = ensureClip('idle');
+  ensureBowModel();
+  ensureArrowModel();
+  ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
+  setTimeout(() => {
+    ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
+  }, 400);
+
   _shared.basePromise = loadFBXRaw(BASE_MODEL_FILE)
     .catch(() => loadFBXRaw(ANIM_FILES.idle))
     .then((fbx) => {
       normalizeCharacterFBX(fbx, true);
       _shared.baseScene = fbx;
       _shared.skinModelScenes[BASE_MODEL_FILE] = fbx;
-
-      // Pré-carrega arco, flecha e animações essenciais em paralelo; aguarda o clip 'idle' antes de liberar o modelo para evitar T-pose inicial
-      const bowP = ensureBowModel();
-      ensureArrowModel();
-      const idleP = ensureClip('idle');
-      ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
-      setTimeout(() => {
-        ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
-      }, 300);
-
-      return Promise.all([idleP, bowP]).catch(() => null).then(() => fbx);
+      return idleP.catch(() => null).then(() => fbx);
     })
     .catch((err) => {
       console.warn('[Archer3D] Erro ao carregar modelo base FBX:', err);
