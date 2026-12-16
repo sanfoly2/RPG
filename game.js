@@ -197,6 +197,12 @@ const archer3d = {
   attackAimTimer: 0,
   _prevHitFlash: 0,
   remoteActors: new Map(),
+  campaignGroup: null,
+  campaignTreeMeshes: [],
+  campaignLeaves: [],
+  campaignTrapMeshes: [],
+  campaignReady: false,
+  campaignTime: 0,
 };
 
 function initArcher3D() {
@@ -279,6 +285,289 @@ function shouldUseArcher3D(p) {
     !state.gameOver &&
     !archer3d.failed
   );
+}
+
+function shouldRenderCampaign3D() {
+  return !!(
+    state.mode === 'campaign' &&
+    state.gameStarted &&
+    !state.gameOver &&
+    !archer3d.failed
+  );
+}
+
+const CAMPAIGN_TREES = [
+  { x: -320, y: -240, scale: 1.05, r: 24 },
+  { x:  360, y: -260, scale: 0.95, r: 22 },
+  { x: -410, y:  290, scale: 1.15, r: 26 },
+  { x:  340, y:  310, scale: 1.00, r: 23 },
+  { x: -780, y: -520, scale: 1.20, r: 28 },
+  { x:  760, y: -560, scale: 1.10, r: 25 },
+  { x: -820, y:  620, scale: 1.08, r: 25 },
+  { x:  810, y:  590, scale: 1.18, r: 27 },
+  { x:    0, y: -640, scale: 1.12, r: 26 },
+  { x:  -40, y:  680, scale: 1.05, r: 24 },
+  { x: -1250, y: -120, scale: 1.22, r: 28 },
+  { x:  1240, y:  140, scale: 1.15, r: 26 },
+  { x: -1320, y: -1150, scale: 1.18, r: 27 },
+  { x:  1300, y: -1180, scale: 1.10, r: 25 },
+  { x: -1280, y:  1220, scale: 1.14, r: 26 },
+  { x:  1320, y:  1200, scale: 1.20, r: 28 },
+];
+
+function resolveCampaignTreeCollisions(entity) {
+  if (!entity || state.mode !== 'campaign') return;
+  for (let i = 0; i < CAMPAIGN_TREES.length; i++) {
+    const tr = CAMPAIGN_TREES[i];
+    const dx = entity.x - tr.x;
+    const dy = entity.y - tr.y;
+    const minD = tr.r + (entity.r || 20);
+    const d2 = dx * dx + dy * dy;
+    if (d2 < minD * minD) {
+      const d = Math.sqrt(d2) || 0.001;
+      const nx = dx / d;
+      const ny = dy / d;
+      entity.x = tr.x + nx * minD;
+      entity.y = tr.y + ny * minD;
+    }
+  }
+}
+
+function createCampaignBarkTex() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = '#4a3525';
+  x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 160; i++) {
+    const px = Math.random() * 128;
+    const py = Math.random() * 128;
+    const w = 1 + Math.random() * 3;
+    const h = 10 + Math.random() * 26;
+    x.fillStyle = Math.random() > 0.5 ? 'rgba(30,20,12,0.45)' : 'rgba(110,82,58,0.28)';
+    x.fillRect(px, py, w, h);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCampaignLeafTex() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const x = c.getContext('2d');
+  x.clearRect(0, 0, 64, 64);
+  x.fillStyle = '#739e45';
+  x.beginPath();
+  x.ellipse(32, 32, 22, 10, 0.25, 0, Math.PI * 2);
+  x.fill();
+  x.strokeStyle = '#4d6e2a';
+  x.lineWidth = 2;
+  x.beginPath();
+  x.moveTo(12, 28); x.lineTo(52, 36);
+  x.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function buildCampaignTree3D(scale, barkMat, leafMats) {
+  const grp = new THREE.Group();
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.15 * scale, 20),
+    new THREE.MeshBasicMaterial({ color: 0x071006, transparent: true, opacity: 0.36, depthWrite: false })
+  );
+  shadow.rotation.x = -Math.PI * 0.5;
+  shadow.position.y = 0.02;
+  grp.add(shadow);
+
+  const trunkH = 2.6 * scale;
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18 * scale, 0.34 * scale, trunkH, 10),
+    barkMat
+  );
+  trunk.position.y = trunkH * 0.5;
+  grp.add(trunk);
+
+  for (let r = 0; r < 4; r++) {
+    const ang = (r / 4) * Math.PI * 2 + 0.3;
+    const root = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * scale, 0.14 * scale, 0.7 * scale, 6), barkMat);
+    root.position.set(Math.cos(ang) * 0.26 * scale, 0.22 * scale, Math.sin(ang) * 0.26 * scale);
+    root.rotation.z = -Math.cos(ang) * 0.55;
+    root.rotation.x = Math.sin(ang) * 0.55;
+    grp.add(root);
+  }
+
+  const canopy = new THREE.Group();
+  canopy.position.y = trunkH * 0.92;
+  const clusters = [
+    { x: 0, y: 0.45, z: 0, rad: 1.05, m: 0 },
+    { x: -0.62, y: 0.12, z: 0.25, rad: 0.78, m: 1 },
+    { x: 0.65, y: 0.18, z: -0.22, rad: 0.80, m: 2 },
+    { x: 0.08, y: 0.22, z: 0.62, rad: 0.72, m: 1 },
+  ];
+  for (const cl of clusters) {
+    const geo = new THREE.IcosahedronGeometry(cl.rad * scale, 1);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+      const n = 0.86 + 0.24 * Math.sin(vx * 5.1 + vy * 3.7 + vz * 4.3);
+      pos.setXYZ(i, vx * n, vy * n * 0.82, vz * n);
+    }
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, leafMats[cl.m % leafMats.length]);
+    mesh.position.set(cl.x * scale, cl.y * scale, cl.z * scale);
+    canopy.add(mesh);
+  }
+  grp.add(canopy);
+  grp.userData.canopy = canopy;
+  return grp;
+}
+
+function buildSpinningTrap3D() {
+  const grp = new THREE.Group();
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x262930, metalness: 0.75, roughness: 0.35 });
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.88, roughness: 0.22 });
+  const coreMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 1.35, roughness: 0.3 });
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.055, 8, 28), baseMat);
+  ring.rotation.x = Math.PI * 0.5;
+  ring.position.y = 0.08;
+  grp.add(ring);
+
+  const rotor = new THREE.Group();
+  rotor.position.y = 0.22;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 12), baseMat);
+  rotor.add(hub);
+
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), coreMat);
+  core.position.y = 0.14;
+  rotor.add(core);
+
+  for (let i = 0; i < 4; i++) {
+    const arm = new THREE.Group();
+    arm.rotation.y = (i / 4) * Math.PI * 2;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.045, 0.22), bladeMat);
+    blade.position.x = 0.48;
+    blade.rotation.y = 0.18;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 4), bladeMat);
+    tip.rotation.z = -Math.PI * 0.5;
+    tip.position.set(0.98, 0, 0.04);
+    arm.add(blade, tip);
+    rotor.add(arm);
+  }
+  grp.add(rotor);
+  grp.userData.rotor = rotor;
+  return grp;
+}
+
+function initCampaign3D() {
+  if (archer3d.campaignReady || !archer3d.scene) return;
+  const grp = new THREE.Group();
+  const barkMat = new THREE.MeshStandardMaterial({ map: createCampaignBarkTex(), roughness: 0.92, metalness: 0.02 });
+  const leafMats = [
+    new THREE.MeshStandardMaterial({ color: 0x2f5a28, roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ color: 0x3b6e32, roughness: 0.80 }),
+    new THREE.MeshStandardMaterial({ color: 0x24471e, roughness: 0.85 }),
+  ];
+
+  archer3d.campaignTreeMeshes = CAMPAIGN_TREES.map((t, idx) => {
+    const mesh = buildCampaignTree3D(t.scale, barkMat, leafMats);
+    mesh.userData.seed = idx * 1.37;
+    grp.add(mesh);
+    return mesh;
+  });
+
+  const leafTex = createCampaignLeafTex();
+  const flyLeafGeo = new THREE.PlaneGeometry(0.24, 0.14);
+  const flyLeafColors = [0x84a946, 0xa3b84c, 0x6c8f3b, 0xc29b48];
+  archer3d.campaignLeaves = [];
+  for (let i = 0; i < 42; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: leafTex,
+      color: flyLeafColors[i % flyLeafColors.length],
+      transparent: true,
+      alphaTest: 0.2,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const m = new THREE.Mesh(flyLeafGeo, mat);
+    const lx = (Math.random() - 0.5) * 26;
+    const ly = 0.5 + Math.random() * 3.8;
+    const lz = (Math.random() - 0.5) * 20;
+    m.position.set(lx, ly, lz);
+    grp.add(m);
+    archer3d.campaignLeaves.push({
+      mesh: m,
+      ox: lx, oy: ly, oz: lz,
+      vx: 0.8 + Math.random() * 1.1,
+      vz: 0.25 + Math.random() * 0.55,
+      phase: Math.random() * Math.PI * 2,
+      spin: 1.5 + Math.random() * 2.5,
+    });
+  }
+
+  archer3d.campaignTrapMeshes = [];
+  archer3d.campaignGroup = grp;
+  archer3d.scene.add(grp);
+  archer3d.campaignReady = true;
+}
+
+function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  if (!archer3d.campaignReady) initCampaign3D();
+  const grp = archer3d.campaignGroup;
+  if (!grp) return;
+  const visible = shouldRenderCampaign3D();
+  grp.visible = visible;
+  if (!visible) return;
+
+  archer3d.campaignTime += dt;
+  const tNow = archer3d.campaignTime;
+
+  for (let i = 0; i < CAMPAIGN_TREES.length; i++) {
+    const tr = CAMPAIGN_TREES[i];
+    const mesh = archer3d.campaignTreeMeshes[i];
+    if (!mesh) continue;
+    const { wx, wz } = world2Dto3D(tr.x + shakeX, tr.y + shakeY);
+    mesh.position.set(wx, 0, wz);
+    const canopy = mesh.userData.canopy;
+    if (canopy) {
+      canopy.rotation.z = Math.sin(tNow * 1.35 + mesh.userData.seed) * 0.035;
+      canopy.rotation.x = Math.cos(tNow * 1.05 + mesh.userData.seed) * 0.025;
+    }
+  }
+
+  for (let i = 0; i < archer3d.campaignLeaves.length; i++) {
+    const lf = archer3d.campaignLeaves[i];
+    lf.ox += lf.vx * dt;
+    lf.oz += lf.vz * dt;
+    if (lf.ox > 14) lf.ox = -14;
+    if (lf.oz > 11) lf.oz = -11;
+    const flutter = Math.sin(tNow * 2.4 + lf.phase);
+    lf.mesh.position.set(lf.ox, lf.oy + flutter * 0.35, lf.oz);
+    lf.mesh.rotation.set(tNow * lf.spin, tNow * lf.spin * 0.7, flutter * 0.8);
+  }
+
+  const traps = (state.traps || []).filter(tr => tr.isSpinningTrap);
+  while (archer3d.campaignTrapMeshes.length < traps.length) {
+    const tm = buildSpinningTrap3D();
+    grp.add(tm);
+    archer3d.campaignTrapMeshes.push(tm);
+  }
+  for (let i = 0; i < archer3d.campaignTrapMeshes.length; i++) {
+    const tm = archer3d.campaignTrapMeshes[i];
+    if (i < traps.length) {
+      const tr = traps[i];
+      tm.visible = true;
+      const { wx, wz } = world2Dto3D(tr.x + shakeX, tr.y + shakeY);
+      tm.position.set(wx, 0, wz);
+      if (tm.userData.rotor) tm.userData.rotor.rotation.y = tr.spinAngle || 0;
+    } else {
+      tm.visible = false;
+    }
+  }
 }
 
 function build3DArrowGroup(isMulti) {
@@ -710,7 +999,9 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
 
 function updateArcher3D(dt) {
   const p = state.player;
-  const active = shouldUseArcher3D(p);
+  const activeArcher = shouldUseArcher3D(p);
+  const activeCampaign = shouldRenderCampaign3D();
+  const active = activeArcher || activeCampaign;
   if (active && !archer3d.ready && !archer3d.failed) initArcher3D();
   if (!archer3d.canvas) return;
   if (!active || !archer3d.ready) {
@@ -730,6 +1021,9 @@ function updateArcher3D(dt) {
     return;
   }
   archer3d.canvas.style.display = 'block';
+  if (archer3d.archer && archer3d.archer.mesh) archer3d.archer.mesh.visible = activeArcher;
+  updateCampaign3D(dt, 0, 0);
+  if (!activeArcher) return;
 
   syncArcher3DAppearance(archer3d.archer, save.gender || 'female', save.equippedSkin || 'default', save.equippedWing || null);
   syncArcher3DMeshPos(p, 0, 0);
@@ -897,11 +1191,14 @@ function updateArcher3D(dt) {
 }
 
 function renderArcher3D(shakeX = 0, shakeY = 0) {
-  if (!archer3d.ready || !shouldUseArcher3D(state.player)) {
+  const activeArcher = shouldUseArcher3D(state.player);
+  const activeCampaign = shouldRenderCampaign3D();
+  if (!archer3d.ready || (!activeArcher && !activeCampaign)) {
     if (archer3d.canvas) archer3d.canvas.style.display = 'none';
     return;
   }
-  syncArcher3DMeshPos(state.player, shakeX, shakeY);
+  if (activeArcher) syncArcher3DMeshPos(state.player, shakeX, shakeY);
+  if (activeCampaign) updateCampaign3D(0, shakeX, shakeY);
   archer3d.renderer.render(archer3d.scene, archer3d.camera);
 }
 let W = 0, H = 0, isRotated = false, _chatPortraitMode = false;
@@ -2908,6 +3205,27 @@ function isBossPhase(phase){ return phase % 5 === 0; }
 function phaseEnemyCount(phase){ return Math.min(15 + phase * 3, 50); }
 function spawnTraps(phase){
   state.traps = [];
+  if(state.mode === 'campaign'){
+    const count = Math.min(2 + Math.floor(phase / 2), 6);
+    for(let i=0; i<count; i++){
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.6;
+      const d = 280 + Math.random() * 340;
+      const raw = { x: state.player.x + Math.cos(ang) * d, y: state.player.y + Math.sin(ang) * d };
+      const c = clampToMap(raw.x, raw.y, 90);
+      state.traps.push({
+        x: c.x, y: c.y,
+        originX: c.x, originY: c.y,
+        patrolRx: 85 + Math.random() * 65,
+        patrolRy: 65 + Math.random() * 55,
+        patrolSpeed: 1.05 + Math.random() * 0.55,
+        phaseOffset: Math.random() * Math.PI * 2,
+        spinAngle: Math.random() * Math.PI * 2,
+        r: 46, dmg: 10 + phase * 2, hitCd: 0, seed: Math.random() * 10,
+        isSpinningTrap: true,
+      });
+    }
+    return;
+  }
   if(phase < 2) return;
   const count = Math.min(2 + Math.floor(phase/3), 6);
   for(let i=0; i<count; i++){
@@ -3036,6 +3354,7 @@ function update(dt){
   if(p.dashing > 0){
     p.dashing -= dt;
     p.x += p.dashVx * dt; p.y += p.dashVy * dt;
+    resolveCampaignTreeCollisions(p);
     p.x = Math.max(MAP_BOUNDS.minX + p.r, Math.min(MAP_BOUNDS.maxX - p.r, p.x));
     p.y = Math.max(MAP_BOUNDS.minY + p.r, Math.min(MAP_BOUNDS.maxY - p.r, p.y));
     p.walkAnim += dt * 18;
@@ -3066,6 +3385,7 @@ function update(dt){
     if(state.keys['d'] || state.keys['arrowright']) kx += 1;
     if(kx || ky){ const m = Math.hypot(kx, ky); p.vx = (kx/m)*p.speed; p.vy = (ky/m)*p.speed; p.facing = Math.atan2(p.vy, p.vx); moving = true; }
     p.x += p.vx * dt; p.y += p.vy * dt;
+    resolveCampaignTreeCollisions(p);
     const c = clampToMap(p.x, p.y, p.r); p.x = c.x; p.y = c.y;
     if(moving) p.walkAnim += dt * (getActiveMount() ? 15 : 12); else p.walkAnim *= 0.85;
     const actMt = getActiveMount();
@@ -3082,14 +3402,22 @@ function update(dt){
   state.enemies = state.enemies.filter(e => e.hp > 0);
 
   for(const trap of state.traps){
+    if(trap.isSpinningTrap){
+      trap.phaseOffset += (trap.patrolSpeed || 1.2) * dt;
+      trap.x = trap.originX + Math.cos(trap.phaseOffset) * (trap.patrolRx || 90);
+      trap.y = trap.originY + Math.sin(trap.phaseOffset * 1.3) * (trap.patrolRy || 70);
+      const tc = clampToMap(trap.x, trap.y, trap.r + 12);
+      trap.x = tc.x; trap.y = tc.y;
+      trap.spinAngle = (trap.spinAngle || 0) + 7.5 * dt;
+    }
     if(trap.hitCd > 0) trap.hitCd -= dt;
     if(p.hp > 0 && trap.hitCd <= 0 && dist(p, trap) < trap.r + p.r && p.stun <= 0 && p.dashing <= 0){
       trap.hitCd = 3.0;
       const dmg = applyDefense(trap.dmg, p.def);
-      p.hp -= dmg; p.hitFlash = 0.2; p.stun = 1.0;
+      p.hp -= dmg; p.hitFlash = 0.2; p.stun = trap.isSpinningTrap ? 1.8 : 1.0;
       Audio.sfx.trap();
       damageNum(p.x, p.y - 30, Math.round(dmg), '#ff8800');
-      floatText(p.x, p.y - 55, '⚠️ PARALISADO!', '#ff8800');
+      floatText(p.x, p.y - 55, trap.isSpinningTrap ? '⚠️ ATORDOADO!' : '⚠️ PARALISADO!', '#ff8800');
       particle(p.x, p.y, '#ff8800', 20, 180, 0.7);
       state.camera.shake = Math.max(state.camera.shake, 10);
       if(p.hp <= 0){ playerDeath(); return; }
@@ -3327,7 +3655,66 @@ function hash2(x, y, s){ let h = x*374761393 + y*668265263 + s*1274126177; h = (
 const RIVERS = [{ x: -600, y: -2000, w: 200, len: 4000, seed: 1.3 },{ x: 900, y: -2000, w: 180, len: 4000, seed: 4.7 }];
 const EDGE_MOUNTAIN_SPACING = 300;
 
+let _campaignGroundPattern = null;
+function getCampaignGroundPattern() {
+  if (_campaignGroundPattern) return _campaignGroundPattern;
+  const off = document.createElement('canvas');
+  off.width = 512; off.height = 512;
+  const octx = off.getContext('2d');
+  octx.fillStyle = '#2d3f26';
+  octx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 650; i++) {
+    const px = hash2(i, 1, 71) * 512;
+    const py = hash2(i, 2, 73) * 512;
+    const rad = 8 + hash2(i, 3, 79) * 26;
+    const tone = hash2(i, 4, 83);
+    octx.fillStyle = tone < 0.35 ? 'rgba(34, 46, 26, 0.35)' : (tone < 0.7 ? 'rgba(58, 82, 41, 0.28)' : 'rgba(72, 60, 42, 0.22)');
+    octx.beginPath();
+    octx.ellipse(px, py, rad, rad * 0.72, tone * Math.PI, 0, Math.PI * 2);
+    octx.fill();
+  }
+  octx.lineWidth = 1.3;
+  for (let i = 0; i < 480; i++) {
+    const gx = hash2(i, 5, 89) * 512;
+    const gy = hash2(i, 6, 97) * 512;
+    octx.strokeStyle = i % 2 === 0 ? 'rgba(94, 130, 64, 0.34)' : 'rgba(62, 92, 44, 0.34)';
+    octx.beginPath();
+    octx.moveTo(gx, gy);
+    octx.lineTo(gx - 2, gy - 6);
+    octx.moveTo(gx, gy);
+    octx.lineTo(gx + 2.5, gy - 5);
+    octx.stroke();
+  }
+  _campaignGroundPattern = ctx2d.createPattern(off, 'repeat');
+  return _campaignGroundPattern;
+}
+
+function drawCampaignWorld() {
+  ctx2d.fillStyle = '#0d160b';
+  ctx2d.fillRect(0, 0, W, H);
+  const camX = state.camera.x, camY = state.camera.y;
+  const pat = getCampaignGroundPattern();
+  ctx2d.save();
+  ctx2d.translate(-camX + W * 0.5, -camY + H * 0.5);
+  ctx2d.fillStyle = pat || '#2d3f26';
+  ctx2d.fillRect(MAP_BOUNDS.minX, MAP_BOUNDS.minY, MAP_BOUNDS.maxX - MAP_BOUNDS.minX, MAP_BOUNDS.maxY - MAP_BOUNDS.minY);
+  ctx2d.strokeStyle = 'rgba(20, 32, 16, 0.85)';
+  ctx2d.lineWidth = 14;
+  ctx2d.strokeRect(MAP_BOUNDS.minX, MAP_BOUNDS.minY, MAP_BOUNDS.maxX - MAP_BOUNDS.minX, MAP_BOUNDS.maxY - MAP_BOUNDS.minY);
+  ctx2d.restore();
+
+  const fog = ctx2d.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.44, W * 0.5, H * 0.5, Math.max(W, H) * 0.85);
+  fog.addColorStop(0, 'rgba(0,0,0,0)');
+  fog.addColorStop(1, 'rgba(5,12,6,0.48)');
+  ctx2d.fillStyle = fog;
+  ctx2d.fillRect(0, 0, W, H);
+}
+
 function drawWorld(){
+  if(state.mode === 'campaign'){
+    drawCampaignWorld();
+    return;
+  }
   if(state.mode === 'brawl' || state.mode === 'duel'){
     const bgGrad = ctx2d.createLinearGradient(0, 0, W, H);
     bgGrad.addColorStop(0, '#0f172a'); bgGrad.addColorStop(0.5, '#1e1b4b'); bgGrad.addColorStop(1, '#1c1024');
@@ -3469,6 +3856,18 @@ function drawPalmTree(cx, cy, scale, seed){
 }
 function drawTrap(t){
   const {x, y} = w2s(t.x, t.y);
+  if(t.isSpinningTrap){
+    const pulse = 0.92 + Math.sin(state.time * 6 + t.seed) * 0.08;
+    ctx2d.save();
+    ctx2d.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx2d.beginPath(); ctx2d.ellipse(x, y + 4, t.r * 0.9, t.r * 0.42, 0, 0, Math.PI * 2); ctx2d.fill();
+    ctx2d.strokeStyle = 'rgba(239,68,68,0.68)';
+    ctx2d.lineWidth = 2.4;
+    ctx2d.setLineDash([7, 5]);
+    ctx2d.beginPath(); ctx2d.arc(x, y, t.r * pulse, 0, Math.PI * 2); ctx2d.stroke();
+    ctx2d.restore();
+    return;
+  }
   const pulse = 0.85 + Math.sin(state.time*3 + t.seed) * 0.15;
   ctx2d.fillStyle = 'rgba(0,0,0,.35)';
   ctx2d.beginPath(); ctx2d.ellipse(x, y + 3, t.r * pulse, t.r * 0.3, 0, 0, Math.PI*2); ctx2d.fill();
@@ -5363,6 +5762,7 @@ function drawFloatingTexts(){
   ctx2d.globalAlpha = 1;
 }
 function drawAmbient(){
+  if(state.mode === 'campaign') return;
   for(const ap of state.ambientParticles){
     const {x, y} = w2s(ap.x, ap.y);
     ctx2d.globalAlpha = Math.max(0, ap.life / ap.maxLife) * 0.7;
