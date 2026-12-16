@@ -113,12 +113,17 @@ function normalizeBoneTrackName(tName) {
 function retargetClipToModel(clip, targetRoot) {
   if (!clip || !targetRoot) return clip;
   const boneMap = new Map();
+  const canon = (s) => String(s || '')
+    .replace(/^mixamorig\d*:?/i, '')
+    .replace(/^.*:/, '')
+    .replace(/[^a-z0-9]/gi, '')
+    .toLowerCase();
   targetRoot.traverse((obj) => {
-    if (obj.isBone && obj.name) {
+    if ((obj.isBone || obj.type === 'Bone') && obj.name) {
       boneMap.set(obj.name, obj.name);
       boneMap.set(obj.name.toLowerCase(), obj.name);
-      const norm = obj.name.replace(/^mixamorig\d*:?/i, '').replace(/^.*:/, '').toLowerCase();
-      if (!boneMap.has(norm)) boneMap.set(norm, obj.name);
+      const c = canon(obj.name);
+      if (c && !boneMap.has(c)) boneMap.set(c, obj.name);
     }
   });
   if (boneMap.size === 0) return clip;
@@ -132,15 +137,11 @@ function retargetClipToModel(clip, targetRoot) {
     }
     const rawBone = tName.slice(0, dotIdx);
     const prop = tName.slice(dotIdx);
-    const norm = rawBone.replace(/^mixamorig\d*:?/i, '').replace(/^.*:/, '').toLowerCase();
-    const matchedName = boneMap.get(rawBone) || boneMap.get(rawBone.toLowerCase()) || boneMap.get(norm) || rawBone;
-    if (matchedName !== rawBone) {
-      const cloned = track.clone();
-      cloned.name = matchedName + prop;
-      tracks.push(cloned);
-    } else {
-      tracks.push(track.clone());
-    }
+    const c = canon(rawBone);
+    const matchedName = boneMap.get(rawBone) || boneMap.get(rawBone.toLowerCase()) || (c && boneMap.get(c)) || rawBone;
+    const cloned = track.clone();
+    cloned.name = matchedName + prop;
+    tracks.push(cloned);
   }
   return new THREE.AnimationClip(clip.name, clip.duration, tracks);
 }
@@ -739,7 +740,7 @@ export function preloadWarriorBase() {
 
 export function isClassAssetsReady(cls) {
   if (cls === 'mage') {
-    return !!(_shared.mageBaseScene && _shared.mageClips.idle && _shared.mageClips.run && _shared.mageClips.shoot && _shared.mageClips.hit && _shared.mageClips.death && _shared.mageFireballScene);
+    return !!(_shared.mageBaseScene && _shared.mageClips.idle && _shared.mageClips.run && _shared.mageClips.shoot && _shared.mageClips.hit && _shared.mageClips.death);
   }
   if (cls === 'warrior') {
     return !!(_shared.warriorBaseScene && _shared.warriorClips.idle && _shared.warriorClips.run && _shared.warriorClips.shoot && _shared.warriorClips.hit && _shared.warriorClips.death && _shared.swordScene);
@@ -761,7 +762,6 @@ export function preloadClassAssets(cls) {
         ensureMageClip('hit'),
         ensureMageClip('death'),
         ensureMageClip('mountIdle'),
-        ensureMageFireballModel(),
       ]);
     }
     if (cls === 'warrior') {
@@ -1181,19 +1181,8 @@ export function createArcher(options = {}) {
   function attachBowToHand() {
     if (disposed || !modelRoot) return;
     if (charClass === 'mage') {
-      if (!rightHandBone) return;
-      ensureMageFireballModel().then((fbTemplate) => {
-        if (disposed || !fbTemplate || !rightHandBone || charClass !== 'mage') return;
-        if (mageFireballGroup && mageFireballGroup.parent) mageFireballGroup.parent.remove(mageFireballGroup);
-        mageFireballGroup = new THREE.Group();
-        const fbClone = fbTemplate.clone(true);
-        fbClone.scale.setScalar(_shared.mageFireballNormScale);
-        mageFireballGroup.add(fbClone);
-        const fireLight = new THREE.PointLight(0xff6b1a, 2.2, 2.6);
-        fireLight.name = 'MageFireLight';
-        mageFireballGroup.add(fireLight);
-        rigWrapper.add(mageFireballGroup);
-      });
+      if (mageFireballGroup && mageFireballGroup.parent) mageFireballGroup.parent.remove(mageFireballGroup);
+      mageFireballGroup = null;
       return;
     }
     if (charClass === 'warrior') {
@@ -1674,12 +1663,21 @@ export function createArcher(options = {}) {
       }
       mixer.update(safeDt);
     }
-    if (isMoving && !isMounted && !isDead && activeState !== 'run' && activeState !== 'walk' && leftUpLegBone && rightUpLegBone) {
-      const stride = Math.sin(idleTime * 12.0) * 0.65;
-      leftUpLegBone.rotation.x += stride;
-      rightUpLegBone.rotation.x -= stride;
-      if (leftLegBone) leftLegBone.rotation.x += Math.max(0, -stride) * 0.85;
-      if (rightLegBone) rightLegBone.rotation.x += Math.max(0, stride) * 0.85;
+    if (!isMounted && !isDead) {
+      const hasBoundTracks = activeAction && activeAction._propertyBindings && activeAction._propertyBindings.some((b) => b && b.binding && b.binding.targetObject);
+      if (isMoving && (activeState !== 'run' && activeState !== 'walk' || !hasBoundTracks)) {
+        const stride = Math.sin(idleTime * 13.0) * 0.72;
+        if (leftUpLegBone) leftUpLegBone.rotation.x += stride;
+        if (rightUpLegBone) rightUpLegBone.rotation.x -= stride;
+        if (leftLegBone) leftLegBone.rotation.x += Math.max(0, -stride) * 0.9;
+        if (rightLegBone) rightLegBone.rotation.x += Math.max(0, stride) * 0.9;
+        rigWrapper.position.y = Math.abs(Math.cos(idleTime * 13.0)) * 0.055;
+      } else if (!isMoving && !hasBoundTracks) {
+        const br = Math.sin(idleTime * 2.8);
+        if (spineUpperBone) spineUpperBone.rotation.x += br * 0.04;
+        if (headBone) headBone.rotation.y += Math.sin(idleTime * 1.4) * 0.06;
+        rigWrapper.position.y = br * 0.015;
+      }
     }
 
     // Montaria 3D: o cavalo guia o movimento/balanço do selim e a arqueira permanece sentada nele
