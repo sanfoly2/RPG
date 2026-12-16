@@ -99,11 +99,57 @@ const _shared = {
 
 const UPPER_BODY_RE = /spine|neck|head|shoulder|arm|hand|thumb|index|middle|ring|pinky/i;
 
+function normalizeBoneTrackName(tName) {
+  const dotIdx = tName.indexOf('.');
+  if (dotIdx <= 0) return tName;
+  const rawBone = tName.slice(0, dotIdx);
+  const prop = tName.slice(dotIdx);
+  const cleanBone = rawBone
+    .replace(/^mixamorig\d*:/i, 'mixamorig')
+    .replace(/^.*:/, '');
+  return cleanBone + prop;
+}
+
+function retargetClipToModel(clip, targetRoot) {
+  if (!clip || !targetRoot) return clip;
+  const boneMap = new Map();
+  targetRoot.traverse((obj) => {
+    if (obj.isBone && obj.name) {
+      boneMap.set(obj.name, obj.name);
+      boneMap.set(obj.name.toLowerCase(), obj.name);
+      const norm = obj.name.replace(/^mixamorig\d*:?/i, '').replace(/^.*:/, '').toLowerCase();
+      if (!boneMap.has(norm)) boneMap.set(norm, obj.name);
+    }
+  });
+  if (boneMap.size === 0) return clip;
+  const tracks = [];
+  for (const track of clip.tracks) {
+    const tName = track.name || '';
+    const dotIdx = tName.indexOf('.');
+    if (dotIdx <= 0) {
+      tracks.push(track.clone());
+      continue;
+    }
+    const rawBone = tName.slice(0, dotIdx);
+    const prop = tName.slice(dotIdx);
+    const norm = rawBone.replace(/^mixamorig\d*:?/i, '').replace(/^.*:/, '').toLowerCase();
+    const matchedName = boneMap.get(rawBone) || boneMap.get(rawBone.toLowerCase()) || boneMap.get(norm) || rawBone;
+    if (matchedName !== rawBone) {
+      const cloned = track.clone();
+      cloned.name = matchedName + prop;
+      tracks.push(cloned);
+    } else {
+      tracks.push(track.clone());
+    }
+  }
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+
 function sanitizeClip(rawClip, name, upperBodyOnly = false) {
   if (!rawClip) return null;
   const tracks = [];
   for (const track of rawClip.tracks) {
-    const tName = track.name || '';
+    const tName = normalizeBoneTrackName(track.name || '');
     if (upperBodyOnly && !UPPER_BODY_RE.test(tName)) continue;
     // Remove root motion horizontal (X e Z) do Hips para o personagem não sair do centro
     if (/Hips\.position$/i.test(tName)) {
@@ -116,7 +162,9 @@ function sanitizeClip(rawClip, name, upperBodyOnly = false) {
       }
       tracks.push(new THREE.VectorKeyframeTrack(tName, track.times, values));
     } else {
-      tracks.push(track.clone());
+      const cloned = track.clone();
+      cloned.name = tName;
+      tracks.push(cloned);
     }
   }
   return new THREE.AnimationClip(name, rawClip.duration, tracks);
@@ -1042,7 +1090,8 @@ export function createArcher(options = {}) {
 
   function bindAction(key, clip) {
     if (!mixer || !clip || actions[key]) return actions[key];
-    const act = mixer.clipAction(clip);
+    const matchedClip = modelRoot ? retargetClipToModel(clip, modelRoot) : clip;
+    const act = mixer.clipAction(matchedClip);
     if (key === 'shoot' || key === 'shootUpper' || key === 'draw' || key === 'recoil' || key === 'hit' || key === 'death') {
       act.setLoop(THREE.LoopOnce, 1);
       act.clampWhenFinished = (key === 'death');
@@ -1617,6 +1666,12 @@ export function createArcher(options = {}) {
     }
 
     if (mixer) {
+      if (!activeAction && !isDead) {
+        playState(isMoving ? 'run' : 'idle', 0.05, 1, true);
+      }
+      if (activeAction && activeAction.paused && !isDead) {
+        activeAction.paused = false;
+      }
       mixer.update(safeDt);
     }
     if (isMoving && !isMounted && !isDead && activeState !== 'run' && activeState !== 'walk' && leftUpLegBone && rightUpLegBone) {
