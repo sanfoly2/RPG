@@ -6062,6 +6062,8 @@ const lobbyBg3d = {
   camera: null,
   mixer: null,
   root: null,
+  isBackdropPlane: false,
+  planeSize: new THREE.Vector2(16, 9),
   baseCamPos: new THREE.Vector3(0, 4.5, 12),
   lookTarget: new THREE.Vector3(0, 2.0, 0),
   ready: false,
@@ -6079,25 +6081,17 @@ function initLobbyBg3D(canvasEl) {
     const renderer = new THREE.WebGLRenderer({ canvas: canvasEl, alpha: false, antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.16;
-    renderer.setClearColor(0x9bc4d9, 1);
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setClearColor(0x14221a, 1);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0xd9e8d8, 0.0085);
-
     const hemi = new THREE.HemisphereLight(0xfff6dc, 0x3b5230, 1.4);
     scene.add(hemi);
-
-    const sun = new THREE.DirectionalLight(0xffe7b3, 2.35);
+    const sun = new THREE.DirectionalLight(0xffe7b3, 2.1);
     sun.position.set(14, 22, 12);
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight(0x93c5fd, 0.7);
-    fill.position.set(-12, 9, -10);
-    scene.add(fill);
-
-    const camera = new THREE.PerspectiveCamera(46, 16 / 9, 0.1, 300);
+    const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 300);
     camera.position.copy(lobbyBg3d.baseCamPos);
     camera.lookAt(lobbyBg3d.lookTarget);
 
@@ -6138,17 +6132,49 @@ function initLobbyBg3D(canvasEl) {
             const size = box.getSize(new THREE.Vector3());
             const center = box.getCenter(new THREE.Vector3());
             const maxDim = Math.max(size.x, size.y, size.z, 1);
-            const scale = 28 / maxDim;
-            root.scale.setScalar(scale);
-            root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-            root.traverse((obj) => {
-              if (obj.isMesh && obj.material) {
-                const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-                mats.forEach((m) => {
-                  if (m && m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-                });
-              }
-            });
+            const isFlatBackdrop = size.z < 0.05 || (size.z / maxDim) < 0.02;
+            lobbyBg3d.isBackdropPlane = isFlatBackdrop;
+
+            if (isFlatBackdrop) {
+              root.position.set(-center.x, -center.y, -center.z);
+              root.traverse((obj) => {
+                if (obj.isMesh && obj.material) {
+                  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                  const newMats = mats.map((m) => {
+                    if (m && m.map) {
+                      m.map.colorSpace = THREE.SRGBColorSpace;
+                      return new THREE.MeshBasicMaterial({ map: m.map, side: THREE.DoubleSide, toneMapped: false });
+                    }
+                    return m;
+                  });
+                  obj.material = Array.isArray(obj.material) ? newMats : newMats[0];
+                }
+              });
+              lobbyBg3d.planeSize.set(Math.max(1, size.x), Math.max(1, size.y));
+              lobbyBg3d.lookTarget.set(0, 0, 0);
+            } else {
+              renderer.toneMapping = THREE.ACESFilmicToneMapping;
+              renderer.toneMappingExposure = 1.15;
+              scene.fog = new THREE.FogExp2(0xd9e8d8, 0.0085);
+              const scale = 28 / maxDim;
+              root.scale.setScalar(scale);
+              root.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+              root.traverse((obj) => {
+                if (obj.isMesh && obj.material) {
+                  const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                  mats.forEach((m) => {
+                    if (m && m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+                  });
+                }
+              });
+              const nBox = new THREE.Box3().setFromObject(root);
+              const nSize = nBox.getSize(new THREE.Vector3());
+              const camDist = Math.max(8, Math.min(22, nSize.z * 0.52 + 3.5));
+              const camH = Math.max(2.2, Math.min(9.5, nSize.y * 0.34 + 1.1));
+              lobbyBg3d.baseCamPos.set(nSize.x * 0.05, camH, camDist);
+              lobbyBg3d.lookTarget.set(0, Math.max(1.2, nSize.y * 0.24), 0);
+            }
+
             scene.add(root);
             lobbyBg3d.root = root;
             if (gltf.animations && gltf.animations.length > 0) {
@@ -6156,12 +6182,6 @@ function initLobbyBg3D(canvasEl) {
               gltf.animations.forEach((clip) => lobbyBg3d.mixer.clipAction(clip).play());
             }
 
-            const nBox = new THREE.Box3().setFromObject(root);
-            const nSize = nBox.getSize(new THREE.Vector3());
-            const camDist = Math.max(8, Math.min(22, nSize.z * 0.52 + 3.5));
-            const camH = Math.max(2.2, Math.min(9.5, nSize.y * 0.34 + 1.1));
-            lobbyBg3d.baseCamPos.set(nSize.x * 0.05, camH, camDist);
-            lobbyBg3d.lookTarget.set(0, Math.max(1.2, nSize.y * 0.24), 0);
             lobbyBg3d.glbLoaded = true;
             lobbyBg3d.loading = false;
           },
@@ -6185,16 +6205,33 @@ function renderLobbyBg3D(bw, bh, t, now) {
   const cv = lobbyBg3d.canvas;
   if (cv && (cv.width !== bw || cv.height !== bh)) {
     lobbyBg3d.renderer.setSize(bw, bh, false);
-    lobbyBg3d.camera.aspect = bw / Math.max(1, bh);
+  }
+  const aspect = bw / Math.max(1, bh);
+  if (Math.abs(lobbyBg3d.camera.aspect - aspect) > 0.001) {
+    lobbyBg3d.camera.aspect = aspect;
     lobbyBg3d.camera.updateProjectionMatrix();
   }
   if (lobbyBg3d.mixer) lobbyBg3d.mixer.update(dt);
-  lobbyBg3d.camera.position.set(
-    lobbyBg3d.baseCamPos.x + Math.sin(t * 0.28) * 0.35,
-    lobbyBg3d.baseCamPos.y + Math.sin(t * 0.2) * 0.12,
-    lobbyBg3d.baseCamPos.z
-  );
-  lobbyBg3d.camera.lookAt(lobbyBg3d.lookTarget);
+
+  if (lobbyBg3d.isBackdropPlane) {
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(lobbyBg3d.camera.fov * 0.5));
+    const dFitH = lobbyBg3d.planeSize.y / (2 * halfTan);
+    const dFitW = lobbyBg3d.planeSize.x / (2 * halfTan * aspect);
+    const dist = Math.min(dFitH, dFitW) * 0.96;
+    lobbyBg3d.camera.position.set(
+      Math.sin(t * 0.35) * 0.12,
+      Math.sin(t * 0.25) * 0.05,
+      dist
+    );
+    lobbyBg3d.camera.lookAt(0, 0, 0);
+  } else {
+    lobbyBg3d.camera.position.set(
+      lobbyBg3d.baseCamPos.x + Math.sin(t * 0.28) * 0.35,
+      lobbyBg3d.baseCamPos.y + Math.sin(t * 0.2) * 0.12,
+      lobbyBg3d.baseCamPos.z
+    );
+    lobbyBg3d.camera.lookAt(lobbyBg3d.lookTarget);
+  }
   lobbyBg3d.renderer.render(lobbyBg3d.scene, lobbyBg3d.camera);
   return true;
 }
