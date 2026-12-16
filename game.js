@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase } from './archer.js?v=74';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady } from './archer.js?v=82';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -259,7 +260,7 @@ function initArcher3D() {
     archer3d.arrowAuraBasic = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.arrowAuraMulti = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.ready = true;
-    if (typeof SKILL_GLB_FILES !== 'undefined') Object.values(SKILL_GLB_FILES).forEach((u) => requestCampaignGLB(u));
+    if (typeof SKILL_GLB_FILES !== 'undefined') Object.values(SKILL_GLB_FILES).forEach((u) => { if (u) requestCampaignGLB(u); });
     if (typeof requestCampaignGLB === 'function') {
       requestCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb');
       requestCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb');
@@ -302,9 +303,9 @@ function shouldUseArcher3D(p) {
 
 function shouldRenderCampaign3D() {
   return !!(
-    state.mode === 'campaign' &&
     state.gameStarted &&
     !state.gameOver &&
+    state.mode !== 'sanctuary' &&
     !archer3d.failed
   );
 }
@@ -560,24 +561,41 @@ const campaignGLB = {
   loader: _campaignGltfLoader,
   cache: new Map(),
   loading: new Set(),
+  promises: new Map(),
   instances: new Map(),
 };
 
-function requestCampaignGLB(url) {
-  if (campaignGLB.cache.has(url) || campaignGLB.loading.has(url)) return;
+function preloadCampaignGLB(url) {
+  if (!url) return Promise.resolve(null);
+  if (campaignGLB.cache.has(url)) return Promise.resolve(campaignGLB.cache.get(url));
+  if (campaignGLB.promises.has(url)) return campaignGLB.promises.get(url);
   campaignGLB.loading.add(url);
-  campaignGLB.loader.load(
-    url,
-    (gltf) => {
-      campaignGLB.loading.delete(url);
-      campaignGLB.cache.set(url, gltf);
-    },
-    undefined,
-    (err) => {
-      console.warn('[CampaignGLB] Erro ao carregar:', url, err);
-      campaignGLB.loading.delete(url);
-    }
-  );
+  const p = new Promise((resolve) => {
+    campaignGLB.loader.load(
+      url,
+      (gltf) => {
+        campaignGLB.loading.delete(url);
+        campaignGLB.cache.set(url, gltf);
+        resolve(gltf);
+      },
+      undefined,
+      (err) => {
+        console.warn('[CampaignGLB] Erro ao carregar:', url, err);
+        if (url && url.indexOf('/skills/') !== -1 && typeof toast === 'function') {
+          toast('Erro ao carregar 3D: ' + url.split('/').pop(), '#ff6b6b');
+        }
+        campaignGLB.loading.delete(url);
+        campaignGLB.promises.delete(url);
+        resolve(null);
+      }
+    );
+  });
+  campaignGLB.promises.set(url, p);
+  return p;
+}
+
+function requestCampaignGLB(url) {
+  preloadCampaignGLB(url);
 }
 
 function getCampaignEnemyGLBUrl(e) {
@@ -717,18 +735,18 @@ function clearBattle3DScene() {
 }
 
 const SKILL_GLB_FILES = {
-  basic: './assets/skills/skill_arqueira_ataque_basico.glb',
-  aoe:   './assets/skills/skill_arqueira_multitiro.glb',
-  rain:  './assets/skills/skill_arqueira_chuva_flechas.glb',
-  shield:'./assets/skills/skill_arqueira_armadilha.glb',
-  wbasic:'./assets/skills/skill_guerreira_corte_navalha.glb',
-  wshield:'./assets/skills/skill_guerreira_escudo_real.glb',
-  wpull: './assets/skills/skill_guerreira_atracao.glb',
-  wult:  './assets/skills/skill_guerreira_espada_celeste.glb',
-  mbasic:'./assets/skills/fireball.glb',
-  mfire: './assets/skills/skill_mago_ataque_forte.glb',
-  mnova: './assets/skills/skill_mago_lentidao.glb',
-  mmeteor:'./assets/skills/spell_glyph.glb',
+  basic:  null,
+  aoe:    null,
+  rain:   null,
+  shield: null,
+  wbasic: null,
+  wshield:null,
+  wpull:  null,
+  wult:   null,
+  mbasic: null,
+  mfire:  null,
+  mnova:  null,
+  mmeteor:null,
 };
 
 const activeSkillVFX3D = [];
@@ -753,7 +771,7 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
     if (!fx.mesh) {
       const gltf = campaignGLB.cache.get(fx.url);
       if (gltf && gltf.scene) {
-        const clone = gltf.scene.clone(true);
+        const clone = SkeletonUtils.clone(gltf.scene);
         clone.traverse((o) => {
           if (o.isMesh || o.isSkinnedMesh || o.isPoints || o.isLine) o.frustumCulled = false;
           if (o.isMesh && o.material && o.name && o.name.startsWith('Additive')) {
@@ -786,13 +804,20 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
             mbox.getCenter(mcenter);
           }
           const maxXZ = Math.max(msize.x, msize.z, msize.y, 0.01);
-          const normS = (2.15 * fx.scale) / maxXZ;
+          const normS = (3.4 * fx.scale) / maxXZ;
+          clone.traverse((o) => {
+            if (o.isMesh && o.material) {
+              const mats = Array.isArray(o.material) ? o.material : [o.material];
+              mats.forEach((m) => { m.side = THREE.DoubleSide; });
+            }
+          });
           const wrap = new THREE.Group();
           clone.scale.setScalar(normS);
           clone.position.set(-mcenter.x * normS, -mbox.min.y * normS, -mcenter.z * normS);
           wrap.add(clone);
+          wrap.add(new THREE.PointLight(0xffb703, 2.2, 5.5));
           mesh = wrap;
-          fx.groundY = 0.22;
+          fx.groundY = 0.25;
         } else {
           mesh.scale.multiplyScalar(fx.scale);
         }
@@ -800,7 +825,9 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
         const mixer = new THREE.AnimationMixer(clone);
         if (gltf.animations && gltf.animations.length > 0) {
           for (let ai = 0; ai < gltf.animations.length; ai++) {
-            mixer.clipAction(gltf.animations[ai]).play();
+            const act = mixer.clipAction(gltf.animations[ai]);
+            act.setLoop(THREE.LoopRepeat, Infinity);
+            act.play();
           }
         }
         archer3d.scene.add(mesh);
@@ -1194,41 +1221,64 @@ function attach3DArrowToProjectile(pr, isMulti) {
   pr.isMulti = !!isMulti;
 }
 
+function spawnSimple3DCirclePulse(x2d, y2d, colorHex, maxRadiusWorld = 2.6, duration = 0.42) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  const { wx, wz } = world2Dto3D(x2d, y2d);
+  const ringGeo = new THREE.RingGeometry(0.18, 0.34, 32);
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: colorHex, transparent: true, opacity: 0.9,
+    side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.rotation.x = -Math.PI * 0.5;
+  ring.position.set(wx, 0.08, wz);
+  archer3d.scene.add(ring);
+
+  const discGeo = new THREE.CircleGeometry(0.32, 32);
+  const discMat = new THREE.MeshBasicMaterial({
+    color: colorHex, transparent: true, opacity: 0.38,
+    side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const disc = new THREE.Mesh(discGeo, discMat);
+  disc.rotation.x = -Math.PI * 0.5;
+  disc.position.set(wx, 0.07, wz);
+  archer3d.scene.add(disc);
+
+  archer3d.effects.push({
+    type: 'simpleCircle', mesh: ring, discMesh: disc,
+    maxScale: maxRadiusWorld / 0.34, life: duration, maxLife: duration
+  });
+}
+
 function attach3DFireballToProjectile(pr) {
   if (!pr || pr.mesh3d || !archer3d.ready || !archer3d.scene) return;
-  const url = SKILL_GLB_FILES.mbasic;
-  requestCampaignGLB(url);
-  const gltf = campaignGLB.cache.get(url);
-  if (!gltf || !gltf.scene) return;
   const group = new THREE.Group();
-  const clone = gltf.scene.clone(true);
-  clone.traverse((o) => {
-    if (o.isMesh || o.isSkinnedMesh || o.isPoints || o.isLine) o.frustumCulled = false;
-    if (o.isMesh && o.material) {
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      mats.forEach((m) => { m.side = THREE.DoubleSide; });
-    }
+  const coreGeo = new THREE.SphereGeometry(0.24, 18, 18);
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+  const core = new THREE.Mesh(coreGeo, coreMat);
+  group.add(core);
+
+  const auraGeo = new THREE.SphereGeometry(0.36, 18, 18);
+  const auraMat = new THREE.MeshBasicMaterial({
+    color: 0xff7b00, transparent: true, opacity: 0.62,
+    blending: THREE.AdditiveBlending, depthWrite: false
   });
-  clone.updateMatrixWorld(true);
-  const box = new THREE.Box3();
-  clone.traverse((o) => {
-    if ((o.isMesh || o.isSkinnedMesh || o.isPoints) && o.geometry) {
-      box.expandByObject(o);
-    }
+  const aura = new THREE.Mesh(auraGeo, auraMat);
+  group.add(aura);
+
+  const tailGeo = new THREE.ConeGeometry(0.22, 0.95, 14, 1, true);
+  tailGeo.rotateX(-Math.PI * 0.5);
+  tailGeo.translate(0, 0, -0.55);
+  const tailMat = new THREE.MeshBasicMaterial({
+    color: 0xffb703, transparent: true, opacity: 0.55,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
   });
-  if (box.isEmpty()) box.setFromObject(clone);
-  const size = new THREE.Vector3();
-  const center = new THREE.Vector3();
-  box.getSize(size);
-  box.getCenter(center);
-  const maxDim = Math.max(size.x, size.y, size.z, 0.01);
-  const s = 0.85 / maxDim;
-  clone.scale.setScalar(s);
-  clone.position.set(-center.x * s, -center.y * s, -center.z * s);
-  group.add(clone);
-  group.add(new THREE.PointLight(0xff6b1a, 2.0, 2.6));
+  const tail = new THREE.Mesh(tailGeo, tailMat);
+  group.add(tail);
+
+  group.add(new THREE.PointLight(0xff9e00, 1.8, 2.8));
   const pos2d = world2Dto3D(pr.x, pr.y);
-  let wy = 1.08;
+  let wy = 1.05;
   if (archer3d.archer && typeof archer3d.archer.getArrowOrigin === 'function') {
     const o = archer3d.archer.getArrowOrigin();
     if (o && Number.isFinite(o.y)) wy = Math.max(0.75, Math.min(1.45, o.y));
@@ -1240,14 +1290,8 @@ function attach3DFireballToProjectile(pr) {
   pr.isFireball3d = true;
   pr.invisible = true;
   pr.startWy = wy;
-  pr.targetWy = 0.92;
+  pr.targetWy = 0.88;
   pr.maxLife = pr.life;
-  if (gltf.animations && gltf.animations.length > 0) {
-    pr.mixer3d = new THREE.AnimationMixer(clone);
-    for (let ai = 0; ai < gltf.animations.length; ai++) {
-      pr.mixer3d.clipAction(gltf.animations[ai]).play();
-    }
-  }
 }
 
 function triggerArcher3DAttack(ang, isMulti) {
@@ -1267,7 +1311,9 @@ function triggerArcher3DAttack(ang, isMulti) {
   }
   const skillType = isMulti ? 'multiShot' : 'basic';
   archer3d.archer.triggerAttack((origin) => {
-    spawn3DMuzzleBurst(origin, isMulti);
+    if (typeof save === 'undefined' || !save || save.cls !== 'mage') {
+      spawn3DMuzzleBurst(origin, isMulti);
+    }
   }, skillType);
 }
 
@@ -1366,15 +1412,19 @@ function initArcherPreview3D() {
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
     camera.position.set(0, 0.98, 3.55);
     camera.lookAt(0, 0.90, 0);
-    const initCls = (typeof save !== 'undefined' && save && (save.cls === 'warrior' || save.cls === 'mage')) ? save.cls : 'archer';
-    const archer = createArcher({ characterClass: initCls });
-    scene.add(archer.mesh);
     archerPreview3d.canvas = cv;
     archerPreview3d.renderer = renderer;
     archerPreview3d.scene = scene;
     archerPreview3d.camera = camera;
-    archerPreview3d.archer = archer;
-    archerPreview3d.actors[initCls] = archer;
+    ['archer', 'warrior', 'mage'].forEach((cName) => {
+      const actor = createArcher({ characterClass: cName });
+      actor.mesh.visible = false;
+      scene.add(actor.mesh);
+      archerPreview3d.actors[cName] = actor;
+    });
+    const initCls = (typeof save !== 'undefined' && save && (save.cls === 'warrior' || save.cls === 'mage')) ? save.cls : 'archer';
+    archerPreview3d.archer = archerPreview3d.actors[initCls];
+    if (archerPreview3d.archer && archerPreview3d.archer.mesh) archerPreview3d.archer.mesh.visible = true;
     archerPreview3d.ready = true;
     archerPreview3d.lastTime = performance.now();
     return true;
@@ -1388,10 +1438,13 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   if (!archerPreview3d.ready && !archerPreview3d.failed) initArcherPreview3D();
   if (!archerPreview3d.ready || !archerPreview3d.scene) return false;
   const now = performance.now();
-  const dt = Math.min(0.05, Math.max(0.008, (now - (archerPreview3d.lastTime || now)) / 1000));
-  archerPreview3d.lastTime = now;
   const _rawTCls = opts.cls || (typeof save !== 'undefined' && save && save.cls) || 'archer';
   const targetCls = _rawTCls === 'warrior' ? 'warrior' : (_rawTCls === 'mage' ? 'mage' : 'archer');
+  if (!archerPreview3d.clsLastTime) archerPreview3d.clsLastTime = {};
+  const prevT = archerPreview3d.clsLastTime[targetCls] || now;
+  const dt = Math.min(0.05, Math.max(0.008, (now - prevT) / 1000));
+  archerPreview3d.clsLastTime[targetCls] = now;
+  archerPreview3d.lastTime = now;
   let inst = archerPreview3d.actors[targetCls];
   if (!inst) {
     inst = createArcher({ characterClass: targetCls });
@@ -1458,6 +1511,10 @@ function updateArcher3D(dt) {
   }
   archer3d.canvas.style.display = 'block';
   if (archer3d.archer && archer3d.archer.mesh) archer3d.archer.mesh.visible = activeArcher;
+  if (activeArcher && archer3d.archer) {
+    syncArcher3DAppearance(archer3d.archer, save.gender || 'female', save.equippedSkin || 'default', save.equippedWing || null, p.cls || (save && save.cls) || 'archer');
+    syncArcher3DMeshPos(p, 0, 0);
+  }
   try { updateCampaign3D(dt, 0, 0); } catch (e) { console.warn('[Campaign3D]', e); }
   if (!activeCampaign && activeBattle3D) {
     try { syncCampaignEnemies3D(dt, 0, 0); } catch (e) { console.warn('[BattleEnemies3D]', e); }
@@ -1522,6 +1579,17 @@ function updateArcher3D(dt) {
       const sc = (fx.baseScale || 1) * (1 + p * (fx.grow || 1.6));
       fx.mesh.scale.set(sc, sc, 1);
       fx.mesh.material.opacity = Math.max(0, (1 - p) * (1 - p) * 0.92);
+    } else if (fx.type === 'simpleCircle') {
+      const sc = 0.4 + p * (fx.maxScale || 6.0);
+      fx.mesh.scale.setScalar(sc);
+      fx.mesh.material.opacity = Math.max(0, (1 - p) * 0.9);
+      if (fx.discMesh) {
+        fx.discMesh.scale.setScalar(sc);
+        fx.discMesh.material.opacity = Math.max(0, (1 - p) * 0.36);
+      }
+      if (fx.life <= 0 && fx.discMesh) {
+        archer3d.scene.remove(fx.discMesh);
+      }
     } else if (fx.type === 'shockwave') {
       fx.mesh.scale.setScalar(1 + p * 3.4);
       fx.mesh.material.opacity = Math.max(0, (1 - p) * (1 - p) * 0.85);
@@ -3495,9 +3563,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       const tx = t ? t.x : entity.x + Math.cos(ang) * dFire;
       const ty = t ? t.y : entity.y + Math.sin(ang) * dFire;
       if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-      spawnSkillVFX3D('mfire', tx, ty, ang, 0.65, 1.8);
-      state.fx.push({type:'ring', x:tx, y:ty, life:0.45, maxLife:0.45, radius:145, color:'#fb923c'});
-      particle(tx, ty, '#fb923c', 26, 210, 0.55);
+      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(tx, ty, 0xff8c00, 2.2, 0.38);
       state.enemies.forEach(e => {
         if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 145){
           dealDamage(e, entity.dmg * 2.5);
@@ -3506,17 +3572,14 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       break;
     }
     case 'mnova': {
-      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-      spawnSkillVFX3D('mnova', entity.x, entity.y, ang, 0.7, 2.2);
-      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.5, maxLife:0.5, radius:230, color:'#a855f7'});
-      particle(entity.x, entity.y, '#c084fc', 30, 230, 0.6);
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, false);
+      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(entity.x, entity.y, 0x38bdf8, 3.2, 0.48);
       state.enemies.forEach(e => {
-        if(isHostileToPlayer(e) && dist(e, entity) <= 230){
-          dealDamage(e, entity.dmg * 2.2);
-          e.slow = Math.max(e.slow || 0, 1.8);
+        if(isHostileToPlayer(e) && dist(e, entity) <= 220){
+          dealDamage(e, entity.dmg * 1.9);
+          e.slow = Math.max(e.slow || 0, 2.5);
         }
       });
-      floatText(entity.x, entity.y - 34, '💥 ONDA ARCANA!', '#c084fc');
       break;
     }
     case 'mmeteor': {
@@ -3524,16 +3587,13 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
       const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
       if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-      spawnSkillVFX3D('mmeteor', tx, ty, 0, 1.65, 2.0);
-      state.fx.push({type:'ring', x:tx, y:ty, life:0.7, maxLife:0.7, radius:200, color:'#ef4444'});
-      particle(tx, ty, '#f97316', 40, 280, 0.75);
+      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(tx, ty, 0xf59e0b, 3.0, 0.46);
       state.enemies.forEach(e => {
         if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 200){
           dealDamage(e, entity.dmg * 6.2);
           e.stun = Math.max(e.stun || 0, 1.2);
         }
       });
-      floatText(tx, ty - 34, '☄️ METEORO!', '#f97316');
       break;
     }
   }
@@ -3978,6 +4038,15 @@ function spawnTraps(phase){
   }
 }
 function startPhase(phase){
+  try {
+    if (!archer3d.ready && !archer3d.failed) initArcher3D();
+    if (archer3d.ready && archer3d.archer && state.player) {
+      syncArcher3DAppearance(archer3d.archer, save.gender || 'female', save.equippedSkin || 'default', save.equippedWing || null, state.player.cls || (save && save.cls) || 'archer');
+      syncArcher3DMeshPos(state.player, 0, 0);
+      archer3d.archer.mesh.visible = true;
+      archer3d.archer.update(0.016, false, false, 1);
+    }
+  } catch (e) {}
   const phaseSeq = ++state._phaseSeq || (state._phaseSeq = 1);
   state.enemies = []; state.projectiles = []; state.enemyProjectiles = [];
   state.fx = []; state.traps = [];
@@ -4154,7 +4223,7 @@ function update(dt){
   }
   }
 
-  archer3d.isMoving = !!(p.dashing > 0 || Math.hypot(p.vx || 0, p.vy || 0) > 8);
+  archer3d.isMoving = !!(p.dashing > 0 || Math.hypot(p.vx || 0, p.vy || 0) > 4 || (typeof joy !== 'undefined' && joy.active && Math.hypot(joy.dx || 0, joy.dy || 0) > 0.12));
   updateArcher3D(dt);
 
   state.enemies.forEach(e => updateEnemy(e, dt));
@@ -4204,7 +4273,14 @@ function update(dt){
       pr.mesh3d.position.set(wx, wy, wz);
       if(pr.isFireball3d){
         if(pr.mixer3d) pr.mixer3d.update(dt);
-        pr.mesh3d.rotation.y += dt * 4.5;
+        if(pr.fireSpinMesh) pr.fireSpinMesh.rotation.y += dt * 4.5;
+        if(pr.fireTrail3d) pr.fireTrail3d.scale.z = 0.92 + Math.sin(performance.now() * 0.03) * 0.16;
+        if(Math.random() < 0.85){
+          const backAng = (pr.ang || 0) + Math.PI;
+          const bx = pr.x + Math.cos(backAng) * 24 + (Math.random() - 0.5) * 10;
+          const by = pr.y + Math.sin(backAng) * 24 + (Math.random() - 0.5) * 10;
+          particle(bx, by, Math.random() < 0.65 ? '#fde047' : '#fef08a', 2, 18, 0.24);
+        }
       } else if(prevMeshPos){
         const delta3d = pr.mesh3d.position.clone().sub(prevMeshPos);
         if(delta3d.lengthSq() > 1e-8){
@@ -4213,7 +4289,7 @@ function update(dt){
       }
     }
     if(pr.owner && pr.owner.isPlayer){
-      if(pr.mesh3d && Math.random() < 0.7) particle(pr.x, pr.y, pr.isFireball ? '#ff7020' : (pr.isMulti ? '#34d399' : '#fde047'), 1, 22, 0.22);
+      if(pr.mesh3d && !pr.isFireball3d && Math.random() < 0.7) particle(pr.x, pr.y, pr.isMulti ? '#34d399' : '#fde047', 1, 22, 0.22);
       else if(!pr.invisible && Math.random() < 0.6) particle(pr.x, pr.y, pr.color, 1, 25, 0.25);
       for(const e of state.enemies){
         if(!isHostileToPlayer(e)) continue;
@@ -4371,6 +4447,17 @@ function update(dt){
         state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, fx) < fx.radius){ dealDamage(e, fx.dmg); particle(e.x, e.y, '#b8ffc8', 6, 150, 0.4); } });
       }
     }
+    if(fx.type === 'mageGlyph'){
+      if(fx.tickCd <= 0){
+        fx.tickCd = 0.5;
+        state.enemies.forEach(e => {
+          if(isHostileToPlayer(e) && dist(e, fx) <= fx.radius){
+            dealDamage(e, fx.dmg);
+            e.slow = Math.max(e.slow || 0, 1.5);
+          }
+        });
+      }
+    }
     if(fx.life <= 0) state.fx.splice(i,1);
   }
 
@@ -4453,29 +4540,17 @@ function getCampaignGroundPattern() {
   const off = document.createElement('canvas');
   off.width = 512; off.height = 512;
   const octx = off.getContext('2d');
-  octx.fillStyle = '#2d3f26';
+  octx.fillStyle = '#18212b';
   octx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 650; i++) {
+  for (let i = 0; i < 420; i++) {
     const px = hash2(i, 1, 71) * 512;
     const py = hash2(i, 2, 73) * 512;
-    const rad = 8 + hash2(i, 3, 79) * 26;
+    const rad = 14 + hash2(i, 3, 79) * 34;
     const tone = hash2(i, 4, 83);
-    octx.fillStyle = tone < 0.35 ? 'rgba(34, 46, 26, 0.35)' : (tone < 0.7 ? 'rgba(58, 82, 41, 0.28)' : 'rgba(72, 60, 42, 0.22)');
+    octx.fillStyle = tone < 0.4 ? 'rgba(15, 23, 34, 0.32)' : (tone < 0.75 ? 'rgba(30, 41, 56, 0.26)' : 'rgba(45, 58, 76, 0.18)');
     octx.beginPath();
-    octx.ellipse(px, py, rad, rad * 0.72, tone * Math.PI, 0, Math.PI * 2);
+    octx.ellipse(px, py, rad, rad * 0.78, tone * Math.PI, 0, Math.PI * 2);
     octx.fill();
-  }
-  octx.lineWidth = 1.3;
-  for (let i = 0; i < 480; i++) {
-    const gx = hash2(i, 5, 89) * 512;
-    const gy = hash2(i, 6, 97) * 512;
-    octx.strokeStyle = i % 2 === 0 ? 'rgba(94, 130, 64, 0.34)' : 'rgba(62, 92, 44, 0.34)';
-    octx.beginPath();
-    octx.moveTo(gx, gy);
-    octx.lineTo(gx - 2, gy - 6);
-    octx.moveTo(gx, gy);
-    octx.lineTo(gx + 2.5, gy - 5);
-    octx.stroke();
   }
   _campaignGroundPattern = ctx2d.createPattern(off, 'repeat');
   return _campaignGroundPattern;
@@ -4508,10 +4583,8 @@ function drawCampaignWorld() {
 }
 
 function drawWorld(){
-  if(state.mode === 'campaign'){
-    drawCampaignWorld();
-    return;
-  }
+  drawCampaignWorld();
+  return;
   if(state.mode === 'brawl' || state.mode === 'duel'){
     const bgGrad = ctx2d.createLinearGradient(0, 0, W, H);
     bgGrad.addColorStop(0, '#0f172a'); bgGrad.addColorStop(0.5, '#1e1b4b'); bgGrad.addColorStop(1, '#1c1024');
@@ -4687,1549 +4760,18 @@ function drawTrap(t){
 }
 
 function drawHeroModel(c2, x, y, r, cls, skinKey, walkAnim, facing, time, eqWep, atkAnim, genderOverride, overrideOpts){
-  const gender = genderOverride || (typeof save !== 'undefined' && save.gender) || 'male';
-  const isFem = gender === 'female';
-  const skin = getEffectiveSkin(cls, skinKey, gender);
-  const isDia = skin.currency === 'diamond' || skin.currency === 'special';
-  const inLobby = !state.gameStarted;
-  const glow = inLobby ? (isDia ? 1.55 : 0.95) : (isDia ? 2.4 : (skin.price >= 2000 ? 1.6 : 1.15));
-  const pulse = 1 + Math.sin(time * 4) * 0.1;
-  const mount = (overrideOpts && overrideOpts.mountKey !== undefined) ? (MOUNTS[overrideOpts.mountKey] || null) : getActiveMount();
-  const walk = walkAnim || 0;
-  const moveAmp = Math.min(1, Math.abs(walk) > 0.05 ? 1 : 0);
-  const stride = Math.sin(walk);
-  const strideCos = Math.cos(walk);
-  const breathe = Math.sin(time * 3.2);
-  const atkSwing = atkAnim > 0 ? Math.sin((atkAnim / 0.28) * Math.PI) : 0;
-  const fAng = Number.isFinite(facing) ? facing : 0;
-  const fx = Math.cos(fAng);
-  const fy = Math.sin(fAng);
-  const side = fx >= 0 ? 1 : -1;
-  const isBack = fy < -0.35;
-  const isFront = fy > 0.55;
-  const isFrontBackView = Math.abs(fx) < 0.45 && (isBack || isFront);
-  const blink = (Math.sin(time * 0.85) > 0.965) ? 0.15 : 1;
-
-  // Sombra / Aura de chão posicionada nos pés
-  if(!inLobby){
-    const footY = y + r * (mount ? 0.68 : 0.92);
-    const rx = r * (mount ? (isFrontBackView ? 1.55 : 2.1) : 1.55) * glow * pulse;
-    const ry = r * (mount ? 0.82 : 0.62) * glow * pulse;
-    c2.save();
-    c2.translate(x, footY);
-    c2.scale(1, ry / rx);
-    const grd = c2.createRadialGradient(0, 0, 2, 0, 0, rx);
-    grd.addColorStop(0, (mount && mount.currency === 'diamond' ? mount.mane : skin.theme) + 'aa');
-    grd.addColorStop(0.55, skin.theme + '2e');
-    grd.addColorStop(1, skin.theme + '00');
-    c2.fillStyle = grd;
-    c2.beginPath(); c2.arc(0, 0, rx, 0, Math.PI * 2); c2.fill();
-    c2.restore();
-  }
-
-  // MONTARIA ARTICULADA 360° COM GALOPE/SUSPENSÃO E ENCAIXE NATURAL DO PILOTO
-  let riderOffsetY = 0;
-  let riderLeanExtra = 0;
-  let isCar = false, isMoto = false, isTrain = false, isFlyMount = false;
-  let mY = y, pitch = 0;
-  if(mount){
-    isCar = mount.type === 'car';
-    isMoto = mount.type === 'moto';
-    isTrain = mount.type === 'train';
-    isFlyMount = ['broom','rocket','airplane','helicopter','mattress'].includes(mount.type);
-    const isVeh = isCar || isMoto || isTrain || isFlyMount;
-    const gallop = isFlyMount
-      ? (Math.sin(time * 5.2) * 3.5)
-      : isVeh
-        ? (Math.sin(time * 14) * (0.6 + moveAmp * 1.1))
-        : (Math.sin(walk * 1.15) * 3.4 * moveAmp + Math.sin(time * 4.5) * 1.1);
-    pitch = isFrontBackView ? 0 : (isFlyMount
-      ? (moveAmp * -0.07 + Math.sin(time * 3.6) * 0.025)
-      : isMoto
-        ? (moveAmp * -0.08)
-        : (isCar || isTrain)
-          ? (moveAmp * -0.04)
-          : (Math.cos(walk * 1.15) * 0.065 * moveAmp + Math.sin(time * 4.5) * 0.015));
-    mY = y + r * (isFlyMount ? 0.30 : isVeh ? 0.36 : 0.34) + gallop * 0.45;
-    riderOffsetY = (isFrontBackView && isFront)
-      ? (isFlyMount ? (-r * 0.34 + gallop * 0.42) : isMoto ? (-r * 0.36 + gallop * 0.35) : (isCar || isTrain) ? (-r * 0.30 + gallop * 0.35) : (-r * 0.50 + gallop * 0.48))
-      : (isFlyMount ? (-r * 0.26 + gallop * 0.42) : isMoto ? (-r * 0.24 + gallop * 0.35) : (isCar || isTrain) ? (-r * 0.18 + gallop * 0.35) : (-r * 0.40 + gallop * 0.48));
-    riderLeanExtra = isFrontBackView ? 0 : (isMoto ? (0.14 + moveAmp * 0.10) : isFlyMount ? (0.06 + moveAmp * 0.08) : isCar ? (moveAmp * 0.04) : (moveAmp * 0.08 + pitch * 0.45));
-    c2.save();
-    c2.translate(x, mY);
-    if(!isFrontBackView) c2.scale(side, 1);
-    c2.rotate(pitch);
-
-    if(mount.currency === 'diamond'){
-      for(let i = 0; i < 5; i++){
-        const ang = time * 4 + i * 1.25;
-        const fxP = Math.cos(ang) * r * (isFrontBackView ? 0.95 : 1.35);
-        const fyP = Math.sin(ang) * r * 0.55 - 4;
-        const fg = c2.createRadialGradient(fxP, fyP, 1, fxP, fyP, 10);
-        fg.addColorStop(0, '#fff'); fg.addColorStop(0.45, mount.mane); fg.addColorStop(1, mount.body + '00');
-        c2.fillStyle = fg;
-        c2.beginPath(); c2.arc(fxP, fyP, 10, 0, Math.PI * 2); c2.fill();
-      }
-      if(mount.wings){
-        const wFlap = Math.sin(time * 7.5 + moveAmp * 2) * 0.28;
-        if(isFrontBackView){
-          for(const ws of [-1, 1]){
-            c2.save();
-            c2.translate(ws * r * 0.42, -r * 0.14);
-            c2.rotate(ws * (-0.28 + wFlap));
-            c2.fillStyle = mount.mane + 'cc';
-            c2.beginPath(); c2.moveTo(0, 0); c2.quadraticCurveTo(ws * r * 0.95, -r * 1.25, ws * r * 1.45, -r * 0.35); c2.quadraticCurveTo(ws * r * 0.72, r * 0.15, 0, 0); c2.fill();
-            c2.strokeStyle = mount.accent; c2.lineWidth = 1.4; c2.stroke();
-            c2.restore();
-          }
-        } else {
-          c2.save();
-          c2.translate(-r * 0.12, -r * 0.22);
-          c2.rotate(-0.35 + wFlap);
-          c2.fillStyle = mount.mane + 'cc';
-          c2.beginPath(); c2.moveTo(0, 0); c2.quadraticCurveTo(-r * 1.15, -r * 1.55, -r * 1.75, -r * 0.48); c2.quadraticCurveTo(-r * 0.9, r * 0.12, 0, 0); c2.fill();
-          c2.strokeStyle = mount.accent; c2.lineWidth = 1.4; c2.stroke();
-          c2.restore();
-        }
-      }
-    }
-
-    if(isFrontBackView){
-      // VISTA FRONTAL / TRASEIRA DA MONTARIA (360°)
-      if(mount.type === 'car'){
-        c2.fillStyle = mount.accent + '44';
-        c2.beginPath(); c2.ellipse(0, r * 0.52, r * 0.95, r * 0.22, 0, 0, Math.PI * 2); c2.fill();
-        for(const wx of [-r * 0.74, r * 0.74]){
-          c2.fillStyle = '#111'; c2.beginPath(); c2.roundRect(wx - r * 0.12, r * 0.04, r * 0.24, r * 0.42, 4); c2.fill();
-          c2.strokeStyle = mount.accent; c2.lineWidth = 1.6; c2.stroke();
-        }
-        const carG = c2.createLinearGradient(-r * 0.75, -r * 0.35, r * 0.75, r * 0.35);
-        carG.addColorStop(0, darkenColor(mount.body, 22)); carG.addColorStop(0.5, lightenColor(mount.body, 28)); carG.addColorStop(1, darkenColor(mount.body, 22));
-        c2.fillStyle = carG;
-        c2.beginPath(); c2.roundRect(-r * 0.72, -r * 0.26, r * 1.44, r * 0.56, 8); c2.fill();
-        c2.strokeStyle = mount.accent; c2.lineWidth = 1.5; c2.stroke();
-        if(isFront){
-          // Frente do carro será reforçada em primeiro plano após pernas/capa do herói
-          c2.fillStyle = 'rgba(128,216,255,0.55)';
-          c2.beginPath(); c2.roundRect(-r * 0.50, -r * 0.42, r * 1.0, r * 0.22, 5); c2.fill();
-        } else {
-          c2.fillStyle = mount.mane;
-          c2.fillRect(-r * 0.76, -r * 0.40, r * 1.52, r * 0.12);
-          c2.fillStyle = '#ff1744';
-          c2.fillRect(-r * 0.58, -r * 0.05, r * 0.24, r * 0.10);
-          c2.fillRect(r * 0.34, -r * 0.05, r * 0.24, r * 0.10);
-          if(moveAmp > 0){
-            c2.fillStyle = mount.accent;
-            c2.beginPath(); c2.arc(-r * 0.42, r * 0.28, r * 0.10, 0, Math.PI * 2); c2.fill();
-            c2.beginPath(); c2.arc(r * 0.42, r * 0.28, r * 0.10, 0, Math.PI * 2); c2.fill();
-          }
-        }
-        c2.restore();
-      } else if(isMoto){
-        c2.fillStyle = mount.mane + '55';
-        c2.beginPath(); c2.ellipse(0, r * 0.54, r * 0.68, r * 0.20, 0, 0, Math.PI * 2); c2.fill();
-        c2.fillStyle = '#090d16';
-        c2.beginPath(); c2.roundRect(-r * 0.16, r * 0.04, r * 0.32, r * 0.52, 6); c2.fill();
-        c2.strokeStyle = mount.accent; c2.lineWidth = 2; c2.stroke();
-        c2.fillStyle = mount.mane;
-        c2.beginPath(); c2.roundRect(-r * 0.34, -r * 0.30, r * 0.68, r * 0.44, 10); c2.fill();
-        c2.strokeStyle = mount.accent; c2.lineWidth = 1.5; c2.stroke();
-        c2.strokeStyle = '#e2e8f0'; c2.lineWidth = 3; c2.lineCap = 'round';
-        c2.beginPath(); c2.moveTo(-r * 0.52, -r * 0.32); c2.lineTo(r * 0.52, -r * 0.32); c2.stroke();
-        if(isFront){
-          c2.fillStyle = '#fef08a'; c2.beginPath(); c2.arc(0, -r * 0.08, r * 0.14, 0, Math.PI * 2); c2.fill();
-        } else {
-          c2.fillStyle = '#ff1744'; c2.beginPath(); c2.roundRect(-r * 0.14, -r * 0.14, r * 0.28, r * 0.11, 3); c2.fill();
-          if(moveAmp > 0){
-            c2.fillStyle = '#ffd740'; c2.beginPath(); c2.arc(-r * 0.24, r * 0.24, r * 0.10, 0, Math.PI * 2); c2.fill();
-          }
-        }
-        c2.restore();
-      } else if(isTrain){
-        c2.fillStyle = 'rgba(0,0,0,0.42)';
-        c2.beginPath(); c2.ellipse(0, r * 0.54, r * 0.92, r * 0.20, 0, 0, Math.PI * 2); c2.fill();
-        c2.fillStyle = isFront ? '#1e293b' : '#b91c1c';
-        c2.beginPath(); c2.roundRect(-r * 0.62, -r * 0.34, r * 1.24, r * 0.68, 8); c2.fill();
-        c2.strokeStyle = '#fbbf24'; c2.lineWidth = 1.6; c2.stroke();
-        if(isFront){
-          c2.fillStyle = '#fef08a'; c2.beginPath(); c2.arc(0, -r * 0.06, r * 0.14, 0, Math.PI * 2); c2.fill();
-          c2.fillStyle = '#ef4444';
-          c2.beginPath(); c2.moveTo(-r * 0.56, r * 0.34); c2.lineTo(0, r * 0.12); c2.lineTo(r * 0.56, r * 0.34); c2.closePath(); c2.fill();
-        } else {
-          c2.fillStyle = '#fbbf24'; c2.strokeRect(-r * 0.38, -r * 0.22, r * 0.76, r * 0.40);
-          c2.fillStyle = '#ef4444'; c2.beginPath(); c2.arc(0, r * 0.02, r * 0.10, 0, Math.PI * 2); c2.fill();
-        }
-        c2.restore();
-      } else if(isFlyMount){
-        c2.fillStyle = 'rgba(56,189,248,0.22)';
-        c2.beginPath(); c2.ellipse(0, r * 0.56, r * 0.92, r * 0.18, 0, 0, Math.PI * 2); c2.fill();
-        if(mount.type === 'airplane'){
-          c2.fillStyle = '#1d4ed8';
-          c2.beginPath(); c2.ellipse(0, r * 0.08, r * 1.38, r * 0.14, 0, 0, Math.PI * 2); c2.fill();
-          c2.fillStyle = '#e2e8f0';
-          c2.beginPath(); c2.arc(0, r * 0.04, r * 0.34, 0, Math.PI * 2); c2.fill();
-          if(isFront){
-            const prop = Math.sin(time * 36) * r * 0.42;
-            c2.strokeStyle = '#fbbf24'; c2.lineWidth = 2.6;
-            c2.beginPath(); c2.moveTo(-prop, r * 0.04); c2.lineTo(prop, r * 0.04); c2.stroke();
-          } else {
-            c2.fillStyle = '#2563eb'; c2.fillRect(-r * 0.06, -r * 0.52, r * 0.12, r * 0.48);
-          }
-        } else if(mount.type === 'helicopter'){
-          c2.fillStyle = '#16a34a';
-          c2.beginPath(); c2.ellipse(0, r * 0.04, r * 0.56, r * 0.40, 0, 0, Math.PI * 2); c2.fill();
-          c2.strokeStyle = '#cbd5e1'; c2.lineWidth = 2.2;
-          c2.beginPath(); c2.moveTo(-r * 0.62, r * 0.46); c2.lineTo(-r * 0.32, r * 0.46); c2.moveTo(r * 0.32, r * 0.46); c2.lineTo(r * 0.62, r * 0.46); c2.stroke();
-          const rotW = Math.cos(time * 34) * r * 1.4;
-          c2.strokeStyle = '#fbbf24'; c2.lineWidth = 3;
-          c2.beginPath(); c2.moveTo(-rotW, -r * 0.44); c2.lineTo(rotW, -r * 0.44); c2.stroke();
-        } else if(mount.type === 'rocket'){
-          c2.fillStyle = '#e53935';
-          c2.beginPath(); c2.arc(0, r * 0.04, r * 0.38, 0, Math.PI * 2); c2.fill();
-          c2.fillStyle = '#fca5a5';
-          c2.beginPath(); c2.moveTo(-r * 0.62, r * 0.24); c2.lineTo(-r * 0.32, -r * 0.08); c2.lineTo(-r * 0.32, r * 0.24); c2.closePath(); c2.fill();
-          c2.beginPath(); c2.moveTo(r * 0.62, r * 0.24); c2.lineTo(r * 0.32, -r * 0.08); c2.lineTo(r * 0.32, r * 0.24); c2.closePath(); c2.fill();
-          if(isBack){
-            c2.fillStyle = '#ff9800'; c2.beginPath(); c2.arc(0, r * 0.08, r * 0.24, 0, Math.PI * 2); c2.fill();
-            c2.fillStyle = '#fef08a'; c2.beginPath(); c2.arc(0, r * 0.08, r * 0.12, 0, Math.PI * 2); c2.fill();
-          } else {
-            c2.fillStyle = '#38bdf8'; c2.beginPath(); c2.arc(0, 0, r * 0.16, 0, Math.PI * 2); c2.fill();
-          }
-        } else if(mount.type === 'mattress'){
-          c2.fillStyle = '#f8fafc';
-          c2.beginPath(); c2.roundRect(-r * 0.82, -r * 0.10, r * 1.64, r * 0.42, 8); c2.fill();
-          c2.strokeStyle = '#818cf8'; c2.lineWidth = 2; c2.stroke();
-          c2.fillStyle = '#c7d2fe'; c2.fillRect(-r * 0.78, r * 0.14, r * 1.56, r * 0.15);
-        } else {
-          // broom
-          c2.strokeStyle = '#78350f'; c2.lineWidth = 5.5; c2.lineCap = 'round';
-          c2.beginPath(); c2.moveTo(0, -r * 0.10); c2.lineTo(0, r * 0.34); c2.stroke();
-          if(isBack){
-            c2.fillStyle = '#f59e0b';
-            c2.beginPath(); c2.moveTo(0, r * 0.05); c2.lineTo(-r * 0.45, r * 0.48); c2.lineTo(r * 0.45, r * 0.48); c2.closePath(); c2.fill();
-          }
-        }
-        c2.restore();
-      } else {
-        // ANIMAIS E CRIATURAS EM VISTA FRONTAL / TRASEIRA (360°)
-        const legSwing = moveAmp ? stride * 0.28 : 0;
-        for(const ls of [-1, 1]){
-          const lyOff = ls * legSwing * r * 0.22;
-          c2.strokeStyle = darkenColor(mount.body, 16); c2.lineWidth = Math.max(4, r * 0.16); c2.lineCap = 'round';
-          c2.beginPath(); c2.moveTo(ls * r * 0.34, r * 0.14); c2.lineTo(ls * r * 0.38, r * 0.58 + lyOff); c2.stroke();
-          c2.fillStyle = '#181818';
-          c2.beginPath(); c2.ellipse(ls * r * 0.38, r * 0.60 + lyOff, r * 0.10, r * 0.06, 0, 0, Math.PI * 2); c2.fill();
-        }
-        const mGrad = c2.createRadialGradient(0, -r * 0.06, r * 0.08, 0, 0, r * 0.68);
-        mGrad.addColorStop(0, lightenColor(mount.body, 24)); mGrad.addColorStop(1, mount.body);
-        c2.fillStyle = mGrad;
-        c2.beginPath(); c2.ellipse(0, r * 0.02, r * 0.62, r * 0.46, 0, 0, Math.PI * 2); c2.fill();
-        c2.strokeStyle = mount.accent; c2.lineWidth = 1.5; c2.stroke();
-
-        // Sela vista de frente/trás
-        c2.fillStyle = '#5d4037';
-        c2.beginPath(); c2.ellipse(0, -r * 0.36, r * 0.40, r * 0.14, 0, 0, Math.PI * 2); c2.fill();
-        c2.strokeStyle = '#ffd54f'; c2.lineWidth = 1; c2.stroke();
-
-        if(isFront){
-          const headBobY = moveAmp * Math.sin(walk * 1.15) * 2.5;
-          // Crina / Juba frontal
-          if(mount.type === 'clan_lion' || mount.type === 'lion'){
-            c2.fillStyle = mount.mane;
-            c2.beginPath(); c2.arc(0, -r * 0.22 + headBobY, r * 0.50, 0, Math.PI * 2); c2.fill();
-          }
-          // Cabeça frontal da montaria
-          c2.fillStyle = mount.body;
-          c2.beginPath(); c2.ellipse(0, -r * 0.24 + headBobY, r * 0.34, r * 0.32, 0, 0, Math.PI * 2); c2.fill();
-          c2.strokeStyle = mount.accent; c2.lineWidth = 1.3; c2.stroke();
-          if(mount.type === 'dragon'){
-            c2.fillStyle = mount.accent;
-            c2.beginPath(); c2.moveTo(-r*0.22, -r*0.44+headBobY); c2.lineTo(-r*0.42, -r*0.86+headBobY); c2.lineTo(-r*0.08, -r*0.50+headBobY); c2.fill();
-            c2.beginPath(); c2.moveTo(r*0.22, -r*0.44+headBobY); c2.lineTo(r*0.42, -r*0.86+headBobY); c2.lineTo(r*0.08, -r*0.50+headBobY); c2.fill();
-          } else if(mount.type === 'panda'){
-            c2.fillStyle = '#1e293b';
-            c2.beginPath(); c2.arc(-r*0.24, -r*0.52+headBobY, r*0.14, 0, Math.PI*2); c2.fill();
-            c2.beginPath(); c2.arc(r*0.24, -r*0.52+headBobY, r*0.14, 0, Math.PI*2); c2.fill();
-          } else if(mount.type === 'three_tail_dog'){
-            c2.fillStyle = '#92400e';
-            c2.beginPath(); c2.ellipse(-r*0.30, -r*0.28+headBobY, r*0.12, r*0.22, 0.25, 0, Math.PI*2); c2.fill();
-            c2.beginPath(); c2.ellipse(r*0.30, -r*0.28+headBobY, r*0.12, r*0.22, -0.25, 0, Math.PI*2); c2.fill();
-          }
-          // Dois olhos frontais
-          c2.fillStyle = mount.currency === 'diamond' ? mount.accent : '#fff';
-          c2.beginPath(); c2.arc(-r * 0.14, -r * 0.28 + headBobY, r * 0.06, 0, Math.PI * 2); c2.fill();
-          c2.beginPath(); c2.arc(r * 0.14, -r * 0.28 + headBobY, r * 0.06, 0, Math.PI * 2); c2.fill();
-          c2.fillStyle = '#0f172a';
-          c2.beginPath(); c2.arc(-r * 0.14, -r * 0.28 + headBobY, r * 0.03, 0, Math.PI * 2); c2.fill();
-          c2.beginPath(); c2.arc(r * 0.14, -r * 0.28 + headBobY, r * 0.03, 0, Math.PI * 2); c2.fill();
-          // Focinho
-          c2.fillStyle = darkenColor(mount.body, 28);
-          c2.beginPath(); c2.ellipse(0, -r * 0.10 + headBobY, r * 0.16, r * 0.10, 0, 0, Math.PI * 2); c2.fill();
-        } else {
-          // Vista traseira da montaria (garupa + cauda(s) abanando)
-          const wag = Math.sin(time * 9 + walk * 0.3) * 0.25;
-          if(mount.type === 'three_tail_dog'){
-            for(let ti = -1; ti <= 1; ti++){
-              c2.save();
-              c2.translate(0, -r * 0.04);
-              c2.rotate(ti * 0.45 + wag * (ti === 0 ? 1 : -0.8));
-              c2.strokeStyle = ti === 0 ? '#f59e0b' : '#b45309';
-              c2.lineWidth = 4.5; c2.lineCap = 'round';
-              c2.beginPath(); c2.moveTo(0, 0); c2.quadraticCurveTo(ti * r * 0.18, r * 0.28, 0, r * 0.56); c2.stroke();
-              c2.restore();
-            }
-          } else {
-            c2.save();
-            c2.translate(0, -r * 0.02);
-            c2.rotate(wag);
-            c2.strokeStyle = mount.mane; c2.lineWidth = 5; c2.lineCap = 'round';
-            c2.beginPath(); c2.moveTo(0, 0); c2.quadraticCurveTo(wag * r * 0.6, r * 0.32, 0, r * 0.58); c2.stroke();
-            c2.restore();
-          }
-        }
-        c2.restore();
-      }
-    } else if(mount.type === 'broom'){
-      c2.fillStyle = 'rgba(251,191,36,0.22)';
-      c2.beginPath(); c2.ellipse(0, r * 0.56, r * 1.25, r * 0.18, 0, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = '#f59e0b';
-      c2.beginPath(); c2.moveTo(-r*0.7, r*0.04); c2.lineTo(-r*1.55, -r*0.18); c2.lineTo(-r*1.45, r*0.30); c2.closePath(); c2.fill();
-      c2.strokeStyle = '#fde047'; c2.lineWidth = 1.5; c2.stroke();
-      c2.strokeStyle = '#78350f'; c2.lineWidth = 5.5; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r*0.75, r*0.06); c2.lineTo(r*1.35, -r*0.16); c2.stroke();
-      c2.fillStyle = '#fde047';
-      c2.fillRect(-r*0.78, -r*0.08, r*0.16, r*0.28);
-      c2.restore();
-    } else if(mount.type === 'rocket'){
-      c2.fillStyle = 'rgba(56,189,248,0.22)';
-      c2.beginPath(); c2.ellipse(0, r * 0.58, r * 1.35, r * 0.2, 0, 0, Math.PI * 2); c2.fill();
-      const exLen = r * (0.55 + Math.sin(time * 28) * 0.22);
-      c2.fillStyle = '#ff9800';
-      c2.beginPath(); c2.moveTo(-r*1.05, -r*0.04); c2.lineTo(-r*1.05 - exLen, r*0.08); c2.lineTo(-r*1.05, r*0.22); c2.closePath(); c2.fill();
-      c2.fillStyle = '#fef08a';
-      c2.beginPath(); c2.moveTo(-r*1.05, r*0.02); c2.lineTo(-r*1.05 - exLen*0.55, r*0.08); c2.lineTo(-r*1.05, r*0.15); c2.closePath(); c2.fill();
-      c2.fillStyle = '#e53935';
-      c2.beginPath(); c2.moveTo(-r*1.05, -r*0.12); c2.lineTo(r*0.85, -r*0.24); c2.quadraticCurveTo(r*1.55, r*0.04, r*0.85, r*0.28); c2.lineTo(-r*1.05, r*0.24); c2.closePath(); c2.fill();
-      c2.strokeStyle = '#fca5a5'; c2.lineWidth = 1.5; c2.stroke();
-      c2.fillStyle = '#38bdf8'; c2.beginPath(); c2.arc(r*0.35, r*0.02, r*0.17, 0, Math.PI*2); c2.fill();
-      c2.restore();
-    } else if(mount.type === 'airplane'){
-      c2.fillStyle = 'rgba(56,189,248,0.20)';
-      c2.beginPath(); c2.ellipse(0, r * 0.60, r * 1.4, r * 0.2, 0, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = '#2563eb';
-      c2.beginPath(); c2.moveTo(-r*1.1, -r*0.08); c2.lineTo(-r*1.35, -r*0.55); c2.lineTo(-r*0.85, -r*0.52); c2.lineTo(-r*0.72, -r*0.08); c2.closePath(); c2.fill();
-      c2.fillStyle = '#e2e8f0';
-      c2.beginPath(); c2.ellipse(0, r*0.06, r*1.32, r*0.26, 0, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#64748b'; c2.lineWidth = 1.4; c2.stroke();
-      c2.fillStyle = '#1d4ed8';
-      c2.beginPath(); c2.moveTo(-r*0.2, r*0.1); c2.lineTo(-r*0.45, r*0.52); c2.lineTo(r*0.25, r*0.52); c2.lineTo(r*0.35, r*0.1); c2.closePath(); c2.fill();
-      c2.fillStyle = '#38bdf8';
-      c2.beginPath(); c2.ellipse(r*0.42, -r*0.12, r*0.34, r*0.14, 0.1, 0, Math.PI*2); c2.fill();
-      const propH = Math.sin(time * 36) * r * 0.42;
-      c2.strokeStyle = '#fbbf24'; c2.lineWidth = 2.6; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(r*1.34, r*0.06 - propH); c2.lineTo(r*1.34, r*0.06 + propH); c2.stroke();
-      c2.restore();
-    } else if(mount.type === 'helicopter'){
-      c2.fillStyle = 'rgba(134,239,172,0.20)';
-      c2.beginPath(); c2.ellipse(0, r * 0.62, r * 1.4, r * 0.2, 0, 0, Math.PI * 2); c2.fill();
-      c2.strokeStyle = '#cbd5e1'; c2.lineWidth = 2.4;
-      c2.beginPath(); c2.moveTo(-r*0.65, r*0.46); c2.lineTo(r*0.85, r*0.46); c2.moveTo(-r*0.35, r*0.25); c2.lineTo(-r*0.35, r*0.46); c2.moveTo(r*0.45, r*0.25); c2.lineTo(r*0.45, r*0.46); c2.stroke();
-      c2.fillStyle = '#15803d';
-      c2.fillRect(-r*1.38, -r*0.06, r*0.95, r*0.16);
-      c2.strokeStyle = '#fbbf24'; c2.lineWidth = 2;
-      c2.beginPath(); c2.arc(-r*1.38, r*0.02, r*0.18, 0, Math.PI*2); c2.stroke();
-      c2.fillStyle = '#16a34a';
-      c2.beginPath(); c2.ellipse(r*0.18, r*0.05, r*0.78, r*0.38, 0, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#86efac'; c2.lineWidth = 1.4; c2.stroke();
-      c2.fillStyle = '#7dd3fc';
-      c2.beginPath(); c2.ellipse(r*0.48, -r*0.04, r*0.36, r*0.20, 0.15, 0, Math.PI*2); c2.fill();
-      const rotW = Math.cos(time * 34) * r * 1.45;
-      c2.strokeStyle = '#fbbf24'; c2.lineWidth = 3; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(r*0.18 - rotW, -r*0.44); c2.lineTo(r*0.18 + rotW, -r*0.44); c2.stroke();
-      c2.restore();
-    } else if(mount.type === 'train'){
-      c2.fillStyle = 'rgba(0,0,0,0.42)';
-      c2.beginPath(); c2.ellipse(0, r * 0.56, r * 1.48, r * 0.22, 0, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = '#b91c1c';
-      c2.fillRect(-r*1.22, -r*0.36, r*0.72, r*0.64);
-      c2.fillStyle = '#1e293b';
-      c2.fillRect(-r*0.52, -r*0.18, r*1.62, r*0.48);
-      c2.strokeStyle = '#fbbf24'; c2.lineWidth = 1.5;
-      c2.strokeRect(-r*0.52, -r*0.18, r*1.62, r*0.48);
-      c2.fillStyle = '#334155';
-      c2.fillRect(r*0.56, -r*0.48, r*0.24, r*0.30);
-      const smY = -r*0.62 - ((time * 22) % 14);
-      c2.fillStyle = 'rgba(226,232,240,0.65)';
-      c2.beginPath(); c2.arc(r*0.62, smY, r*0.16, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#fef08a'; c2.beginPath(); c2.arc(r*1.12, -r*0.02, r*0.12, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#ef4444';
-      c2.beginPath(); c2.moveTo(r*1.10, r*0.08); c2.lineTo(r*1.40, r*0.34); c2.lineTo(r*1.10, r*0.34); c2.closePath(); c2.fill();
-      const wRot = walk * 2.4;
-      for(const wx of [-r*0.85, -r*0.1, r*0.68]){
-        c2.save(); c2.translate(wx, r*0.34); c2.rotate(wRot);
-        c2.fillStyle = '#0f172a'; c2.beginPath(); c2.arc(0, 0, r*0.24, 0, Math.PI*2); c2.fill();
-        c2.strokeStyle = '#fbbf24'; c2.lineWidth = 1.8; c2.stroke();
-        c2.restore();
-      }
-      c2.restore();
-    } else if(mount.type === 'pony'){
-      c2.strokeStyle = '#a855f7'; c2.lineWidth = 4.5; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r*0.9, -r*0.05); c2.quadraticCurveTo(-r*1.35, r*0.1, -r*1.2, r*0.42); c2.stroke();
-      c2.strokeStyle = '#db2777'; c2.lineWidth = 4;
-      c2.beginPath(); c2.moveTo(-r*0.6, r*0.18); c2.lineTo(-r*0.68 + stride*0.7, r*0.56); c2.stroke();
-      c2.beginPath(); c2.moveTo(r*0.52, r*0.18); c2.lineTo(r*0.60 - stride*0.7, r*0.56); c2.stroke();
-      c2.fillStyle = '#f472b6'; c2.beginPath(); c2.ellipse(0, r*0.02, r*0.98, r*0.44, 0, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#9d174d'; c2.lineWidth = 1.5; c2.stroke();
-      c2.fillStyle = '#f472b6'; c2.beginPath(); c2.arc(r*0.86, -r*0.30, r*0.38, 0, Math.PI*2); c2.fill(); c2.stroke();
-      c2.strokeStyle = '#a855f7'; c2.lineWidth = 4;
-      c2.beginPath(); c2.moveTo(r*0.45, -r*0.2); c2.quadraticCurveTo(r*0.65, -r*0.56, r*0.85, -r*0.62); c2.stroke();
-      c2.fillStyle = '#1e293b'; c2.beginPath(); c2.arc(r*0.98, -r*0.36, r*0.06, 0, Math.PI*2); c2.fill();
-      c2.restore();
-    } else if(mount.type === 'camel'){
-      c2.strokeStyle = '#92400e'; c2.lineWidth = 4.2; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r*0.6, r*0.18); c2.lineTo(-r*0.70 + stride*0.65, r*0.62); c2.stroke();
-      c2.beginPath(); c2.moveTo(r*0.55, r*0.18); c2.lineTo(r*0.65 - stride*0.65, r*0.62); c2.stroke();
-      c2.fillStyle = '#d97706';
-      c2.beginPath(); c2.ellipse(-r*0.36, -r*0.28, r*0.36, r*0.32, 0, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.ellipse(r*0.26, -r*0.28, r*0.36, r*0.32, 0, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.ellipse(0, r*0.02, r*1.05, r*0.44, 0, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#78350f'; c2.lineWidth = 1.5; c2.stroke();
-      c2.strokeStyle = '#d97706'; c2.lineWidth = r*0.28; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(r*0.75, r*0.05); c2.quadraticCurveTo(r*1.02, -r*0.25, r*1.08, -r*0.58); c2.stroke();
-      c2.fillStyle = '#d97706'; c2.beginPath(); c2.ellipse(r*1.20, -r*0.60, r*0.30, r*0.20, 0, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#1e293b'; c2.beginPath(); c2.arc(r*1.28, -r*0.64, r*0.06, 0, Math.PI*2); c2.fill();
-      c2.restore();
-    } else if(mount.type === 'clan_lion'){
-      c2.strokeStyle = '#9a3412'; c2.lineWidth = 3.2; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r*0.98, 0); c2.quadraticCurveTo(-r*1.45, -r*0.18, -r*1.32, r*0.28); c2.stroke();
-      c2.strokeStyle = '#b45309'; c2.lineWidth = 4.6;
-      c2.beginPath(); c2.moveTo(-r*0.65, r*0.18); c2.lineTo(-r*0.75 + stride*0.75, r*0.58); c2.stroke();
-      c2.beginPath(); c2.moveTo(r*0.55, r*0.18); c2.lineTo(r*0.65 - stride*0.75, r*0.58); c2.stroke();
-      c2.fillStyle = '#f59e0b'; c2.beginPath(); c2.ellipse(0, r*0.02, r*1.08, r*0.46, 0, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#9a3412'; c2.lineWidth = 1.6; c2.stroke();
-      c2.fillStyle = '#9a3412'; c2.beginPath(); c2.arc(r*0.86, -r*0.28, r*0.56, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#fbbf24'; c2.beginPath(); c2.arc(r*0.96, -r*0.28, r*0.38, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#1e293b'; c2.beginPath(); c2.arc(r*1.08, -r*0.34, r*0.06, 0, Math.PI*2); c2.fill();
-      c2.restore();
-    } else if(mount.type === 'panda'){
-      c2.fillStyle = '#1e293b';
-      c2.beginPath(); c2.ellipse(-r*0.62 + stride*0.35, r*0.40, r*0.20, r*0.24, 0, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.ellipse(r*0.58 - stride*0.35, r*0.40, r*0.20, r*0.24, 0, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#f8fafc'; c2.beginPath(); c2.ellipse(0, r*0.02, r*1.08, r*0.52, 0, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#1e293b'; c2.lineWidth = 1.8; c2.stroke();
-      c2.fillStyle = '#1e293b';
-      c2.beginPath(); c2.arc(r*0.68, -r*0.66, r*0.18, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.arc(r*1.12, -r*0.66, r*0.18, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#f8fafc'; c2.beginPath(); c2.arc(r*0.92, -r*0.32, r*0.44, 0, Math.PI*2); c2.fill(); c2.stroke();
-      c2.fillStyle = '#1e293b'; c2.beginPath(); c2.ellipse(r*1.06, -r*0.36, r*0.11, r*0.14, 0, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#fff'; c2.beginPath(); c2.arc(r*1.08, -r*0.38, r*0.04, 0, Math.PI*2); c2.fill();
-      c2.restore();
-    } else if(mount.type === 'alligator'){
-      const tailW = Math.sin(time * 7) * r * 0.14;
-      c2.fillStyle = '#15803d';
-      c2.beginPath();
-      c2.moveTo(-r*1.55, tailW); c2.lineTo(-r*0.8, -r*0.24); c2.lineTo(r*0.85, -r*0.24);
-      c2.lineTo(r*1.55, -r*0.06); c2.lineTo(r*1.45, r*0.22); c2.lineTo(-r*0.8, r*0.24);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = '#14532d'; c2.lineWidth = 1.8; c2.stroke();
-      c2.fillStyle = '#86efac'; c2.beginPath(); c2.ellipse(0, r*0.14, r*0.85, r*0.14, 0, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#14532d';
-      c2.beginPath(); c2.ellipse(-r*0.55 + stride*0.35, r*0.34, r*0.16, r*0.16, 0, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.ellipse(r*0.55 - stride*0.35, r*0.34, r*0.16, r*0.16, 0, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#fde047'; c2.beginPath(); c2.arc(r*0.95, -r*0.20, r*0.10, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#0f172a'; c2.beginPath(); c2.arc(r*0.98, -r*0.20, r*0.045, 0, Math.PI*2); c2.fill();
-      c2.restore();
-    } else if(mount.type === 'kangaroo'){
-      const hop = moveAmp ? Math.abs(Math.sin(walk)) * r * 0.18 : 0;
-      c2.translate(0, -hop);
-      c2.strokeStyle = '#92400e'; c2.lineWidth = 5; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r*0.65, r*0.15); c2.quadraticCurveTo(-r*1.3, r*0.45, -r*1.55, r*0.28); c2.stroke();
-      c2.fillStyle = '#b45309'; c2.beginPath(); c2.ellipse(0, 0, r*0.72, r*0.56, 0.25, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#78350f'; c2.lineWidth = 1.5; c2.stroke();
-      c2.fillStyle = '#78350f'; c2.beginPath(); c2.roundRect(-r*0.1, r*0.42, r*0.75, r*0.18, 4); c2.fill();
-      c2.fillStyle = '#b45309'; c2.beginPath(); c2.ellipse(r*0.72, -r*0.54, r*0.34, r*0.26, 0, 0, Math.PI*2); c2.fill(); c2.stroke();
-      c2.beginPath(); c2.ellipse(r*0.58, -r*0.92, r*0.09, r*0.24, -0.2, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.ellipse(r*0.78, -r*0.92, r*0.09, r*0.24, 0.15, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#1e293b'; c2.beginPath(); c2.arc(r*0.86, -r*0.58, r*0.055, 0, Math.PI*2); c2.fill();
-      c2.restore();
-    } else if(mount.type === 'three_tail_dog'){
-      const wag = Math.sin(time * 10) * 0.25;
-      for(let ti=-1; ti<=1; ti++){
-        c2.save();
-        c2.translate(-r*0.95, -r*0.05);
-        c2.rotate(-0.45 + ti*0.36 + wag*(ti===0?1:-0.8));
-        c2.strokeStyle = ti === 0 ? '#f59e0b' : (ti < 0 ? '#d97706' : '#b45309');
-        c2.lineWidth = 4.5; c2.lineCap = 'round';
-        c2.beginPath(); c2.moveTo(0, 0); c2.quadraticCurveTo(-r*0.45, -r*0.25, -r*0.72, -r*0.08); c2.stroke();
-        c2.restore();
-      }
-      c2.strokeStyle = '#92400e'; c2.lineWidth = 4.2; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r*0.65, r*0.18); c2.lineTo(-r*0.75 + stride*0.7, r*0.58); c2.stroke();
-      c2.beginPath(); c2.moveTo(r*0.55, r*0.18); c2.lineTo(r*0.65 - stride*0.7, r*0.58); c2.stroke();
-      c2.fillStyle = '#d97706';
-      c2.beginPath(); c2.ellipse(0, r*0.02, r*1.05, r*0.46, 0, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#78350f'; c2.lineWidth = 1.6; c2.stroke();
-      c2.fillStyle = '#fde68a';
-      c2.beginPath(); c2.ellipse(r*0.08, r*0.12, r*0.62, r*0.24, 0, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#ef4444'; c2.lineWidth = 3;
-      c2.beginPath(); c2.moveTo(r*0.62, -r*0.25); c2.lineTo(r*0.72, r*0.15); c2.stroke();
-      c2.fillStyle = '#d97706';
-      c2.beginPath(); c2.arc(r*0.92, -r*0.28, r*0.44, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#78350f'; c2.lineWidth = 1.4; c2.stroke();
-      c2.fillStyle = '#92400e';
-      c2.beginPath(); c2.ellipse(r*0.74, -r*0.44, r*0.16, r*0.28, -0.35, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#fde68a';
-      c2.beginPath(); c2.ellipse(r*1.25, -r*0.22, r*0.22, r*0.15, 0, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#1e293b';
-      c2.beginPath(); c2.arc(r*1.42, -r*0.26, r*0.08, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.arc(r*1.04, -r*0.38, r*0.07, 0, Math.PI*2); c2.fill();
-      c2.restore();
-    } else if(mount.type === 'mattress'){
-      c2.fillStyle = 'rgba(129,140,248,0.28)';
-      c2.beginPath(); c2.ellipse(0, r * 0.56, r * 1.42, r * 0.22, 0, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = '#f8fafc';
-      c2.beginPath(); c2.roundRect(-r*1.25, -r*0.12, r*2.5, r*0.44, 8); c2.fill();
-      c2.strokeStyle = '#818cf8'; c2.lineWidth = 2; c2.stroke();
-      c2.fillStyle = '#c7d2fe';
-      c2.fillRect(-r*1.20, r*0.14, r*2.4, r*0.16);
-      c2.fillStyle = '#e0e7ff';
-      c2.beginPath(); c2.roundRect(r*0.45, -r*0.28, r*0.65, r*0.22, 6); c2.fill();
-      c2.strokeStyle = '#818cf8'; c2.lineWidth = 1.2; c2.stroke();
-      c2.restore();
-    } else if(isMoto){
-      c2.fillStyle = mount.mane + '55';
-      c2.beginPath(); c2.ellipse(0, r * 0.56, r * 1.38, r * 0.22, 0, 0, Math.PI * 2); c2.fill();
-      if(moveAmp > 0){
-        const exLen = r * (0.55 + Math.sin(time * 30) * 0.20);
-        const exG = c2.createLinearGradient(-r * 1.25, 0, -r * 1.25 - exLen, 0);
-        exG.addColorStop(0, '#fff'); exG.addColorStop(0.35, '#ffd740'); exG.addColorStop(0.7, '#ff1744'); exG.addColorStop(1, 'rgba(0,0,0,0)');
-        c2.fillStyle = exG;
-        c2.beginPath(); c2.moveTo(-r * 1.20, r * 0.06); c2.lineTo(-r * 1.20 - exLen, r * 0.14); c2.lineTo(-r * 1.20, r * 0.24); c2.closePath(); c2.fill();
-      }
-      const wheelRot = walk * 2.8;
-      for(const wx of [-r * 0.86, r * 0.88]){
-        c2.save(); c2.translate(wx, r * 0.28); c2.rotate(wheelRot);
-        c2.fillStyle = '#090d16'; c2.beginPath(); c2.arc(0, 0, r * 0.34, 0, Math.PI * 2); c2.fill();
-        c2.strokeStyle = mount.accent; c2.lineWidth = 2.2; c2.stroke();
-        c2.strokeStyle = mount.mane; c2.lineWidth = 1.4;
-        c2.beginPath(); c2.moveTo(-r * 0.22, 0); c2.lineTo(r * 0.22, 0); c2.moveTo(0, -r * 0.22); c2.lineTo(0, r * 0.22); c2.stroke();
-        c2.fillStyle = '#fff'; c2.beginPath(); c2.arc(0, 0, r * 0.08, 0, Math.PI * 2); c2.fill();
-        c2.restore();
-      }
-      c2.fillStyle = '#94a3b8';
-      c2.beginPath(); c2.moveTo(-r * 1.22, r * 0.10); c2.lineTo(-r * 0.55, r * 0.24); c2.lineTo(-r * 0.55, r * 0.32); c2.lineTo(-r * 1.22, r * 0.22); c2.closePath(); c2.fill();
-      const motoG = c2.createLinearGradient(-r * 1.1, -r * 0.35, r * 1.1, r * 0.32);
-      motoG.addColorStop(0, mount.accent); motoG.addColorStop(0.35, mount.mane); motoG.addColorStop(1, '#450a0a');
-      c2.fillStyle = motoG;
-      c2.beginPath();
-      c2.moveTo(-r * 1.08, -r * 0.08);
-      c2.lineTo(-r * 0.52, -r * 0.20);
-      c2.quadraticCurveTo(r * 0.05, -r * 0.42, r * 0.55, -r * 0.32);
-      c2.lineTo(r * 1.12, -r * 0.05);
-      c2.lineTo(r * 0.85, r * 0.22);
-      c2.lineTo(-r * 0.68, r * 0.22);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 1.5; c2.stroke();
-      c2.strokeStyle = '#e2e8f0'; c2.lineWidth = 3.2; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(r * 0.56, -r * 0.34); c2.lineTo(r * 0.88, r * 0.28); c2.stroke();
-      c2.fillStyle = 'rgba(125,211,252,0.85)';
-      c2.beginPath(); c2.moveTo(r * 0.48, -r * 0.34); c2.lineTo(r * 0.82, -r * 0.52); c2.lineTo(r * 0.96, -r * 0.24); c2.closePath(); c2.fill();
-      c2.fillStyle = '#fef08a';
-      c2.beginPath(); c2.ellipse(r * 1.06, -r * 0.08, r * 0.14, r * 0.08, 0.2, 0, Math.PI * 2); c2.fill();
-      c2.restore();
-    } else if(isCar){
-      c2.fillStyle = mount.accent + '44';
-      c2.beginPath(); c2.ellipse(0, r * 0.55, r * 1.48, r * 0.25, 0, 0, Math.PI * 2); c2.fill();
-      if(moveAmp > 0){
-        const exLen = r * (0.45 + Math.sin(time * 28) * 0.18);
-        const exG = c2.createLinearGradient(-r * 1.35, 0, -r * 1.35 - exLen, 0);
-        exG.addColorStop(0, '#fff'); exG.addColorStop(0.4, mount.accent); exG.addColorStop(1, 'rgba(0,0,0,0)');
-        c2.fillStyle = exG;
-        c2.beginPath(); c2.moveTo(-r * 1.32, r * 0.08); c2.lineTo(-r * 1.32 - exLen, r * 0.14); c2.lineTo(-r * 1.32, r * 0.22); c2.closePath(); c2.fill();
-      }
-      const carG = c2.createLinearGradient(-r * 1.3, -r * 0.35, r * 1.3, r * 0.4);
-      carG.addColorStop(0, mount.body); carG.addColorStop(0.5, lightenColor(mount.body, 34)); carG.addColorStop(1, '#111');
-      c2.fillStyle = carG;
-      c2.beginPath();
-      c2.moveTo(-r * 1.38, r * 0.26); c2.lineTo(-r * 1.28, -r * 0.18); c2.lineTo(-r * 0.58, -r * 0.32);
-      c2.lineTo(r * 0.42, -r * 0.28); c2.lineTo(r * 1.28, -r * 0.04); c2.lineTo(r * 1.40, r * 0.26);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 1.6; c2.stroke();
-      c2.fillStyle = 'rgba(128,216,255,0.82)';
-      c2.beginPath(); c2.moveTo(r * 0.28, -r * 0.26); c2.lineTo(r * 0.58, -r * 0.44); c2.lineTo(r * 0.82, -r * 0.14); c2.lineTo(r * 0.42, -r * 0.14); c2.closePath(); c2.fill();
-      c2.fillStyle = mount.mane;
-      c2.fillRect(-r * 1.44, -r * 0.38, r * 0.26, r * 0.12);
-      c2.fillStyle = '#fff59d';
-      c2.fillRect(r * 1.24, r * 0.0, r * 0.16, r * 0.11);
-      const wheelRot = walk * 2.4;
-      for(const wx of [-r * 0.80, r * 0.80]){
-        c2.save(); c2.translate(wx, r * 0.28); c2.rotate(wheelRot);
-        c2.fillStyle = '#111'; c2.beginPath(); c2.arc(0, 0, r * 0.32, 0, Math.PI * 2); c2.fill();
-        c2.strokeStyle = mount.accent; c2.lineWidth = 2; c2.stroke();
-        c2.fillStyle = mount.mane; c2.beginPath(); c2.arc(0, 0, r * 0.12, 0, Math.PI * 2); c2.fill();
-        c2.restore();
-      }
-      c2.restore();
-    } else {
-      c2.strokeStyle = mount.mane; c2.lineWidth = 4.5; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r * 1.0, -r * 0.1); c2.quadraticCurveTo(-r * 1.55 - moveAmp * r * 0.25, r * 0.06 + Math.sin(time * 9 + walk * 0.3) * 5, -r * 1.38 - moveAmp * r * 0.2, r * 0.50); c2.stroke();
-      const mLegs = [
-        { lx:-r*0.64, phase:-stride, back:true },
-        { lx: r*0.44, phase: stride, back:true },
-        { lx:-r*0.42, phase: stride*0.85, back:false },
-        { lx: r*0.68, phase:-stride*0.85, back:false }
-      ];
-      const mUp = r * 0.34, mLow = r * 0.34;
-      for(const ml of mLegs){
-        const upAng = moveAmp ? (ml.phase * 0.58) : (ml.lx > 0 ? -0.06 : 0.08);
-        const lowAng = moveAmp ? (ml.lx > 0 ? Math.max(0, -ml.phase) * 0.65 : -Math.max(0, ml.phase) * 0.55) : 0.06;
-        c2.save();
-        c2.translate(ml.lx, r * 0.12);
-        c2.rotate(upAng);
-        c2.fillStyle = ml.back ? darkenColor(mount.body, 22) : mount.body;
-        c2.beginPath(); c2.moveTo(-3.8, 0); c2.lineTo(-2.6, mUp); c2.lineTo(2.6, mUp); c2.lineTo(3.8, 0); c2.closePath(); c2.fill();
-        c2.translate(0, mUp);
-        c2.rotate(lowAng);
-        c2.fillStyle = ml.back ? darkenColor(mount.body, 28) : darkenColor(mount.body, 8);
-        c2.beginPath(); c2.moveTo(-2.6, 0); c2.lineTo(-2.2, mLow); c2.lineTo(2.2, mLow); c2.lineTo(2.6, 0); c2.closePath(); c2.fill();
-        c2.fillStyle = '#181818';
-        c2.beginPath(); c2.roundRect(-3.0, mLow - 2, 6.5, 4.5, 2); c2.fill();
-        c2.restore();
-      }
-      const mGrad = c2.createLinearGradient(-r, -r * 0.4, r, r * 0.4);
-      mGrad.addColorStop(0, mount.body); mGrad.addColorStop(0.55, lightenColor(mount.body, 26)); mGrad.addColorStop(1, mount.body);
-      c2.fillStyle = mGrad;
-      c2.beginPath(); c2.ellipse(0, 0, r * 1.08, r * 0.45, 0, 0, Math.PI * 2); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 1.4; c2.stroke();
-      const headBob = moveAmp * Math.sin(walk * 1.15) * 0.09 + Math.sin(time * 3.5) * 0.03;
-      c2.save();
-      c2.translate(r * 0.65, -r * 0.08);
-      c2.rotate(headBob);
-      c2.fillStyle = mount.body;
-      c2.beginPath(); c2.moveTo(-r * 0.10, 0); c2.lineTo(r * 0.40, -r * 0.68); c2.lineTo(r * 0.68, -r * 0.48); c2.lineTo(r * 0.28, r * 0.18); c2.closePath(); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 1.2; c2.stroke();
-      c2.fillStyle = mount.body;
-      c2.beginPath(); c2.moveTo(r * 0.36, -r * 0.68); c2.lineTo(r * 0.78, -r * 0.56); c2.lineTo(r * 0.72, -r * 0.36); c2.lineTo(r * 0.32, -r * 0.44); c2.closePath(); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 1.0; c2.stroke();
-      c2.strokeStyle = mount.mane; c2.lineWidth = 4;
-      c2.beginPath(); c2.moveTo(-r * 0.10, -r * 0.14); c2.quadraticCurveTo(r * 0.15, -r * 0.48, r * 0.38, -r * 0.72); c2.stroke();
-      c2.fillStyle = mount.currency === 'diamond' ? mount.accent : '#fff';
-      c2.beginPath(); c2.arc(r * 0.56, -r * 0.54, 2.2, 0, Math.PI * 2); c2.fill();
-      if(mount.type === 'dragon'){
-        c2.fillStyle = mount.accent;
-        c2.beginPath(); c2.moveTo(r * 0.34, -r * 0.64); c2.lineTo(r * 0.10, -r * 1.05); c2.lineTo(r * 0.44, -r * 0.70); c2.fill();
-        c2.beginPath(); c2.moveTo(r * 0.50, -r * 0.62); c2.lineTo(r * 0.40, -r * 1.02); c2.lineTo(r * 0.62, -r * 0.64); c2.fill();
-      }
-      c2.restore();
-      c2.fillStyle = '#5d4037';
-      c2.beginPath();
-      c2.moveTo(-r * 0.38, -r * 0.32); c2.quadraticCurveTo(0, -r * 0.56, r * 0.36, -r * 0.32);
-      c2.lineTo(r * 0.32, -r * 0.16); c2.quadraticCurveTo(0, -r * 0.32, -r * 0.32, -r * 0.16);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = '#ffd54f'; c2.lineWidth = 1; c2.stroke();
-      c2.restore();
-    }
-  }
-
-  if(overrideOpts && overrideOpts.mountOnly) return;
-
-  // Dinâmica corporal orgânica (bob de corrida + respiração + inclinação de combate)
-  const runBob = moveAmp * (-Math.abs(stride) * 2.8 + 1.1);
-  const idleBob = (1 - moveAmp) * (breathe * 1.35);
-  const baseY = y + (mount ? 0 : runBob) + idleBob + riderOffsetY;
-  const torsoTilt = isFrontBackView
-    ? (side * 0.02 + atkSwing * 0.06)
-    : (side * (moveAmp * 0.09 + (1 - moveAmp) * (0.025 + breathe * 0.015) + atkSwing * 0.18 + riderLeanExtra));
-  const torsoTwist = stride * moveAmp * 0.07 + side * atkSwing * 0.14;
-
+  // Boneco 2D cartoon removido por completo: renderiza apenas sombra sutil no chão
   c2.save();
-  c2.translate(x, baseY);
-  c2.rotate(torsoTilt);
-
-  const frC1 = isFem ? '#fdf4ff' : '#fff59d';
-  const frC2 = isFem ? '#e879f9' : '#ff9100';
-  const frC3 = isFem ? '#c026d3' : '#ff1744';
-  const frGlow = isFem ? 'rgba(217,70,239,0)' : 'rgba(255,23,68,0)';
-  const frEdge = isFem ? '#f9a8d4' : '#ffd740';
-  if(skin.isFirstRecharge && moveAmp > 0){
-    for(let tr = 1; tr <= 5; tr++){
-      const dist = tr * r * 0.36;
-      const waveY = Math.sin(time * 16 + tr * 1.4) * r * 0.12;
-      const alpha = Math.max(0.14, 0.76 - tr * 0.12);
-      c2.save();
-      c2.globalAlpha = alpha;
-      const fg = c2.createRadialGradient(-side * dist, r * 0.52 + waveY, 1, -side * dist, r * 0.52 + waveY, r * (0.42 - tr * 0.05));
-      fg.addColorStop(0, frC1); fg.addColorStop(0.45, frC2); fg.addColorStop(1, frGlow);
-      c2.fillStyle = fg;
-      c2.beginPath(); c2.arc(-side * dist, r * 0.52 + waveY, r * (0.42 - tr * 0.05), 0, Math.PI * 2); c2.fill();
-      c2.strokeStyle = tr % 2 === 0 ? frEdge : frC3;
-      c2.lineWidth = 2.2;
-      c2.beginPath();
-      c2.moveTo(-side * (dist * 0.5), -r * 0.25 + tr * r * 0.14);
-      c2.lineTo(-side * (dist + r * 0.45), -r * 0.22 + tr * r * 0.14 + waveY * 0.6);
-      c2.stroke();
-      c2.restore();
-    }
-  }
-
-  function drawHeroWings(){
-    const eqWing = (overrideOpts && overrideOpts.wingKey !== undefined) ? (WINGS[overrideOpts.wingKey] || null) : ((!genderOverride || genderOverride === ((typeof save !== 'undefined' && save.gender) || 'male')) ? getActiveWing() : null);
-    if(eqWing){
-      const flap = Math.sin(time * 6.8) * 0.18;
-      const flick = Math.sin(time * 17) * r * 0.11;
-      for(const ws of [-1, 1]){
-        c2.save();
-        c2.translate(ws * r * 0.24, -r * 0.20);
-        c2.rotate(ws * flap);
-        const wgOuter = c2.createLinearGradient(0, -r * 1.35, ws * r * 2.35, r * 0.65);
-        wgOuter.addColorStop(0, eqWing.outer); wgOuter.addColorStop(0.55, eqWing.mid); wgOuter.addColorStop(1, eqWing.glow);
-        c2.fillStyle = wgOuter;
-        c2.beginPath();
-        c2.moveTo(0, 0);
-        c2.quadraticCurveTo(ws * r * 0.95, -r * 1.65, ws * r * 2.25, -r * 1.05 + flick);
-        c2.quadraticCurveTo(ws * r * 1.68, -r * 0.45, ws * r * 2.15, -r * 0.18 - flick);
-        c2.quadraticCurveTo(ws * r * 1.55, r * 0.22, ws * r * 1.75, r * 0.52 + flick * 0.7);
-        c2.quadraticCurveTo(ws * r * 0.90, r * 0.58, 0, r * 0.22);
-        c2.closePath(); c2.fill();
-        const wgInner = c2.createLinearGradient(0, -r * 0.7, ws * r * 1.6, r * 0.35);
-        wgInner.addColorStop(0, eqWing.core); wgInner.addColorStop(0.5, eqWing.mid); wgInner.addColorStop(1, eqWing.glow);
-        c2.fillStyle = wgInner;
-        c2.beginPath();
-        c2.moveTo(0, 0);
-        c2.quadraticCurveTo(ws * r * 0.78, -r * 1.08, ws * r * 1.62, -r * 0.58 - flick * 0.7);
-        c2.quadraticCurveTo(ws * r * 1.18, r * 0.04, ws * r * 1.25, r * 0.30 + flick * 0.5);
-        c2.quadraticCurveTo(ws * r * 0.62, r * 0.36, 0, r * 0.15);
-        c2.closePath(); c2.fill();
-        c2.strokeStyle = eqWing.edge; c2.lineWidth = 1.4; c2.stroke();
-        c2.restore();
-      }
-      for(let sp = 0; sp < 6; sp++){
-        const ang = time * 3.4 + sp * 1.05;
-        const sx = Math.cos(ang) * r * 1.3;
-        const sy = Math.sin(ang) * r * 0.5 - ((time * 26 + sp * 12) % (r * 0.95));
-        c2.globalAlpha = 0.82;
-        c2.fillStyle = sp % 2 === 0 ? eqWing.edge : eqWing.mid;
-        c2.beginPath(); c2.arc(sx, sy, 2.3, 0, Math.PI * 2); c2.fill();
-      }
-      c2.globalAlpha = 1;
-    } else if(skin.isFirstRecharge){
-      const flap = Math.sin(time * 6.5) * 0.18;
-      const flick = Math.sin(time * 18) * r * 0.09;
-      for(const ws of [-1, 1]){
-        c2.save();
-        c2.translate(ws * r * 0.25, -r * 0.22);
-        c2.rotate(ws * flap);
-        const wgOuter = c2.createLinearGradient(0, -r * 1.2, ws * r * 2.2, r * 0.6);
-        wgOuter.addColorStop(0, frC3); wgOuter.addColorStop(0.55, isFem ? '#ec4899' : '#ff6d00'); wgOuter.addColorStop(1, frGlow);
-        c2.fillStyle = wgOuter;
-        c2.beginPath();
-        c2.moveTo(0, 0);
-        c2.quadraticCurveTo(ws * r * 1.0, -r * 1.55, ws * r * 2.15, -r * 0.95 + flick);
-        c2.quadraticCurveTo(ws * r * 1.65, -r * 0.35, ws * r * 2.0, -r * 0.15 - flick);
-        c2.quadraticCurveTo(ws * r * 1.45, r * 0.25, ws * r * 1.6, r * 0.48 + flick * 0.6);
-        c2.quadraticCurveTo(ws * r * 0.85, r * 0.55, 0, r * 0.22);
-        c2.closePath(); c2.fill();
-        const wgInner = c2.createLinearGradient(0, -r * 0.6, ws * r * 1.5, r * 0.3);
-        wgInner.addColorStop(0, frC1); wgInner.addColorStop(0.45, frC2); wgInner.addColorStop(1, frGlow);
-        c2.fillStyle = wgInner;
-        c2.beginPath();
-        c2.moveTo(0, 0);
-        c2.quadraticCurveTo(ws * r * 0.8, -r * 1.0, ws * r * 1.55, -r * 0.52 - flick * 0.7);
-        c2.quadraticCurveTo(ws * r * 1.15, r * 0.05, ws * r * 1.2, r * 0.28 + flick * 0.5);
-        c2.quadraticCurveTo(ws * r * 0.6, r * 0.35, 0, r * 0.15);
-        c2.closePath(); c2.fill();
-        c2.strokeStyle = frEdge; c2.lineWidth = 1.3; c2.stroke();
-        c2.restore();
-      }
-      for(let sp = 0; sp < 6; sp++){
-        const ang = time * 3.2 + sp * 1.05;
-        const sx = Math.cos(ang) * r * 1.25;
-        const sy = Math.sin(ang) * r * 0.55 - ((time * 24 + sp * 11) % (r * 0.9));
-        c2.globalAlpha = 0.78;
-        c2.fillStyle = sp % 2 === 0 ? frEdge : frC3;
-        c2.beginPath(); c2.arc(sx, sy, 2.3, 0, Math.PI * 2); c2.fill();
-      }
-      c2.globalAlpha = 1;
-    } else if(isDia){
-      const flap = Math.sin(time * 5.8) * 0.16;
-      for(const ws of [-1, 1]){
-        c2.save();
-        c2.translate(ws * r * 0.28, -r * 0.18);
-        c2.rotate(ws * flap);
-        const wg = c2.createLinearGradient(0, -r, ws * r * 1.9, r * 0.5);
-        wg.addColorStop(0, skin.accent); wg.addColorStop(0.55, skin.theme); wg.addColorStop(1, skin.body + '00');
-        c2.fillStyle = wg;
-        c2.beginPath();
-        c2.moveTo(0, 0);
-        c2.quadraticCurveTo(ws * r * 1.35, -r * 1.35, ws * r * 1.9, -r * 0.45);
-        c2.quadraticCurveTo(ws * r * 1.4, r * 0.25, ws * r * 0.85, r * 0.52);
-        c2.closePath(); c2.fill();
-        c2.strokeStyle = skin.accent; c2.lineWidth = 1.2; c2.stroke();
-        c2.restore();
-      }
-      if(skin.fx === 'lightning' || skin.fx === 'cosmic'){
-        c2.strokeStyle = skin.accent; c2.lineWidth = 1.8; c2.globalAlpha = 0.75;
-        c2.beginPath(); c2.ellipse(0, 0, r * 1.55, r * 0.62, time * 2.5, 0, Math.PI * 2); c2.stroke();
-        c2.globalAlpha = 1;
-      }
-    } else if(skinKey === 'dragon' || skinKey === 'radiant' || skin.price >= 2000){
-      for(const ws of [-1, 1]){
-        c2.fillStyle = skin.accent + '88';
-        c2.beginPath();
-        c2.moveTo(ws * r * 0.28, -r * 0.14);
-        c2.quadraticCurveTo(ws * r * 1.15, -r * 0.85, ws * r * 1.2, -r * 0.12);
-        c2.quadraticCurveTo(ws * r * 0.8, r * 0.28, ws * r * 0.28, r * 0.2);
-        c2.fill();
-      }
-    }
-  }
-
-  function drawHeroCape(){
-    const capeSway = Math.sin(time * 5.2 + walk * 0.5) * (3.5 + moveAmp * 3.8) - (isFrontBackView ? 0 : side * (2.5 + moveAmp * 4.5));
-    const capeGrad = c2.createLinearGradient(0, -r * 0.52, 0, r * 0.94);
-    capeGrad.addColorStop(0, skin.theme); capeGrad.addColorStop(0.65, darkenColor(skin.body, 28)); capeGrad.addColorStop(1, '#0b0f19');
-    c2.fillStyle = capeGrad;
-    c2.beginPath();
-    c2.moveTo(-r * 0.36, -r * 0.48);
-    c2.lineTo(r * 0.36, -r * 0.48);
-    c2.quadraticCurveTo(r * 0.62 + capeSway * 0.6, r * 0.25, r * 0.64 + capeSway, r * 0.88);
-    c2.quadraticCurveTo(capeSway * 0.8, r * 0.98, -r * 0.64 + capeSway, r * 0.88);
-    c2.quadraticCurveTo(-r * 0.62 + capeSway * 0.6, r * 0.25, -r * 0.36, -r * 0.48);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = skin.accent + '88'; c2.lineWidth = 1; c2.stroke();
-  }
-
-  if(!isBack){
-    drawHeroWings();
-    drawHeroCape();
-  }
-
-  // PERNAS HUMANAS REALISTAS (A PÉ OU MONTADO NAS MONTARIAS EM 360°)
-  if(!mount){
-    const legOrder = side >= 0 ? [-1, 1] : [1, -1];
-    for(const ls of legOrder){
-      const hipX = ls * r * 0.16;
-      const hipY = r * 0.24;
-      const legPhase = ls * stride;
-      const hipAng = moveAmp ? (legPhase * 0.58 - (isFrontBackView ? 0 : side * 0.05)) : (ls * -0.09 + breathe * 0.012);
-      const kneeBend = moveAmp
-        ? Math.max(0.06, (legPhase < 0 ? -legPhase * 0.95 : legPhase * 0.22) * (isFrontBackView ? 1 : side))
-        : (ls * 0.09);
-      const thighLen = r * 0.34;
-      const shinLen = r * 0.33;
-
-      c2.save();
-      c2.translate(hipX, hipY);
-      c2.rotate(hipAng);
-
-      const thighG = c2.createLinearGradient(-r * 0.11, 0, r * 0.11, thighLen);
-      if(isFem){
-        thighG.addColorStop(0, lightenColor(skin.skin, 12)); thighG.addColorStop(1, darkenColor(skin.skin, 18));
-      } else {
-        thighG.addColorStop(0, lightenColor(skin.pants, 24)); thighG.addColorStop(1, darkenColor(skin.pants, 28));
-      }
-      c2.fillStyle = thighG;
-      c2.beginPath();
-      c2.moveTo(-r * 0.105, 0); c2.quadraticCurveTo(-r * 0.115, thighLen * 0.48, -r * 0.075, thighLen);
-      c2.lineTo(r * 0.075, thighLen); c2.quadraticCurveTo(r * 0.115, thighLen * 0.48, r * 0.105, 0);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = 'rgba(0,0,0,0.45)'; c2.lineWidth = 0.85; c2.stroke();
-
-      c2.translate(0, thighLen);
-      c2.rotate(kneeBend);
-      const shinG = c2.createLinearGradient(-r * 0.09, 0, r * 0.09, shinLen);
-      if(isFem){
-        shinG.addColorStop(0, lightenColor(skin.body, 22)); shinG.addColorStop(1, darkenColor(skin.body, 36));
-      } else {
-        shinG.addColorStop(0, '#546e7a'); shinG.addColorStop(0.5, '#37474f'); shinG.addColorStop(1, '#182026');
-      }
-      c2.fillStyle = shinG;
-      c2.beginPath();
-      c2.moveTo(-r * 0.085, 0); c2.quadraticCurveTo(-r * 0.09, shinLen * 0.4, -r * 0.065, shinLen);
-      c2.lineTo(r * 0.07, shinLen); c2.quadraticCurveTo(r * 0.09, shinLen * 0.4, r * 0.085, 0);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = skin.accent + '99'; c2.lineWidth = 0.9; c2.stroke();
-
-      c2.fillStyle = skin.accent;
-      c2.beginPath(); c2.ellipse((isFrontBackView ? 0 : side * r * 0.02), 0, r * 0.095, r * 0.06, 0, 0, Math.PI * 2); c2.fill();
-      c2.strokeStyle = '#111'; c2.lineWidth = 0.85; c2.stroke();
-
-      c2.translate(0, shinLen - r * 0.02);
-      c2.rotate(-hipAng * 0.45 - kneeBend * 0.55);
-      const footG = c2.createLinearGradient(0, 0, 0, r * 0.15);
-      footG.addColorStop(0, isFem ? skin.body : '#37474f'); footG.addColorStop(1, '#090d16');
-      c2.fillStyle = footG;
-      c2.beginPath();
-      if(isFrontBackView){
-        c2.ellipse(0, r * 0.06, r * 0.11, r * 0.07, 0, 0, Math.PI * 2);
-      } else {
-        c2.moveTo(-r * 0.08, 0); c2.lineTo(side * r * 0.18, r * 0.045);
-        c2.quadraticCurveTo(side * r * 0.21, r * 0.125, side * r * 0.14, r * 0.14);
-        c2.lineTo(-r * 0.09, r * 0.14); c2.closePath();
-      }
-      c2.fill();
-      c2.strokeStyle = skin.accent + '88'; c2.lineWidth = 0.85; c2.stroke();
-      c2.restore();
-    }
-  } else if(mount.type !== 'car' && mount.type !== 'train') {
-    if(isFrontBackView){
-      // AMBAS AS PERNAS ABERTAS MONTADAS NOS LADOS DA MONTARIA (FRENTE / COSTAS)
-      for(const ls of [-1, 1]){
-        c2.save();
-        c2.translate(ls * r * 0.20, r * 0.22);
-        c2.fillStyle = isFem ? skin.skin : skin.pants;
-        c2.beginPath();
-        c2.moveTo(-ls * r * 0.06, 0); c2.lineTo(ls * r * 0.24, r * 0.10);
-        c2.lineTo(ls * r * 0.20, r * 0.26); c2.lineTo(-ls * r * 0.08, r * 0.16);
-        c2.closePath(); c2.fill();
-        c2.fillStyle = isFem ? skin.body : '#263238';
-        c2.beginPath();
-        c2.moveTo(ls * r * 0.22, r * 0.14); c2.lineTo(ls * r * 0.18, r * 0.44);
-        c2.lineTo(ls * r * 0.05, r * 0.43); c2.lineTo(ls * r * 0.11, r * 0.20);
-        c2.closePath(); c2.fill();
-        c2.fillStyle = skin.accent;
-        c2.beginPath(); c2.arc(ls * r * 0.20, r * 0.17, r * 0.06, 0, Math.PI * 2); c2.fill();
-        c2.fillStyle = '#111';
-        c2.beginPath(); c2.ellipse(ls * r * 0.12, r * 0.45, r * 0.095, r * 0.055, 0, 0, Math.PI * 2); c2.fill();
-        c2.restore();
-      }
-    } else {
-      // PERNA MONTADA ALINHADA NA LATERAL DA MONTARIA (ESQUERDA / DIREITA)
-      c2.save();
-      c2.translate(side * r * 0.02, r * 0.22);
-      c2.fillStyle = isFem ? skin.skin : skin.pants;
-      c2.beginPath();
-      c2.moveTo(-side * r * 0.09, 0); c2.lineTo(side * r * 0.25, r * 0.14);
-      c2.lineTo(side * r * 0.19, r * 0.28); c2.lineTo(-side * r * 0.11, r * 0.14);
-      c2.closePath(); c2.fill();
-      c2.fillStyle = isFem ? skin.body : '#263238';
-      c2.beginPath();
-      c2.moveTo(side * r * 0.24, r * 0.15); c2.lineTo(side * r * 0.14, r * 0.43);
-      c2.lineTo(side * r * 0.01, r * 0.41); c2.lineTo(side * r * 0.14, r * 0.20);
-      c2.closePath(); c2.fill();
-      c2.fillStyle = skin.accent;
-      c2.beginPath(); c2.arc(side * r * 0.21, r * 0.18, r * 0.065, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = '#111';
-      c2.beginPath(); c2.ellipse(side * r * 0.15, r * 0.44, r * 0.115, r * 0.05, 0, 0, Math.PI * 2); c2.fill();
-      c2.restore();
-    }
-  }
-
-  // BRAÇO TRASEIRO ARTICULADO
-  const armUpLen = r * 0.28;
-  const armLowLen = r * 0.27;
-  let backShAng = -side * (moveAmp ? stride * 0.56 : (0.14 + breathe * 0.03)) - side * atkSwing * 0.35;
-  let backElbAng = side * (0.48 + moveAmp * Math.max(0, stride * 0.35) + atkSwing * 0.35);
-  if(cls === 'tank' && atkSwing > 0.05){
-    backShAng = side * (-0.35 + atkSwing * 0.45);
-    backElbAng = side * 0.65;
-  } else if(cls === 'archer' && atkSwing > 0.05){
-    backShAng = -side * (0.55 + atkSwing * 0.45);
-    backElbAng = side * (0.85 - atkSwing * 0.3);
-  } else if(cls === 'mage' && atkSwing > 0.05){
-    backShAng = side * (-0.65 - atkSwing * 0.4);
-    backElbAng = side * 0.35;
-  }
-
-  function drawBackArm(){
-    c2.save();
-    c2.translate(-side * r * 0.39, -r * 0.36);
-    c2.rotate(backShAng);
-    c2.fillStyle = darkenColor(skin.body, 14);
-    c2.beginPath();
-    c2.moveTo(-r * 0.095, 0); c2.lineTo(-r * 0.075, armUpLen);
-    c2.lineTo(r * 0.075, armUpLen); c2.lineTo(r * 0.095, 0);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = '#111'; c2.lineWidth = 0.85; c2.stroke();
-    c2.translate(0, armUpLen);
-    c2.rotate(backElbAng);
-    c2.fillStyle = skin.accent;
-    c2.beginPath(); c2.arc(0, 0, r * 0.075, 0, Math.PI * 2); c2.fill();
-    c2.fillStyle = skin.body;
-    c2.beginPath();
-    c2.moveTo(-r * 0.08, 0); c2.lineTo(-r * 0.062, armLowLen);
-    c2.lineTo(r * 0.062, armLowLen); c2.lineTo(r * 0.08, 0);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = skin.accent + '88'; c2.lineWidth = 0.85; c2.stroke();
-    c2.fillStyle = skin.skin;
-    c2.beginPath(); c2.arc(0, armLowLen + r * 0.03, r * 0.088, 0, Math.PI * 2); c2.fill();
-
-    if(cls === 'tank'){
-      c2.save();
-      c2.translate(side * r * 0.08, armLowLen * 0.72);
-      const shG = c2.createLinearGradient(-r * 0.30, -r * 0.42, r * 0.30, r * 0.42);
-      shG.addColorStop(0, lightenColor(skin.accent, 28)); shG.addColorStop(0.5, skin.body); shG.addColorStop(1, darkenColor(skin.body, 40));
-      c2.fillStyle = shG;
-      c2.beginPath();
-      c2.moveTo(-r * 0.28, -r * 0.36); c2.quadraticCurveTo(0, -r * 0.42, r * 0.28, -r * 0.36);
-      c2.lineTo(r * 0.25, r * 0.08); c2.quadraticCurveTo(0, r * 0.44, 0, r * 0.44);
-      c2.quadraticCurveTo(0, r * 0.44, -r * 0.25, r * 0.08);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = '#e2e8f0'; c2.lineWidth = 1.8; c2.stroke();
-      c2.strokeStyle = '#ffd54f'; c2.lineWidth = 1.0;
-      c2.beginPath(); c2.moveTo(0, -r * 0.26); c2.lineTo(0, r * 0.28); c2.moveTo(-r * 0.16, -r * 0.06); c2.lineTo(r * 0.16, -r * 0.06); c2.stroke();
-      c2.fillStyle = '#ffd54f'; c2.beginPath(); c2.arc(0, -r * 0.06, r * 0.075, 0, Math.PI * 2); c2.fill();
-      c2.restore();
-    } else if(cls === 'mage' && atkSwing > 0.08){
-      const mgG = c2.createRadialGradient(0, armLowLen + r * 0.04, 1, 0, armLowLen + r * 0.04, r * 0.34);
-      mgG.addColorStop(0, '#fff'); mgG.addColorStop(0.45, skin.accent); mgG.addColorStop(1, skin.theme + '00');
-      c2.fillStyle = mgG;
-      c2.beginPath(); c2.arc(0, armLowLen + r * 0.04, r * 0.34, 0, Math.PI * 2); c2.fill();
-    }
-    c2.restore();
-  }
-
-  const wepCol = eqWep && TIERS[eqWep.tier] ? TIERS[eqWep.tier].color : '#ffd54f';
-  let frontShAng = side * (moveAmp ? stride * 0.54 : (-0.18 + breathe * 0.03)) - side * atkSwing * 1.25;
-  let frontElbAng = -side * (0.48 + moveAmp * Math.max(0, -stride * 0.32) + atkSwing * 0.55);
-  if(cls === 'archer'){
-    frontShAng = -side * (1.05 + atkSwing * 0.40 + (moveAmp ? stride * 0.08 : breathe * 0.02));
-    frontElbAng = -side * (0.18 - atkSwing * 0.10);
-  } else if(cls === 'mage' && atkSwing > 0.05){
-    frontShAng = -side * (0.75 + atkSwing * 0.65);
-    frontElbAng = -side * 0.35;
-  }
-
-  function drawFrontArmAndWeapon(){
-    c2.save();
-    c2.translate(side * r * 0.39, -r * 0.36);
-    c2.rotate(frontShAng);
-    c2.fillStyle = lightenColor(skin.body, 8);
-    c2.beginPath();
-    c2.moveTo(-r * 0.095, 0); c2.lineTo(-r * 0.075, armUpLen);
-    c2.lineTo(r * 0.075, armUpLen); c2.lineTo(r * 0.095, 0);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = '#111'; c2.lineWidth = 0.85; c2.stroke();
-    c2.translate(0, armUpLen);
-    c2.rotate(frontElbAng);
-    c2.fillStyle = skin.accent;
-    c2.beginPath(); c2.arc(0, 0, r * 0.078, 0, Math.PI * 2); c2.fill();
-    c2.fillStyle = skin.body;
-    c2.beginPath();
-    c2.moveTo(-r * 0.08, 0); c2.lineTo(-r * 0.062, armLowLen);
-    c2.lineTo(r * 0.062, armLowLen); c2.lineTo(r * 0.08, 0);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = skin.accent + 'aa'; c2.lineWidth = 0.85; c2.stroke();
-    c2.fillStyle = skin.skin;
-    c2.beginPath(); c2.arc(0, armLowLen + r * 0.03, r * 0.09, 0, Math.PI * 2); c2.fill();
-
-    c2.translate(0, armLowLen + r * 0.02);
-    if(cls === 'archer'){
-      c2.rotate(-(frontShAng + frontElbAng));
-      if(side < 0) c2.scale(-1, 1);
-      const drawPull = (0.12 + atkSwing * 0.32) * r;
-      const bowR = r * 0.72;
-      const tipX = 2 + Math.cos(1.32) * bowR;
-      const tipY = Math.sin(1.32) * bowR;
-      c2.strokeStyle = '#78350f'; c2.lineWidth = 5.2; c2.lineCap = 'round';
-      c2.beginPath(); c2.arc(2, 0, bowR, -Math.PI * 0.43, Math.PI * 0.43); c2.stroke();
-      c2.strokeStyle = wepCol; c2.lineWidth = 2.4;
-      c2.beginPath(); c2.arc(2.5, 0, bowR, -Math.PI * 0.41, Math.PI * 0.41); c2.stroke();
-      c2.fillStyle = '#fbbf24';
-      c2.beginPath(); c2.arc(tipX, -tipY, 3.0, 0, Math.PI*2); c2.fill();
-      c2.beginPath(); c2.arc(tipX, tipY, 3.0, 0, Math.PI*2); c2.fill();
-      c2.fillStyle = '#38bdf8'; c2.beginPath(); c2.arc(2.5 + bowR, 0, 3.2, 0, Math.PI*2); c2.fill();
-      c2.strokeStyle = '#e0f2fe'; c2.lineWidth = 1.6;
-      c2.beginPath(); c2.moveTo(tipX, -tipY); c2.lineTo(tipX - drawPull, 0); c2.lineTo(tipX, tipY); c2.stroke();
-      const arrowStart = tipX - drawPull;
-      const arrowTip = bowR + r * 0.62 - drawPull * 0.35;
-      c2.strokeStyle = '#fef08a'; c2.lineWidth = 2.4;
-      c2.beginPath(); c2.moveTo(arrowStart, 0); c2.lineTo(arrowTip, 0); c2.stroke();
-      c2.fillStyle = '#f87171';
-      c2.beginPath(); c2.moveTo(arrowStart, 0); c2.lineTo(arrowStart - r*0.14, -4); c2.lineTo(arrowStart + r*0.04, 0); c2.lineTo(arrowStart - r*0.14, 4); c2.closePath(); c2.fill();
-      c2.fillStyle = wepCol;
-      c2.beginPath(); c2.moveTo(arrowTip + r*0.16, 0); c2.lineTo(arrowTip - r*0.08, -5); c2.lineTo(arrowTip - r*0.08, 5); c2.closePath(); c2.fill();
-    } else if(cls === 'tank'){
-      c2.fillStyle = '#451a03'; c2.fillRect(-2.2, -r * 0.14, 4.4, r * 0.30);
-      c2.fillStyle = '#fbbf24'; c2.beginPath(); c2.arc(0, r * 0.16, 3.2, 0, Math.PI * 2); c2.fill();
-      c2.beginPath();
-      c2.moveTo(-r * 0.24, -r * 0.20); c2.lineTo(0, -r * 0.12); c2.lineTo(r * 0.24, -r * 0.20);
-      c2.lineTo(r * 0.18, -r * 0.10); c2.lineTo(-r * 0.18, -r * 0.10); c2.closePath(); c2.fill();
-      c2.fillStyle = '#38bdf8'; c2.beginPath(); c2.arc(0, -r * 0.15, 2.4, 0, Math.PI * 2); c2.fill();
-      const bladeG = c2.createLinearGradient(-r * 0.13, -r * 1.32, r * 0.13, -r * 0.16);
-      bladeG.addColorStop(0, '#ffffff'); bladeG.addColorStop(0.45, '#e2e8f0'); bladeG.addColorStop(1, wepCol);
-      c2.fillStyle = bladeG;
-      c2.beginPath();
-      c2.moveTo(0, -r * 1.35); c2.lineTo(r * 0.12, -r * 1.06); c2.lineTo(r * 0.105, -r * 0.16);
-      c2.lineTo(-r * 0.105, -r * 0.16); c2.lineTo(-r * 0.12, -r * 1.06); c2.closePath(); c2.fill();
-      c2.strokeStyle = wepCol; c2.lineWidth = 1.25; c2.stroke();
-      c2.strokeStyle = '#38bdf8'; c2.lineWidth = 1.2;
-      c2.beginPath(); c2.moveTo(0, -r * 1.02); c2.lineTo(0, -r * 0.24); c2.stroke();
-    } else {
-      const staffG = c2.createLinearGradient(-3, 0, 3, 0);
-      staffG.addColorStop(0, '#451a03'); staffG.addColorStop(0.5, '#92400e'); staffG.addColorStop(1, '#451a03');
-      c2.fillStyle = staffG; c2.fillRect(-2.4, -r * 1.18, 4.8, r * 1.50);
-      c2.strokeStyle = '#fbbf24'; c2.lineWidth = 2.0;
-      c2.beginPath(); c2.arc(0, -r * 1.26, r * 0.26, Math.PI * 0.15, Math.PI * 0.85); c2.stroke();
-      c2.beginPath(); c2.moveTo(-r*0.26, -r*1.28); c2.quadraticCurveTo(-r*0.36, -r*1.46, -r*0.18, -r*1.52); c2.stroke();
-      c2.beginPath(); c2.moveTo(r*0.26, -r*1.28); c2.quadraticCurveTo(r*0.36, -r*1.46, r*0.18, -r*1.52); c2.stroke();
-      const floatY = -r * 1.36 + Math.sin(time * 5) * 1.8;
-      const orbR = r * (0.30 + atkSwing * 0.24);
-      const orbG = c2.createRadialGradient(0, floatY, 1, 0, floatY, orbR * 1.8);
-      orbG.addColorStop(0, '#fff'); orbG.addColorStop(0.45, wepCol); orbG.addColorStop(1, wepCol + '00');
-      c2.fillStyle = orbG;
-      c2.beginPath(); c2.arc(0, floatY, orbR * 1.8, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = '#e0f2fe';
-      c2.beginPath();
-      c2.moveTo(0, floatY - r * 0.16); c2.lineTo(r * 0.11, floatY); c2.lineTo(0, floatY + r * 0.16); c2.lineTo(-r * 0.11, floatY);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = '#38bdf8'; c2.lineWidth = 1.1; c2.stroke();
-    }
-    c2.restore();
-  }
-
-  if(!isBack) drawBackArm();
-  else drawFrontArmAndWeapon();
-
-  // TRONCO HUMANO ATLÉTICO COM ARMADURA EM CAMADAS
-  c2.save();
-  c2.scale(1 - Math.abs(torsoTwist) * 0.12, 1);
-  const bodyGrad = c2.createLinearGradient(-r * 0.45, -r * 0.50, r * 0.45, r * 0.35);
-  bodyGrad.addColorStop(0, lightenColor(skin.body, 34));
-  bodyGrad.addColorStop(0.55, skin.body);
-  bodyGrad.addColorStop(1, darkenColor(skin.body, 40));
-  c2.fillStyle = bodyGrad;
-  if(isFem){
-    c2.beginPath();
-    c2.moveTo(-r * 0.36, -r * 0.48);
-    c2.quadraticCurveTo(0, -r * 0.52, r * 0.36, -r * 0.48);
-    c2.bezierCurveTo(r * 0.35, -r * 0.22, r * 0.23, -r * 0.05, r * 0.24, r * 0.08);
-    c2.quadraticCurveTo(r * 0.44, r * 0.26, r * 0.48, r * 0.46);
-    c2.quadraticCurveTo(0, r * 0.56, -r * 0.48, r * 0.46);
-    c2.quadraticCurveTo(-r * 0.44, r * 0.26, -r * 0.24, r * 0.08);
-    c2.bezierCurveTo(-r * 0.23, -r * 0.05, -r * 0.35, -r * 0.22, -r * 0.36, -r * 0.48);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = skin.accent; c2.lineWidth = 1.2; c2.stroke();
-  } else {
-    c2.beginPath();
-    c2.moveTo(-r * 0.43, -r * 0.49);
-    c2.quadraticCurveTo(0, -r * 0.54, r * 0.43, -r * 0.49);
-    c2.bezierCurveTo(r * 0.41, -r * 0.18, r * 0.30, r * 0.08, r * 0.29, r * 0.22);
-    c2.lineTo(r * 0.36, r * 0.38);
-    c2.quadraticCurveTo(0, r * 0.45, -r * 0.36, r * 0.38);
-    c2.lineTo(-r * 0.29, r * 0.22);
-    c2.bezierCurveTo(-r * 0.30, r * 0.08, -r * 0.41, -r * 0.18, -r * 0.43, -r * 0.49);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = '#111827'; c2.lineWidth = 1.3; c2.stroke();
-  }
-
-  if(!isBack){
-    const chestG = c2.createLinearGradient(-r * 0.32, -r * 0.42, r * 0.32, r * 0.04);
-    chestG.addColorStop(0, lightenColor(skin.accent, 34)); chestG.addColorStop(0.5, skin.accent); chestG.addColorStop(1, darkenColor(skin.accent, 38));
-    c2.fillStyle = chestG;
-    c2.beginPath();
-    c2.moveTo(-r * (isFem ? 0.28 : 0.34), -r * 0.42);
-    c2.quadraticCurveTo(0, -r * 0.34, r * (isFem ? 0.28 : 0.34), -r * 0.42);
-    c2.quadraticCurveTo(r * 0.30, -r * 0.10, r * 0.22, r * 0.02);
-    c2.quadraticCurveTo(0, r * 0.10, -r * 0.22, r * 0.02);
-    c2.quadraticCurveTo(-r * 0.30, -r * 0.10, -r * (isFem ? 0.28 : 0.34), -r * 0.42);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = 'rgba(255,255,255,0.38)'; c2.lineWidth = 0.9; c2.stroke();
-  }
-
-  // Cinto de combate
-  c2.fillStyle = skin.isFirstRecharge ? '#4a044e' : '#3e2723';
+  const shGrad = c2.createRadialGradient(x, y + r * 0.9, 2, x, y + r * 0.9, r * 1.1);
+  shGrad.addColorStop(0, 'rgba(0,0,0,0.48)');
+  shGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  c2.fillStyle = shGrad;
   c2.beginPath();
-  c2.moveTo(-r * (isFem ? 0.26 : 0.31), r * 0.10);
-  c2.quadraticCurveTo(0, r * 0.17, r * (isFem ? 0.26 : 0.31), r * 0.10);
-  c2.lineTo(r * (isFem ? 0.28 : 0.33), r * 0.21);
-  c2.quadraticCurveTo(0, r * 0.28, -r * (isFem ? 0.28 : 0.33), r * 0.21);
-  c2.closePath(); c2.fill();
-  if(!isBack){
-    c2.fillStyle = skin.isFirstRecharge ? '#f472b6' : '#ffd54f';
-    c2.beginPath(); c2.roundRect(-r * 0.09, r * 0.10, r * 0.18, r * 0.13, 3); c2.fill();
-    if(skin.isFirstRecharge){
-      const fyE = -r * 0.16, fr = r * 0.17;
-      c2.fillStyle = isFem ? '#4a044e' : '#4a0000';
-      c2.beginPath(); c2.arc(0, fyE, fr, 0, Math.PI * 2); c2.fill();
-      c2.strokeStyle = isFem ? '#f472b6' : '#ffd740'; c2.lineWidth = 1.4; c2.stroke();
-      c2.fillStyle = isFem ? '#fdf4ff' : '#ffd740';
-      c2.fillRect(-fr * 0.42, fyE - fr * 0.56, fr * 0.28, fr * 1.12);
-      c2.fillRect(-fr * 0.42, fyE - fr * 0.56, fr * 0.90, fr * 0.25);
-      c2.fillRect(-fr * 0.42, fyE - fr * 0.08, fr * 0.72, fr * 0.23);
-    } else {
-      c2.fillStyle = isDia ? '#fff' : '#ffd54f';
-      c2.beginPath();
-      c2.moveTo(0, -r * 0.26); c2.lineTo(r * 0.09, -r * 0.14);
-      c2.lineTo(0, -r * 0.02); c2.lineTo(-r * 0.09, -r * 0.14);
-      c2.closePath(); c2.fill();
-    }
-  }
-  c2.restore();
-
-  if(isBack){
-    drawHeroCape();
-    drawHeroWings();
-  }
-
-  // Aljava nas costas do arqueiro
-  if(cls === 'archer'){
-    c2.save();
-    c2.translate(isBack ? r * 0.16 : (-side * r * 0.24), isBack ? -r * 0.30 : -r * 0.44);
-    c2.rotate(isBack ? 0.36 : (-side * 0.42));
-    c2.fillStyle = '#5d4037';
-    c2.fillRect(-r * 0.07, -r * 0.24, r * 0.14, r * 0.36);
-    c2.strokeStyle = '#ffd54f'; c2.lineWidth = 0.9; c2.strokeRect(-r * 0.07, -r * 0.24, r * 0.14, r * 0.36);
-    c2.fillStyle = '#f87171';
-    c2.fillRect(-r * 0.05, -r * 0.31, r * 0.035, r * 0.07);
-    c2.fillRect(r * 0.01, -r * 0.32, r * 0.035, r * 0.08);
-    c2.restore();
-  }
-
-  // Ombreiras de batalha em camadas
-  for(const os of [-1, 1]){
-    const pRx = isFem ? r * 0.17 : r * 0.22;
-    const pRy = isFem ? r * 0.12 : r * 0.15;
-    const pOx = isFem ? os * r * 0.37 : os * r * 0.44;
-    const pauldG = c2.createRadialGradient(pOx, -r * 0.42, 1, pOx, -r * 0.40, pRx);
-    pauldG.addColorStop(0, '#fff'); pauldG.addColorStop(0.35, skin.accent); pauldG.addColorStop(1, darkenColor(skin.body, 36));
-    c2.fillStyle = pauldG;
-    c2.beginPath(); c2.ellipse(pOx, -r * 0.42, pRx, pRy, os * 0.32, 0, Math.PI * 2); c2.fill();
-    c2.strokeStyle = '#111827'; c2.lineWidth = 1.0; c2.stroke();
-  }
-
-  // PESCOÇO HUMANO PROPORCIONAL
-  c2.fillStyle = darkenColor(skin.skin, 18);
-  c2.beginPath(); c2.roundRect(-r * 0.105, -r * 0.64, r * 0.21, r * 0.20, 3); c2.fill();
-
-  // CABEÇA HUMANA 360° (FRENTE ANIME / COSTAS COM CABELO COMPLETO)
-  const headNod = moveAmp * Math.sin(walk * 2) * 0.032 + (1 - moveAmp) * breathe * 0.022;
-  c2.save();
-  c2.translate(0, -r * 0.56);
-  c2.rotate(headNod);
-
-  const femHairCol = isFem
-    ? ((!skinKey || skinKey === 'default') ? (cls === 'mage' ? '#f472b6' : cls === 'tank' ? '#fbbf24' : '#a78bfa') : (isDia ? skin.accent : '#9333ea'))
-    : ((!skinKey || skinKey === 'default') ? (cls === 'mage' ? '#38bdf8' : cls === 'tank' ? '#1e293b' : '#475569') : (isDia ? lightenColor(skin.body, 22) : '#1e293b'));
-  const hairSway = Math.sin(time * 4.8 + walk * 0.5) * (2.2 + moveAmp * 3.2) - (isFrontBackView ? 0 : side * (1.8 + moveAmp * 2.5));
-
-  if(isBack){
-    // PARTE DE TRÁS DA CABEÇA: NUCA + CABELO COMPLETO COBRINDO TODA A PARTE TRASEIRA
-    c2.fillStyle = darkenColor(skin.skin, 16);
-    c2.beginPath(); c2.arc(0, -r * 0.22, r * 0.31, 0, Math.PI * 2); c2.fill();
-    const backHairG = c2.createLinearGradient(0, -r * 0.78, 0, r * 0.65);
-    backHairG.addColorStop(0, lightenColor(femHairCol, 20));
-    backHairG.addColorStop(0.55, femHairCol);
-    backHairG.addColorStop(1, darkenColor(femHairCol, 34));
-    c2.fillStyle = backHairG;
-    if(isFem){
-      c2.beginPath();
-      c2.arc(0, -r * 0.32, r * 0.39, Math.PI * 0.95, Math.PI * 2.05);
-      c2.quadraticCurveTo(r * 0.58, r * 0.14, r * 0.44 + hairSway, r * 0.66);
-      c2.quadraticCurveTo(r * 0.18 + hairSway * 0.7, r * 0.52, 0 + hairSway * 0.5, r * 0.70);
-      c2.quadraticCurveTo(-r * 0.18 + hairSway * 0.7, r * 0.52, -r * 0.44 + hairSway, r * 0.66);
-      c2.quadraticCurveTo(-r * 0.58, r * 0.14, -r * 0.39, -r * 0.32);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = darkenColor(femHairCol, 42); c2.lineWidth = 1.05; c2.stroke();
-    } else {
-      c2.beginPath();
-      c2.moveTo(-r * 0.37, -r * 0.20);
-      c2.quadraticCurveTo(-r * 0.46, -r * 0.42, -r * 0.34, -r * 0.62);
-      c2.lineTo(-r * 0.42, -r * 0.68); c2.lineTo(-r * 0.22, -r * 0.72); c2.lineTo(-r * 0.16, -r * 0.85);
-      c2.lineTo(-r * 0.02, -r * 0.74); c2.lineTo(r * 0.10, -r * 0.86); c2.lineTo(r * 0.20, -r * 0.72);
-      c2.lineTo(r * 0.40, -r * 0.68); c2.lineTo(r * 0.33, -r * 0.60);
-      c2.quadraticCurveTo(r * 0.46, -r * 0.42, r * 0.37, -r * 0.20);
-      c2.lineTo(r * 0.34, r * 0.02); c2.lineTo(r * 0.18, r * 0.12); c2.lineTo(0, r * 0.06);
-      c2.lineTo(-r * 0.18, r * 0.12); c2.lineTo(-r * 0.34, r * 0.02);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = darkenColor(femHairCol, 45); c2.lineWidth = 1.05; c2.stroke();
-    }
-    c2.strokeStyle = 'rgba(255,255,255,0.40)'; c2.lineWidth = 1.5; c2.lineCap = 'round';
-    c2.beginPath(); c2.arc(0, -r * 0.36, r * 0.26, Math.PI * 1.20, Math.PI * 1.80); c2.stroke();
-  } else {
-    if(!isFem){
-      const mHairBackG = c2.createLinearGradient(0, -r * 0.72, 0, r * 0.05);
-      mHairBackG.addColorStop(0, lightenColor(femHairCol, 18)); mHairBackG.addColorStop(1, darkenColor(femHairCol, 28));
-      c2.fillStyle = mHairBackG;
-      c2.beginPath();
-      c2.moveTo(-r * 0.36, -r * 0.25); c2.lineTo(-r * 0.45, -r * 0.06); c2.lineTo(-r * 0.33, -r * 0.02);
-      c2.lineTo(-r * 0.36, r * 0.06); c2.lineTo(r * 0.36, r * 0.06); c2.lineTo(r * 0.33, -r * 0.02);
-      c2.lineTo(r * 0.45, -r * 0.06); c2.lineTo(r * 0.36, -r * 0.25);
-      c2.arc(0, -r * 0.36, r * 0.40, 0, Math.PI, true);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = darkenColor(femHairCol, 45); c2.lineWidth = 1.05; c2.stroke();
-    } else {
-      const hairBackG = c2.createLinearGradient(0, -r * 0.45, 0, r * 0.68);
-      hairBackG.addColorStop(0, lightenColor(femHairCol, 16)); hairBackG.addColorStop(0.6, femHairCol); hairBackG.addColorStop(1, darkenColor(femHairCol, 34));
-      c2.fillStyle = hairBackG;
-      c2.beginPath();
-      c2.moveTo(-r * 0.39, -r * 0.36);
-      c2.quadraticCurveTo(-r * 0.62, r * 0.15, -r * 0.46 + hairSway, r * 0.64);
-      c2.quadraticCurveTo(-r * 0.20 + hairSway * 0.7, r * 0.52, 0 + hairSway * 0.5, r * 0.68);
-      c2.quadraticCurveTo(r * 0.20 + hairSway * 0.7, r * 0.52, r * 0.46 + hairSway, r * 0.64);
-      c2.quadraticCurveTo(r * 0.62, r * 0.15, r * 0.39, -r * 0.36);
-      c2.arc(0, -r * 0.30, r * 0.39, 0, Math.PI, true);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = darkenColor(femHairCol, 42); c2.lineWidth = 1.0; c2.stroke();
-    }
-
-    const headG = c2.createRadialGradient(-r * 0.08, -r * 0.36, r * 0.04, 0, -r * 0.25, r * 0.37);
-    headG.addColorStop(0, lightenColor(skin.skin, 22)); headG.addColorStop(0.72, skin.skin); headG.addColorStop(1, darkenColor(skin.skin, 22));
-    c2.fillStyle = headG;
-    c2.beginPath();
-    c2.moveTo(-r * 0.33, -r * 0.31);
-    c2.arc(0, -r * 0.31, r * 0.33, Math.PI, 0);
-    c2.bezierCurveTo(r * 0.33, -r * 0.06, r * 0.19, r * 0.08, 0, r * 0.12);
-    c2.bezierCurveTo(-r * 0.19, r * 0.08, -r * 0.33, -r * 0.06, -r * 0.33, -r * 0.31);
-    c2.closePath(); c2.fill();
-    c2.strokeStyle = 'rgba(30,20,20,0.75)'; c2.lineWidth = 1.05; c2.stroke();
-
-    const eyeOff = isFrontBackView ? 0 : side * 1.8;
-    const irisCol = isDia ? (skin.crown || skin.accent) : (cls === 'mage' ? '#38bdf8' : cls === 'archer' ? '#34d399' : '#60a5fa');
-    if(isFem){
-      c2.fillStyle = 'rgba(244,114,182,0.32)';
-      c2.beginPath(); c2.ellipse(-r * 0.16 + eyeOff, -r * 0.12, r * 0.065, r * 0.032, 0, 0, Math.PI * 2); c2.fill();
-      c2.beginPath(); c2.ellipse(r * 0.16 + eyeOff, -r * 0.12, r * 0.065, r * 0.032, 0, 0, Math.PI * 2); c2.fill();
-    }
-    for(const ex of [-r * 0.12 + eyeOff, r * 0.12 + eyeOff]){
-      const ey = -r * 0.21;
-      const ew = isFem ? r * 0.082 : r * 0.074;
-      const eh = (isFem ? r * 0.088 : r * 0.068) * blink;
-      c2.fillStyle = '#ffffff';
-      c2.beginPath(); c2.ellipse(ex, ey, ew, eh, 0, 0, Math.PI * 2); c2.fill();
-      if(blink > 0.38){
-        const irG = c2.createLinearGradient(ex, ey - eh, ex, ey + eh);
-        irG.addColorStop(0, darkenColor(irisCol, 36)); irG.addColorStop(0.55, irisCol); irG.addColorStop(1, lightenColor(irisCol, 38));
-        c2.fillStyle = irG;
-        c2.beginPath(); c2.ellipse(ex + (isFrontBackView ? 0 : side * 0.35), ey + r * 0.006, ew * 0.72, eh * 0.84, 0, 0, Math.PI * 2); c2.fill();
-        c2.fillStyle = '#0f172a';
-        c2.beginPath(); c2.arc(ex + (isFrontBackView ? 0 : side * 0.35), ey + r * 0.004, ew * 0.34, 0, Math.PI * 2); c2.fill();
-        c2.fillStyle = '#ffffff';
-        c2.beginPath(); c2.arc(ex - ew * 0.28, ey - eh * 0.34, ew * 0.26, 0, Math.PI * 2); c2.fill();
-        c2.beginPath(); c2.arc(ex + ew * 0.24, ey + eh * 0.26, ew * 0.13, 0, Math.PI * 2); c2.fill();
-      }
-      c2.strokeStyle = '#0f172a'; c2.lineWidth = isFem ? 1.85 : 1.5; c2.lineCap = 'round';
-      c2.beginPath(); c2.arc(ex, ey + r * 0.01, ew * 1.05, Math.PI * 1.10, Math.PI * 1.90); c2.stroke();
-    }
-    c2.fillStyle = darkenColor(skin.skin, 30);
-    c2.beginPath(); c2.arc(eyeOff + (isFrontBackView ? 0 : side * r * 0.015), -r * 0.11, r * 0.014, 0, Math.PI * 2); c2.fill();
-    if(isFem){
-      c2.strokeStyle = '#e11d48'; c2.lineWidth = 1.25; c2.lineCap = 'round';
-      c2.beginPath(); c2.arc(eyeOff, -r * 0.055, r * 0.048, 0.25, Math.PI - 0.25); c2.stroke();
-    } else {
-      c2.strokeStyle = '#7c4a32'; c2.lineWidth = 1.15; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r * 0.045 + eyeOff, -r * 0.035); c2.quadraticCurveTo(eyeOff, -r * 0.015, r * 0.055 + eyeOff, -r * 0.045); c2.stroke();
-    }
-
-    const hairFrontG = c2.createLinearGradient(0, -r * 0.68, 0, -r * 0.12);
-    hairFrontG.addColorStop(0, lightenColor(femHairCol, 24)); hairFrontG.addColorStop(1, femHairCol);
-    c2.fillStyle = hairFrontG;
-    if(isFem){
-      c2.beginPath();
-      c2.arc(0, -r * 0.34, r * 0.35, Math.PI * 0.98, Math.PI * 2.02);
-      c2.lineTo(r * 0.36, -r * 0.14);
-      c2.quadraticCurveTo(r * 0.25, -r * 0.32, r * 0.15, -r * 0.26);
-      c2.lineTo(r * 0.04, -r * 0.38); c2.lineTo(-r * 0.06, -r * 0.25);
-      c2.quadraticCurveTo(-r * 0.22, -r * 0.34, -r * 0.36, -r * 0.14);
-      c2.closePath(); c2.fill();
-      c2.beginPath(); c2.moveTo(-r * 0.33, -r * 0.30); c2.quadraticCurveTo(-r * 0.42, -r * 0.04, -r * 0.27 + hairSway * 0.35, r * 0.18); c2.lineTo(-r * 0.25, -r * 0.18); c2.closePath(); c2.fill();
-      c2.beginPath(); c2.moveTo(r * 0.33, -r * 0.30); c2.quadraticCurveTo(r * 0.42, -r * 0.04, r * 0.27 + hairSway * 0.35, r * 0.18); c2.lineTo(r * 0.25, -r * 0.18); c2.closePath(); c2.fill();
-    } else {
-      c2.beginPath();
-      c2.moveTo(-r * 0.37, -r * 0.20);
-      c2.quadraticCurveTo(-r * 0.46, -r * 0.42, -r * 0.34, -r * 0.62);
-      c2.lineTo(-r * 0.42, -r * 0.68); c2.lineTo(-r * 0.22, -r * 0.72); c2.lineTo(-r * 0.16, -r * 0.85);
-      c2.lineTo(-r * 0.02, -r * 0.74); c2.lineTo(r * 0.10, -r * 0.86); c2.lineTo(r * 0.20, -r * 0.72);
-      c2.lineTo(r * 0.40, -r * 0.68); c2.lineTo(r * 0.33, -r * 0.60);
-      c2.quadraticCurveTo(r * 0.46, -r * 0.42, r * 0.37, -r * 0.20);
-      c2.lineTo(r * 0.34, -r * 0.06); c2.lineTo(r * 0.27, -r * 0.28); c2.lineTo(r * 0.17, -r * 0.21);
-      c2.lineTo(r * 0.07, -r * 0.34); c2.lineTo(-r * 0.03, -r * 0.20); c2.lineTo(-r * 0.14, -r * 0.34);
-      c2.lineTo(-r * 0.24, -r * 0.21); c2.lineTo(-r * 0.28, -r * 0.28); c2.lineTo(-r * 0.34, -r * 0.06);
-      c2.closePath(); c2.fill();
-      c2.strokeStyle = darkenColor(femHairCol, 45); c2.lineWidth = 1.05; c2.stroke();
-    }
-    c2.strokeStyle = 'rgba(255,255,255,0.48)'; c2.lineWidth = 1.6; c2.lineCap = 'round';
-    c2.beginPath(); c2.arc(0, -r * 0.38, r * 0.25, Math.PI * 1.22, Math.PI * 1.78); c2.stroke();
-  }
-
-  // Adornos de classe (frente e costas)
-  if(cls === 'mage'){
-    const hatG = c2.createLinearGradient(0, -r * 1.08, 0, -r * 0.38);
-    hatG.addColorStop(0, lightenColor(skin.accent, 25)); hatG.addColorStop(1, skin.body);
-    c2.fillStyle = hatG;
-    c2.beginPath(); c2.moveTo(-r * 0.48, -r * 0.44); c2.lineTo(r * 0.48, -r * 0.44); c2.quadraticCurveTo(r * 0.14, -r * 0.85, -r * 0.08, -r * 1.08); c2.closePath(); c2.fill();
-    c2.strokeStyle = '#fde047'; c2.lineWidth = 1.4; c2.stroke();
-    if(!isBack){ c2.fillStyle = '#38bdf8'; c2.beginPath(); c2.arc(0, -r * 0.48, r * 0.065, 0, Math.PI * 2); c2.fill(); }
-  } else if(cls === 'tank'){
-    c2.fillStyle = '#fbbf24';
-    c2.beginPath(); c2.moveTo(-r * 0.32, -r * 0.46); c2.lineTo(-r * 0.16, -r * 0.72); c2.lineTo(0, -r * 0.54); c2.lineTo(r * 0.16, -r * 0.72); c2.lineTo(r * 0.32, -r * 0.46); c2.closePath(); c2.fill();
-    if(!isBack){ c2.fillStyle = '#ef4444'; c2.beginPath(); c2.arc(0, -r * 0.54, r * 0.065, 0, Math.PI * 2); c2.fill(); }
-  } else {
-    c2.strokeStyle = '#fbbf24'; c2.lineWidth = 2.4;
-    c2.beginPath(); c2.arc(0, -r * 0.34, r * 0.34, Math.PI * 1.15, Math.PI * 1.85); c2.stroke();
-    c2.fillStyle = '#34d399';
-    c2.beginPath(); c2.arc(-side * r * 0.31, -r * 0.46, r * 0.075, 0, Math.PI * 2); c2.fill();
-  }
-  if(isDia){
-    c2.fillStyle = skin.crown || '#ffd54f';
-    c2.beginPath();
-    c2.moveTo(-r * 0.22, -r * 0.66); c2.lineTo(-r * 0.15, -r * 0.90); c2.lineTo(0, -r * 0.74);
-    c2.lineTo(r * 0.15, -r * 0.90); c2.lineTo(r * 0.22, -r * 0.66); c2.closePath(); c2.fill();
-  }
-  c2.restore();
-
-  // CAMADA FRONTAL DA MONTARIA (EM FRENTE ÀS PERNAS/CAPA QUANDO VIRADO PARA FRENTE)
-  if(mount && isFrontBackView && isFront){
-    c2.save();
-    c2.rotate(-torsoTilt);
-    c2.translate(0, mY - baseY);
-    c2.rotate(pitch);
-    if(mount.type === 'car'){
-      for(const wx of [-r * 0.76, r * 0.76]){
-        c2.fillStyle = '#111'; c2.beginPath(); c2.roundRect(wx - r * 0.13, r * 0.06, r * 0.26, r * 0.40, 4); c2.fill();
-        c2.strokeStyle = mount.accent; c2.lineWidth = 1.6; c2.stroke();
-      }
-      const hoodG = c2.createLinearGradient(-r * 0.74, -r * 0.22, r * 0.74, r * 0.34);
-      hoodG.addColorStop(0, darkenColor(mount.body, 18)); hoodG.addColorStop(0.5, lightenColor(mount.body, 30)); hoodG.addColorStop(1, darkenColor(mount.body, 18));
-      c2.fillStyle = hoodG;
-      c2.beginPath(); c2.roundRect(-r * 0.74, -r * 0.18, r * 1.48, r * 0.50, 8); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 1.6; c2.stroke();
-      c2.fillStyle = 'rgba(128,216,255,0.72)';
-      c2.beginPath(); c2.roundRect(-r * 0.48, -r * 0.38, r * 0.96, r * 0.22, 5); c2.fill();
-      c2.strokeStyle = '#e2e8f0'; c2.lineWidth = 1.2; c2.stroke();
-      c2.fillStyle = '#0f172a';
-      c2.beginPath(); c2.roundRect(-r * 0.28, r * 0.02, r * 0.56, r * 0.18, 4); c2.fill();
-      c2.fillStyle = '#fff59d';
-      c2.beginPath(); c2.ellipse(-r * 0.50, r * 0.04, r * 0.14, r * 0.09, 0, 0, Math.PI * 2); c2.fill();
-      c2.beginPath(); c2.ellipse(r * 0.50, r * 0.04, r * 0.14, r * 0.09, 0, 0, Math.PI * 2); c2.fill();
-    } else if(isMoto){
-      c2.fillStyle = '#090d16';
-      c2.beginPath(); c2.roundRect(-r * 0.17, r * 0.06, r * 0.34, r * 0.50, 6); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 2; c2.stroke();
-      c2.fillStyle = mount.mane;
-      c2.beginPath(); c2.roundRect(-r * 0.34, -r * 0.28, r * 0.68, r * 0.42, 10); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 1.6; c2.stroke();
-      c2.fillStyle = 'rgba(125,211,252,0.78)';
-      c2.beginPath(); c2.roundRect(-r * 0.24, -r * 0.44, r * 0.48, r * 0.18, 5); c2.fill();
-      c2.strokeStyle = '#e2e8f0'; c2.lineWidth = 3.2; c2.lineCap = 'round';
-      c2.beginPath(); c2.moveTo(-r * 0.54, -r * 0.30); c2.lineTo(r * 0.54, -r * 0.30); c2.stroke();
-      c2.fillStyle = '#fef08a'; c2.beginPath(); c2.arc(0, -r * 0.06, r * 0.15, 0, Math.PI * 2); c2.fill();
-      c2.strokeStyle = '#fbbf24'; c2.lineWidth = 1.4; c2.stroke();
-    } else if(isTrain){
-      c2.fillStyle = '#1e293b';
-      c2.beginPath(); c2.roundRect(-r * 0.62, -r * 0.24, r * 1.24, r * 0.58, 8); c2.fill();
-      c2.strokeStyle = '#fbbf24'; c2.lineWidth = 1.8; c2.stroke();
-      c2.fillStyle = '#fef08a'; c2.beginPath(); c2.arc(0, -r * 0.02, r * 0.15, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = '#ef4444';
-      c2.beginPath(); c2.moveTo(-r * 0.58, r * 0.36); c2.lineTo(0, r * 0.14); c2.lineTo(r * 0.58, r * 0.36); c2.closePath(); c2.fill();
-    } else if(isFlyMount){
-      if(mount.type === 'airplane'){
-        c2.fillStyle = '#e2e8f0';
-        c2.beginPath(); c2.arc(0, r * 0.06, r * 0.34, 0, Math.PI * 2); c2.fill();
-        c2.strokeStyle = '#64748b'; c2.lineWidth = 1.4; c2.stroke();
-        c2.fillStyle = '#38bdf8';
-        c2.beginPath(); c2.ellipse(0, -r * 0.10, r * 0.24, r * 0.12, 0, 0, Math.PI * 2); c2.fill();
-        const prop = Math.sin(time * 36) * r * 0.44;
-        c2.strokeStyle = '#fbbf24'; c2.lineWidth = 2.8; c2.lineCap = 'round';
-        c2.beginPath(); c2.moveTo(-prop, r * 0.08); c2.lineTo(prop, r * 0.08); c2.stroke();
-      } else if(mount.type === 'helicopter'){
-        c2.fillStyle = '#16a34a';
-        c2.beginPath(); c2.ellipse(0, r * 0.08, r * 0.56, r * 0.36, 0, 0, Math.PI * 2); c2.fill();
-        c2.strokeStyle = '#86efac'; c2.lineWidth = 1.4; c2.stroke();
-        c2.fillStyle = 'rgba(125,211,252,0.82)';
-        c2.beginPath(); c2.ellipse(0, -r * 0.02, r * 0.38, r * 0.20, 0, 0, Math.PI * 2); c2.fill();
-      } else if(mount.type === 'rocket'){
-        c2.fillStyle = '#e53935';
-        c2.beginPath(); c2.arc(0, r * 0.06, r * 0.38, 0, Math.PI * 2); c2.fill();
-        c2.strokeStyle = '#fca5a5'; c2.lineWidth = 1.5; c2.stroke();
-        c2.fillStyle = '#38bdf8'; c2.beginPath(); c2.arc(0, r * 0.04, r * 0.17, 0, Math.PI * 2); c2.fill();
-      } else if(mount.type === 'mattress'){
-        c2.fillStyle = '#f8fafc';
-        c2.beginPath(); c2.roundRect(-r * 0.82, r * 0.04, r * 1.64, r * 0.34, 8); c2.fill();
-        c2.strokeStyle = '#818cf8'; c2.lineWidth = 2; c2.stroke();
-        c2.fillStyle = '#c7d2fe'; c2.fillRect(-r * 0.78, r * 0.20, r * 1.56, r * 0.14);
-      } else {
-        // broom front handle
-        c2.strokeStyle = '#78350f'; c2.lineWidth = 6; c2.lineCap = 'round';
-        c2.beginPath(); c2.moveTo(0, -r * 0.08); c2.lineTo(0, r * 0.38); c2.stroke();
-        c2.fillStyle = '#fde047'; c2.beginPath(); c2.arc(0, r * 0.02, r * 0.11, 0, Math.PI * 2); c2.fill();
-      }
-    } else {
-      // ANIMAIS / CRIATURAS EM PRIMEIRO PLANO (CABEÇA, CRINA, OLHOS, FOCINHO E PATAS FRONTAIS)
-      const headBobY = moveAmp * Math.sin(walk * 1.15) * 2.5;
-      const legSwing = moveAmp ? stride * 0.28 : 0;
-      for(const ls of [-1, 1]){
-        const lyOff = ls * legSwing * r * 0.22;
-        c2.strokeStyle = darkenColor(mount.body, 12); c2.lineWidth = Math.max(4, r * 0.16); c2.lineCap = 'round';
-        c2.beginPath(); c2.moveTo(ls * r * 0.32, r * 0.16); c2.lineTo(ls * r * 0.36, r * 0.58 + lyOff); c2.stroke();
-        c2.fillStyle = '#181818';
-        c2.beginPath(); c2.ellipse(ls * r * 0.36, r * 0.60 + lyOff, r * 0.10, r * 0.06, 0, 0, Math.PI * 2); c2.fill();
-      }
-      if(mount.type === 'clan_lion' || mount.type === 'lion'){
-        c2.fillStyle = mount.mane;
-        c2.beginPath(); c2.arc(0, -r * 0.14 + headBobY, r * 0.50, 0, Math.PI * 2); c2.fill();
-      }
-      c2.fillStyle = mount.body;
-      c2.beginPath(); c2.ellipse(0, -r * 0.16 + headBobY, r * 0.36, r * 0.32, 0, 0, Math.PI * 2); c2.fill();
-      c2.strokeStyle = mount.accent; c2.lineWidth = 1.4; c2.stroke();
-      if(mount.type === 'dragon'){
-        c2.fillStyle = mount.accent;
-        c2.beginPath(); c2.moveTo(-r*0.22, -r*0.36+headBobY); c2.lineTo(-r*0.42, -r*0.74+headBobY); c2.lineTo(-r*0.08, -r*0.42+headBobY); c2.fill();
-        c2.beginPath(); c2.moveTo(r*0.22, -r*0.36+headBobY); c2.lineTo(r*0.42, -r*0.74+headBobY); c2.lineTo(r*0.08, -r*0.42+headBobY); c2.fill();
-      } else if(mount.type === 'panda'){
-        c2.fillStyle = '#1e293b';
-        c2.beginPath(); c2.arc(-r*0.24, -r*0.44+headBobY, r*0.14, 0, Math.PI*2); c2.fill();
-        c2.beginPath(); c2.arc(r*0.24, -r*0.44+headBobY, r*0.14, 0, Math.PI*2); c2.fill();
-      } else if(mount.type === 'three_tail_dog'){
-        c2.fillStyle = '#92400e';
-        c2.beginPath(); c2.ellipse(-r*0.30, -r*0.20+headBobY, r*0.12, r*0.22, 0.25, 0, Math.PI*2); c2.fill();
-        c2.beginPath(); c2.ellipse(r*0.30, -r*0.20+headBobY, r*0.12, r*0.22, -0.25, 0, Math.PI*2); c2.fill();
-      } else if(mount.type === 'kangaroo'){
-        c2.fillStyle = mount.body;
-        c2.beginPath(); c2.ellipse(-r*0.16, -r*0.50+headBobY, r*0.08, r*0.20, -0.18, 0, Math.PI*2); c2.fill();
-        c2.beginPath(); c2.ellipse(r*0.16, -r*0.50+headBobY, r*0.08, r*0.20, 0.18, 0, Math.PI*2); c2.fill();
-      } else if(mount.type === 'pony'){
-        c2.fillStyle = mount.mane;
-        c2.beginPath(); c2.ellipse(0, -r*0.44+headBobY, r*0.16, r*0.10, 0, 0, Math.PI*2); c2.fill();
-        c2.fillStyle = mount.body;
-        c2.beginPath(); c2.moveTo(-r*0.24, -r*0.38+headBobY); c2.lineTo(-r*0.30, -r*0.62+headBobY); c2.lineTo(-r*0.12, -r*0.42+headBobY); c2.fill();
-        c2.beginPath(); c2.moveTo(r*0.24, -r*0.38+headBobY); c2.lineTo(r*0.30, -r*0.62+headBobY); c2.lineTo(r*0.12, -r*0.42+headBobY); c2.fill();
-      } else {
-        // Orelhas e crina frontal para cavalos, unicórnios, pégasos e demais montarias
-        c2.fillStyle = mount.mane;
-        c2.beginPath(); c2.ellipse(0, -r*0.44+headBobY, r*0.14, r*0.10, 0, 0, Math.PI*2); c2.fill();
-        c2.fillStyle = mount.body;
-        c2.beginPath(); c2.moveTo(-r*0.24, -r*0.38+headBobY); c2.lineTo(-r*0.30, -r*0.64+headBobY); c2.lineTo(-r*0.10, -r*0.42+headBobY); c2.fill();
-        c2.beginPath(); c2.moveTo(r*0.24, -r*0.38+headBobY); c2.lineTo(r*0.30, -r*0.64+headBobY); c2.lineTo(r*0.10, -r*0.42+headBobY); c2.fill();
-        if(mount.type === 'unicorn' || mount.name && /unic[oó]rnio/i.test(mount.name)){
-          c2.fillStyle = '#fde047';
-          c2.beginPath(); c2.moveTo(-r*0.06, -r*0.46+headBobY); c2.lineTo(0, -r*0.80+headBobY); c2.lineTo(r*0.06, -r*0.46+headBobY); c2.closePath(); c2.fill();
-        }
-      }
-      c2.fillStyle = mount.currency === 'diamond' ? mount.accent : '#fff';
-      c2.beginPath(); c2.arc(-r * 0.14, -r * 0.20 + headBobY, r * 0.065, 0, Math.PI * 2); c2.fill();
-      c2.beginPath(); c2.arc(r * 0.14, -r * 0.20 + headBobY, r * 0.065, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = '#0f172a';
-      c2.beginPath(); c2.arc(-r * 0.14, -r * 0.20 + headBobY, r * 0.032, 0, Math.PI * 2); c2.fill();
-      c2.beginPath(); c2.arc(r * 0.14, -r * 0.20 + headBobY, r * 0.032, 0, Math.PI * 2); c2.fill();
-      c2.fillStyle = darkenColor(mount.body, 28);
-      c2.beginPath(); c2.ellipse(0, -r * 0.02 + headBobY, r * 0.16, r * 0.10, 0, 0, Math.PI * 2); c2.fill();
-    }
-    c2.restore();
-  }
-
-  if(!isBack) drawFrontArmAndWeapon();
-  else drawBackArm();
-
-  if(atkSwing > 0.08){
-    c2.save();
-    c2.globalAlpha = Math.min(0.85, atkSwing * 0.9);
-    c2.strokeStyle = wepCol;
-    c2.lineWidth = Math.max(2.5, r * 0.12);
-    c2.lineCap = 'round';
-    const arcCenter = fAng;
-    c2.beginPath();
-    c2.arc(fx * r * 0.35, -r * 0.15 + fy * r * 0.18, r * 1.22, arcCenter - 0.90, arcCenter + 0.80);
-    c2.stroke();
-    c2.strokeStyle = '#ffffff';
-    c2.lineWidth = Math.max(1, r * 0.045);
-    c2.beginPath();
-    c2.arc(fx * r * 0.35, -r * 0.15 + fy * r * 0.18, r * 1.29, arcCenter - 0.70, arcCenter + 0.60);
-    c2.stroke();
-    c2.restore();
-  }
+  c2.ellipse(x, y + r * 0.9, r * 1.0, r * 0.36, 0, 0, Math.PI * 2);
+  c2.fill();
   c2.restore();
 }
+
 function drawPlayerEntity(p){
   const {x, y} = w2s(p.x, p.y);
   const using3D = shouldUseArcher3D(p) && archer3d.ready && archer3d.archer && (!archer3d.archer.isLoaded || archer3d.archer.isLoaded());
@@ -6250,10 +4792,7 @@ function drawPlayerEntity(p){
     ctx2d.beginPath(); ctx2d.arc(x, y, p.r + 16, 0, Math.PI*2); ctx2d.stroke();
   }
 
-  if (!using3D && (!is3DHeroClass(p.cls) || archer3d.failed)) {
-    const eqWep = save.equipment && save.equipment.weapon;
-    drawHeroModel(ctx2d, x, y, p.r, p.cls, save.equippedSkin, p.walkAnim, p.facing, state.time, eqWep, p.atkAnim || 0);
-  }
+  /* Boneco 2D removido: apenas personagem 3D */
 
   if(p.hitFlash > 0){
     if(using3D){
@@ -6409,10 +4948,6 @@ function drawProjectile(pr){
     return;
   }
   if(pr.isFireball){
-    const grd = ctx2d.createRadialGradient(x, y, 2, x, y, pr.r * 2.8);
-    grd.addColorStop(0, '#fff'); grd.addColorStop(0.3, '#ffea00'); grd.addColorStop(0.65, '#ff5722'); grd.addColorStop(1, 'rgba(255,60,0,0)');
-    ctx2d.fillStyle = grd;
-    ctx2d.beginPath(); ctx2d.arc(x, y, pr.r * 2.8, 0, Math.PI * 2); ctx2d.fill();
     return;
   }
   const grd = ctx2d.createRadialGradient(x, y, 0, x, y, pr.r*2.2);
@@ -7134,9 +5669,41 @@ function isCharNameTaken(name, currentOwner){
   return false;
 }
 
-/* TELA DE CARREGAMENTO (3 SEGUNDOS) */
+function loadLobbyBgFromGLBAsync(){
+  if(lobbyBgImg.ready) return Promise.resolve(true);
+  loadLobbyBgFromGLB();
+  return new Promise((resolve) => {
+    const start = performance.now();
+    const chk = () => {
+      if(lobbyBgImg.ready || (lobbyBgImg.failed && lobbyBgImg.attempts >= 3) || (performance.now() - start) > 25000) resolve(true);
+      else {
+        if(!lobbyBgImg.loading && !lobbyBgImg.ready) loadLobbyBgFromGLB();
+        setTimeout(chk, 80);
+      }
+    };
+    chk();
+  });
+}
+
+function preloadGameAssetsForClass(cls, includeSkillsAndMobs = false){
+  // Na entrada inicial (includeSkillsAndMobs = true), baixa TODAS as 3 classes, montarias, cenário, skills e mobs antes de entrar
+  const targetForPreload = includeSkillsAndMobs ? 'all' : cls;
+  const tasks = [preloadClassAssets(targetForPreload), loadLobbyBgFromGLBAsync()];
+  if(includeSkillsAndMobs || cls === 'all'){
+    if(typeof SKILL_GLB_FILES !== 'undefined'){
+      Object.values(SKILL_GLB_FILES).forEach((u) => {
+        if(u) tasks.push(preloadCampaignGLB(u));
+      });
+    }
+    tasks.push(preloadCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb'));
+    tasks.push(preloadCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb'));
+  }
+  return Promise.allSettled(tasks);
+}
+
+/* TELA DE CARREGAMENTO (AGUARDA DOWNLOAD DOS MODELOS 3D) */
 let splashTimer = null, splashHideTimer = null;
-function runLoadingScreen(tagline, durationMs, onDone){
+function runLoadingScreen(tagline, durationMs, onDone, opts = {}){
   closeVKB();
   if(splashHideTimer){ clearTimeout(splashHideTimer); splashHideTimer = null; }
   const splash = document.getElementById('splash');
@@ -7148,16 +5715,44 @@ function runLoadingScreen(tagline, durationMs, onDone){
   splash.style.display = 'flex';
   bar.style.width = '0%';
   txt.textContent = 'Carregando... 0%';
+
+  const targetCls = opts.cls !== undefined ? opts.cls : ((typeof save !== 'undefined' && save && save.cls) ? save.cls : 'all');
+  const includeExtras = !!opts.includeSkillsAndMobs;
+  const maxWaitMs = opts.maxWaitMs || 35000;
+  let assetsReady = isClassAssetsReady(includeExtras ? 'all' : targetCls) && !includeExtras;
+  let finished = false;
+
+  if(!assetsReady){
+    preloadGameAssetsForClass(targetCls, includeExtras).then(() => { assetsReady = true; }).catch(() => { assetsReady = true; });
+  }
+
   const start = performance.now();
   if(splashTimer) cancelAnimationFrame(splashTimer);
   function step(now){
+    if(finished) return;
     const elapsed = now - start;
-    const pct = Math.min(100, (elapsed / durationMs) * 100);
+    if(elapsed >= maxWaitMs) assetsReady = true;
+
+    let pct;
+    if(assetsReady){
+      pct = Math.min(100, (elapsed / Math.max(1, durationMs)) * 100);
+      txt.textContent = 'Carregando... ' + Math.round(pct) + '%';
+    } else if(elapsed < durationMs){
+      pct = Math.min(85, (elapsed / Math.max(1, durationMs)) * 85);
+      txt.textContent = 'Baixando modelo 3D... ' + Math.round(pct) + '%';
+    } else {
+      const extraT = Math.min(1, (elapsed - durationMs) / Math.max(1000, maxWaitMs - durationMs));
+      pct = 85 + extraT * 12;
+      txt.textContent = 'Baixando modelo 3D... ' + Math.round(pct) + '%';
+    }
     bar.style.width = pct.toFixed(1) + '%';
-    txt.textContent = 'Carregando... ' + Math.round(pct) + '%';
-    if(elapsed < durationMs){
+
+    if(elapsed < durationMs || !assetsReady){
       splashTimer = requestAnimationFrame(step);
     } else {
+      finished = true;
+      bar.style.width = '100%';
+      txt.textContent = 'Carregando... 100%';
       splash.classList.add('hide');
       splashHideTimer = setTimeout(() => { splash.style.display = 'none'; splashHideTimer = null; }, 600);
       if(onDone) onDone();
@@ -7183,6 +5778,7 @@ function stopClassPickerHeroAnim(){
 }
 function startClassPickerHeroAnim(){
   stopClassPickerHeroAnim();
+  try { preloadClassAssets('all'); } catch(e){}
   const modal = document.getElementById('classPicker');
   if(!modal) return;
   const canvases = [
@@ -7212,22 +5808,18 @@ function startClassPickerHeroAnim(){
           yaw: Math.sin(t * 1.1 + i * 0.7) * 0.25
         });
         if (!drew) {
-          if (item.cls === 'warrior' || item.cls === 'mage') {
-            c2.save();
-            const cx = item.cv.width * 0.5, cy = item.cv.height * 0.52;
-            c2.strokeStyle = 'rgba(251, 191, 36, 0.85)';
-            c2.lineWidth = 3;
-            c2.beginPath();
-            c2.arc(cx, cy, 22, t * 4, t * 4 + Math.PI * 1.45);
-            c2.stroke();
-            c2.fillStyle = '#fde047';
-            c2.font = '700 11px sans-serif';
-            c2.textAlign = 'center';
-            c2.fillText('Carregando 3D...', cx, cy + 40);
-            c2.restore();
-          } else {
-            drawHeroModel(c2, item.cv.width * 0.5, item.cv.height * 0.62, 34, item.cls, save.equippedSkin || 'default', 0, Math.PI * 0.5 + Math.sin(t * 1.1 + i * 0.7) * 0.25, t, null, 0, 'female');
-          }
+          c2.save();
+          const cx = item.cv.width * 0.5, cy = item.cv.height * 0.52;
+          c2.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+          c2.lineWidth = 3;
+          c2.beginPath();
+          c2.arc(cx, cy, 22, t * 4, t * 4 + Math.PI * 1.45);
+          c2.stroke();
+          c2.fillStyle = '#fde047';
+          c2.font = '700 11px sans-serif';
+          c2.textAlign = 'center';
+          c2.fillText('Carregando 3D...', cx, cy + 40);
+          c2.restore();
         }
       }
     } finally {
@@ -7335,194 +5927,13 @@ document.getElementById('confirmCharBtn').addEventListener('click', async () => 
 /* CENÁRIO VIVO + ANIMAÇÃO DO PERSONAGEM NA PÁGINA INICIAL */
 let lobbyAnimId = null;
 function drawLobbyBg(bg, w, h, t){
-  // Céu dourado-crepúsculo de fantasia
-  const sky = bg.createLinearGradient(0, 0, 0, h * 0.65);
-  sky.addColorStop(0, '#13284a');
-  sky.addColorStop(0.42, '#2d5988');
-  sky.addColorStop(0.78, '#c97e63');
-  sky.addColorStop(1, '#ffd08a');
-  bg.fillStyle = sky;
+  const g = bg.createRadialGradient(w * 0.5, h * 0.42, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  g.addColorStop(0, '#1e293b');
+  g.addColorStop(0.55, '#0f172a');
+  g.addColorStop(1, '#060913');
+  bg.fillStyle = g;
   bg.fillRect(0, 0, w, h);
-
-  // Sol suave no horizonte
-  const sunX = w * 0.36, sunY = h * 0.42;
-  const sunG = bg.createRadialGradient(sunX, sunY, 6, sunX, sunY, h * 0.26);
-  sunG.addColorStop(0, 'rgba(255,248,205,0.95)');
-  sunG.addColorStop(0.25, 'rgba(255,205,120,0.42)');
-  sunG.addColorStop(1, 'rgba(255,160,90,0)');
-  bg.fillStyle = sunG;
-  bg.beginPath(); bg.arc(sunX, sunY, h * 0.26, 0, Math.PI * 2); bg.fill();
-
-  // Nuvens suaves passando
-  bg.fillStyle = 'rgba(255,240,220,0.22)';
-  for(let i = 0; i < 4; i++){
-    const cx = ((i * w * 0.32 + t * (6 + i * 2)) % (w + 180)) - 90;
-    const cy = h * (0.13 + (i % 2) * 0.09);
-    bg.beginPath();
-    bg.ellipse(cx, cy, 46, 13, 0, 0, Math.PI * 2);
-    bg.ellipse(cx - 22, cy + 4, 28, 10, 0, 0, Math.PI * 2);
-    bg.ellipse(cx + 24, cy + 5, 30, 10, 0, 0, Math.PI * 2);
-    bg.fill();
-  }
-
-  // Montanhas distantes
-  bg.fillStyle = '#243b55';
-  bg.beginPath(); bg.moveTo(0, h * 0.56);
-  bg.lineTo(w * 0.14, h * 0.34); bg.lineTo(w * 0.30, h * 0.50);
-  bg.lineTo(w * 0.48, h * 0.31); bg.lineTo(w * 0.68, h * 0.49);
-  bg.lineTo(w * 0.86, h * 0.35); bg.lineTo(w, h * 0.52);
-  bg.lineTo(w, h); bg.lineTo(0, h); bg.closePath(); bg.fill();
-
-  // Colinas verdes médias
-  const hillG = bg.createLinearGradient(0, h * 0.45, 0, h);
-  hillG.addColorStop(0, '#2e5c3a');
-  hillG.addColorStop(0.5, '#1e4228');
-  hillG.addColorStop(1, '#102415');
-  bg.fillStyle = hillG;
-  bg.beginPath(); bg.moveTo(0, h * 0.58);
-  bg.quadraticCurveTo(w * 0.24, h * 0.43, w * 0.52, h * 0.54);
-  bg.quadraticCurveTo(w * 0.78, h * 0.62, w, h * 0.48);
-  bg.lineTo(w, h); bg.lineTo(0, h); bg.closePath(); bg.fill();
-
-  // Castelo medieval na colina esquerda/central
-  const kx = w * 0.21, ky = h * 0.46;
-  const ks = Math.max(0.75, Math.min(1.25, h / 420));
-  bg.save();
-  bg.translate(kx, ky);
-  bg.scale(ks, ks);
-  // Muralha principal
-  bg.fillStyle = '#474f5e';
-  bg.fillRect(-52, -26, 104, 42);
-  bg.fillStyle = '#363d4a';
-  for(let b = -50; b <= 40; b += 14) bg.fillRect(b, -32, 9, 7);
-  // Torres laterais e torre central
-  const towers = [[-46, -54, 22, 70], [24, -54, 22, 70], [-14, -76, 28, 92]];
-  for(const [tx, ty, tw, th] of towers){
-    bg.fillStyle = '#525b6c';
-    bg.fillRect(tx, ty, tw, th);
-    // Telhado pontudo azul-ardósia
-    bg.fillStyle = '#2c4c7e';
-    bg.beginPath(); bg.moveTo(tx - 4, ty); bg.lineTo(tx + tw / 2, ty - 22); bg.lineTo(tx + tw + 4, ty); bg.closePath(); bg.fill();
-    // Bandeira tremulando
-    const wave = Math.sin(t * 5 + tx) * 3;
-    bg.strokeStyle = '#d4af37'; bg.lineWidth = 1.5;
-    bg.beginPath(); bg.moveTo(tx + tw / 2, ty - 22); bg.lineTo(tx + tw / 2, ty - 34); bg.stroke();
-    bg.fillStyle = '#e53935';
-    bg.beginPath(); bg.moveTo(tx + tw / 2, ty - 34); bg.lineTo(tx + tw / 2 + 12, ty - 30 + wave); bg.lineTo(tx + tw / 2, ty - 26); bg.closePath(); bg.fill();
-    // Janela iluminada
-    bg.fillStyle = '#ffd54f';
-    bg.fillRect(tx + tw / 2 - 3, ty + 14, 6, 9);
-  }
-  // Portão do castelo
-  bg.fillStyle = '#2b1d14';
-  bg.beginPath(); bg.arc(0, 2, 11, Math.PI, 0); bg.lineTo(11, 16); bg.lineTo(-11, 16); bg.closePath(); bg.fill();
-  bg.restore();
-
-  // Rio bonito serpenteando pelo vale
-  bg.save();
-  const rivG = bg.createLinearGradient(0, h * 0.56, w, h * 0.92);
-  rivG.addColorStop(0, '#38bdf8');
-  rivG.addColorStop(0.5, '#0ea5e9');
-  rivG.addColorStop(1, '#0369a1');
-  bg.fillStyle = rivG;
-  bg.beginPath();
-  bg.moveTo(w * 0.58, h * 0.54);
-  bg.bezierCurveTo(w * 0.42, h * 0.64, w * 0.72, h * 0.74, w * 0.46, h);
-  bg.lineTo(w * 0.66, h);
-  bg.bezierCurveTo(w * 0.88, h * 0.74, w * 0.55, h * 0.64, w * 0.66, h * 0.54);
-  bg.closePath(); bg.fill();
-  // Reflexos brilhantes animados na água
-  bg.strokeStyle = 'rgba(224,242,254,0.55)';
-  bg.lineWidth = 1.6;
-  for(let r = 0; r < 6; r++){
-    const ry = h * (0.60 + r * 0.055);
-    const rx = w * 0.55 + Math.sin(r * 1.4 + t * 2.2) * 18;
-    bg.beginPath(); bg.moveTo(rx - 10, ry); bg.lineTo(rx + 12, ry); bg.stroke();
-  }
-  bg.restore();
-
-  // Rua / Estrada de pedras saindo do castelo até o primeiro plano
-  bg.fillStyle = '#9c8360';
-  bg.beginPath();
-  bg.moveTo(kx - 8, ky + 14);
-  bg.bezierCurveTo(w * 0.16, h * 0.65, w * 0.34, h * 0.76, w * 0.25, h);
-  bg.lineTo(w * 0.38, h);
-  bg.bezierCurveTo(w * 0.42, h * 0.76, w * 0.24, h * 0.64, kx + 10, ky + 14);
-  bg.closePath(); bg.fill();
-  // Pedrinhas da estrada
-  bg.fillStyle = 'rgba(255,235,205,0.22)';
-  for(let s = 0; s < 8; s++){
-    bg.beginPath(); bg.ellipse(w * (0.23 + (s % 3) * 0.04), h * (0.62 + s * 0.045), 6, 2.5, 0.2, 0, Math.PI * 2); bg.fill();
-  }
-
-  // Pontezinha de madeira sobre o rio
-  const bx = w * 0.56, by = h * 0.69;
-  bg.fillStyle = '#6d4c41';
-  bg.beginPath(); bg.ellipse(bx, by, 34, 9, -0.15, Math.PI, 0); bg.lineTo(bx + 34, by + 6); bg.lineTo(bx - 34, by + 6); bg.closePath(); bg.fill();
-  bg.strokeStyle = '#4e342e'; bg.lineWidth = 2; bg.stroke();
-
-  // Árvores frondosas e pinheiros nas laterais (balançando leve)
-  const trees = [
-    [w*0.05, h*0.64, 1.1, 'pine'], [w*0.10, h*0.72, 1.25, 'oak'], [w*0.14, h*0.58, 0.85, 'pine'],
-    [w*0.43, h*0.60, 0.85, 'oak'], [w*0.78, h*0.60, 1.0, 'pine'], [w*0.86, h*0.68, 1.2, 'oak'],
-    [w*0.94, h*0.62, 1.1, 'pine'], [w*0.90, h*0.82, 1.35, 'oak']
-  ];
-  for(const [tx, ty, sc, kind] of trees){
-    const sway = Math.sin(t * 1.6 + tx * 0.02) * 2.2;
-    bg.fillStyle = '#4e342e';
-    bg.fillRect(tx - 3 * sc, ty - 10 * sc, 6 * sc, 24 * sc);
-    if(kind === 'pine'){
-      bg.fillStyle = '#1b4d2e';
-      bg.beginPath(); bg.moveTo(tx + sway, ty - 44 * sc); bg.lineTo(tx - 18 * sc, ty - 8 * sc); bg.lineTo(tx + 18 * sc, ty - 8 * sc); bg.closePath(); bg.fill();
-      bg.fillStyle = '#25663e';
-      bg.beginPath(); bg.moveTo(tx + sway, ty - 54 * sc); bg.lineTo(tx - 14 * sc, ty - 24 * sc); bg.lineTo(tx + 14 * sc, ty - 24 * sc); bg.closePath(); bg.fill();
-    } else {
-      bg.fillStyle = '#245e36';
-      bg.beginPath(); bg.arc(tx + sway, ty - 24 * sc, 18 * sc, 0, Math.PI * 2); bg.fill();
-      bg.fillStyle = '#337d48';
-      bg.beginPath(); bg.arc(tx - 6 * sc + sway, ty - 28 * sc, 12 * sc, 0, Math.PI * 2); bg.fill();
-    }
-  }
-
-  // Animais: pássaros voando no céu
-  bg.strokeStyle = 'rgba(30,30,45,0.75)';
-  bg.lineWidth = 1.6;
-  for(let b = 0; b < 5; b++){
-    const bx2 = ((b * 95 + t * (26 + b * 4)) % (w + 60)) - 30;
-    const by2 = h * (0.14 + (b % 3) * 0.06) + Math.sin(t * 2 + b) * 6;
-    const flap = Math.sin(t * 8 + b * 1.5) * 4;
-    bg.beginPath();
-    bg.moveTo(bx2 - 6, by2 + flap);
-    bg.quadraticCurveTo(bx2 - 2, by2 - 3, bx2, by2);
-    bg.quadraticCurveTo(bx2 + 2, by2 - 3, bx2 + 6, by2 + flap);
-    bg.stroke();
-  }
-
-  // Animais no campo: cervo pastando e coelhinho saltando
-  const deerX = w * 0.46 + Math.sin(t * 0.35) * 14, deerY = h * 0.67;
-  bg.fillStyle = '#8d5524';
-  bg.beginPath(); bg.ellipse(deerX, deerY, 9, 5, 0, 0, Math.PI * 2); bg.fill();
-  bg.fillRect(deerX - 6, deerY + 3, 2, 6); bg.fillRect(deerX + 4, deerY + 3, 2, 6);
-  bg.beginPath(); bg.arc(deerX + 9, deerY - 5 + Math.sin(t * 2) * 1.5, 3.5, 0, Math.PI * 2); bg.fill();
-
-  const rabX = w * 0.72 + Math.cos(t * 0.9) * 18;
-  const rabHop = Math.abs(Math.sin(t * 3.8)) * 5;
-  const rabY = h * 0.80 - rabHop;
-  bg.fillStyle = '#f5f5f5';
-  bg.beginPath(); bg.ellipse(rabX, rabY, 4.5, 3.5, 0, 0, Math.PI * 2); bg.fill();
-  bg.beginPath(); bg.ellipse(rabX + 3, rabY - 4, 1.5, 4, 0.2, 0, Math.PI * 2); bg.fill();
-
-  // Borboletas / vaga-lumes perto do rio
-  for(let f = 0; f < 10; f++){
-    const fx = w * (0.1 + (f * 0.09)) + Math.sin(t * 1.5 + f) * 16;
-    const fy = h * (0.64 + (f % 4) * 0.07) + Math.cos(t * 2.1 + f) * 10;
-    bg.globalAlpha = 0.45 + 0.45 * Math.sin(t * 4 + f);
-    bg.fillStyle = f % 2 === 0 ? '#ffe082' : '#80d8ff';
-    bg.beginPath(); bg.arc(fx, fy, 2.1, 0, Math.PI * 2); bg.fill();
-  }
-  bg.globalAlpha = 1;
 }
-
 
 let authHeroesAnimId = null;
 function stopAuthHeroesAnim(){
@@ -7530,6 +5941,7 @@ function stopAuthHeroesAnim(){
 }
 function startAuthHeroesAnim(){
   stopAuthHeroesAnim();
+  try { preloadClassAssets('all'); } catch(e){}
   const canvas = document.getElementById('authHeroesCanvas');
   if(!canvas) return;
   const c2 = canvas.getContext('2d');
@@ -7553,25 +5965,38 @@ function startAuthHeroesAnim(){
     c2.fillRect(0, h * 0.50, w, h * 0.50);
 
     const lineup = [
-      { skin:'default',  wing:null,           yaw: 0.32 },
-      { skin:'fire',     wing:'flame_red',    yaw: 0.16 },
-      { skin:'radiant',  wing:'flame_yellow', yaw: 0.0 },
-      { skin:'ice',      wing:'flame_blue',   yaw: -0.16 },
-      { skin:'emerald',  wing:'flame_purple', yaw: -0.32 }
+      { cls:'archer',  label:'🏹 Arqueira',  gender:'female', skin:'default', wing:null, yaw:  0.34, ox: -56, hy: h * 0.62, sz: 146 },
+      { cls:'warrior', label:'⚔️ Guerreira', gender:'female', skin:'default', wing:null, yaw:  0.0,  ox:   0, hy: h * 0.59, sz: 158 },
+      { cls:'mage',    label:'🔥 Mago',      gender:'male',   skin:'default', wing:null, yaw: -0.34, ox:  56, hy: h * 0.62, sz: 146 }
     ];
-    const step = w / 5;
     lineup.forEach((hero, i) => {
-      const hx = step * (i + 0.5);
-      const hy = h * 0.66;
-      c2.fillStyle = 'rgba(0,0,0,0.48)';
-      c2.beginPath(); c2.ellipse(hx, hy + 28, 20, 6, 0, 0, Math.PI * 2); c2.fill();
-      drawArcher3DPreview(c2, hx, hy, 108, {
-        gender: 'female',
+      const hx = w * 0.5 + hero.ox;
+      const hy = hero.hy;
+      c2.fillStyle = 'rgba(0,0,0,0.55)';
+      c2.beginPath(); c2.ellipse(hx, hy + 34, 26, 6.5, 0, 0, Math.PI * 2); c2.fill();
+      const drew = drawArcher3DPreview(c2, hx, hy, hero.sz, {
+        cls: hero.cls,
+        gender: hero.gender,
         skinKey: hero.skin,
         wingKey: hero.wing,
         isMounted: false,
-        yaw: hero.yaw + Math.sin(t * 0.9 + i * 0.5) * 0.18
+        yaw: hero.yaw + Math.sin(t * 0.9 + i * 0.6) * 0.16
       });
+      if(!drew){
+        c2.save();
+        c2.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        c2.lineWidth = 2.5;
+        c2.beginPath();
+        c2.arc(hx, hy - 4, 16, t * 4, t * 4 + Math.PI * 1.45);
+        c2.stroke();
+        c2.restore();
+      }
+      c2.save();
+      c2.fillStyle = '#fde68a';
+      c2.font = '800 10px sans-serif';
+      c2.textAlign = 'center';
+      c2.fillText(hero.label, hx, h - 7);
+      c2.restore();
     });
     authHeroesAnimId = requestAnimationFrame(frame);
   }
@@ -7582,12 +6007,16 @@ const lobbyBgImg = {
   img: null,
   ready: false,
   loading: false,
-  failed: false
+  failed: false,
+  attempts: 0
 };
 
 function loadLobbyBgFromGLB() {
-  if (lobbyBgImg.ready || lobbyBgImg.loading || lobbyBgImg.failed) return;
+  if (lobbyBgImg.ready || lobbyBgImg.loading) return;
+  if (lobbyBgImg.failed && lobbyBgImg.attempts >= 3) return;
+  lobbyBgImg.failed = false;
   lobbyBgImg.loading = true;
+  lobbyBgImg.attempts = (lobbyBgImg.attempts || 0) + 1;
   (async () => {
     const urls = [
       './assets/cenarios/cenario_principal_jogo.glb',
@@ -7596,7 +6025,7 @@ function loadLobbyBgFromGLB() {
     ];
     for (const u of urls) {
       try {
-        const res = await fetch(encodeURI(u));
+        const res = await fetch(encodeURI(u), { cache: 'force-cache' });
         if (!res.ok) continue;
         const buf = await res.arrayBuffer();
         if (buf.byteLength < 28) continue;
@@ -7827,7 +6256,12 @@ function startLobbyHeroAnim(){
         bgCtx.setTransform(1, 0, 0, 1, 0, 0);
         bgCtx.globalAlpha = 1;
         if(!drawLobbyBgFromGLB(bgCtx, bw, bh, t)){
-          drawLobbyBg(bgCtx, bw, bh, t);
+          const g = bgCtx.createRadialGradient(bw * 0.5, bh * 0.42, 20, bw * 0.5, bh * 0.5, Math.max(bw, bh) * 0.72);
+          g.addColorStop(0, '#1e293b');
+          g.addColorStop(0.55, '#0f172a');
+          g.addColorStop(1, '#060913');
+          bgCtx.fillStyle = g;
+          bgCtx.fillRect(0, 0, bw, bh);
         }
       }
     }
@@ -7930,7 +6364,13 @@ function startLobbyHeroAnim(){
         }
       } catch (e) {}
       if (!drewSnap) {
-        drawHeroModel(c2, cx + lungeX, cy + hopY, 52, cls, activeLobbySkin, t * 8.5, swayFacing, t, eqWep, atkPhase);
+        c2.save();
+        c2.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+        c2.lineWidth = 3;
+        c2.beginPath();
+        c2.arc(cx, cy, 26, t * 4, t * 4 + Math.PI * 1.45);
+        c2.stroke();
+        c2.restore();
       }
     }
     renderLobbyAvatarPortrait(false);
@@ -8120,6 +6560,7 @@ function startCampaign(){
     state.player = createPlayer(save.cls);
     state.camera.x = 0; state.camera.y = 0;
     buildAbilities(); updateHUD(); Audio.startMusic(); startPhase(state.phase);
+    try { if (!archer3d.ready && !archer3d.failed) initArcher3D(); updateArcher3D(0.016); } catch (e) {}
   });
 }
 
@@ -8460,7 +6901,7 @@ async function completeSocialSession(provider, rawId, rawName, email){
   if(isNewAccount && !save.cls){
     runLoadingScreen(isGoogle ? 'CONECTANDO VIA GOOGLE...' : 'CONECTANDO VIA FACEBOOK...', CONFIG.splashDuration, () => {
       if(save.cls) showModePicker(); else showClassPicker();
-    });
+    }, { cls: 'all', includeSkillsAndMobs: true });
   } else {
     if(save.cls) showModePicker(); else showClassPicker();
   }
@@ -12530,18 +10971,16 @@ function finishOnlineDuel(rival){
   }, 3000);
 }
 
-runLoadingScreen('APRESENTA', CONFIG.splashDuration, () => { try { Audio.sfx.splash(); } catch(e){} splashDone(); });
+runLoadingScreen('APRESENTA', CONFIG.splashDuration, () => { try { Audio.sfx.splash(); } catch(e){} splashDone(); }, { cls: 'all', includeSkillsAndMobs: true });
 
 console.log('Épicos RPG v20 — carregado');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.getRegistrations()
-      .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
-      .catch(() => {});
-    if (window.caches && typeof caches.keys === 'function') {
-      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k).catch(() => {}))).catch(() => {});
-    }
-  });
+  navigator.serviceWorker.getRegistrations()
+    .then((regs) => regs.forEach((r) => r.unregister().catch(() => {})))
+    .catch(() => {});
+}
+if (window.caches && typeof caches.keys === 'function') {
+  caches.keys().then((keys) => keys.forEach((k) => caches.delete(k).catch(() => {}))).catch(() => {});
 }
 
 // === MASMORRA EM GRUPO (3 JOGADORES • 20 ONDAS • NORMAL E ÉPICA) ===
