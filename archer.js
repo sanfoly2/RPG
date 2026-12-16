@@ -261,25 +261,7 @@ function loadGLBRaw(file, baseDir = ASSET_BASE) {
   });
 }
 
-let _phoenixSkinPromise = null;
-let _phoenixSkinScene = null;
-let _phoenixArrowScene = null;
-let _phoenixBowScene = null;
 
-function ensurePhoenixAssets() {
-  if (_phoenixSkinPromise) return _phoenixSkinPromise;
-  _phoenixSkinPromise = Promise.all([
-    loadGLBRaw('skin_fenix_arqueira.glb', './assets/skins/').catch(() => null),
-    loadGLBRaw('arco_fenix.glb', './assets/skins/').catch(() => null),
-    loadGLBRaw('flecha_fenix.glb', './assets/skins/').catch(() => null),
-  ]).then(([skinSc, bowSc, arrSc]) => {
-    if (skinSc) _phoenixSkinScene = skinSc;
-    if (bowSc) _phoenixBowScene = bowSc;
-    if (arrSc) _phoenixArrowScene = arrSc;
-    return { skinSc, bowSc, arrSc };
-  });
-  return _phoenixSkinPromise;
-}
 
 function ensureBowModel() {
   if (_shared.bowPromise) return _shared.bowPromise;
@@ -342,15 +324,7 @@ function ensureArrowModel() {
   return _shared.arrowPromise;
 }
 
-export function createArrow3DModel(isMulti = false, isPhoenix = false) {
-  if (isPhoenix) {
-    ensurePhoenixAssets();
-    if (_phoenixArrowScene) {
-      const grp = new THREE.Group();
-      grp.add(_phoenixArrowScene.clone(true));
-      return grp;
-    }
-  }
+export function createArrow3DModel(isMulti = false) {
   if (!_shared.arrowScene) {
     ensureArrowModel();
     return null;
@@ -892,25 +866,9 @@ export function createArcher() {
     currentGender = g === 'male' ? 'male' : 'female';
   }
 
-  let phoenixMesh = null;
   function applySkin(skinObj) {
     currentSkin = skinObj || { key: 'default' };
     const skKey = currentSkin.key || 'default';
-    if (skKey === 'phoenix') {
-      ensurePhoenixAssets().then(() => {
-        if (disposed || !currentSkin || currentSkin.key !== 'phoenix') return;
-        if (_phoenixSkinScene && !phoenixMesh) {
-          phoenixMesh = _phoenixSkinScene.clone(true);
-          phoenixMesh.scale.setScalar(1.08);
-          mesh.add(phoenixMesh);
-        }
-        if (phoenixMesh) phoenixMesh.visible = true;
-        if (modelRoot) modelRoot.visible = false;
-      });
-    } else {
-      if (phoenixMesh) phoenixMesh.visible = false;
-      if (modelRoot) modelRoot.visible = true;
-    }
     const accent = currentSkin.accent || '#38bdf8';
     const theme = currentSkin.theme || '#fbbf24';
 
