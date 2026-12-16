@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase } from './archer.js?v=74';
 import { createArcherMobileController } from './archerMobileController.js';
 
@@ -548,8 +550,14 @@ const CAMPAIGN_BOSS_LIST = [
   { slug: 'boss_20_imperador_caos',      name: 'Imperador do Caos',        walk: 'march', ability: 'chaos_storm',    homing: 2.25 },
 ];
 
+const _campaignDraco = new DRACOLoader();
+_campaignDraco.setDecoderPath('https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/');
+_campaignDraco.setDecoderConfig({ type: 'js' });
+const _campaignGltfLoader = new GLTFLoader();
+_campaignGltfLoader.setDRACOLoader(_campaignDraco);
+if (MeshoptDecoder) _campaignGltfLoader.setMeshoptDecoder(MeshoptDecoder);
 const campaignGLB = {
-  loader: new GLTFLoader(),
+  loader: _campaignGltfLoader,
   cache: new Map(),
   loading: new Set(),
   instances: new Map(),
@@ -565,7 +573,8 @@ function requestCampaignGLB(url) {
       campaignGLB.cache.set(url, gltf);
     },
     undefined,
-    () => {
+    (err) => {
+      console.warn('[CampaignGLB] Erro ao carregar:', url, err);
       campaignGLB.loading.delete(url);
     }
   );
@@ -783,7 +792,7 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
           clone.position.set(-mcenter.x * normS, -mbox.min.y * normS, -mcenter.z * normS);
           wrap.add(clone);
           mesh = wrap;
-          fx.groundY = 0.08;
+          fx.groundY = 0.22;
         } else {
           mesh.scale.multiplyScalar(fx.scale);
         }

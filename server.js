@@ -28,7 +28,7 @@ app.use((req, res, next) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://rpg-xi0v.onrender.com https://www.googleapis.com https://accounts.google.com https://graph.facebook.com https://unpkg.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://unpkg.com; worker-src 'self' blob: https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://rpg-xi0v.onrender.com https://www.googleapis.com https://accounts.google.com https://graph.facebook.com https://unpkg.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://accounts.google.com;"
   );
   next();
 });
