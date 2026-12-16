@@ -2971,11 +2971,13 @@ function playerDeath(){
     finishArena3v3('red');
     return;
   }
-  state.gameOver = true;
+  if(state.playerDying || state.gameOver) return;
+  if(state.player){ state.player.hp = 0; state.player.dashing = 0; state.player.stun = 0; }
   Audio.sfx.gameOver();
   document.getElementById('stun-vignette').classList.remove('show');
   persist();
   if(state.mode === 'duel'){
+    state.gameOver = true;
     stopDuelTimers();
     stopDuel1v1RematchPoll();
     showWave('💀 VOCÊ FOI DERROTADO!');
@@ -2989,14 +2991,28 @@ function playerDeath(){
     }, 3000);
     return;
   }
-  state.gameStarted = false;
-  Audio.stopMusic();
-  if(state.mode === 'tower'){
-    document.getElementById('goText').textContent = 'Você caiu no Piso ' + (save.towerFloor || 1) + ' da Torre dos Chefões. Desvie das habilidades e tente novamente!';
-  } else {
-    document.getElementById('goText').textContent = 'Você chegou à FASE ' + state.phase + ' no nível ' + save.level + '. Tudo mantido — tente de novo!';
-  }
-  document.getElementById('gameOverModal').classList.add('show');
+  state.playerDying = true;
+  state.playerDying = false;
+  state.gameOver = false;
+  state.gameStarted = true;
+  showWave('💀 VOCÊ MORREU!');
+  const dieMode = state.mode;
+  const diePhase = state.phase;
+  setTimeout(() => {
+    if(!state.playerDying) return;
+    state.playerDying = false;
+    state.gameOver = true;
+    state.gameStarted = false;
+    Audio.stopMusic();
+    if(dieMode === 'tower'){
+      document.getElementById('goText').textContent = 'Você caiu no Piso ' + (save.towerFloor || 1) + ' da Torre dos Chefões. Desvie das habilidades e tente novamente!';
+    } else {
+      document.getElementById('goText').textContent = 'Você chegou à FASE ' + diePhase + ' no nível ' + save.level + '. Tudo mantido — tente de novo!';
+    }
+    const gBox = document.getElementById('goRematchBox');
+    if(gBox){ gBox.style.display = 'none'; gBox.innerHTML = ''; }
+    document.getElementById('gameOverModal').classList.add('show');
+  }, 2400);
 }
 function respawnInPhase(){
   document.getElementById('gameOverModal').classList.remove('show');
@@ -3035,6 +3051,7 @@ function returnToLobbyFromDeath(){
   Audio.sfx.click();
   Audio.stopMusic();
   state.gameOver = false;
+  state.playerDying = false;
   state.gameStarted = false;
   state.transitioning = false;
   state.phaseInProgress = false;
@@ -3540,7 +3557,7 @@ function updateEnemy(e, dt){
     }
     // Ataque corpo a corpo rápido
     e.atkCd = (e.atkCd || 0) + dt;
-    if(d <= 92 && e.atkCd >= 0.95){
+    if(d <= 92 && e.atkCd >= 0.95 && target && target.hp > 0 && !state.playerDying){
       e.atkCd = 0;
       if(target.dashing <= 0 && !isWarriorImmune(target)){
         const actual = calcTowerBossHitDmg(e.dmg, target, e.towerFloor, 0.24);
@@ -3713,7 +3730,7 @@ function updateEnemy(e, dt){
     const c = clampToMap(e.x, e.y, e.r); e.x = c.x; e.y = c.y;
   } else {
     e.atkCd = (e.atkCd || 0) + dt;
-    if(e.atkCd > 1.2){
+    if(e.atkCd > 1.2 && target && target.hp > 0 && !state.playerDying){
       e.atkCd = 0;
       e._triggerAtk3D = true;
       e.atkCount = (e.atkCount || 0) + 1;
@@ -3810,7 +3827,11 @@ function onPhaseClear(){
   const clearedPhase = state.phase;
   const goldReward = Math.max(4, Math.round((10 + clearedPhase * 4) * 0.30));
   const xpReward = 10 + clearedPhase * 3;
+  const isBoss = isBossPhase(clearedPhase);
+  const sMult = isBoss ? 2 : 1;
+  const stoneReward = { white: 7 * sMult, green: 5 * sMult, yellow: 2 * sMult, red: 2 * sMult };
   save.gold += goldReward; save.xp += xpReward;
+  addGems(stoneReward);
   processLevelUps();
   if(clearedPhase < CONFIG.maxPhases) save.phase = clearedPhase + 1;
   persist(); syncCloudSave(true);
@@ -3819,8 +3840,14 @@ function onPhaseClear(){
   setTimeout(() => {
     if(!state.gameStarted || state.gameOver) return;
     document.getElementById('pcTitle').textContent = 'FASE ' + clearedPhase + ' COMPLETA!';
-    document.getElementById('pcSubtitle').textContent = isBossPhase(clearedPhase) ? '☠️ Chefe derrotado!' : 'Todos os inimigos eliminados';
-    document.getElementById('pcRewards').innerHTML = coinIconSVG(14) + ' +' + goldReward + ' • +' + xpReward + ' XP';
+    document.getElementById('pcSubtitle').textContent = isBoss ? '☠️ Chefe derrotado! (Recompensa em Dobro)' : 'Todos os inimigos eliminados';
+    document.getElementById('pcRewards').innerHTML =
+      coinIconSVG(14) + ' +' + goldReward + ' • +' + xpReward + ' XP' +
+      '<div style="margin-top:6px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;font-size:12px">' +
+      `<span>${stoneDiamond('white',13)} +${stoneReward.white}</span>` +
+      `<span>${stoneDiamond('green',13)} +${stoneReward.green}</span>` +
+      `<span>${stoneDiamond('yellow',13)} +${stoneReward.yellow}</span>` +
+      `<span>${stoneDiamond('red',13)} +${stoneReward.red}</span></div>`;
     openModal('phaseCompleteModal');
   }, 3000);
 }
@@ -3875,7 +3902,7 @@ function update(dt){
   if(p.dashCd > 0) p.dashCd -= dt;
   if(p.manualAtkCd > 0) p.manualAtkCd -= dt;
   if(p.atkAnim > 0) p.atkAnim -= dt;
-  const isSpectating = ((state.mode === 'brawl' || state.mode === 'dungeon') && p.hp <= 0);
+  const isSpectating = ((state.mode === 'brawl' || state.mode === 'dungeon' || state.playerDying) && p.hp <= 0);
   document.getElementById('stun-vignette').classList.toggle('show', !isSpectating && p.stun > 0);
   if(!isSpectating){
   p.mp = Math.min(p.maxMp, p.mp + Math.max(6, p.maxMp * 0.03) * dt);
@@ -8918,10 +8945,10 @@ function renderShop(){
       </div>
       <div>
         <div class="price">${priceStr}</div>
-        <button class="" style="${!locked && !canAfford ? 'opacity:0.65;filter:grayscale(0.35)' : ''}" ${locked ? 'disabled' : ''}>${locked ? 'Lv ' + item.levelMin : 'Comprar'}</button>
+        <button class="" style="${owned ? 'opacity:0.6;background:#334155;border-color:#64748b' : (!locked && !canAfford ? 'opacity:0.65;filter:grayscale(0.35)' : '')}" ${(locked || owned) ? 'disabled' : ''}>${owned ? '✅ Já possui' : (locked ? 'Lv ' + item.levelMin : 'Comprar')}</button>
       </div>
       ${locked ? '<div class="lock">🔒</div>' : ''}`;
-    if(!locked) card.querySelector('button').onclick = () => buyShopItem(item);
+    if(!locked && !owned) card.querySelector('button').onclick = () => buyShopItem(item);
     list.appendChild(card);
   }
 }
@@ -8945,6 +8972,7 @@ function openBuyConfirm(msgHtml, onConfirm){
 }
 function buyShopItem(item){
   if(!item) return;
+  if(save.purchasedItems && save.purchasedItems.includes(item.id)){ toast('Você já possui este equipamento!', '#fbbf24'); renderShop(); return; }
   if(!canAffordGems(item.price)){
     const names = { white:'Branca', green:'Verde', yellow:'Amarela', red:'Vermelha' };
     const missing = ['white','green','yellow','red']
