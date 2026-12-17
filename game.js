@@ -1202,12 +1202,6 @@ function removeProjectile3DMesh(pr) {
 
 function attach3DArrowToProjectile(pr, isMulti) {
   if (!pr || !archer3d.ready || !archer3d.scene) return;
-
-  if (save.cls === 'mage') {
-    attachDFireballToProjectile(pr, isMulti);
-    return;
-  }
-
   const mesh = build3DArrowGroup(isMulti);
   const pos2d = world2Dto3D(pr.x, pr.y);
   let wy = 1.12;
@@ -1226,52 +1220,6 @@ function attach3DArrowToProjectile(pr, isMulti) {
   pr.maxLife = pr.life;
   pr.isMulti = !!isMulti;
 }
-
-function attach3DFireballToProjectile(pr, isMulti) {
-  if (!pr || !archer3d.ready || !archer3d.scene) return;
-
-  const group = new THREE.Group();
-
-  const geo = new THREE.SphereGeometry(0.35, 16, 16);
-  const mat = new THREE.MeshBasicMaterial({ color: 0xff4500 });
-  const core = new THREE.Mesh(geo, mat);
-  group.add(core);
-
-  const light = new THREE.PointLight(0xff6600, 1.5, 4);
-  light.position.set(0, 0, 0);
-  group.add(light);
-
-  const pGeo = new THREE.BufferGeometry();
-  const count = 30;
-  const positions = new Float32Array(count * 3);
-  for (let i = 0; i < count * 3; i += 3) {
-    positions[i] = (Math.random() - 0.5) * 0.8;
-    positions[i+1] = (Math.random() - 0.5) * 0.8;
-    positions[i+2] = (Math.random() - 0.5) * 0.8;
-  }
-  pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const pMat = new THREE.PointsMaterial({ color: 0xffaa00, size: 0.08 });
-  const sparks = new THREE.Points(pGeo, pMat);
-  group.add(sparks);
-
-  const pos2d = world2Dto3D(pr.x, pr.y);
-  let wy = 1.12;
-  if (archer3d.archer && typeof archer3d.archer.getArrowOrigin === 'function') {
-    const o = archer3d.archer.getArrowOrigin();
-    if (o && Number.isFinite(o.y)) wy = Math.max(0.75, Math.min(1.5, o.y));
-  }
-
-  group.position.set(pos2d.wx, wy, pos2d.wz);
-  archer3d.scene.add(group);
-
-  pr.mesh3d = group;
-  pr.startWy = wy;
-  pr.targetWy = 0.58;
-  pr.maxLife = pr.life;
-  pr.isMulti = !!isMulti;
-}
-
-
 
 function spawnSimple3DCirclePulse(x2d, y2d, colorHex, maxRadiusWorld = 2.6, duration = 0.42) {
   if (!archer3d.ready || !archer3d.scene) return;
@@ -3420,7 +3368,38 @@ function tryBasicAttack(){
     state.duelOutActions.push({ type: 'basic', ang, ranged: p.range > 150, dmg: p.dmg * mult, color: p.color });
     if(typeof flushDuelSync === 'function') flushDuelSync(); if(state.mode === 'dungeon' && typeof flushDungeonSync === 'function') flushDungeonSync();
   }
+  state.camera.shake = Math.min(state.camera.shake + 1, 5);
+  return true;
+}
+function updateAttackButton(){
+  const btn = document.getElementById('atkBtn');
+  if(!btn || !state.player) return;
+  const cd = state.player.manualAtkCd || 0;
+  const ratio = state.player.atkCd > 0 ? cd / state.player.atkCd : 0;
+  btn.style.filter = cd > 0 ? `brightness(${0.55 + (1-ratio)*0.45})` : '';
+}
 
+/* HABILIDADES */
+function getAbilityAimMeta(id){
+  switch(id){
+    case 'bash':      return { kind:'line',  range:240, radius:55,  color:'#ffd54f' };
+    case 'multishot': return { kind:'cone',  range:340, radius:45,  color:'#69f0ae' };
+    case 'fireball':  return { kind:'line',  range:360, radius:135, color:'#ff6d00' };
+    case 'trap':      return { kind:'point', range:280, radius:100, color:'#ff8a65' };
+    case 'rain':      return { kind:'point', range:280, radius:180, color:'#69f0ae' };
+    case 'meteor':    return { kind:'point', range:320, radius:185, color:'#ff5722' };
+    case 'taunt':     return { kind:'self',  range:0,   radius:350, color:'#ff5252' };
+    case 'quake':     return { kind:'self',  range:0,   radius:250, color:'#ff9800' };
+    case 'nova':      return { kind:'self',  range:0,   radius:210, color:'#40c4ff' };
+    case 'wshield':   return { kind:'self',  range:0,   radius:95,  color:'#fde047' };
+    case 'wpull':     return { kind:'self',  range:0,   radius:460, color:'#38bdf8' };
+    case 'wult':      return { kind:'point', range:240, radius:195, color:'#f59e0b' };
+    case 'mfire':     return { kind:'point', range:420, radius:145, color:'#fb923c' };
+    case 'mnova':     return { kind:'self',  range:0,   radius:230, color:'#a855f7' };
+    case 'mmeteor':   return { kind:'point', range:400, radius:200, color:'#ef4444' };
+    default:          return { kind:'line',  range:260, radius:60,  color:'#7ce8ff' };
+  }
+}
 function castAbility(entity, id, targetEnemy, aimOverride){
   if(!entity || entity.hp <= 0) return false;
   if((state.mode === 'brawl' || state.mode === 'duel') && (state.arenaGathering || state.arenaCountdown > 0)) return false;
