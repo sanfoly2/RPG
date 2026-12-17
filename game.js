@@ -2487,7 +2487,11 @@ const BASE = { hp:220, mp:140, def:25, dmg:24, atkCd:0.38, speed:185 };
 const CLASSES = {
   archer: { name:'Arqueira', hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg, range:430, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'multishot', name:'Multi-Tiro', cd:4, mp:20},{id:'trap', name:'Armadilha', cd:8, mp:30},{id:'rain', name:'Chuva Flechas', cd:16, mp:55}]},
   warrior: { name:'Guerreira', hp:Math.round(BASE.hp*1.28), mp:BASE.mp, def:Math.round(BASE.def*1.25), dmg:Math.round(BASE.dmg*1.12), range:145, speed:BASE.speed, atkCd:0.42, abilities:[{id:'wshield', name:'Escudo Real', cd:9, mp:25},{id:'wpull', name:'Atração', cd:8, mp:30},{id:'wult', name:'Espada Celeste', cd:15, mp:55}]},
-  mage: { name:'Mago', hp:Math.round(BASE.hp*0.92), mp:Math.round(BASE.mp*1.35), def:Math.round(BASE.def*0.88), dmg:Math.round(BASE.dmg*1.20), range:420, speed:BASE.speed, atkCd:0.46, abilities:[{id:'mfire', name:'Explosão Ígnea', cd:5, mp:24},{id:'mnova', name:'Onda Arcana', cd:8, mp:32},{id:'mmeteor', name:'Meteoro', cd:14, mp:55}]},
+  mage: { name:'Mago', hp:Math.round(BASE.hp*0.92), mp:Math.round(BASE.mp*1.35), def:Math.round(BASE.def*0.88), dmg:Math.round(BASE.dmg*1.20), range:420, speed:BASE.speed, atkCd:0.46, abilities:[
+    {id:'mshot', name:'Tri-Fogo', cd:4, mp:20}, 
+    {id:'mrain', name:'Chuva Meteórica', cd:16, mp:55}, 
+    {id:'mfire', name:'Explosão Ígnea', cd:5, mp:24}
+]},
 };
 
 /* INIMIGOS (DROP DE PEDRAS E GEMAS BEM MAIS DIFÍCIL) */
@@ -3382,6 +3386,8 @@ function updateAttackButton(){
 /* HABILIDADES */
 function getAbilityAimMeta(id){
   switch(id){
+    case 'mshot': return { kind:'cone', range:340, radius:45, color:'#fb923c' }; // Igual Multi-Tiro do Arqueiro
+    case 'mrain': return { kind:'point', range:400, radius:150, color:'#ef4444' }; // Área maior que Chuva Flechas
     case 'bash':      return { kind:'line',  range:240, radius:55,  color:'#ffd54f' };
     case 'multishot': return { kind:'cone',  range:340, radius:45,  color:'#69f0ae' };
     case 'fireball':  return { kind:'line',  range:360, radius:135, color:'#ff6d00' };
@@ -3484,6 +3490,79 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       Audio.sfx.shoot();
       break;
     }
+      // --- HABILIDADE DO MAGO: TRI-FOGO (Igual Multi-Tiro) ---
+case 'mshot': {
+    if (!aimOverride && !targetEnemy) { toast('Mire primeiro!', '#ff6b6b'); return false; }
+    const ang = aimOverride || Math.atan2(targetEnemy.y - entity.y, targetEnemy.x - entity.x);
+    const count = 3; // Lança 3 bolas de fogo
+    const spread = 0.25;
+    
+    for (let i = 0; i < count; i++) {
+        const a = ang + (i - (count - 1) / 2) * spread;
+        state.projectiles.push({
+            x: entity.x, y: entity.y,
+            vx: Math.cos(a) * 600, // Velocidade um pouco menor que flecha
+            vy: Math.sin(a) * 600,
+            r: 8,
+            dmg: entity.dmg * 0.8, // Dano reduzido por serem 3
+            color: '#fb923c', // Laranja fogo
+            life: 1.2,
+            isFireball: true, // Marca como bola de fogo
+            isSkill: true,
+            ang: a
+        });
+        // Efeito visual 3D se estiver usando o renderer 3D
+        if (typeof attach3DFireballToProjectile === 'function') {
+             attach3DFireballToProjectile(state.projectiles[state.projectiles.length - 1]);
+        }
+    }
+    Audio.sfx.shootMagic();
+    spawnSkillVFX3D('basic', entity.x, entity.y, ang, 0.4, 1.2); // Flash na mão
+    break;
+}
+
+// --- HABILIDADE DO MAGO: CHUVA METEÓRICA (Igual Chuva Flechas) ---
+case 'mrain': {
+    if (!aimOverride && !targetEnemy) { toast('Mire no chão!', '#ff6b6b'); return false; }
+    const tx = aimOverride ? aimOverride.x : targetEnemy.x;
+    const ty = aimOverride ? aimOverride.y : targetEnemy.y;
+    
+    // Cria efeito de aviso no chão
+    state.fx.push({ type: 'rainWarn', x: tx, y: ty, radius: 120, life: 1.5, maxLife: 1.5, hit: false });
+    
+    let meteorCount = 0;
+    const totalMeteors = 8;
+    
+    // Spawns graduais
+    const interval = setInterval(() => {
+        if (meteorCount >= totalMeteors || !state.gameStarted) {
+            clearInterval(interval);
+            return;
+        }
+        
+        const offsetX = rand(-100, 100);
+        const offsetY = rand(-100, 100);
+        
+        // Projétil vindo de cima (simulado caindo rápido)
+        state.enemyProjectiles.push({ // Usa enemyProjectiles para dano em área fácil, ou projectiles com flag special
+             x: tx + offsetX, 
+             y: ty + offsetY - 300, // Começa alto
+             vx: 0, 
+             vy: 800, // Cai rápido
+             r: 12,
+             dmg: entity.dmg * 1.5,
+             color: '#ef4444',
+             life: 0.6, // Vida curta pois cai rápido
+             isMeteor: true,
+             impactRadius: 60 // Explode numa área
+        });
+        
+        meteorCount++;
+        Audio.sfx.cast(); // Som de magia
+    }, 150); // Intervalo entre cada meteoro
+    
+    break;
+}
     case 'trap': {
       const dTrap = hasAim ? (60 + 220 * aimDistRatio) : 200;
       const tx = t ? t.x : entity.x + Math.cos(ang) * dTrap;
