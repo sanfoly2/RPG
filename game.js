@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady } from './archer.js?v=84';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=85';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -5699,8 +5699,22 @@ function preloadGameAssetsForClass(cls, includeSkillsAndMobs = false){
   return Promise.allSettled(tasks);
 }
 
-/* TELA DE CARREGAMENTO (AGUARDA DOWNLOAD DOS MODELOS 3D) */
+/* TELA DE CARREGAMENTO (AGUARDA DOWNLOAD DOS MODELOS 3D + CENÁRIO) */
 let splashTimer = null, splashHideTimer = null;
+function _ensureSplashRetryBtn(splash, onRetry){
+  let btn = document.getElementById('splashRetryBtn');
+  if(!btn && splash){
+    btn = document.createElement('button');
+    btn.id = 'splashRetryBtn';
+    btn.type = 'button';
+    btn.textContent = 'Tentar novamente';
+    btn.style.cssText = 'display:none;margin-top:14px;padding:10px 22px;border-radius:10px;border:1px solid #fbbf24;background:rgba(251,191,36,0.16);color:#fef3c7;font-weight:800;font-size:13px;cursor:pointer;';
+    splash.appendChild(btn);
+  }
+  if(btn) btn.onclick = onRetry;
+  return btn;
+}
+
 function runLoadingScreen(tagline, durationMs, onDone, opts = {}){
   closeVKB();
   if(splashHideTimer){ clearTimeout(splashHideTimer); splashHideTimer = null; }
@@ -5716,32 +5730,80 @@ function runLoadingScreen(tagline, durationMs, onDone, opts = {}){
 
   const targetCls = opts.cls !== undefined ? opts.cls : ((typeof save !== 'undefined' && save && save.cls) ? save.cls : 'all');
   const includeExtras = !!opts.includeSkillsAndMobs;
-  const maxWaitMs = opts.maxWaitMs || 35000;
-  let assetsReady = isClassAssetsReady(includeExtras ? 'all' : targetCls) && !includeExtras;
+  const requireCore = includeExtras || targetCls === 'all';
+  const maxWaitMs = opts.maxWaitMs || (requireCore ? 45000 : 25000);
   let finished = false;
+  let lastRetryAt = 0;
 
-  if(!assetsReady){
-    preloadGameAssetsForClass(targetCls, includeExtras).then(() => { assetsReady = true; }).catch(() => { assetsReady = true; });
-  }
+  const checkAllReady = () => {
+    if(requireCore) return areCore3DModelsReady() && lobbyBgImg.ready;
+    return isClassAssetsReady(targetCls);
+  };
+
+  let assetsReady = checkAllReady();
+  const retryBtn = _ensureSplashRetryBtn(splash, () => {
+    if(retryBtn) retryBtn.style.display = 'none';
+    lastRetryAt = performance.now();
+    lobbyBgImg.attempts = 0;
+    lobbyBgImg.failed = false;
+    txt.textContent = 'Reconectando e baixando arquivos 3D...';
+    preloadGameAssetsForClass(targetCls, includeExtras).catch(() => {});
+  });
+  if(retryBtn) retryBtn.style.display = 'none';
+
+  const triggerDownload = () => {
+    preloadGameAssetsForClass(targetCls, includeExtras)
+      .then(() => { if(checkAllReady()) assetsReady = true; })
+      .catch(() => {});
+  };
+
+  window._on3DAssetProgress = () => {
+    if(checkAllReady()) assetsReady = true;
+  };
+
+  if(!assetsReady) triggerDownload();
 
   const start = performance.now();
   if(splashTimer) cancelAnimationFrame(splashTimer);
   function step(now){
     if(finished) return;
     const elapsed = now - start;
-    if(elapsed >= maxWaitMs) assetsReady = true;
+    if(checkAllReady()) assetsReady = true;
+
+    const stats = (typeof get3DDownloadStats === 'function') ? get3DDownloadStats() : { total: 0, done: 0, failed: 0, cached: 0 };
+    const ratio3d = stats.total > 0 ? Math.min(1, stats.done / stats.total) : 0;
+
+    if(!assetsReady && !requireCore && elapsed >= maxWaitMs){
+      assetsReady = true;
+    }
 
     let pct;
     if(assetsReady){
       pct = Math.min(100, (elapsed / Math.max(1, durationMs)) * 100);
       txt.textContent = 'Carregando... ' + Math.round(pct) + '%';
-    } else if(elapsed < durationMs){
-      pct = Math.min(85, (elapsed / Math.max(1, durationMs)) * 85);
-      txt.textContent = 'Baixando modelo 3D... ' + Math.round(pct) + '%';
+      if(retryBtn) retryBtn.style.display = 'none';
     } else {
-      const extraT = Math.min(1, (elapsed - durationMs) / Math.max(1000, maxWaitMs - durationMs));
-      pct = 85 + extraT * 12;
-      txt.textContent = 'Baixando modelo 3D... ' + Math.round(pct) + '%';
+      const timePct = Math.min(82, (elapsed / Math.max(1, durationMs)) * 55 + ratio3d * 40);
+      const modelPct = stats.total > 0 ? Math.min(96, ratio3d * 90 + (lobbyBgImg.ready ? 6 : 0)) : timePct;
+      pct = Math.max(Math.min(96, Math.max(timePct, modelPct)), 5);
+      const offline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+      if(offline){
+        txt.textContent = 'Sem internet • aguardando conexão para baixar 3D...';
+        if(retryBtn) retryBtn.style.display = 'inline-block';
+      } else if(stats.total > 0){
+        txt.textContent = `Baixando personagens e cenário (${stats.done}/${stats.total})... ${Math.round(pct)}%`;
+      } else {
+        txt.textContent = 'Preparando personagens e cenário 3D... ' + Math.round(pct) + '%';
+      }
+
+      if(requireCore && elapsed >= maxWaitMs && (now - lastRetryAt) > 12000){
+        if(retryBtn) retryBtn.style.display = 'inline-block';
+        txt.textContent = 'Conexão lenta ao baixar modelos 3D (' + stats.done + '/' + Math.max(1, stats.total) + ')';
+      } else if(requireCore && elapsed > 8000 && (now - lastRetryAt) > 10000 && !offline){
+        lastRetryAt = now;
+        if(!lobbyBgImg.ready && !lobbyBgImg.loading){ lobbyBgImg.attempts = 0; lobbyBgImg.failed = false; }
+        triggerDownload();
+      }
     }
     bar.style.width = pct.toFixed(1) + '%';
 
@@ -5751,8 +5813,9 @@ function runLoadingScreen(tagline, durationMs, onDone, opts = {}){
       finished = true;
       bar.style.width = '100%';
       txt.textContent = 'Carregando... 100%';
+      if(retryBtn) retryBtn.style.display = 'none';
       splash.classList.add('hide');
-      splashHideTimer = setTimeout(() => { splash.style.display = 'none'; splashHideTimer = null; }, 600);
+      splashHideTimer = setTimeout(() => { splash.style.display = 'none'; splashHideTimer = null; }, 500);
       if(onDone) onDone();
     }
   }
@@ -5989,12 +6052,7 @@ function startAuthHeroesAnim(){
         c2.stroke();
         c2.restore();
       }
-      c2.save();
-      c2.fillStyle = '#fde68a';
-      c2.font = '800 10px sans-serif';
-      c2.textAlign = 'center';
-      c2.fillText(hero.label, hx, h - 5);
-      c2.restore();
+
     });
     authHeroesAnimId = requestAnimationFrame(frame);
   }
@@ -10985,13 +11043,13 @@ runLoadingScreen('APRESENTA', CONFIG.splashDuration, () => { try { Audio.sfx.spl
 
 console.log('Épicos RPG v20 — carregado');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js?v=93', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('./sw.js?v=94', { updateViaCache: 'none' })
     .then((reg) => { try { reg.update(); } catch (e) {} })
     .catch(() => {});
 }
 if (window.caches && typeof caches.keys === 'function') {
   caches.keys().then((keys) => keys.forEach((k) => {
-    if (k !== 'epicos-3d-models-v1' && k !== 'epicos-shell-v92') caches.delete(k).catch(() => {});
+    if (k !== 'epicos-3d-models-v1' && k !== 'epicos-shell-v94') caches.delete(k).catch(() => {});
   })).catch(() => {});
 }
 

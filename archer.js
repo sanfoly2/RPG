@@ -229,26 +229,90 @@ function fixMeshMaterials(root) {
 }
 
 const MODEL_CACHE_NAME = 'epicos-3d-models-v1';
+const _3dLoadTracker = { total: 0, done: 0, failed: 0, cached: 0 };
+const _3dTrackedUrls = new Set();
+
+function _notify3DProgress() {
+  try {
+    if (typeof window !== 'undefined' && typeof window._on3DAssetProgress === 'function') {
+      window._on3DAssetProgress({ ..._3dLoadTracker });
+    }
+  } catch (e) {}
+}
+
+export function get3DDownloadStats() {
+  return { ..._3dLoadTracker };
+}
+
+async function fetchWithTimeout(absUrl, timeoutMs = 15000) {
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const res = await fetch(absUrl, ctrl ? { signal: ctrl.signal } : undefined);
+    if (!res || !res.ok) throw new Error('HTTP ' + (res ? res.status : 'ERR') + ' ao baixar ' + absUrl);
+    return res;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 async function fetchCachedArrayBuffer(url) {
   const absUrl = new URL(url, (typeof location !== 'undefined' && location.href) ? location.href : 'https://localhost/').href;
+  const isNewUrl = !_3dTrackedUrls.has(absUrl);
+  if (isNewUrl) {
+    _3dTrackedUrls.add(absUrl);
+    _3dLoadTracker.total += 1;
+    _notify3DProgress();
+  }
+
+  let cache = null;
   if (typeof caches !== 'undefined') {
     try {
-      const cache = await caches.open(MODEL_CACHE_NAME);
+      cache = await caches.open(MODEL_CACHE_NAME);
       const cached = await cache.match(absUrl);
       if (cached && cached.ok) {
-        return await cached.arrayBuffer();
-      }
-      const netRes = await fetch(absUrl);
-      if (netRes && netRes.ok) {
-        try { await cache.put(absUrl, netRes.clone()); } catch (e) {}
-        return await netRes.arrayBuffer();
+        const buf = await cached.arrayBuffer();
+        if (buf && buf.byteLength > 0) {
+          if (isNewUrl) {
+            _3dLoadTracker.done += 1;
+            _3dLoadTracker.cached += 1;
+            _notify3DProgress();
+          }
+          return buf;
+        }
       }
     } catch (e) {}
   }
-  const fallbackRes = await fetch(absUrl);
-  if (!fallbackRes.ok) throw new Error('HTTP ' + fallbackRes.status + ' ao baixar ' + url);
-  return await fallbackRes.arrayBuffer();
+
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const netRes = await fetchWithTimeout(absUrl, 15000);
+      const buf = await netRes.clone().arrayBuffer();
+      if (buf && buf.byteLength > 0) {
+        if (cache) {
+          try { await cache.put(absUrl, netRes); } catch (e) {}
+        }
+        if (isNewUrl) {
+          _3dLoadTracker.done += 1;
+          _notify3DProgress();
+        }
+        return buf;
+      }
+      throw new Error('Arquivo vazio: ' + absUrl);
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) {
+        await new Promise((r) => setTimeout(r, 500 * attempt));
+      }
+    }
+  }
+  if (isNewUrl) {
+    _3dLoadTracker.failed += 1;
+    _3dTrackedUrls.delete(absUrl);
+    _notify3DProgress();
+  }
+  throw lastErr || new Error('Falha ao baixar ' + url);
 }
 
 function loadFBXRaw(filename, baseDir = ASSET_BASE) {
@@ -756,6 +820,17 @@ function ensureWarriorBaseModel() {
 
 export function preloadWarriorBase() {
   try { return ensureWarriorBaseModel(); } catch (e) { return Promise.resolve(null); }
+}
+
+export function areCore3DModelsReady() {
+  return !!(
+    _shared.baseScene &&
+    _shared.clips.idle &&
+    _shared.warriorBaseScene &&
+    _shared.warriorClips.idle &&
+    _shared.mageBaseScene &&
+    _shared.mageClips.idle
+  );
 }
 
 export function isClassAssetsReady(cls) {
