@@ -3490,42 +3490,74 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       Audio.sfx.shoot();
       break;
     }
-      // --- HABILIDADE DO MAGO: TRI-FOGO (Igual Multi-Tiro) ---
+      // --- HABILIDADE DO MAGO: TRI-FOGO (Auto-Mira no Alvo Mais Próximo) ---
 case 'mshot': {
-    if (!aimOverride && !targetEnemy) { toast('Mire primeiro!', '#ff6b6b'); return false; }
-    const ang = aimOverride || Math.atan2(targetEnemy.y - entity.y, targetEnemy.x - entity.x);
-    const count = 3; // Lança 3 bolas de fogo
+    // Se não houver alvo manual (aimOverride), busca o inimigo mais próximo automaticamente
+    let target = targetEnemy;
+    if (!target && !aimOverride) {
+        target = nearestEnemy(entity, entity.range * 1.5); // Busca um pouco além do alcance normal
+    }
+    
+    // Se ainda não achou ninguém, cancela silenciosamente ou avisa
+    if (!target && !aimOverride) {
+        toast('Sem alvos próximos!', '#ffd54f');
+        return false;
+    }
+
+    // Calcula o ângulo baseado no alvo encontrado OU na mira manual
+    const ang = aimOverride ? 
+                Math.atan2(aimOverride.y - entity.y, aimOverride.x - entity.x) : 
+                Math.atan2(target.y - entity.y, target.x - entity.x);
+    
+    const count = 3; 
     const spread = 0.25;
     
     for (let i = 0; i < count; i++) {
         const a = ang + (i - (count - 1) / 2) * spread;
         state.projectiles.push({
             x: entity.x, y: entity.y,
-            vx: Math.cos(a) * 600, // Velocidade um pouco menor que flecha
+            vx: Math.cos(a) * 600,
             vy: Math.sin(a) * 600,
             r: 8,
-            dmg: entity.dmg * 0.8, // Dano reduzido por serem 3
-            color: '#fb923c', // Laranja fogo
+            dmg: entity.dmg * 0.8,
+            color: '#fb923c',
             life: 1.2,
-            isFireball: true, // Marca como bola de fogo
+            isFireball: true,
             isSkill: true,
             ang: a
         });
-        // Efeito visual 3D se estiver usando o renderer 3D
         if (typeof attach3DFireballToProjectile === 'function') {
              attach3DFireballToProjectile(state.projectiles[state.projectiles.length - 1]);
         }
     }
     Audio.sfx.shootMagic();
-    spawnSkillVFX3D('basic', entity.x, entity.y, ang, 0.4, 1.2); // Flash na mão
+    spawnSkillVFX3D('basic', entity.x, entity.y, ang, 0.4, 1.2);
     break;
 }
 
-// --- HABILIDADE DO MAGO: CHUVA METEÓRICA (Igual Chuva Flechas) ---
+// --- HABILIDADE DO MAGO: CHUVA METEÓRICA (Auto-Mira no Centro dos Inimigos) ---
 case 'mrain': {
-    if (!aimOverride && !targetEnemy) { toast('Mire no chão!', '#ff6b6b'); return false; }
-    const tx = aimOverride ? aimOverride.x : targetEnemy.x;
-    const ty = aimOverride ? aimOverride.y : targetEnemy.y;
+    let tx, ty;
+    
+    if (aimOverride) {
+        // Mira manual (se você quiser manter a opção futura)
+        tx = aimOverride.x;
+        ty = aimOverride.y;
+    } else {
+        // AUTO-MIRA: Encontra o centro de massa dos inimigos próximos
+        const enemiesInRange = state.enemies.filter(e => e.hp > 0 && dist(entity, e) < entity.range * 1.2);
+        
+        if (enemiesInRange.length === 0) {
+            toast('Sem alvos para Chuva!', '#ffd54f');
+            return false;
+        }
+        
+        // Calcula média X e Y
+        let sumX = 0, sumY = 0;
+        enemiesInRange.forEach(e => { sumX += e.x; sumY += e.y; });
+        tx = sumX / enemiesInRange.length;
+        ty = sumY / enemiesInRange.length;
+    }
     
     // Cria efeito de aviso no chão
     state.fx.push({ type: 'rainWarn', x: tx, y: ty, radius: 120, life: 1.5, maxLife: 1.5, hit: false });
@@ -3533,7 +3565,6 @@ case 'mrain': {
     let meteorCount = 0;
     const totalMeteors = 8;
     
-    // Spawns graduais
     const interval = setInterval(() => {
         if (meteorCount >= totalMeteors || !state.gameStarted) {
             clearInterval(interval);
@@ -3543,23 +3574,22 @@ case 'mrain': {
         const offsetX = rand(-100, 100);
         const offsetY = rand(-100, 100);
         
-        // Projétil vindo de cima (simulado caindo rápido)
-        state.enemyProjectiles.push({ // Usa enemyProjectiles para dano em área fácil, ou projectiles com flag special
+        state.enemyProjectiles.push({
              x: tx + offsetX, 
-             y: ty + offsetY - 300, // Começa alto
+             y: ty + offsetY - 300, 
              vx: 0, 
-             vy: 800, // Cai rápido
+             vy: 800, 
              r: 12,
              dmg: entity.dmg * 1.5,
              color: '#ef4444',
-             life: 0.6, // Vida curta pois cai rápido
+             life: 0.6,
              isMeteor: true,
-             impactRadius: 60 // Explode numa área
+             impactRadius: 60
         });
         
         meteorCount++;
-        Audio.sfx.cast(); // Som de magia
-    }, 150); // Intervalo entre cada meteoro
+        Audio.sfx.cast();
+    }, 150);
     
     break;
 }
