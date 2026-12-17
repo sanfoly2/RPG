@@ -2163,10 +2163,6 @@ function skinSprite(cls, skinKey, gender){
 /* ÍCONES SVG BONITOS PARA TODAS AS 9 HABILIDADES */
 function abilityIconSVG(id){
   switch(id){
-      // Dentro da função abilityIconSVG(id) ou similar
-    case 'mshot': return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#fb923c"/><path d="M12 4 L12 2 M12 20 L12 22 M4 12 L2 12 M20 12 L22 12" stroke="#fff" stroke-width="2"/></svg>`; // Bola de fogo com faíscas
-    case 'mburn': return `<svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="6" fill="rgba(239,68,68,0.3)" stroke="#ef4444" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#ffeb3b"/></svg>`; // Círculo de fogo no chão
-    case 'mrain': return `<svg viewBox="0 0 24 24"><path d="M12 2 L12 8 M8 4 L12 8 L16 4" stroke="#ef4444" stroke-width="2"/><circle cx="12" cy="16" r="6" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 2"/></svg>`; // Meteoro caindo + alvo
     case 'bash': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_bash" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="50%" stop-color="#ffd54f"/><stop offset="100%" stop-color="#e65100"/></linearGradient></defs><path d="M20 4 L32 9 V20 C32 28 26 33 20 36 C14 33 8 28 8 20 V9 Z" fill="url(#ab_bash)" stroke="#4e2a00" stroke-width="2"/><path d="M20 9 L27 12 V20 C27 25 23 29 20 31 Z" fill="#fff" opacity=".35"/><path d="M14 20 L26 20 M20 14 L20 26" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>`;
     case 'taunt': return `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="15" fill="#b71c1c" stroke="#ff8a80" stroke-width="2"/><path d="M12 13 L18 17 M28 13 L22 17" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><circle cx="15" cy="19" r="2.2" fill="#ffd54f"/><circle cx="25" cy="19" r="2.2" fill="#ffd54f"/><path d="M14 27 Q20 22 26 27" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M6 10 L10 14 M34 10 L30 14" stroke="#ffab40" stroke-width="2" stroke-linecap="round"/></svg>`;
     case 'quake': return `<svg viewBox="0 0 40 40"><defs><linearGradient id="ab_qk" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffeb3b"/><stop offset="100%" stop-color="#d84315"/></linearGradient></defs><path d="M6 32 L14 16 L20 24 L26 12 L34 32 Z" fill="url(#ab_qk)" stroke="#4e1500" stroke-width="1.8"/><path d="M18 32 L21 22 L17 18 L22 10" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="20" cy="33" rx="15" ry="3.5" fill="none" stroke="#ffab40" stroke-width="2"/></svg>`;
@@ -2491,21 +2487,7 @@ const BASE = { hp:220, mp:140, def:25, dmg:24, atkCd:0.38, speed:185 };
 const CLASSES = {
   archer: { name:'Arqueira', hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg, range:430, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'multishot', name:'Multi-Tiro', cd:4, mp:20},{id:'trap', name:'Armadilha', cd:8, mp:30},{id:'rain', name:'Chuva Flechas', cd:16, mp:55}]},
   warrior: { name:'Guerreira', hp:Math.round(BASE.hp*1.28), mp:BASE.mp, def:Math.round(BASE.def*1.25), dmg:Math.round(BASE.dmg*1.12), range:145, speed:BASE.speed, atkCd:0.42, abilities:[{id:'wshield', name:'Escudo Real', cd:9, mp:25},{id:'wpull', name:'Atração', cd:8, mp:30},{id:'wult', name:'Espada Celeste', cd:15, mp:55}]},
-  mage: { 
-    name:'Mago', 
-    hp:Math.round(BASE.hp*0.92), 
-    mp:Math.round(BASE.mp*1.35), 
-    def:Math.round(BASE.def*0.88), 
-    dmg:Math.round(BASE.dmg*1.20), 
-    range:420, 
-    speed:BASE.speed, 
-    atkCd:0.46, 
-    abilities:[
-        {id:'mshot', name:'Tri-Fogo', cd:4, mp:20},      // Igual Multi-Tiro do Arqueiro
-        {id:'mburn', name:'Queimadura', cd:8, mp:30},     // Igual Armadilha do Arqueiro
-        {id:'mrain', name:'Chuva Meteórica', cd:16, mp:55} // Igual Chuva Flechas do Arqueiro
-    ]
-},
+  mage: { name:'Mago', hp:Math.round(BASE.hp*0.92), mp:Math.round(BASE.mp*1.35), def:Math.round(BASE.def*0.88), dmg:Math.round(BASE.dmg*1.20), range:420, speed:BASE.speed, atkCd:0.46, abilities:[{id:'mfire', name:'Explosão Ígnea', cd:5, mp:24},{id:'mnova', name:'Onda Arcana', cd:8, mp:32},{id:'mmeteor', name:'Meteoro', cd:14, mp:55}]},
 };
 
 /* INIMIGOS (DROP DE PEDRAS E GEMAS BEM MAIS DIFÍCIL) */
@@ -3400,8 +3382,6 @@ function updateAttackButton(){
 /* HABILIDADES */
 function getAbilityAimMeta(id){
   switch(id){
-    case 'mshot': return { kind:'cone', range:340, radius:45, color:'#fb923c' }; // Igual Multi-Tiro do Arqueiro
-    case 'mrain': return { kind:'point', range:400, radius:150, color:'#ef4444' }; // Área maior que Chuva Flechas
     case 'bash':      return { kind:'line',  range:240, radius:55,  color:'#ffd54f' };
     case 'multishot': return { kind:'cone',  range:340, radius:45,  color:'#69f0ae' };
     case 'fireball':  return { kind:'line',  range:360, radius:135, color:'#ff6d00' };
@@ -3414,9 +3394,9 @@ function getAbilityAimMeta(id){
     case 'wshield':   return { kind:'self',  range:0,   radius:95,  color:'#fde047' };
     case 'wpull':     return { kind:'self',  range:0,   radius:460, color:'#38bdf8' };
     case 'wult':      return { kind:'point', range:240, radius:195, color:'#f59e0b' };
-    case 'mshot': return { kind:'cone', range:340, radius:45, color:'#fb923c' }; // Leque de fogo
-    case 'mburn': return { kind:'self', range:0, radius:160, color:'#ef4444' };  // Área ao redor do mago
-    case 'mrain': return { kind:'point', range:400, radius:150, color:'#fbbf24' }; // Alvo no chão
+    case 'mfire':     return { kind:'point', range:420, radius:145, color:'#fb923c' };
+    case 'mnova':     return { kind:'self',  range:0,   radius:230, color:'#a855f7' };
+    case 'mmeteor':   return { kind:'point', range:400, radius:200, color:'#ef4444' };
     default:          return { kind:'line',  range:260, radius:60,  color:'#7ce8ff' };
   }
 }
@@ -3454,346 +3434,171 @@ function castAbility(entity, id, targetEnemy, aimOverride){
     const ty = t ? t.y : (entity.y + Math.sin(ang) * 140);
     spawnSkillVFX3D('aoe', tx, ty, ang, 0.95, 1.1);
   }
-
-      switch(id) {
-        // ==========================================
-        // GUERREIRO (Tank)
-        // ==========================================
-        case 'bash': {
-            const dashDist = hasAim ? Math.round(90 + 150 * aimDistRatio) : (t ? Math.max(0, Math.min(240, dist(entity, t) - 40)) : 160);
-            const rawNx = entity.x + Math.cos(ang) * dashDist, rawNy = entity.y + Math.sin(ang) * dashDist;
-            const clampedB = clampToMap(rawNx, rawNy, entity.r || 20);
-            const nx = clampedB.x, ny = clampedB.y;
-            
-            if(state.ghosts){
-                for(let gi = 1; gi <= 3; gi++){
-                    const gf = gi / 4;
-                    state.ghosts.push({ x: entity.x + (nx - entity.x)*gf, y: entity.y + (ny - entity.y)*gf, facing: ang, walkAnim: entity.walkAnim, life: 0.24 - gi*0.04, maxLife: 0.24, cls: entity.cls, skinKey: save.equippedSkin });
-                }
-            }
-            
-            state.enemies.forEach(e => { 
-                if(!isHostileToPlayer(e)) return; 
-                if(pointToSegmentDist(e, entity.x, entity.y, nx, ny) < 55 + e.r){ 
-                    dealDamage(e, entity.dmg * 2.2); 
-                    e.stun = 0.9; 
-                } 
-            });
-            
-            state.fx.push({type:'dash', from:{x:entity.x, y:entity.y}, to:{x:nx, y:ny}, life:0.4, maxLife:0.4, color:'#ffd54f'});
-            entity.x = nx; entity.y = ny; entity.buffs.shield = 3;
-            state.fx.push({type:'slash', x:nx, y:ny, ang, life:0.45, maxLife:0.45, color:'#ffd54f', radius:75});
-            state.fx.push({type:'ring', x:nx, y:ny, life:0.45, maxLife:0.45, radius:95, color:'#ffab40'});
-            particle(entity.x, entity.y, '#ffe082', 28, 240, 0.65);
-            state.camera.shake = Math.max(state.camera.shake, 10);
-            break;
+  switch(id){
+    case 'bash': {
+      const dashDist = hasAim ? Math.round(90 + 150 * aimDistRatio) : (t ? Math.max(0, Math.min(240, dist(entity, t) - 40)) : 160);
+      const rawNx = entity.x + Math.cos(ang) * dashDist, rawNy = entity.y + Math.sin(ang) * dashDist;
+      const clampedB = clampToMap(rawNx, rawNy, entity.r || 20);
+      const nx = clampedB.x, ny = clampedB.y;
+      if(state.ghosts){
+        for(let gi = 1; gi <= 3; gi++){
+          const gf = gi / 4;
+          state.ghosts.push({ x: entity.x + (nx - entity.x)*gf, y: entity.y + (ny - entity.y)*gf, facing: ang, walkAnim: entity.walkAnim, life: 0.24 - gi*0.04, maxLife: 0.24, cls: entity.cls, skinKey: save.equippedSkin });
         }
-        
-        case 'taunt': {
-            state.enemies.forEach(e => { 
-                if(isHostileToPlayer(e) && dist(e, entity) < 350) e.slow = 3; 
-            });
-            state.fx.push({type:'tauntWave', x:entity.x, y:entity.y, life:0.75, maxLife:0.75, radius:350, color:'#ff5252'});
-            state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.55, maxLife:0.55, radius:240, color:'#ffd54f'});
-            particle(entity.x, entity.y, '#ff5252', 36, 260, 0.7);
-            break;
-        }
-        
-        case 'quake': {
-            state.fx.push({type:'quake', x:entity.x, y:entity.y, life:0.9, maxLife:0.9, radius:250, color:'#ff9800'});
-            state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.65, maxLife:0.65, radius:250, color:'#ffd54f'});
-            state.enemies.forEach(e => { 
-                if(isHostileToPlayer(e) && dist(e, entity) < 250){ 
-                    dealDamage(e, entity.dmg * 3.5); 
-                    e.stun = 1.5; 
-                } 
-            });
-            entity.buffs.shield = 4;
-            particle(entity.x, entity.y, '#ffb84d', 55, 340, 0.95);
-            particle(entity.x, entity.y, '#ff5722', 25, 220, 0.75);
-            state.camera.shake = 22;
-            break;
-        }
-
-        // ==========================================
-        // ARQUEIRA (Ranged DPS)
-        // ==========================================
-        case 'multishot': {
-            if (use3D) triggerArcher3DAttack(ang, true);
-            for(let i = -2; i <= 2; i++){
-                const a = ang + i * 0.15;
-                const mPr = {x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a, invisible: use3D};
-                if (use3D) attach3DArrowToProjectile(mPr, true);
-                state.projectiles.push(mPr);
-            }
-            if (!use3D) state.fx.push({type:'slash', x:entity.x, y:entity.y, ang, life:0.28, maxLife:0.28, color:'#b9f6ca', radius:52});
-            Audio.sfx.shoot();
-            break;
-        }
-        
-        case 'trap': {
-            const dTrap = hasAim ? (60 + 220 * aimDistRatio) : 200;
-            const tx = t ? t.x : entity.x + Math.cos(ang) * dTrap;
-            const ty = t ? t.y : entity.y + Math.sin(ang) * dTrap;
-            state.fx.push({type:'trap', x:tx, y:ty, life:8, maxLife:8, radius:100, tickCd:0, dmg:entity.dmg*1.5, owner:entity});
-            state.fx.push({type:'ring', x:tx, y:ty, life:0.45, maxLife:0.45, radius:100, color:'#ff8a65'});
-            if (use3D) spawn3DTrapVFX(tx, ty);
-            break;
-        }
-        
-        case 'rain': {
-            const dRain = hasAim ? (60 + 220 * aimDistRatio) : 200;
-            const tx = t ? t.x : entity.x + Math.cos(ang) * dRain;
-            const ty = t ? t.y : entity.y + Math.sin(ang) * dRain;
-            state.fx.push({type:'rain', x:tx, y:ty, life:4, maxLife:4, radius:180, tickCd:0, dmg:entity.dmg*0.6, owner:entity});
-            state.fx.push({type:'ring', x:tx, y:ty, life:0.6, maxLife:0.6, radius:180, color:'#69f0ae'});
-            if (use3D) spawn3DRainVFX(tx, ty);
-            break;
-        }
-
-        // ==========================================
-        // MAGO (Fire Mage - Estilo Arqueira mas Fogo)
-        // ==========================================
-        
-        // Habilidade 1: Tri-Fogo (Igual Multi-Tiro, mas bolas de fogo laranjas)
-        case 'mshot': {
-            // Auto-mira se não houver alvo manual
-            let finalTarget = t; 
-            if (!finalTarget && !hasAim) {
-                finalTarget = nearestEnemy(entity, entity.range * 1.5);
-            }
-            
-            if (!finalTarget && !hasAim) {
-                toast('Sem alvos!', '#ffd54f');
-                return false;
-            }
-
-            // Calcula ângulo baseado na mira ou no alvo encontrado
-            const shotAng = hasAim ? aimOverride.ang : Math.atan2(finalTarget.y - entity.y, finalTarget.x - entity.x);
-            
-            const count = 3; 
-            const spread = 0.25;
-            
-            for (let i = 0; i < count; i++) {
-                const a = shotAng + (i - (count - 1) / 2) * spread;
-                state.projectiles.push({
-                    x: entity.x, y: entity.y,
-                    vx: Math.cos(a) * 650,
-                    vy: Math.sin(a) * 650,
-                    r: 8,
-                    dmg: entity.dmg * 0.75,
-                    color: '#fb923c', // Laranja Fogo
-                    life: 1.2,
-                    isFireball: true,
-                    isSkill: true,
-                    owner: entity,
-                    ang: a
-                });
-                
-                if (typeof attach3DFireballToProjectile === 'function') {
-                     attach3DFireballToProjectile(state.projectiles[state.projectiles.length - 1]);
-                }
-            }
-            Audio.sfx.shootMagic();
-            break;
-        }
-
-        // Habilidade 2: Queimadura (Igual Armadilha, círculo de fogo no chão ao redor do mago)
-        case 'mburn': {
-            const radius = 160;
-            const duration = 4.0; // Dura 4 segundos
-            
-            state.fx.push({
-                type: 'burnZone',
-                x: entity.x, 
-                y: entity.y,
-                radius: radius,
-                life: duration,
-                maxLife: duration,
-                tickCd: 0,
-                dmg: entity.dmg * 0.3, // Dano contínuo baixo
-                owner: entity,
-                color: '#ef4444' // Vermelho/Fogo
-            });
-            
-            Audio.sfx.cast();
-            particle(entity.x, entity.y, '#ff9800', 15, 100, 0.5);
-            break;
-        }
-
-        // Ultimate: Chuva Meteórica (Igual Chuva Flechas, mas bolas de fogo caindo do céu)
-        case 'mrain': {
-            let tx, ty;
-            
-            if (hasAim) {
-                tx = aimOverride.x;
-                ty = aimOverride.y;
-            } else {
-                // Auto-mira: Centro de massa dos inimigos próximos
-                const enemiesInRange = state.enemies.filter(e => e.hp > 0 && dist(entity, e) < entity.range * 1.2);
-                
-                if (enemiesInRange.length === 0) {
-                    toast('Sem alvos para Chuva!', '#ffd54f');
-                    return false;
-                }
-                
-                let sumX = 0, sumY = 0;
-                enemiesInRange.forEach(e => { sumX += e.x; sumY += e.y; });
-                tx = sumX / enemiesInRange.length;
-                ty = sumY / enemiesInRange.length;
-            }
-            
-            // 1. Aviso Visual: Círculo Amarelo/Laranja piscando no chão
-            state.fx.push({ 
-                type: 'meteorWarnArea', 
-                x: tx, 
-                y: ty, 
-                radius: 150, 
-                life: 1.5, 
-                maxLife: 1.5, 
-                hit: false 
-            });
-            
-            Audio.sfx.shootMagic();
-
-            // 2. Queda dos Meteoros (Projéteis que nascem alto e caem rápido)
-            let meteorCount = 0;
-            const totalMeteors = 8; 
-            
-            const interval = setInterval(() => {
-                if (meteorCount >= totalMeteors || !state.gameStarted) {
-                    clearInterval(interval);
-                    return;
-                }
-                
-                const offsetX = rand(-100, 100);
-                const offsetY = rand(-100, 100);
-                
-                state.projectiles.push({
-                     x: tx + offsetX, 
-                     y: ty + offsetY - 400, // Nasce bem acima
-                     vx: 0, 
-                     vy: 1200, // Cai muito rápido
-                     r: 14,
-                     dmg: entity.dmg * 1.8,
-                     color: '#ef4444', 
-                     life: 0.4, // Vida curta pois cai rápido
-                     isMeteorImpact: true, // Flag nova para detectar colisão com "chão" virtual
-                     impactRadius: 60,
-                     owner: entity
-                });
-                
-                meteorCount++;
-                Audio.sfx.hit(); // Som seco de impacto
-            }, 150); 
-            
-            break;
-        }
-
-        // Habilidades Antigas do Mago (mantidas por compatibilidade ou removidas se preferir só as novas)
-        case 'fireball': {
-            state.projectiles.push({x:entity.x, y:entity.y, vx:Math.cos(ang)*620, vy:Math.sin(ang)*620, r:12, dmg:entity.dmg*1.6, color:'#ff6d00', owner:entity, life:1.5, explodeRadius:135, isFireball:true, ang});
-            Audio.sfx.shootMagic();
-            break;
-        }
-        case 'nova': {
-            state.fx.push({type:'nova', x:entity.x, y:entity.y, life:0.85, maxLife:0.85, radius:210, color:'#40c4ff'});
-            state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, entity) < 210){ e.slow = 3; dealDamage(e, entity.dmg * 0.8); } });
-            particle(entity.x, entity.y, '#80d8ff', 48, 280, 0.85);
-            break;
-        }
-        case 'meteor': {
-            const dMet = hasAim ? (70 + 250 * aimDistRatio) : 250;
-            const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
-            const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
-            state.fx.push({type:'meteor', x:tx, y:ty, life:0.9, maxLife:0.9, dmg:entity.dmg*4.5, radius:185, hit:false, owner:entity});
-            break;
-        }
-        case 'mfire': {
-            const dFire = hasAim ? (90 + 330 * aimDistRatio) : (t ? Math.min(420, dist(entity, t)) : 220);
-            const tx = t ? t.x : entity.x + Math.cos(ang) * dFire;
-            const ty = t ? t.y : entity.y + Math.sin(ang) * dFire;
-            if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-            if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(tx, ty, 0xff8c00, 2.2, 0.38);
-            state.enemies.forEach(e => {
-                if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 145){
-                    dealDamage(e, entity.dmg * 2.5);
-                }
-            });
-            break;
-        }
-        case 'mnova': {
-            if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, false);
-            if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(entity.x, entity.y, 0x38bdf8, 3.2, 0.48);
-            state.enemies.forEach(e => {
-                if(isHostileToPlayer(e) && dist(e, entity) <= 220){
-                    dealDamage(e, entity.dmg * 1.9);
-                    e.slow = Math.max(e.slow || 0, 2.5);
-                }
-            });
-            break;
-        }
-        case 'mmeteor': {
-            const dMet = hasAim ? (80 + 320 * aimDistRatio) : (t ? Math.min(400, dist(entity, t)) : 200);
-            const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
-            const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
-            if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-            if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(tx, ty, 0xf59e0b, 3.0, 0.46);
-            state.enemies.forEach(e => {
-                if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 200){
-                    dealDamage(e, entity.dmg * 6.2);
-                    e.stun = Math.max(e.stun || 0, 1.2);
-                }
-            });
-            break;
-        }
-
-        // ==========================================
-        // GUERREIRO ULTIMATE (Wult)
-        // ==========================================
-        case 'wshield': {
-            entity.buffs.warriorShield = 3;
-            entity.buffs.shield = 3;
-            entity.slow = 0;
-            entity.stun = 0;
-            floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
-            spawnSkillVFX3D('wshield', entity.x, entity.y, 0, 3.0, 0.95, entity);
-            break;
-        }
-        case 'wpull': {
-            let pulled = 0;
-            state.enemies.forEach(e => {
-                if(!isHostileToPlayer(e)) return;
-                if(dist(e, entity) <= 460){
-                    const destX = entity.x + Math.cos(ang) * 68 + rand(-22, 22);
-                    const destY = entity.y + Math.sin(ang) * 68 + rand(-22, 22);
-                    const clampedP = clampToMap(destX, destY, e.r || 18);
-                    state.fx.push({type:'dash', from:{x:e.x, y:e.y}, to:{x:clampedP.x, y:clampedP.y}, life:0.26, maxLife:0.26, color:'#38bdf8'});
-                    e.x = clampedP.x;
-                    e.y = clampedP.y;
-                    e.stun = Math.max(e.stun || 0, 0.55);
-                    dealDamage(e, entity.dmg * 1.15);
-                    pulled++;
-                }
-            });
-            spawnSkillVFX3D('wpull', entity.x, entity.y, ang, 0.65, 1.9);
-            if(pulled > 0) floatText(entity.x, entity.y - 34, '🧲 ATRAÇÃO!', '#38bdf8');
-            break;
-        }
-        case 'wult': {
-            const dUlt = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(240, dist(entity, t)) : 130);
-            const tx = t ? t.x : entity.x + Math.cos(ang) * dUlt;
-            const ty = t ? t.y : entity.y + Math.sin(ang) * dUlt;
-            if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-            state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg*6.8, radius:195, hit:false, owner:entity});
-            if (archer3d.ready && !archer3d.failed) spawn3DFallingSwordVFX(tx, ty);
-            break;
-        }
-        
-        default:
-            // Nenhuma habilidade correspondente
-            break;
+      }
+      state.enemies.forEach(e => { if(!isHostileToPlayer(e)) return; if(pointToSegmentDist(e, entity.x, entity.y, nx, ny) < 55 + e.r){ dealDamage(e, entity.dmg * 2.2); e.stun = 0.9; } });
+      state.fx.push({type:'dash', from:{x:entity.x, y:entity.y}, to:{x:nx, y:ny}, life:0.4, maxLife:0.4, color:'#ffd54f'});
+      entity.x = nx; entity.y = ny; entity.buffs.shield = 3;
+      state.fx.push({type:'slash', x:nx, y:ny, ang, life:0.45, maxLife:0.45, color:'#ffd54f', radius:75});
+      state.fx.push({type:'ring', x:nx, y:ny, life:0.45, maxLife:0.45, radius:95, color:'#ffab40'});
+      particle(entity.x, entity.y, '#ffe082', 28, 240, 0.65);
+      state.camera.shake = Math.max(state.camera.shake, 10);
+      break;
     }
+    case 'taunt': {
+      state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, entity) < 350) e.slow = 3; });
+      state.fx.push({type:'tauntWave', x:entity.x, y:entity.y, life:0.75, maxLife:0.75, radius:350, color:'#ff5252'});
+      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.55, maxLife:0.55, radius:240, color:'#ffd54f'});
+      particle(entity.x, entity.y, '#ff5252', 36, 260, 0.7);
+      break;
+    }
+    case 'quake': {
+      state.fx.push({type:'quake', x:entity.x, y:entity.y, life:0.9, maxLife:0.9, radius:250, color:'#ff9800'});
+      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.65, maxLife:0.65, radius:250, color:'#ffd54f'});
+      state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, entity) < 250){ dealDamage(e, entity.dmg * 3.5); e.stun = 1.5; } });
+      entity.buffs.shield = 4;
+      particle(entity.x, entity.y, '#ffb84d', 55, 340, 0.95);
+      particle(entity.x, entity.y, '#ff5722', 25, 220, 0.75);
+      state.camera.shake = 22;
+      break;
+    }
+    case 'multishot': {
+      if (use3D) triggerArcher3DAttack(ang, true);
+      for(let i = -2; i <= 2; i++){
+        const a = ang + i * 0.15;
+        const mPr = {x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a, invisible: use3D};
+        if (use3D) attach3DArrowToProjectile(mPr, true);
+        state.projectiles.push(mPr);
+      }
+      if (!use3D) state.fx.push({type:'slash', x:entity.x, y:entity.y, ang, life:0.28, maxLife:0.28, color:'#b9f6ca', radius:52});
+      Audio.sfx.shoot();
+      break;
+    }
+    case 'trap': {
+      const dTrap = hasAim ? (60 + 220 * aimDistRatio) : 200;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dTrap;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dTrap;
+      state.fx.push({type:'trap', x:tx, y:ty, life:8, maxLife:8, radius:100, tickCd:0, dmg:entity.dmg*1.5, owner:entity});
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.45, maxLife:0.45, radius:100, color:'#ff8a65'});
+      if (use3D) spawn3DTrapVFX(tx, ty);
+      break;
+    }
+    case 'rain': {
+      const dRain = hasAim ? (60 + 220 * aimDistRatio) : 200;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dRain;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dRain;
+      state.fx.push({type:'rain', x:tx, y:ty, life:4, maxLife:4, radius:180, tickCd:0, dmg:entity.dmg*0.6, owner:entity});
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.6, maxLife:0.6, radius:180, color:'#69f0ae'});
+      if (use3D) spawn3DRainVFX(tx, ty);
+      break;
+    }
+    case 'fireball': {
+      state.projectiles.push({x:entity.x, y:entity.y, vx:Math.cos(ang)*620, vy:Math.sin(ang)*620, r:12, dmg:entity.dmg*1.6, color:'#ff6d00', owner:entity, life:1.5, explodeRadius:135, isFireball:true, ang});
+      Audio.sfx.shootMagic();
+      break;
+    }
+    case 'nova': {
+      state.fx.push({type:'nova', x:entity.x, y:entity.y, life:0.85, maxLife:0.85, radius:210, color:'#40c4ff'});
+      state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, entity) < 210){ e.slow = 3; dealDamage(e, entity.dmg * 0.8); } });
+      particle(entity.x, entity.y, '#80d8ff', 48, 280, 0.85);
+      break;
+    }
+    case 'meteor': {
+      const dMet = hasAim ? (70 + 250 * aimDistRatio) : 250;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
+      state.fx.push({type:'meteor', x:tx, y:ty, life:0.9, maxLife:0.9, dmg:entity.dmg*4.5, radius:185, hit:false, owner:entity});
+      break;
+    }
+    case 'wshield': {
+      entity.buffs.warriorShield = 3;
+      entity.buffs.shield = 3;
+      entity.slow = 0;
+      entity.stun = 0;
+      floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
+      spawnSkillVFX3D('wshield', entity.x, entity.y, 0, 3.0, 0.95, entity);
+      break;
+    }
+    case 'wpull': {
+      let pulled = 0;
+      state.enemies.forEach(e => {
+        if(!isHostileToPlayer(e)) return;
+        if(dist(e, entity) <= 460){
+          const destX = entity.x + Math.cos(ang) * 68 + rand(-22, 22);
+          const destY = entity.y + Math.sin(ang) * 68 + rand(-22, 22);
+          const clampedP = clampToMap(destX, destY, e.r || 18);
+          state.fx.push({type:'dash', from:{x:e.x, y:e.y}, to:{x:clampedP.x, y:clampedP.y}, life:0.26, maxLife:0.26, color:'#38bdf8'});
+          e.x = clampedP.x;
+          e.y = clampedP.y;
+          e.stun = Math.max(e.stun || 0, 0.55);
+          dealDamage(e, entity.dmg * 1.15);
+          pulled++;
+        }
+      });
+      spawnSkillVFX3D('wpull', entity.x, entity.y, ang, 0.65, 1.9);
+      if(pulled > 0) floatText(entity.x, entity.y - 34, '🧲 ATRAÇÃO!', '#38bdf8');
+      break;
+    }
+    case 'wult': {
+      const dUlt = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(240, dist(entity, t)) : 130);
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dUlt;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dUlt;
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
+      state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg*6.8, radius:195, hit:false, owner:entity});
+      if (archer3d.ready && !archer3d.failed) spawn3DFallingSwordVFX(tx, ty);
+      break;
+    }
+    case 'mfire': {
+      const dFire = hasAim ? (90 + 330 * aimDistRatio) : (t ? Math.min(420, dist(entity, t)) : 220);
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dFire;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dFire;
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
+      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(tx, ty, 0xff8c00, 2.2, 0.38);
+      state.enemies.forEach(e => {
+        if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 145){
+          dealDamage(e, entity.dmg * 2.5);
+        }
+      });
+      break;
+    }
+    case 'mnova': {
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, false);
+      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(entity.x, entity.y, 0x38bdf8, 3.2, 0.48);
+      state.enemies.forEach(e => {
+        if(isHostileToPlayer(e) && dist(e, entity) <= 220){
+          dealDamage(e, entity.dmg * 1.9);
+          e.slow = Math.max(e.slow || 0, 2.5);
+        }
+      });
+      break;
+    }
+    case 'mmeteor': {
+      const dMet = hasAim ? (80 + 320 * aimDistRatio) : (t ? Math.min(400, dist(entity, t)) : 200);
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
+      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
+      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(tx, ty, 0xf59e0b, 3.0, 0.46);
+      state.enemies.forEach(e => {
+        if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 200){
+          dealDamage(e, entity.dmg * 6.2);
+          e.stun = Math.max(e.stun || 0, 1.2);
+        }
+      });
+      break;
+    }
+  }
+  return true;
+}
 function isHostileToPlayer(e){ if(!e || e.hp <= 0) return false; if(state.mode === 'brawl' && (e.isAlly || e.team === 'blue')) return false; if(state.mode === 'dungeon' && e.isDungeonAlly) return false; if(state.mode === 'sanctuary' && e.isSanctuaryMob && e.sancZone && state.player){ return Math.hypot(state.player.x - e.sancZone.x, state.player.y - e.sancZone.y) <= e.sancZone.r; } return true; }
 function nearestEnemy(from, range){ let best = null, bd = range || Infinity; for(const e of state.enemies){ if(!isHostileToPlayer(e)) continue; const d = dist(from, e); if(d < bd){ bd = d; best = e; } } return best; }
 
@@ -4452,35 +4257,11 @@ function update(dt){
     const pr = state.projectiles[i];
     const prevMeshPos = pr.mesh3d ? pr.mesh3d.position.clone() : null;
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-            if(pr.life <= 0){
-            // --- EXPLOSÃO DO METEORO DO MAGO ---
-            if (pr.isMeteorImpact) {
-                // 1. Dano em área nos inimigos próximos
-                state.enemies.forEach(e => {
-                    if (isHostileToPlayer(e) && dist(e, pr) < pr.impactRadius) {
-                        dealDamage(e, pr.dmg);
-                        particle(e.x, e.y, '#ffcc80', 3, 50, 0.3); // Faísca pequena no inimigo
-                    }
-                });
-
-                // 2. Efeitos visuais grandes no chão
-                particle(pr.x, pr.y, '#ffeb3b', 25, 250, 0.7); // Faíscas amarelas voando alto
-                particle(pr.x, pr.y, '#ef4444', 20, 180, 0.6); // Chamas vermelhas intensas
-                
-                floatText(pr.x, pr.y - 20, '💥 IMPACTO!', '#fbbf24'); // Texto flutuante épico
-
-                // 3. Tremida de câmera
-                state.camera.shake = Math.max(state.camera.shake || 0, 12);
-
-                // 4. Som de explosão
-                if (Audio.sfx.explosion) Audio.sfx.explosion(); else Audio.sfx.hit();
-            }
-            // ------------------------------------
-
-            removeProjectile3DMesh(pr);
-            state.projectiles.splice(i,1);
-            continue;
-        }
+    if(pr.life <= 0){
+      removeProjectile3DMesh(pr);
+      state.projectiles.splice(i,1);
+      continue;
+    }
     if(pr.isFireball && !pr.mesh3d && pr.owner && pr.owner.isPlayer && shouldUseArcher3D(pr.owner)) attach3DFireballToProjectile(pr);
     if(pr.mesh3d){
       const { wx, wz } = world2Dto3D(pr.x, pr.y);
@@ -5177,74 +4958,6 @@ function drawProjectile(pr){
 function drawFX(fx){
   const {x, y} = w2s(fx.x !== undefined ? fx.x : (fx.from ? fx.from.x : 0), fx.y !== undefined ? fx.y : (fx.from ? fx.from.y : 0));
   const t = Math.min(1, Math.max(0, 1 - fx.life / fx.maxLife));
-  // --- DESENHO DA QUEIMADURA DO MAGO (MBURN) ---
-if (fx.type === 'burnZone') {
-    const alpha = Math.min(1, fx.life / fx.maxLife);
-    ctx.save();
-    ctx.globalAlpha = alpha * 0.6;
-    
-    // Preenchimento laranja translúcido
-    ctx.fillStyle = 'rgba(255, 100, 0, 0.3)';
-    ctx.beginPath();
-    ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
-    ctx.fill();
-    
-    // Borda vermelha pulsante
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    
-    // Faíscas internas aleatórias
-    if (Math.random() < 0.2) {
-        ctx.fillStyle = '#ffeb3b';
-        ctx.beginPath();
-        ctx.arc(fx.x + rand(-fx.radius*0.7, fx.radius*0.7), 
-                fx.y + rand(-fx.radius*0.7, fx.radius*0.7), 
-                2, 0, Math.PI*2);
-        ctx.fill();
-    }
-    ctx.restore();
-    
-    // LÓGICA DE DANO CONTÍNUO (Tick Damage)
-    // Verifique se a variável 'dt' existe nesse escopo. Se não, use 0.016.
-    if (typeof dt !== 'undefined') {
-        fx.tickCd -= dt; 
-        if (fx.tickCd <= 0) {
-            fx.tickCd = 0.5; // Aplica dano a cada 0.5s
-            state.enemies.forEach(e => {
-                if (isHostileToPlayer(e) && dist(e, fx) < fx.radius) {
-                    dealDamage(e, fx.dmg);
-                    particle(e.x, e.y, '#ffcc80', 1, 30, 0.2); // Pequena faísca ao levar dano
-                }
-            });
-        }
-    }
-}
-
-// --- DESENHO DO AVISO DE METEORO (MRAIN) ---
-if (fx.type === 'meteorWarnArea') {
-    const progress = 1 - (fx.life / fx.maxLife);
-    const pulse = Math.sin(performance.now() * 0.015) * 0.3 + 0.7;
-    
-    ctx.save();
-    ctx.globalAlpha = 0.4 + (progress * 0.4); // Fica mais forte perto de cair
-    
-    // Círculo externo tracejado (Alvo)
-    ctx.strokeStyle = '#fbbf24'; // Amarelo/Dourado
-    ctx.lineWidth = 3;
-    ctx.setLineDash([10, 5]);
-    ctx.beginPath();
-    ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
-    ctx.stroke();
-    
-    // Preenchimento interno pulsando vermelho
-    ctx.fillStyle = `rgba(239, 68, 68, ${0.1 + progress * 0.2})`;
-    ctx.beginPath();
-    ctx.arc(fx.x, fx.y, fx.radius * pulse, 0, Math.PI * 2);
-    ctx.fill();
-    
-    ctx.restore();
-}
   if(fx.type === 'ring'){
     ctx2d.strokeStyle = fx.color; ctx2d.globalAlpha = 1 - t; ctx2d.lineWidth = 4.5 * (1 - t * 0.5);
     ctx2d.beginPath(); ctx2d.arc(x, y, fx.radius * t, 0, Math.PI*2); ctx2d.stroke();
