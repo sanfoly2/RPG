@@ -228,10 +228,34 @@ function fixMeshMaterials(root) {
   });
 }
 
+const MODEL_CACHE_NAME = 'epicos-3d-models-v1';
+
+async function fetchCachedArrayBuffer(url) {
+  const absUrl = new URL(url, (typeof location !== 'undefined' && location.href) ? location.href : 'https://localhost/').href;
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(MODEL_CACHE_NAME);
+      const cached = await cache.match(absUrl);
+      if (cached && cached.ok) {
+        return await cached.arrayBuffer();
+      }
+      const netRes = await fetch(absUrl);
+      if (netRes && netRes.ok) {
+        try { await cache.put(absUrl, netRes.clone()); } catch (e) {}
+        return await netRes.arrayBuffer();
+      }
+    } catch (e) {}
+  }
+  const fallbackRes = await fetch(absUrl);
+  if (!fallbackRes.ok) throw new Error('HTTP ' + fallbackRes.status + ' ao baixar ' + url);
+  return await fallbackRes.arrayBuffer();
+}
+
 function loadFBXRaw(filename, baseDir = ASSET_BASE) {
-  return new Promise((resolve, reject) => {
-    const url = encodeURI(baseDir + filename);
-    _shared.loader.load(url, resolve, undefined, reject);
+  const absUrl = new URL(encodeURI(baseDir + filename), (typeof location !== 'undefined' && location.href) ? location.href : 'https://localhost/').href;
+  return fetchCachedArrayBuffer(absUrl).then((buf) => {
+    const resourcePath = absUrl.slice(0, absUrl.lastIndexOf('/') + 1);
+    return _shared.loader.parse(buf, resourcePath);
   });
 }
 
@@ -360,15 +384,11 @@ export function createMountThumbnailDataURL() {
 }
 
 function loadGLBRaw(file, baseDir = ASSET_BASE) {
-  return new Promise((resolve, reject) => {
-    const gltfLoader = new GLTFLoader();
-    gltfLoader.load(
-      baseDir + encodeURIComponent(file),
-      (gltf) => resolve(gltf.scene),
-      undefined,
-      (err) => reject(err)
-    );
-  });
+  const absUrl = new URL(baseDir + encodeURIComponent(file), (typeof location !== 'undefined' && location.href) ? location.href : 'https://localhost/').href;
+  return fetchCachedArrayBuffer(absUrl).then((buf) => new Promise((resolve, reject) => {
+    const resourcePath = absUrl.slice(0, absUrl.lastIndexOf('/') + 1);
+    _shared.gltfLoader.parse(buf, resourcePath, (gltf) => resolve(gltf.scene), reject);
+  }));
 }
 
 
@@ -790,11 +810,22 @@ export function preloadClassAssets(cls) {
       ]);
     }
     return Promise.allSettled([
-      preloadClassAssets('mage'),
-      preloadClassAssets('archer'),
-      preloadClassAssets('warrior'),
-      ensureMountModels(),
-    ]);
+      ensureBaseModel(),
+      ensureClip('idle'),
+      ensureBowModel(),
+      ensureWarriorBaseModel(),
+      ensureWarriorClip('idle'),
+      ensureSwordModel(),
+      ensureMageBaseModel(),
+      ensureMageClip('idle'),
+    ]).then((res) => {
+      setTimeout(() => {
+        preloadClassAssets('archer');
+        preloadClassAssets('warrior');
+        preloadClassAssets('mage');
+      }, 150);
+      return res;
+    });
   } catch (e) {
     return Promise.resolve([]);
   }
@@ -1960,7 +1991,7 @@ export function createArcher(options = {}) {
 
   return {
     mesh,
-    isLoaded: () => Boolean(modelRoot && activeAction && clonedMaterials.length > 0),
+    isLoaded: () => Boolean(modelRoot && clonedMaterials.length > 0),
     getHeadWorldPosition,
     setCharacterClass,
     setGender,

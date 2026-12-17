@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady } from './archer.js?v=83';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady } from './archer.js?v=84';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -5686,17 +5686,15 @@ function loadLobbyBgFromGLBAsync(){
 }
 
 function preloadGameAssetsForClass(cls, includeSkillsAndMobs = false){
-  // Na entrada inicial (includeSkillsAndMobs = true), baixa TODAS as 3 classes, montarias, cenário, skills e mobs antes de entrar
   const targetForPreload = includeSkillsAndMobs ? 'all' : cls;
   const tasks = [preloadClassAssets(targetForPreload), loadLobbyBgFromGLBAsync()];
   if(includeSkillsAndMobs || cls === 'all'){
-    if(typeof SKILL_GLB_FILES !== 'undefined'){
-      Object.values(SKILL_GLB_FILES).forEach((u) => {
-        if(u) tasks.push(preloadCampaignGLB(u));
-      });
-    }
-    tasks.push(preloadCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb'));
-    tasks.push(preloadCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb'));
+    setTimeout(() => {
+      try {
+        preloadCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb');
+        preloadCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb');
+      } catch (e) {}
+    }, 400);
   }
   return Promise.allSettled(tasks);
 }
@@ -10987,7 +10985,7 @@ runLoadingScreen('APRESENTA', CONFIG.splashDuration, () => { try { Audio.sfx.spl
 
 console.log('Épicos RPG v20 — carregado');
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js?v=92', { updateViaCache: 'none' })
+  navigator.serviceWorker.register('./sw.js?v=93', { updateViaCache: 'none' })
     .then((reg) => { try { reg.update(); } catch (e) {} })
     .catch(() => {});
 }
