@@ -1,0 +1,554 @@
+game.js:1:import * as THREE from 'three';
+game.js:2:import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+game.js:3:import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+game.js:4:import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+game.js:5:import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+game.js:6:import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=85';
+game.js:7:import { createArcherMobileController } from './archerMobileController.js';
+game.js:39:const Audio = (() => {
+game.js:162:function initAudioOnce() {
+game.js:212:function initArcher3D() {
+game.js:276:function syncArcher3DRendererSize() {
+game.js:289:function is3DHeroClass(cls) {
+game.js:293:function shouldUseArcher3D(p) {
+game.js:304:function shouldRenderCampaign3D() {
+game.js:332:function resolveCampaignTreeCollisions(entity) {
+game.js:350:function createCampaignBarkTex() {
+game.js:370:function createCampaignLeafTex() {
+game.js:389:function buildCampaignTree3D(scale, barkMat, leafMats) {
+game.js:442:function buildSpinningTrap3D() {
+game.js:479:function initCampaign3D() {
+game.js:568:function preloadCampaignGLB(url) {
+game.js:597:function requestCampaignGLB(url) {
+game.js:601:function getCampaignEnemyGLBUrl(e) {
+game.js:613:function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
+game.js:674:function dispose3DObjectMaterials(obj) {
+game.js:684:function clearBattle3DScene() {
+game.js:754:function spawnSkillVFX3D(kind, x2d, y2d, ang = 0, duration = 0.55, scale = 1.0, followEntity = null) {
+game.js:767:function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
+game.js:856:function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
+game.js:914:function build3DArrowGroup(isMulti) {
+game.js:968:function getVfxGlowTex() {
+game.js:986:function getVfxRuneTex(kind) {
+game.js:1026:function spawn3DSparks(wx, wy, wz, colorHex, count = 10, speed = 3.6, gravity = 8.5, scale = 0.28) {
+game.js:1063:function spawn3DVisualArrow(origin, dir, speed, isMulti) {
+game.js:1072:function world2Dto3D(x2d, y2d) {
+game.js:1081:function spawn3DMuzzleBurst(origin, isMulti) {
+game.js:1101:function spawn3DTrapVFX(x2d, y2d) {
+game.js:1136:function spawn3DRainVFX(x2d, y2d) {
+game.js:1156:function spawn3DImpactVFX(x2d, y2d, isMulti) {
+game.js:1196:function removeProjectile3DMesh(pr) {
+game.js:1203:function attach3DArrowToProjectile(pr, isMulti) {
+game.js:1230:function spawnSimple3DCirclePulse(x2d, y2d, colorHex, maxRadiusWorld = 2.6, duration = 0.42) {
+game.js:1259:function attach3DFireballToProjectile(pr) {
+game.js:1303:function triggerArcher3DAttack(ang, isMulti) {
+game.js:1326:function syncArcher3DMeshPos(p, shakeX = 0, shakeY = 0) {
+game.js:1337:function spawn3DFallingSwordVFX(x2d, y2d) {
+game.js:1371:function syncArcher3DAppearance(inst, gender, skinKey, wingKey, clsOverride) {
+game.js:1400:function initArcherPreview3D() {
+game.js:1443:function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
+game.js:1494:function updateArcher3D(dt) {
+game.js:1734:function renderArcher3D(shakeX = 0, shakeY = 0) {
+game.js:1748:function layout() {
+game.js:1782:function tryFullscreen(){
+game.js:1793:function calcSkinPower(s){
+game.js:1817:function calcMountPower(m){
+game.js:1821:function getActiveMount(){
+game.js:1825:function calcWingPower(w){
+game.js:1829:function getActiveWing(){
+game.js:1836:function wingSprite(key){
+game.js:1861:function mountSprite(key){
+game.js:2064:function getEffectiveSkin(cls, skinKey, gender){
+game.js:2080:function getPlayerColor(clsOverride){
+game.js:2086:function skinSprite(cls, skinKey, gender){
+game.js:2170:function abilityIconSVG(id){
+game.js:2192:function getWeaponDisplay(cls, tierName){
+game.js:2199:function nextSvgId(p){ _svgUid = (_svgUid + 1) % 10000000; return p + '_' + _svgUid; }
+game.js:2201:function diaIconSVG(size=14){
+game.js:2206:function coinIconSVG(size=14){
+game.js:2211:function bossCoinSVG(size=14){
+game.js:2216:function attrGemSVG(type, size=14){
+game.js:2230:function equipSprite(slot, tier, clsOverride, bracketIdx){
+game.js:2358:function getPlayerUniqueId(){
+game.js:2367:function hashPassword(s){ let h = 0; for(let i=0; i<s.length; i++){ h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return 'h' + Math.abs(h).toString(16); }
+game.js:2368:function loadAccounts(){ try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; } catch(e){ return {}; } }
+game.js:2369:function saveAccounts(a){ try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a)); } catch(e){} }
+game.js:2370:function normalizeItem(it){
+game.js:2379:function getSaveStorageKey(){
+game.js:2386:function normalizeSaveData(raw){
+game.js:2439:function loadUserSave(user){
+game.js:2447:function syncCloudSave(immediate){
+game.js:2471:async function loadCloudSave(userKey){
+game.js:2480:function persist(){
+game.js:2512:function playerScaleFactor(lvl){ return 1 + (lvl-1) * 0.15; }
+game.js:2513:function playerScaleDamage(lvl){ return 1 + (lvl-1) * 0.10; }
+game.js:2514:function xpNeeded(lvl){ return Math.floor(90 * Math.pow(lvl, 1.78)); }
+game.js:2515:function phaseHpScale(phase){ if(phase <= 5) return 1 + (phase-1) * 0.22; return 1.88 + (phase - 5) * 0.50; }
+game.js:2516:function phaseDmgScale(phase){ if(phase <= 5) return 1 + (phase-1) * 0.18; return 1.72 + (phase - 5) * 0.38; }
+game.js:2527:function getBracketForLevel(lvl){
+game.js:2532:function getBracketById(id){ return LEVEL_BRACKETS.find(b => b.id === id) || LEVEL_BRACKETS[0]; }
+game.js:2583:function getAttrGemBonus(type, level){
+game.js:2589:function getItemTotalStats(item){
+game.js:2604:function calcItemPower(item){
+game.js:2609:function calcPlayerPower(){
+game.js:2617:function getItemDisplayName(item){
+game.js:2628:function makeShopItem(bracket, tier, slot){
+game.js:2682:function buildShopCatalog(){
+game.js:2695:function canAffordGems(price){ return save.gems.white >= (price.white||0) && save.gems.green >= (price.green||0) && save.gems.yellow >= (price.yellow||0) && save.gems.red >= (price.red||0); }
+game.js:2696:function payGems(price){ save.gems.white -= (price.white||0); save.gems.green -= (price.green||0); save.gems.yellow -= (price.yellow||0); save.gems.red -= (price.red||0); }
+game.js:2698:function rollGemDrop(type){
+game.js:2714:function rollAttrGemDrop(type){
+game.js:2721:function addAttrGem(type, level, amount){
+game.js:2725:function addGems(d){ save.gems.white += d.white || 0; save.gems.green += d.green || 0; save.gems.yellow += d.yellow || 0; save.gems.red += d.red || 0; }
+game.js:2726:function stoneDiamond(color, size=14){
+game.js:2736:function gemSummary(d){ const parts = []; if(d.white) parts.push(d.white + '♦B'); if(d.green) parts.push(d.green + '♦V'); if(d.yellow) parts.push(d.yellow + '♦A'); if(d.red) parts.push(d.red + '♦R'); return parts.join(' '); }
+game.js:2737:function gemSummaryHtml(d){ const parts = []; if(d.white) parts.push(d.white + stoneDiamond('white',13)); if(d.green) parts.push(d.green + stoneDiamond('green',13)); if(d.yellow) parts.push(d.yellow + stoneDiamond('yellow',13)); if(d.red) parts.push(d.red + stoneDiamond('red',13)); return parts.join(' '); }
+game.js:2738:function getEquipBonus(){
+game.js:2748:function itemSellGems(item){ if(!item) return {white:0,green:0,yellow:0,red:0}; const p = item.price || (GEM_COSTS[item.tier || 'white'] || GEM_COSTS.white)[item.slot] || {white:2}; return { white: Math.floor((p.white||0) * 0.5), green: Math.floor((p.green||0) * 0.5), yellow: Math.floor((p.yellow||0) * 0.5), red: Math.floor((p.red||0) * 0.5) }; }
+game.js:2760:function getOwnedSkinsBonus(){
+game.js:2774:function getOwnedMountsBonus(){
+game.js:2788:function getOwnedWingsBonus(){
+game.js:2802:function calcPlayerStats(cls){
+game.js:2819:function createPlayer(cls){
+game.js:2830:function recalcPlayerStats(){
+game.js:2843:function createEnemy(type, x, y, phase){
+game.js:2880:const rand = (a,b) => a + Math.random()*(b-a);
+game.js:2881:const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+game.js:2882:function toast(m, color){ const el = document.getElementById('toast'); el.innerHTML = m; el.style.color = color || '#fff'; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(()=>{ el.classList.remove('show'); el.style.color = '#fff'; }, 2500); }
+game.js:2883:function showWave(t){ const el = document.getElementById('wave'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 1800); }
+game.js:2884:function flashScreen(){ const el = document.getElementById('wave-flash'); el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 200); }
+game.js:2885:function particle(x, y, color, count=1, speed=80, life=0.5){ for(let i=0;i<count;i++){ const a = rand(0, Math.PI*2), s = rand(speed*0.5, speed); state.particles.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, color, life, maxLife:life, r:rand(1.5,3.5)}); } }
+game.js:2886:function damageNum(x, y, val, color='#fff'){ state.damageNums.push({x, y, vy:-60, life:0.9, val, color}); }
+game.js:2887:function floatText(x, y, text, color='#fff'){ state.floatingTexts.push({x, y, life:1.2, text, color, vy:-30}); }
+game.js:2888:function pointToSegmentDist(p, x1, y1, x2, y2){ const dx = x2-x1, dy = y2-y1, len2 = dx*dx + dy*dy; if(len2 === 0) return Math.hypot(p.x-x1, p.y-y1); let t = ((p.x-x1)*dx + (p.y-y1)*dy) / len2; t = Math.max(0, Math.min(1, t)); return Math.hypot(p.x - (x1+t*dx), p.y - (y1+t*dy)); }
+game.js:2889:function clampToMap(x, y, r){ r = r || 0; return { x: Math.max(MAP_BOUNDS.minX + r, Math.min(MAP_BOUNDS.maxX - r, x)), y: Math.max(MAP_BOUNDS.minY + r, Math.min(MAP_BOUNDS.maxY - r, y)) }; }
+game.js:2890:function _parseRGB(col){
+game.js:2902:function lightenColor(hex, amt){ const [r,g,b] = _parseRGB(hex); return `rgb(${Math.min(255,Math.round(r+amt))},${Math.min(255,Math.round(g+amt))},${Math.min(255,Math.round(b+amt))})`; }
+game.js:2903:function darkenColor(hex, amt){ const [r,g,b] = _parseRGB(hex); return `rgb(${Math.max(0,Math.round(r-amt))},${Math.max(0,Math.round(g-amt))},${Math.max(0,Math.round(b-amt))})`; }
+game.js:2906:function applyDefense(dmg, def){ return dmg * 50 / (50 + def); }
+game.js:2907:function calcTowerBossHitDmg(rawDmg, target, floor, hpPct){
+game.js:2915:function isWarriorImmune(ent){
+game.js:2918:function floatWarriorImmune(ent){
+game.js:2926:function dealDamage(target, amount, killer){
+game.js:2978:function processLevelUps(){
+game.js:2996:function killEntity(e, killer){
+game.js:3071:function getArena3v3AliveCounts(){
+game.js:3077:function finishArena3v3(winnerTeam){
+game.js:3121:function playerDeath(){
+game.js:3214:function respawnInPhase(){
+game.js:3245:function returnToLobbyFromDeath(){
+game.js:3265:function tryDash(){
+game.js:3285:function updateDashButton(){
+game.js:3296:function tryBasicAttack(){
+game.js:3380:function updateAttackButton(){
+game.js:3389:function getAbilityAimMeta(id){
+game.js:3409:function castAbility(entity, id, targetEnemy, aimOverride){
+game.js:3608:function isHostileToPlayer(e){ if(!e || e.hp <= 0) return false; if(state.mode === 'brawl' && (e.isAlly || e.team === 'blue')) return false; if(state.mode === 'dungeon' && e.isDungeonAlly) return false; if(state.mode === 'sanctuary' && e.isSanctuaryMob && e.sancZone && state.player){ return Math.hypot(state.player.x - e.sancZone.x, state.player.y - e.sancZone.y) <= e.sancZone.r; } return true; }
+game.js:3609:function nearestEnemy(from, range){ let best = null, bd = range || Infinity; for(const e of state.enemies){ if(!isHostileToPlayer(e)) continue; const d = dist(from, e); if(d < bd){ bd = d; best = e; } } return best; }
+game.js:3612:function updateEnemy(e, dt){
+game.js:4010:function getPhasePool(phase){ if(phase <= 2) return ['slime']; if(phase <= 3) return ['slime','bat']; if(phase <= 5) return ['bat','skeleton','archer']; if(phase <= 8) return ['skeleton','archer','mageE']; if(phase <= 12) return ['skeleton','archer','mageE','orc']; if(phase <= 24) return ['orc','demon','archer','mageE']; return ['demon','orc','archer','mageE']; }
+game.js:4011:function isBossPhase(phase){ return phase % 5 === 0; }
+game.js:4012:function phaseEnemyCount(phase){ return Math.min(15 + phase * 3, 50); }
+game.js:4013:function spawnTraps(phase){
+game.js:4046:function startPhase(phase){
+game.js:4078:function onPhaseClear(){
+game.js:4109:function nextPhase(){
+game.js:4119:function returnToLobby(){
+game.js:4132:function openShopFromLobby(tab){ try{ renderShop(); renderSkins(); renderDiamondSkins(); if(tab) switchShopTab(tab); else switchShopTab('equip'); }catch(e){ console.error(e); } openModal('shopModal'); }
+game.js:4133:function openEquipFromLobby(){ try{ renderEquip(); }catch(e){ console.error(e); } openModal('equipModal'); }
+game.js:4134:function openForgeFromLobby(){ try{ renderForge(); }catch(e){ console.error(e); } openModal('forgeModal'); }
+game.js:4135:function openCheckinFromLobby(){ try{ renderCheckin(); }catch(e){ console.error(e); } openModal('checkinModal'); }
+game.js:4138:function update(dt){
+game.js:4538:function w2s(x, y){ return {x: x - state.camera.x + W/2, y: y - state.camera.y + H/2}; }
+game.js:4539:function hash2(x, y, s){ let h = x*374761393 + y*668265263 + s*1274126177; h = (h ^ (h>>13)) * 1274126177; return ((h ^ (h>>16)) & 0x7fffffff) / 0x7fffffff; }
+game.js:4544:function getCampaignGroundPattern() {
+game.js:4565:function drawCampaignWorld() {
+game.js:4591:function drawWorld(){
+game.js:4685:function drawEdgeMountains(){
+game.js:4700:function drawMountain(cx, cy, w, h){
+game.js:4716:function drawPalmTree(cx, cy, scale, seed){
+game.js:4739:function drawTrap(t){
+game.js:4768:function drawHeroModel(c2, x, y, r, cls, skinKey, walkAnim, facing, time, eqWep, atkAnim, genderOverride, overrideOpts){
+game.js:4781:function drawPlayerEntity(p){
+game.js:4827:function drawEnemy(e){
+game.js:4941:function drawProjectile(pr){
+game.js:4964:function drawFX(fx){
+game.js:5094:function drawParticles(){
+game.js:5103:function drawDamageNums(){
+game.js:5113:function drawFloatingTexts(){
+game.js:5123:function drawAmbient(){
+game.js:5136:function drawHeroGhosts(){
+game.js:5154:function drawSkillAimIndicator(){
+game.js:5212:function render(){
+game.js:5251:function drawArenaCountdownOverlay(){
+game.js:5283:function gameLoop(t){
+game.js:5313:function refreshAllBalances(){
+game.js:5327:function updateHUD(){
+game.js:5350:function buildAbilities(){
+game.js:5381:function updateAbilityButtons(){
+game.js:5476:function openModal(id){ if(id !== 'quickSkinWingModal' && id !== 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); const el = document.getElementById(id); if(el) el.classList.add('show'); }
+game.js:5477:function closeModal(id){ if(id === 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); const el = document.getElementById(id); if(el) el.classList.remove('show'); }
+game.js:5487:function renderVKBRows(){
+game.js:5522:function updateVKBPreview(){
+game.js:5529:function vkbType(ch){
+game.js:5541:function isPortraitRotated(){ return window.innerHeight > window.innerWidth; }
+game.js:5542:function renderVKB(){
+game.js:5599:function openVKB(inputEl){
+game.js:5618:function closeVKB(){
+game.js:5662:function findAccountKey(username){
+game.js:5667:function isCharNameTaken(name, currentOwner){
+game.js:5678:function loadLobbyBgFromGLBAsync(){
+game.js:5694:function preloadGameAssetsForClass(cls, includeSkillsAndMobs = false){
+game.js:5710:function _ensureSplashRetryBtn(splash, onRetry){
+game.js:5724:function runLoadingScreen(tagline, durationMs, onDone, opts = {}){
+game.js:5833:function updateConfirmBtn(){ const btn = document.getElementById('confirmCharBtn'); if(btn) btn.disabled = !(pendingClass && pendingName.length >= 3); }
+game.js:5834:function setPendingGender(g){
+game.js:5843:function stopClassPickerHeroAnim(){
+game.js:5846:function startClassPickerHeroAnim(){
+game.js:5898:function renderClassCards(){
+game.js:5928:function showClassPicker(){
+game.js:5996:function drawLobbyBg(bg, w, h, t){
+game.js:6006:function stopAuthHeroesAnim(){
+game.js:6009:function startAuthHeroesAnim(){
+game.js:6076:function loadLobbyBgFromGLB() {
+game.js:6135:function drawLobbyBgFromGLB(bgCtx, bw, bh, t) {
+game.js:6166:function getDefaultProfileIconId() {
+game.js:6169:function getFixedProfileIconDataURL(iconId) {
+game.js:6179:function drawProfileIconToCanvas(targetCv, iconId) {
+game.js:6239:function renderLobbyAvatarPortrait(force = false) {
+game.js:6251:function openMyProfileModal() {
+game.js:6256:function selectProfileIcon(iconId) {
+game.js:6267:function renderMyProfileModal() {
+game.js:6305:function startLobbyHeroAnim(){
+game.js:6527:function updateLobbyUI(){
+game.js:6577:function showModePicker(){
+game.js:6589:function closeModePicker(){ closeModal('modePicker'); openModal('classPicker'); }
+game.js:6590:function openExitBattleModal(){
+game.js:6594:function confirmExitBattle(){
+game.js:6598:function exitBattleToLobby(){
+game.js:6623:function startCampaign(){
+game.js:6642:function canPlayDailyBossToday(){
+game.js:6646:function updateDailyBossHUD(){
+game.js:6659:function startDailyBoss(){
+game.js:6695:function finishDailyBoss(){
+game.js:6725:function getTowerBossStats(floor){
+game.js:6738:function switchTowerTab(tab){
+game.js:6743:function renderTowerShop(){
+game.js:6775:function buyTowerMount(key){
+game.js:6793:function renderTowerModal(){
+game.js:6808:function openTowerModal(){
+game.js:6813:function startTowerFloor(){
+game.js:6852:function finishTowerFloor(floor){
+game.js:6875:function nextTowerFloor(){
+game.js:6879:function returnToTowerFromResult(){
+game.js:6891:function returnToLobbyFromDailyBoss(){
+game.js:6901:function logout(){
+game.js:6905:function confirmLogout(){
+game.js:6927:async function completeSocialSession(provider, rawId, rawName, email){
+game.js:6984:async function completeFacebookSession(fbId, fbName){
+game.js:6988:async function checkOAuthReturn(){
+game.js:7037:function loginWithGoogle(){
+game.js:7054:function loginWithFacebook(){
+game.js:7072:function switchShopTab(tab){
+game.js:7102:function renderStoneGemShop(){
+game.js:7165:function selectGemLevelToBuy(lvl){
+game.js:7170:function renderGemAttrPicker(){
+game.js:7194:function buyStoneWithDia(stoneKey, qty){
+game.js:7209:function buyAttrGemWithDia(level, type){
+game.js:7224:function renderBuyDiamonds(){
+game.js:7248:async function buyDiamondPack(packId, isTest){
+game.js:7257:function renderMounts(){
+game.js:7305:function buyMount(key){
+game.js:7333:function equipMount(key){
+game.js:7343:function openMyMountsModal(){
+game.js:7347:function ensureMountThumbnailLoaded(){
+game.js:7357:function renderMyMounts(){
+game.js:7399:function openQuickSkinWingModal(){
+game.js:7406:function closeQuickSkinWingModal(){
+game.js:7412:function switchQuickSkinWingTab(tab){
+game.js:7420:function renderQuickSkinWing(){
+game.js:7512:function renderWings(){
+game.js:7550:function buyWing(key){
+game.js:7567:function equipWing(key){
+game.js:7577:function unequipWing(){
+game.js:7585:function unequipMount(){
+game.js:7593:function renderShop(){
+game.js:7660:function openBuyConfirm(msgHtml, onConfirm){
+game.js:7677:function buyShopItem(item){
+game.js:7711:function renderSkinThumbToCanvas(cv, skinKey) {
+game.js:7772:function renderSkins(){
+game.js:7798:function renderDiamondSkins(){
+game.js:7829:function buySkin(key){
+game.js:7845:function buyDiamondSkin(key){
+game.js:7861:function equipSkin(key){
+game.js:7871:function socketSummary(it){
+game.js:7880:function renderSlotCard(slot){
+game.js:7901:function renderEquip(){
+game.js:7996:function statsToStr(stats){
+game.js:8005:function equipItem(it){
+game.js:8027:function sellItem(it){
+game.js:8046:function confirmSellItem(){
+game.js:8065:function switchForgeTab(tab){
+game.js:8070:function getGemFuseGoldCost(level){
+game.js:8073:function fuseAttrGem(type, level){
+game.js:8090:function getItemByRef(refType, refKey){
+game.js:8094:function socketGemOnItem(refType, refKey, gemType, gemLevel){
+game.js:8112:function removeGemFromItem(refType, refKey, gemType){
+game.js:8126:function renderForge(){
+game.js:8240:function grantStarterKit6(){
+game.js:8277:function getTodayStr(){
+game.js:8282:function canClaimCheckinToday(){
+game.js:8286:function updateCheckinDot(){
+game.js:8290:function claimCheckin(dayIdx){
+game.js:8301:function renderCheckin(){
+game.js:8322:function syncCfgPills(){
+game.js:8328:function setCfgGender(g){
+game.js:8334:function setCfgAtkMode(m){
+game.js:8339:function applyHudOpacity(){
+game.js:8349:function openCfgModal(){
+game.js:8401:function closePixModal(){
+game.js:8406:function copyPixCode(){
+game.js:8417:function grantPurchasedItem(itemCode){
+game.js:8460:async function checkPixNow(){
+game.js:8478:async function startPixCheckout(itemCode, label){
+game.js:8518:function openFirstRecharge(){
+game.js:8524:async function buyFirstRecharge(isTest){
+game.js:8553:function spendDiamonds(amount){
+game.js:8560:function claimConsumeEvent(id){
+game.js:8582:function claimLevelEvent(id){
+game.js:8600:function claimPowerEvent(id){
+game.js:8612:function switchEventTab(tab){
+game.js:8617:function claimRechargeEvent(id){
+game.js:8629:function getWeekKey(){
+game.js:8638:function ensureWeeklyEvent(){
+game.js:8653:function isPurpleWingEventActive(){
+game.js:8656:function isOneMillionDiamondEventActive(){
+game.js:8659:function claimOneMillionDiamondEvent(auto){
+game.js:8678:function checkTodayOneMillionDiamondPromo(){
+game.js:8683:function claimPurpleWingEvent(){
+game.js:8696:function hasClaimableEvent(){
+game.js:8716:function updateEventsDot(){
+game.js:8720:function openEventsFromLobby(){
+game.js:8727:function claimKillEvent(id){
+game.js:8740:function renderEvents(){
+game.js:8905:async function splashDone(){
+game.js:8983:function backToOnlineGrid(){
+game.js:8992:function openOnlineSubView(tab){
+game.js:9004:function switchOnlineTab(tab){
+game.js:9011:function getMyOnlineProfile(){
+game.js:9035:function scheduleOnlineRankSync(){
+game.js:9039:function syncOnlineProfile(){
+game.js:9050:async function fetchJsonTimeout(url, opts, ms=3500){
+game.js:9064:async function refreshOnlineData(){
+game.js:9098:function sortOnlineRankingCache(){
+game.js:9106:function switchRankingMode(mode){
+game.js:9126:function renderOnlineRanking(){
+game.js:9160:function copyPlayerId(id){
+game.js:9169:function fallbackCopyText(val){
+game.js:9184:function getKnownOnlinePlayers(){
+game.js:9196:function bindProfileSearchVKB(){
+game.js:9203:function clearProfileSearch(){
+game.js:9208:function renderOnlineProfiles(){
+game.js:9242:function openPlayerProfile(playerId){
+game.js:9293:function startProfileHeroAnim(pl){
+game.js:9331:function updateDuelLobbyUI(){
+game.js:9344:async function toggleDuelLobby(){
+game.js:9350:function renderOnlineDuelLobby(){
+game.js:9397:async function challengeOnlinePlayer(rival){
+game.js:9417:function renderDuelInviteBanner(){
+game.js:9438:async function respondDuelInvite(inviteId, accept){
+game.js:9457:async function pollOnlineDuel(){
+game.js:9497:function renderOnlineChat(){
+game.js:9516:function setOnlineChatPortrait(active){
+game.js:9527:function setOnlineChatKeyboardOpen(open){
+game.js:9546:async function sendOnlineChat(){
+game.js:9562:function syncOfflineBanner(){
+game.js:9576:function requireInternetConnection(){
+game.js:9585:function openOnlineModal(){
+game.js:9593:function openRankingModal(){
+game.js:9599:function openFriendsModal(){
+game.js:9604:async function openChatModal(){
+game.js:9617:function closeOnlineModal(){
+game.js:9630:function rpgIcon(n, s=16){ const u = RPG_ICONS[n]; return u ? `<img src="${u}" alt="" style="width:${s}px;height:${s}px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.7))">` : ''; }
+game.js:9637:function loadLocalClans(){
+game.js:9643:function saveLocalClans(list){
+game.js:9646:function upsertLocalClan(clanObj){
+game.js:9652:function getSavedClanSnapshot(){
+game.js:9672:function escapeHtml(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+game.js:9673:function openClanModal(){
+game.js:9682:function closeClanModal(){
+game.js:9686:function switchClanTab(tab){
+game.js:9692:function bindClanVKBInputs(){
+game.js:9698:async function refreshClanData(silent){
+game.js:9783:async function createClan(){
+game.js:9815:async function joinClan(clanId){
+game.js:9849:async function respondClanJoinRequest(targetId, accept){
+game.js:9861:async function inviteToClan(){
+game.js:9877:async function addMemberToClan(){
+game.js:9893:async function setClanMemberRole(targetId, role){
+game.js:9905:async function kickClanMember(targetId){
+game.js:9917:async function respondClanInvite(clanId, accept){
+game.js:9929:async function leaveClan(){
+game.js:9948:function buyClanMount(key){
+game.js:9968:function renderClanUI(){
+game.js:10192:function triggerMLKillEffect(victimName){
+game.js:10243:function clsLabelShort(c){
+game.js:10247:function bindArenaVKBInput(){
+game.js:10253:function startArenaHeroPreviews(){
+game.js:10316:function renderArenaRoomChat(chatList){
+game.js:10332:async function sendArenaRoomChat(){
+game.js:10352:function renderArenaRoomUI(){
+game.js:10383:async function openArenaRoom(){
+game.js:10405:async function pollArenaRoomState(){
+game.js:10420:async function joinArenaRoomByCode(code){
+game.js:10445:function joinArenaRoomByInput(){
+game.js:10450:function joinArenaRoomFromChat(roomId){
+game.js:10456:async function inviteArenaInGlobalChat(){
+game.js:10470:async function leaveArenaRoom(){
+game.js:10484:function spawnSingleBrawlHero(pick, team){
+game.js:10514:async function cancelArena3v3Search(){
+game.js:10530:async function startArena3v3Matchmaking(silent){
+game.js:10559:function launchArena3v3Match(matchData, silent){
+game.js:10619:function stopArenaReadySync(){
+game.js:10622:function startArenaReadySync(){
+game.js:10659:function stopArenaResultPoll(){
+game.js:10662:function startArenaResultPoll(){
+game.js:10704:async function requestArenaRematch(){
+game.js:10734:async function acceptArenaRematch(){
+game.js:10752:async function leaveArenaFromResult(){
+game.js:10771:function enterBattleArena(){
+game.js:10779:function stopDuelTimers(){
+game.js:10785:function flushDuelSync(){
+game.js:10791:function applyRemoteDuelAction(rv, act){
+game.js:10821:function startOnlineDuel(rival, matchId){
+game.js:10948:function stopDuel1v1RematchPoll(){
+game.js:10951:function startDuel1v1RematchPoll(){
+game.js:10987:async function request1v1DuelRematch(boxId){
+game.js:11012:function finishOnlineDuel(rival){
+game.js:11072:function isDungeonDailyRewardAvailable(){
+game.js:11075:function isDungeonXpBoostActive(){
+game.js:11078:function buyDungeonXpBoost(){
+game.js:11097:function getDungeonBossStats(diff, wave){
+game.js:11119:function getDungeonAliveCount(){
+game.js:11125:function stopDungeonTimers(){
+game.js:11132:function openDungeonChest(diff, count){
+game.js:11172:function buildDungeonSlotsHtml(members, leaderId, canvasPrefix = 'dungeonHeroCanvas'){
+game.js:11198:function renderDungeonLobby(){
+game.js:11294:async function sendDungeonRoomChat(){
+game.js:11315:function startDungeonHeroPreviews(){
+game.js:11379:async function pairDungeonGroup(){
+game.js:11398:async function createDungeonRoom(){
+game.js:11413:async function joinDungeonRoom(roomId){
+game.js:11432:function joinDungeonRoomByInput(){
+game.js:11437:async function joinDungeonFromChat(roomId){
+game.js:11442:async function setDungeonDifficulty(diff){
+game.js:11453:async function inviteDungeonInChat(){
+game.js:11466:async function leaveDungeonRoom(){
+game.js:11479:function startDungeonRoomPoll(){
+game.js:11508:async function startDungeonGroup(){
+game.js:11526:function spawnDungeonWaveBoss(wave, diff){
+game.js:11551:function enterDungeonBattle(room){
+game.js:11614:function startDungeonReadyFlow(roomId){
+game.js:11676:function flushDungeonSync(){
+game.js:11773:function startDungeonSyncLoop(roomId){
+game.js:11778:function finishDungeonRun(victory){
+game.js:11825:function initModalBackButtons(){
+game.js:11857:async function fetchAndRenderFriends(){
+game.js:11875:function renderFriendRequests(){
+game.js:11906:async function respondFriendRequest(requesterId, accept){
+game.js:11925:function renderOnlineFriends(){
+game.js:11955:async function openFriendDm(friendId, friendName){
+game.js:11971:function closeFriendDm(){
+game.js:11980:async function loadFriendDm(friendId){
+game.js:12005:async function sendFriendDm(){
+game.js:12035:async function addFriendById(targetId){
+game.js:12066:function addFriendByInput(){
+game.js:12073:async function removeFriendById(targetId){
+game.js:12089:function openFriendsToInvite(mode){
+game.js:12095:async function inviteFriendToMode(friendId, mode){
+game.js:12146:async function pollGlobalInvites(){
+game.js:12191:async function dismissGlobalRoomInvite(inviteId){
+game.js:12201:async function acceptGlobalRoomInvite(inviteId, type, roomId){
+game.js:12231:function getSanctuaryKillsToday(){
+game.js:12240:function toggleSanctuaryRewards(){
+game.js:12246:function renderSanctuaryLobby(){
+game.js:12271:function spawnSingleSanctuaryMob(zone){
+game.js:12298:function handleSanctuaryMobKill(e){
+game.js:12322:function enterSanctuary(){
+game.js:12352:function leaveSanctuary(){
+game.js:12367:function startSanctuarySync(){
+game.js:12426:function toggleSanctuaryChat(){
+game.js:12436:async function sendSanctuaryChat(){
+game.js:12450:function drawSanctuaryZones(){
+game.js:12472:function drawSingleSanctuaryOther(op){
+game.js:12485:function drawSanctuaryMinimap(){
+game.js:12525:function updatePingBadge(ms){
+game.js:12548:async function measureServerPing(){
+server.js:203:function encryptSavePayload(obj) {
+server.js:212:function decryptSavePayload(raw) {
+server.js:228:function loadPlayersDb() {
+server.js:310:function ensureRankingBots() {
+server.js:319:function pruneEmptyClans() {
+server.js:349:function buildPlayersDbPayload() {
+server.js:362:function scheduleSavePlayersDb() {
+server.js:378:function savePlayersDb() {
+server.js:562:function cleanupDuelInvites() {
+server.js:635:function cleanupDuelMatches() {
+server.js:673:function resolveDuelMatch(matchId, playerId, rivalId, createIfMissing) {
+server.js:830:function cleanupArenaRooms() {
+server.js:868:function getArenaQueueStats() {
+server.js:879:function tryPairArena3v3Rooms() {
+server.js:1120:function buildClanDetails(c) {
+server.js:1169:function getClanRankingList() {
+server.js:1177:function findPlayerClan(playerId) {
+server.js:1184:function getPendingRequestClanIds(playerId) {
+server.js:1195:function getClanActivityStats(todayParam) {
+server.js:1534:function cleanupDungeonRooms() {
+server.js:1541:function getDungeonBossServerMaxHp(difficulty, wave) {
+server.js:1549:function sanitizeDungeonMember(p) {
+server.js:1932:function cleanupRoomInvites() {
+server.js:1941:function getFriendsListForPlayer(playerId) {
+server.js:1963:function getFriendRequestsForPlayer(playerId) {
+server.js:2053:function getDmKey(a, b) {
+server.js:2181:function cleanupSanctuaryPlayers() {
+archer.js:1:import * as THREE from 'three';
+archer.js:2:import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+archer.js:3:import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+archer.js:4:import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+archer.js:102:function normalizeBoneTrackName(tName) {
+archer.js:113:function retargetClipToModel(clip, targetRoot) {
+archer.js:149:function sanitizeClip(rawClip, name, upperBodyOnly = false) {
+archer.js:175:function extractSeatedPoseClip(rawClip, name) {
+archer.js:199:function fixMeshMaterials(root) {
+archer.js:235:function _notify3DProgress() {
+archer.js:243:export function get3DDownloadStats() {
+archer.js:247:async function fetchWithTimeout(absUrl, timeoutMs = 15000) {
+archer.js:259:async function fetchCachedArrayBuffer(url) {
+archer.js:318:function loadFBXRaw(filename, baseDir = ASSET_BASE) {
+archer.js:326:function normalizeHorseGLB(gltf) {
+archer.js:367:function ensureMountModels() {
+archer.js:405:export function createMountThumbnailDataURL() {
+archer.js:450:function loadGLBRaw(file, baseDir = ASSET_BASE) {
+archer.js:460:function ensureBowModel() {
+archer.js:490:function ensureArrowModel() {
+archer.js:521:export function createArrow3DModel(isMulti = false) {
+archer.js:533:function ensureSwordModel() {
+archer.js:556:export function createGreatSword3DModel() {
+archer.js:568:function normalizeCharacterFBX(fbx, saveBaseScale = false) {
+archer.js:587:function ensureSkinModel(filename) {
+archer.js:608:function ensureBaseModel() {
+archer.js:640:export function preloadArcherBase() {
+archer.js:644:function ensureMageFireballModel() {
+archer.js:687:function fbxHasMesh(obj) {
+archer.js:696:function ensureMageBaseModel() {
+archer.js:738:export function preloadMageBase() {
+archer.js:742:function ensureMageClip(key) {
+archer.js:792:function ensureWarriorBaseModel() {
+archer.js:821:export function preloadWarriorBase() {
+archer.js:825:export function areCore3DModelsReady() {
+archer.js:836:export function isClassAssetsReady(cls) {
+archer.js:849:export function preloadClassAssets(cls) {
+archer.js:909:function ensureWarriorClip(key) {
+archer.js:943:function ensureClip(key) {
+archer.js:977:function findBone(root, candidates) {
+archer.js:994:export function createArcher(options = {}) {
