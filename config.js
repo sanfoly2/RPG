@@ -2790,6 +2790,15 @@ if(onDone) onDone();
 splashTimer = requestAnimationFrame(step);
 }
 async function splashDone(){
+    document.body.classList.remove('loading'); // 👈 ADICIONE ESTA LINHA
+    
+    try {
+        if (await checkOAuthReturn()) return;
+        // ... resto do código existente NÃO MEXA
+    } catch(e) {
+        console.error('Erro no splashDone:', e);
+    }
+}{
 try {
 if(await checkOAuthReturn()) return;
 let lastUser = null;
