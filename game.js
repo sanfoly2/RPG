@@ -1202,27 +1202,6 @@ function removeProjectile3DMesh(pr) {
 
 function attach3DArrowToProjectile(pr, isMulti) {
   if (!pr || !archer3d.ready || !archer3d.scene) return;
-  const mesh = build3DArrowGroup(isMulti);
-  const pos2d = world2Dto3D(pr.x, pr.y);
-  let wy = 1.12;
-  if (archer3d.archer && typeof archer3d.archer.getArrowOrigin === 'function') {
-    const o = archer3d.archer.getArrowOrigin();
-    if (o && Number.isFinite(o.y)) wy = Math.max(0.75, Math.min(1.5, o.y));
-  }
-  mesh.position.set(pos2d.wx, wy, pos2d.wz);
-  const next2d = world2Dto3D(pr.x + pr.vx * 0.016, pr.y + pr.vy * 0.016);
-  const dir = new THREE.Vector3(next2d.wx - pos2d.wx, -0.04, next2d.wz - pos2d.wz).normalize();
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-  archer3d.scene.add(mesh);
-  pr.mesh3d = mesh;
-  pr.startWy = wy;
-  pr.targetWy = 0.58;
-  pr.maxLife = pr.life;
-  pr.isMulti = !!isMulti;
-}
-
-function attach3DArrowToProjectile(pr, isMulti) {
-  if (!pr || !archer3d.ready || !archer3d.scene) return;
 
   if (typeof save !== 'undefined' && save && save.cls === 'mage') {
     attach3DFireballToProjectile(pr);
