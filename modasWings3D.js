@@ -60,15 +60,53 @@ function findMixamoSpine(root) {
   return spine2 || spine1 || spine || null;
 }
 
-function prepareOriginalMaterials(model) {
+async function extractEmbeddedPngTexture() {
+  const res = await fetch(WING_URL);
+  const buf = await res.arrayBuffer();
+  const dv = new DataView(buf);
+  const jsonLen = dv.getUint32(12, true);
+  const jsonText = new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen));
+  const gltfJson = JSON.parse(jsonText);
+  const binStart = 20 + jsonLen + 8;
+
+  const imgDef = (gltfJson.images || [])[0];
+  if (!imgDef || imgDef.bufferView === undefined) return null;
+  const bv = gltfJson.bufferViews[imgDef.bufferView];
+  const bytes = new Uint8Array(buf, binStart + (bv.byteOffset || 0), bv.byteLength);
+  const blob = new Blob([bytes], { type: imgDef.mimeType || 'image/png' });
+  const url = URL.createObjectURL(blob);
+
+  return new Promise((resolve) => {
+    new THREE.TextureLoader().load(
+      url,
+      (tex) => {
+        URL.revokeObjectURL(url);
+        tex.flipY = false;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        resolve(tex);
+      },
+      undefined,
+      () => {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      }
+    );
+  });
+}
+
+function prepareOriginalMaterials(model, embeddedTex) {
   model.traverse((child) => {
     if (!child.isMesh || !child.material) return;
     const mats = Array.isArray(child.material) ? child.material : [child.material];
     mats.forEach((m) => {
-      m.side = THREE.DoubleSide;
-      if (m.transparent && !m.alphaTest) {
-        m.alphaTest = 0.05;
+      if (embeddedTex && !m.map) {
+        m.map = embeddedTex;
       }
+      m.transparent = true;
+      m.alphaTest = 0.08;
+      m.depthWrite = false;
+      m.side = THREE.DoubleSide;
       m.needsUpdate = true;
     });
     child.castShadow = false;
@@ -112,7 +150,8 @@ function loadWings() {
   }
   loader.load(
     WING_URL,
-    (gltf) => {
+    async (gltf) => {
+      const embeddedTex = await extractEmbeddedPngTexture();
       const model = gltf.scene || (gltf.scenes && gltf.scenes[0]);
       if (!model) return;
       const box = new THREE.Box3().setFromObject(model);
@@ -125,7 +164,7 @@ function loadWings() {
 
       model.scale.setScalar(norm);
       model.position.set(-center.x * norm, -center.y * norm, -center.z * norm);
-      prepareOriginalMaterials(model);
+      prepareOriginalMaterials(model, embeddedTex);
       wingTemplate = model;
 
       knownRoots.forEach((r) => {
