@@ -12,6 +12,21 @@ const FITS = {
 
 let wingTemplate = null;
 let thumbUrl = '';
+let hellThumbUrl = '';
+(async () => {
+  try {
+    const buf = await (await fetch('./assets/modas/hell_wings.glb')).arrayBuffer();
+    const len = new DataView(buf).getUint32(12, true);
+    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
+    const img = (json.images || [])[0];
+    if (img && img.bufferView !== undefined) {
+      const bv = json.bufferViews[img.bufferView];
+      const bytes = new Uint8Array(buf, 28 + len + (bv.byteOffset || 0), bv.byteLength);
+      hellThumbUrl = URL.createObjectURL(new Blob([bytes], { type: img.mimeType || 'image/png' }));
+    }
+  } catch (_) {}
+})();
+
 const wrappedInsts = new WeakSet();
 const activeRigs = new Map();
 
@@ -181,6 +196,13 @@ async function initAssets() {
 function patchOfficialThumbs() {
   if (!thumbUrl) return;
   document.querySelectorAll('#wingShopList .shop-card, #qswList > *').forEach((card) => {
+    if (card.textContent && card.textContent.includes('Asas Infernais') && hellThumbUrl) {
+      const swH = card.querySelector('.swatch');
+      if (swH && !swH.querySelector('img')) {
+        swH.innerHTML = '<img src="' + hellThumbUrl + '" alt="Asas Infernais" style="width:48px;height:48px;object-fit:contain">';
+      }
+      return;
+    }
     if (!card.textContent || !card.textContent.includes('Asa de Borboleta')) return;
     const sw = card.querySelector('.swatch');
     if (sw && !sw.querySelector('img')) {

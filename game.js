@@ -1865,6 +1865,20 @@ function getActiveMount(){
   return null;
 }
 const WINGS = {};
+WINGS['hell_glb'] = {
+  key: 'hell_glb',
+  name: 'Asas Infernais',
+  cost: 1,
+  price: 1,
+  priceDiamonds: 1,
+  currency: 'diamonds',
+  shop: true,
+  rarity: 'red',
+  mid: '#ef4444',
+  edge: '#f97316',
+  statBonus: { dmg: 700, hp: 2400, def: 220 },
+  glbUrl: './assets/modas/hell_wings.glb',
+};
 WINGS['butterfly_glb'] = {
   key: 'butterfly_glb',
   name: 'Asa de Borboleta',

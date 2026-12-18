@@ -1512,6 +1512,65 @@ export function createArcher(options = {}) {
     }
   }
 
+  let _hellGlbGroup = null;
+  let _hellGlbLoading = false;
+  let _hellMixer = null;
+  let _hellLastTime = performance.now();
+  function _tickHellMixer() {
+    requestAnimationFrame(_tickHellMixer);
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - _hellLastTime) * 0.001);
+    _hellLastTime = now;
+    if (_hellMixer && _hellGlbGroup && _hellGlbGroup.visible) {
+      _hellMixer.update(dt);
+    }
+  }
+  _tickHellMixer();
+  function _ensureHellGlb() {
+    if (_hellGlbGroup || _hellGlbLoading) return;
+    _hellGlbLoading = true;
+    (async () => {
+      try {
+        const res = await fetch('./assets/modas/hell_wings.glb');
+        const buf = await res.arrayBuffer();
+        const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+        const loader = new GLTFLoader();
+        loader.parse(buf, '', (gltf) => {
+          const m = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+          if (!m) return;
+          const box = new THREE.Box3().setFromObject(m);
+          const sz = box.getSize(new THREE.Vector3());
+          const ct = box.getCenter(new THREE.Vector3());
+          const k = 1.45 / (Math.max(sz.x, sz.y, sz.z) || 1);
+          m.scale.setScalar(k);
+          m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
+          m.traverse((c) => {
+            if (!c.isMesh || !c.material) return;
+            (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
+              mt.side = THREE.DoubleSide;
+              mt.needsUpdate = true;
+            });
+          });
+          if (gltf.animations && gltf.animations.length) {
+            _hellMixer = new THREE.AnimationMixer(m);
+            gltf.animations.forEach((clip) => _hellMixer.clipAction(clip).play());
+          }
+          _hellGlbGroup = new THREE.Group();
+          _hellGlbGroup.name = 'hellGlbNode';
+          _hellGlbGroup.add(m);
+          wingsGroup.add(_hellGlbGroup);
+          if (currentWing && currentWing.key === 'hell_glb') {
+            applyWing(currentWing);
+          } else {
+            _hellGlbGroup.visible = false;
+          }
+        });
+      } catch (e) {
+        _hellGlbLoading = false;
+        console.error('Erro hell_wings.glb:', e);
+      }
+    })();
+  }
   let _butterflyGlbGroup = null;
   let _butterflyGlbLoading = false;
   function _ensureButterflyGlb() {
@@ -1583,14 +1642,27 @@ export function createArcher(options = {}) {
     if (!currentWing) {
       wingsGroup.visible = false;
       if (_butterflyGlbGroup) _butterflyGlbGroup.visible = false;
+      if (_hellGlbGroup) _hellGlbGroup.visible = false;
       return;
     }
-    const isGlb = currentWing.key === 'butterfly_glb';
+    const isHell = currentWing.key === 'hell_glb';
+    const isGlb = currentWing.key === 'butterfly_glb' || isHell;
     wingsGroup.visible = true;
     for (const ch of wingsGroup.children) {
       if (ch === _butterflyGlbGroup) continue;
       ch.visible = !isGlb;
     }
+    if (isHell) {
+      if (_butterflyGlbGroup) _butterflyGlbGroup.visible = false;
+      _ensureHellGlb();
+      if (_hellGlbGroup) {
+        _hellGlbGroup.visible = true;
+        const _c = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
+        _hellGlbGroup.position.set(0, _c.includes('warr') ? 0.26 : 0.08, 0);
+      }
+      return;
+    }
+    if (_hellGlbGroup) _hellGlbGroup.visible = false;
     if (isGlb) {
       _ensureButterflyGlb();
       if (_butterflyGlbGroup) {
