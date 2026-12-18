@@ -3163,16 +3163,34 @@ function finishArena3v3(winnerTeam){
 }
 function playerDeath(){
   if(state.mode === 'sanctuary'){
+    if(state._sanctuaryRespawning) return;
+    state._sanctuaryRespawning = true;
+    state.playerDying = true;
     if(state.player){
-      state.player.hp = state.player.hpMax;
-      state.player.mp = state.player.mpMax;
-      state.player.x = 0; state.player.y = 0;
-      state.player.stun = 0; state.player.dashing = 0;
+      state.player.hp = 0;
+      state.player.stun = 0;
+      state.player.dashing = 0;
     }
     state.gameOver = false;
     state.gameStarted = true;
     document.getElementById('stun-vignette').classList.remove('show');
-    toast('⛩️ Você caiu e voltou para a Praça Segura do Santuário!', '#fbbf24');
+    toast('Você caiu! Voltando à Praça Segura em 5s...', '#fbbf24');
+    setTimeout(() => {
+      state._sanctuaryRespawning = false;
+      state.playerDying = false;
+      if(state.mode === 'sanctuary' && state.player){
+        state.player.hp = state.player.hpMax;
+        state.player.mp = state.player.mpMax;
+        state.player.x = 0;
+        state.player.y = 0;
+        state.player.stun = 0;
+        state.player.dashing = 0;
+        if(typeof archer3d !== 'undefined' && archer3d && archer3d.mesh){
+          archer3d.mesh.visible = true;
+        }
+        toast('Você voltou para a Praça Segura do Santuário!', '#fbbf24');
+      }
+    }, 5000);
     return;
   }
   if(state.mode === 'dungeon'){
