@@ -8563,7 +8563,7 @@ async function checkPixNow(){
   if(!activePix.id || activePix.checking) return;
   activePix.checking = true;
   try {
-    const res = await fetch(`${PAYMENT_API_URL}/pix/${encodeURIComponent(activePix.id)}`);
+    const res = await fetch(`/pix/${encodeURIComponent(activePix.id)}`);
     const data = await res.json();
     const stEl = document.getElementById('pixStatusTxt');
     if(data && data.status === 'approved'){
@@ -8589,7 +8589,7 @@ async function startPixCheckout(itemCode, label){
   document.getElementById('pixStatusTxt').style.color = '#ffd54f';
   openModal('pixModal');
   try {
-    const res = await fetch(`${PAYMENT_API_URL}/pix`, {
+    const res = await fetch('/pix', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ item: itemCode, user: save.playerName || 'Jogador' })
@@ -8612,7 +8612,7 @@ async function startPixCheckout(itemCode, label){
     if(activePix.timer) clearInterval(activePix.timer);
     activePix.timer = setInterval(checkPixNow, 5000);
   } catch(e){
-    document.getElementById('pixQrBox').innerHTML = '<div style="color:#c62828;padding:12px;text-align:center">❌ Falha ao conectar ao servidor Render.</div>';
+    document.getElementById('pixQrBox').innerHTML = '<div style="color:#c62828;padding:12px;text-align:center">❌ Falha ao conectar ao servidor de pagamento.</div>';
     document.getElementById('pixStatusTxt').textContent = 'Sem conexão';
   }
 }
