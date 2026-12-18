@@ -52,13 +52,13 @@
     transform:none!important;
   }
 }
-</style>
+#sanctuaryChatHud{width:min(94vw,680px)!important;z-index:9999!important;pointer-events:auto!important;}#sanctuaryChatToggleBtn{pointer-events:auto!important;touch-action:manipulation;}#sanctuaryChatHud.sanctuary-hidden{width:auto!important;}#sanctuaryChatHud.sanctuary-hidden #sanctuaryChatBody{display:none!important;}</style>
 <style id="splashClean">#splash .brand,#splash .logo,#splash h1,#splashTagline{display:none!important;}</style>
 </head>
 <body class="loading">
 <div id="pingHudBadge">📶 -- ms</div>
 <div id="globalRoomInviteBanner"></div>
-<div id="sanctuaryChatHud" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:85;width:min(92vw,370px);background:rgba(15,23,42,0.84);backdrop-filter:blur(6px);border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:6px 9px;flex-direction:column;gap:5px">
+<div id="sanctuaryChatHud" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:85;width:min(94vw,680px);background:rgba(15,23,42,0.84);backdrop-filter:blur(6px);border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:6px 9px;flex-direction:column;gap:5px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
     <span style="font-size:10.5px;font-weight:900;color:#7ce8ff">💬 Chat Global</span>
     <button type="button" id="sanctuaryChatToggleBtn" onclick="toggleSanctuaryChat()" style="padding:3px 9px;border-radius:7px;border:1px solid rgba(148,163,184,0.45);background:rgba(30,41,59,0.9);color:#e2e8f0;font-size:10.5px;font-weight:800;cursor:pointer">🔽 Ocultar</button>

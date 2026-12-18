@@ -12473,9 +12473,9 @@ function toggleSanctuaryChat(){
   const hud = document.getElementById('sanctuaryChatHud');
   const body = document.getElementById('sanctuaryChatBody');
   const btn = document.getElementById('sanctuaryChatToggleBtn');
-  if(body) body.style.display = _sanctuaryChatHidden ? 'none' : 'flex';
+  if(hud) hud.classList.toggle('sanctuary-hidden', _sanctuaryChatHidden); if(body) body.style.setProperty('display', _sanctuaryChatHidden ? 'none' : 'flex', 'important');
   if(btn) btn.textContent = _sanctuaryChatHidden ? '💬 Mostrar Chat' : '🔽 Ocultar';
-  if(hud) hud.style.width = _sanctuaryChatHidden ? 'auto' : 'min(92vw,370px)';
+  if(hud) hud.style.width = _sanctuaryChatHidden ? 'auto' : 'min(94vw,680px)';
 }
 
 async function sendSanctuaryChat(){
