@@ -122,19 +122,42 @@ async function initAssets() {
       m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
       m.traverse((c) => {
         if (!c.isMesh) return;
-        const cleanMat = new THREE.MeshStandardMaterial({
+        const g = c.geometry;
+        if (g && g.attributes && g.attributes.position) {
+          g.computeBoundingBox();
+          const bb = g.boundingBox;
+          const uv = g.attributes.uv;
+          let needUv = !uv;
+          if (uv) {
+            let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+            for (let i = 0; i < uv.count; i++) {
+              const u = uv.getX(i), v = uv.getY(i);
+              if (u < minU) minU = u;
+              if (u > maxU) maxU = u;
+              if (v < minV) minV = v;
+              if (v > maxV) maxV = v;
+            }
+            if ((maxU - minU) < 0.05 || (maxV - minV) < 0.05) needUv = true;
+          }
+          if (needUv && bb) {
+            const pos = g.attributes.position;
+            const arr = new Float32Array(pos.count * 2);
+            const dx = (bb.max.x - bb.min.x) || 1;
+            const dy = (bb.max.y - bb.min.y) || 1;
+            for (let i = 0; i < pos.count; i++) {
+              arr[i * 2] = (pos.getX(i) - bb.min.x) / dx;
+              arr[i * 2 + 1] = 1 - (pos.getY(i) - bb.min.y) / dy;
+            }
+            g.setAttribute('uv', new THREE.BufferAttribute(arr, 2));
+          }
+        }
+        c.material = new THREE.MeshBasicMaterial({
           map: tex,
           transparent: true,
-          alphaTest: 0.15,
+          alphaTest: 0.12,
           depthWrite: false,
           side: THREE.DoubleSide,
-          roughness: 0.35,
-          metalness: 0.1,
-          emissive: new THREE.Color(0x38bdf8),
-          emissiveMap: tex,
-          emissiveIntensity: 0.25,
         });
-        c.material = cleanMat;
       });
       wingTemplate = m;
     });
