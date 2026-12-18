@@ -115,6 +115,40 @@ function buyWings() {
 
 
 const WING_PRICE_DIA = 150;
+
+let __mwThumbLoading = false;
+async function ensureWingThumb() {
+  if (wingThumbUrl || __mwThumbLoading) return;
+  __mwThumbLoading = true;
+  try {
+    const buf = await (await fetch(WING_URL)).arrayBuffer();
+    const len = new DataView(buf).getUint32(12, true);
+    const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
+    const img = (j.images || [])[0];
+    if (img && img.bufferView !== undefined) {
+      const bv = j.bufferViews[img.bufferView];
+      const bytes = new Uint8Array(buf, 28 + len + (bv.byteOffset || 0), bv.byteLength);
+      wingThumbUrl = URL.createObjectURL(new Blob([bytes], { type: img.mimeType || 'image/png' }));
+    }
+  } catch (_) {}
+}
+function updateMwCards() {
+  ensureWingThumb();
+  document.querySelectorAll('#mwShopCard,#mwQswCard').forEach((c) => {
+    const th = c.querySelector('.mw-thumb');
+    if (th && wingThumbUrl && th.getAttribute('data-loaded') !== '1') {
+      th.src = wingThumbUrl;
+      th.setAttribute('data-loaded', '1');
+    }
+    const st = c.querySelector('.mw-st');
+    const btn = c.querySelector('.mw-btn');
+    const labelSt = !owned ? '150 Diamantes' : equipped ? 'Equipada' : 'Guardada';
+    const labelBtn = !owned ? 'Comprar (150)' : equipped ? 'Desequipar' : 'Equipar';
+    if (st && st.textContent !== labelSt) st.textContent = labelSt;
+    if (btn && btn.textContent !== labelBtn) btn.textContent = labelBtn;
+  });
+}
+
 function buyWingsDia() {
   const s = window.state;
   const key = s && typeof s.diamonds === 'number' ? 'diamonds' : s && typeof s.gems === 'number' ? 'gems' : null;
@@ -137,7 +171,11 @@ function makeWingCard(id) {
   c.id = id;
   c.style.cssText = 'padding:10px;border-radius:10px;border:1px solid #38bdf8;background:rgba(15,23,42,.92);color:#e0f2fe;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;';
   c.innerHTML = '<img class="mw-thumb" alt="Asa de Borboleta" style="width:64px;height:64px;object-fit:contain;border-radius:8px;background:rgba(2,6,23,.55);padding:3px"><strong>Asa de Borboleta</strong><div class="mw-st" style="font-size:10.5px;opacity:.85"></div><button type="button" class="mw-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer"></button>';
-  c.querySelector('.mw-btn').onclick = () => (!owned ? buyWingsDia() : toggleEquip(!equipped));
+  const _b = c.querySelector('.mw-btn');
+  _b.style.pointerEvents = 'auto';
+  _b.style.position = 'relative';
+  _b.style.zIndex = '20';
+  _b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (!owned) buyWingsDia(); else toggleEquip(!equipped); updateMwCards(); };
   return c;
 }
 function injectShop() {
@@ -153,12 +191,7 @@ function injectShop() {
   } else if (qswCard) {
     qswCard.remove();
   }
-  document.querySelectorAll('#mwShopCard,#mwQswCard').forEach((c) => {
-    const th = c.querySelector('.mw-thumb');
-    if (th && wingThumbUrl && th.src !== wingThumbUrl) th.src = wingThumbUrl;
-    c.querySelector('.mw-st').textContent = !owned ? '150 Diamantes' : equipped ? 'Equipada' : 'Guardada';
-    c.querySelector('.mw-btn').textContent = !owned ? 'Comprar (150)' : equipped ? 'Desequipar' : 'Equipar';
-  });
+  updateMwCards();
 }
 
 
