@@ -26,7 +26,12 @@
 }
 </script>
 <link rel="stylesheet" href="./style.css?v=47">
-<style>#pingHudBadge{display:inline-flex;align-items:center;justify-content:center;writing-mode:horizontal-tb;transform:rotate(90deg);transform-origin:center;white-space:nowrap;}</style>
+<style id="pingHudFix">
+#pingHudBadge{position:fixed!important;top:6px!important;right:6px!important;left:auto!important;bottom:auto!important;z-index:20!important;font-size:10px!important;line-height:1!important;padding:2px 5px!important;border-radius:6px!important;opacity:0.78!important;pointer-events:none!important;white-space:nowrap!important;writing-mode:horizontal-tb!important;transform:rotate(90deg)!important;transform-origin:top right!important;}
+@media (orientation: landscape){
+  #pingHudBadge{top:6px!important;right:8px!important;transform:none!important;}
+}
+</style>
 </head>
 <body class="loading">
 <div id="pingHudBadge">📶 -- ms</div>
@@ -796,6 +801,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=99"></script>
+<script type="module" src="./game.js?v=100"></script>
 </html>
 ```
