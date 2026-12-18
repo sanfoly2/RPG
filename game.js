@@ -305,7 +305,7 @@ function shouldRenderCampaign3D() {
   return !!(
     state.gameStarted &&
     !state.gameOver &&
-    state.mode !== 'sanctuary' &&
+    
     !archer3d.failed
   );
 }
@@ -12321,6 +12321,9 @@ function spawnSingleSanctuaryMob(zone){
   const type = zone.id === 'red' ? 'boss' : (zone.id === 'purple' ? 'orc' : 'skeleton');
   const m = createEnemy(type, mx, my, 10);
   m.isSanctuaryMob = true;
+  const _sancSlugs = {"green":"mob_guerreiro_sombrio","blue":"mob_atirador_arcano","orange":"boss_01_tita_obsidiana","purple":"boss_02_senhor_ossos","red":"boss_20_imperador_caos"};
+  const _sancSlug = _sancSlugs[zone.id];
+  if (_sancSlug) m.bossSpec = { slug: _sancSlug, name: zone.name || _sancSlug, walk: "stomp" };
   m.sancZone = zone;
   m.sancTier = zone.id;
   m.sancDrop = zone.drop;
