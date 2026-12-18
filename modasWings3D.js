@@ -173,37 +173,115 @@ THREE.Object3D.prototype.add = function (...objs) {
   return res;
 };
 
+function makeButterflyWingTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 512, 512);
+
+  // Asa superior
+  const gradTop = ctx.createRadialGradient(40, 230, 12, 230, 140, 270);
+  gradTop.addColorStop(0, 'rgba(255, 250, 220, 0.96)');
+  gradTop.addColorStop(0.28, 'rgba(125, 211, 252, 0.92)');
+  gradTop.addColorStop(0.72, 'rgba(56, 189, 248, 0.82)');
+  gradTop.addColorStop(1, 'rgba(14, 116, 144, 0.95)');
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(18, 252);
+  ctx.bezierCurveTo(60, 75, 280, 10, 456, 54);
+  ctx.bezierCurveTo(506, 98, 466, 208, 355, 244);
+  ctx.bezierCurveTo(240, 266, 105, 265, 18, 252);
+  ctx.closePath();
+  ctx.fillStyle = gradTop;
+  ctx.fill();
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.95)';
+  ctx.stroke();
+
+  // Nervuras asa superior
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgba(254, 249, 195, 0.72)';
+  [[425, 82], [435, 138], [392, 192], [308, 228]].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.moveTo(28, 248);
+    ctx.quadraticCurveTo(x * 0.52, (248 + y) * 0.44, x, y);
+    ctx.stroke();
+  });
+  ctx.restore();
+
+  // Asa inferior
+  const gradBot = ctx.createRadialGradient(40, 268, 10, 190, 360, 220);
+  gradBot.addColorStop(0, 'rgba(255, 250, 220, 0.92)');
+  gradBot.addColorStop(0.42, 'rgba(96, 165, 250, 0.85)');
+  gradBot.addColorStop(1, 'rgba(30, 64, 175, 0.92)');
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(18, 260);
+  ctx.bezierCurveTo(130, 258, 290, 268, 336, 330);
+  ctx.bezierCurveTo(352, 405, 245, 482, 168, 468);
+  ctx.bezierCurveTo(96, 444, 42, 356, 18, 260);
+  ctx.closePath();
+  ctx.fillStyle = gradBot;
+  ctx.fill();
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+  ctx.stroke();
+  ctx.restore();
+
+  // Pontos de luz nas bordas
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  [[415, 76, 9], [442, 114, 7], [432, 156, 6], [298, 344, 7], [268, 402, 6], [218, 438, 6]].forEach(([x, y, r]) => {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildButterflyModel() {
+  const tex = makeButterflyWingTexture();
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    emissiveMap: tex,
+    emissive: new THREE.Color(0x7dd3fc),
+    emissiveIntensity: 0.78,
+    roughness: 0.25,
+    metalness: 0.15,
+    transparent: true,
+    alphaTest: 0.04,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+
+  const group = new THREE.Group();
+  const geoR = new THREE.PlaneGeometry(0.95, 1.05);
+  geoR.translate(0.475, 0.02, 0);
+  const rightWing = new THREE.Mesh(geoR, mat);
+  rightWing.name = 'wingRight';
+
+  const geoL = new THREE.PlaneGeometry(0.95, 1.05);
+  geoL.scale(-1, 1, 1);
+  geoL.translate(-0.475, 0.02, 0);
+  const leftWing = new THREE.Mesh(geoL, mat);
+  leftWing.name = 'wingLeft';
+
+  group.add(rightWing, leftWing);
+  return group;
+}
+
 function loadWings() {
-  const loader = new GLTFLoader();
-  if (MeshoptDecoder && loader.setMeshoptDecoder) {
-    loader.setMeshoptDecoder(MeshoptDecoder);
-  }
-  loader.load(
-    WING_URL,
-    (gltf) => {
-      const model = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-      if (!model) return;
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3();
-      const center = new THREE.Vector3();
-      box.getSize(size);
-      box.getCenter(center);
-      const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const norm = 1.45 / maxDim;
-
-      model.scale.setScalar(norm);
-      model.position.set(-center.x * norm, -center.y * norm, -center.z * norm);
-      enhanceMaterials(model);
-      wingTemplate = model;
-
-      knownRoots.forEach((r) => {
-        const sp = findMixamoSpine(r);
-        if (sp) attachToSpine(sp);
-      });
-    },
-    undefined,
-    (err) => console.error('Erro ao carregar asa:', err)
-  );
+  wingTemplate = buildButterflyModel();
+  knownRoots.forEach((r) => {
+    const sp = findMixamoSpine(r);
+    if (sp) attachToSpine(sp);
+  });
 }
 
 function setEquipped(val) {
@@ -317,7 +395,14 @@ function tick(now) {
     item.wrapper.position.set(0, fit.y * inv, fit.z * inv);
     item.wrapper.rotation.set(fit.rotX, Math.PI, 0);
 
-    item.pivot.rotation.y = flap * 0.45;
+    const wr = item.pivot.getObjectByName('wingRight');
+    const wl = item.pivot.getObjectByName('wingLeft');
+    if (wr && wl) {
+      wr.rotation.y = 0.28 + flap * 1.15;
+      wl.rotation.y = -(0.28 + flap * 1.15);
+    } else {
+      item.pivot.rotation.y = flap * 0.45;
+    }
     item.pivot.rotation.x = Math.cos(t * 3.8) * 0.09;
     item.pivot.position.y = Math.sin(t * 2.4) * 0.035;
     item.light.intensity = 0.72 + Math.sin(t * 4.2) * 0.22;
