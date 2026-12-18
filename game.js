@@ -1,4 +1,3 @@
-import { buildMesh as buildGoblinInvestida } from "./src/mobs/goblinInvestida.js";
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -649,25 +648,6 @@ function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
 
     if (rec) {
       e._hasGLB3D = true;
-      if (!rec && e.type !== "boss") {
-        try {
-          const threeRef = (typeof THREE !== "undefined" ? THREE : globalThis.THREE);
-          if (threeRef && typeof grp !== "undefined") {
-            const mesh = buildGoblinInvestida(threeRef);
-            if (mesh) {
-              const box = new threeRef.Box3().setFromObject(mesh);
-              const h = Math.max(0.01, box.max.y - box.min.y);
-              const s = 1.5 / h;
-              mesh.scale.setScalar(s);
-              mesh.position.y = -box.min.y * s;
-              grp.add(mesh);
-              rec = { mesh, mixer: null, idleAct: null, atkAct: null, url: "proc:goblinInvestida" };
-              campaignGLB.instances.set(e._uid3d, rec);
-              e._hasGLB3D = true;
-            }
-          }
-        } catch (err) { console.warn("goblinInvestida:", err); }
-      }
       const { wx, wz } = world2Dto3D(e.x + shakeX, e.y + shakeY);
       const hoverY = (e.walkStyle === 'hover') ? (0.22 + Math.sin((state.time || 0) * 3.2 + (e.x * 0.02)) * 0.14) : 0;
       rec.mesh.position.set(wx, hoverY, wz);
