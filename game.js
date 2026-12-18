@@ -4924,7 +4924,52 @@ function drawPlayerEntity(p){
   }
 }
 
-function drawEnemy(e){
+function drawEnemy(e) {
+  if (e && !e._c3dAttached && window._c3dMeshCache && typeof archer3d !== "undefined" && archer3d && archer3d.scene && typeof world2Dto3D === "function") {
+    const isB = Boolean(e.boss || e.isBoss || e.dailyBoss || e.tier === "boss" || e.kind === "boss" || e.type === "boss" || Number(e.maxHp) >= 50000 || (typeof state !== "undefined" && state && state.mode === "dailyBoss") || /CHEF[ÃA]O|BOSS/i.test(String(e.name || "")));
+    let fn = null;
+    if (isB) {
+      const bItem = CAMPAIGN_BOSS_LIST[_pickCampaign3DBossIndex()];
+      const bSlug = (e.slug && window._c3dMeshCache.bosses[e.slug]) ? e.slug : (bItem && bItem.slug);
+      fn = bSlug ? window._c3dMeshCache.bosses[bSlug] : null;
+    } else {
+      const mIds = ["golem_madeira", "arqueira_inimiga", "maga_inimiga"];
+      fn = window._c3dMeshCache.mobs[mIds[Math.abs(Math.floor(Number(e.id || e.spawnIdx || e.x || 0))) % 3]] || null;
+    }
+    if (typeof fn === "function") {
+      const built = fn(THREE);
+      if (built) {
+        archer3d.scene.add(built);
+        e._c3dStandalone = built;
+        e._c3dAttached = true;
+      }
+    }
+  }
+  if (e && e._c3dStandalone) {
+    if (e.hp <= 0) {
+      if (e._c3dStandalone.parent) e._c3dStandalone.parent.remove(e._c3dStandalone);
+      e._c3dStandalone = null;
+    } else if (typeof world2Dto3D === "function") {
+      const p3 = world2Dto3D(e.x, e.y);
+      if (p3) e._c3dStandalone.position.set(p3.wx, 0, p3.wz);
+      if (e._c3dStandalone.userData && e._c3dStandalone.userData.updateC3D) e._c3dStandalone.userData.updateC3D(performance.now() * 0.001);
+    }
+  }
+  if (e && e._c3dAttached) {
+    if (typeof ctx !== "undefined" && ctx && e.maxHp > 0 && e.hp > 0) {
+      const bw = Math.max(36, (e.r || 18) * 2.1);
+      const pct = Math.max(0, Math.min(1, e.hp / e.maxHp));
+      const by = e.y - (e.r || 18) - 16;
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillRect(e.x - bw / 2, by, bw, 5);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(e.x - bw / 2, by, bw * pct, 5);
+    }
+    return;
+  }
+  return _drawEnemyOrig(e);
+}
+function _drawEnemyOrig(e){
   if(e.isDuelRival || e.isBrawlHero || e.isDungeonAlly){
     const s = w2s(e.x, e.y);
     if(s.x < -120 || s.x > W + 120 || s.y < -120 || s.y > H + 120) return;
