@@ -4591,15 +4591,15 @@ function update(dt){
   }
 
   if(state.mode === 'sanctuary' && Array.isArray(state.sanctuaryOthers)){
-    const alpha = 1 - Math.exp(-15 * dt);
-    const nowMs = Date.now();
-    for(const op of state.sanctuaryOthers){
-      if(typeof op._sx !== 'number'){ op._sx = op.x || 0; op._sy = op.y || 0; }
-      const age = Math.min(0.08, Math.max(0, (nowMs - (op._recvAt || nowMs)) / 1000));
-      const tx = (op.x || 0) + (op.vx || 0) * age;
-      const ty = (op.y || 0) + (op.vy || 0) * age;
-      if(Math.hypot(tx - op._sx, ty - op._sy) > 320){ op._sx = tx; op._sy = ty; }
-      else { op._sx += (tx - op._sx) * alpha; op._sy += (ty - op._sy) * alpha; }
+    const alpha = 1 - Math.exp(-10 * dt);
+      const nowMs = Date.now();
+      for(const op of state.sanctuaryOthers){
+        if(typeof op._sx !== 'number'){ op._sx = op.x || 0; op._sy = op.y || 0; }
+        const age = Math.min(0.26, Math.max(0, (nowMs - (op._recvAt || nowMs)) / 1000));
+        const tx = (op.x || 0) + (op.vx || 0) * age;
+        const ty = (op.y || 0) + (op.vy || 0) * age;
+        if(Math.hypot(tx - op._sx, ty - op._sy) > 420){ op._sx = tx; op._sy = ty; }
+        else { op._sx += (tx - op._sx) * alpha; op._sy += (ty - op._sy) * alpha; }
       if(Math.hypot(op.vx || 0, op.vy || 0) > 15){ op.walkAnim = (op.walkAnim || 0) + dt * 13; }
     }
   }
@@ -12515,7 +12515,7 @@ function startSanctuarySync(){
           }
         }
       }
-      const wait = Math.max(25, 65 - (Date.now() - tStart));
+      const wait = Math.max(120, 180 - (Date.now() - tStart));
       sanctuarySyncTimer = setTimeout(doSync, wait);
     }).catch(() => {
       if(state.mode === 'sanctuary' && state.gameStarted){
@@ -12575,15 +12575,68 @@ function drawSanctuaryZones(){
 }
 
 function drawSingleSanctuaryOther(op){
-  const s = w2s(typeof op._sx === 'number' ? op._sx : (op.x || 0), typeof op._sy === 'number' ? op._sy : (op.y || 0));
+  const wx = typeof op._sx === 'number' ? op._sx : (op.x || 0);
+  const wy = typeof op._sy === 'number' ? op._sy : (op.y || 0);
+  const s = w2s(wx, wy);
   if(s.x < -120 || s.x > W + 120 || s.y < -120 || s.y > H + 120) return;
-  drawHeroModel(ctx2d, s.x, s.y, 22, op.cls || 'tank', op.equippedSkin || 'default', op.walkAnim || 0, op.facing || 0, state.time || 0, null, op.atkAnim || 0, op.gender || 'male', {
-    mountKey: op.equippedMount || null,
-    wingKey: op.equippedWing || null
-  });
+  const cls = op.cls || 'tank';
+  const skin = String(op.equippedSkin || 'default');
+  const clsColor = cls === 'archer' ? '#22c55e' : (cls === 'mage' ? '#a855f7' : '#38bdf8');
+  const clsIcon = cls === 'archer' ? '🏹' : (cls === 'mage' ? '🔮' : '🛡️');
+  let skinRing = clsColor;
+  if(skin !== 'default'){
+    let h = 0;
+    for(let i = 0; i < skin.length; i++) h = (h * 31 + skin.charCodeAt(i)) >>> 0;
+    skinRing = 'hsl(' + (h % 360) + ', 88%, 64%)';
+  }
+  const bob = Math.sin((op.walkAnim || 0) * 1.4) * 3;
+  const facing = Number(op.facing) || 0;
   ctx2d.save();
-  ctx2d.font = 'bold 11px system-ui'; ctx2d.textAlign = 'center'; ctx2d.fillStyle = '#7ce8ff';
-  ctx2d.fillText(op.name || 'Herói', s.x, s.y - 36);
+  ctx2d.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx2d.beginPath();
+  ctx2d.ellipse(s.x, s.y + 18, 18, 7, 0, 0, Math.PI * 2);
+  ctx2d.fill();
+  if(op.equippedMount){
+    ctx2d.strokeStyle = '#f59e0b';
+    ctx2d.lineWidth = 2.5;
+    ctx2d.beginPath();
+    ctx2d.ellipse(s.x, s.y + 13, 22, 9, 0, 0, Math.PI * 2);
+    ctx2d.stroke();
+  }
+  if(op.equippedWing){
+    ctx2d.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx2d.beginPath();
+    ctx2d.ellipse(s.x - 16, s.y - 6 + bob, 11, 5, -0.45, 0, Math.PI * 2);
+    ctx2d.ellipse(s.x + 16, s.y - 6 + bob, 11, 5, 0.45, 0, Math.PI * 2);
+    ctx2d.fill();
+  }
+  ctx2d.fillStyle = clsColor;
+  ctx2d.strokeStyle = skinRing;
+  ctx2d.lineWidth = skin !== 'default' ? 4 : 2.5;
+  ctx2d.beginPath();
+  ctx2d.arc(s.x, s.y - 4 + bob, 15, 0, Math.PI * 2);
+  ctx2d.fill();
+  ctx2d.stroke();
+  ctx2d.font = '15px system-ui';
+  ctx2d.textAlign = 'center';
+  ctx2d.textBaseline = 'middle';
+  ctx2d.fillText(clsIcon, s.x, s.y - 3 + bob);
+  if((Number(op.atkAnim) || 0) > 0){
+    const ax = s.x + Math.cos(facing) * 28;
+    const ay = (s.y - 4 + bob) + Math.sin(facing) * 28;
+    ctx2d.strokeStyle = skinRing;
+    ctx2d.lineWidth = 3.5;
+    ctx2d.beginPath();
+    ctx2d.arc(ax, ay, 14, facing - 1.1, facing + 1.1);
+    ctx2d.stroke();
+  }
+  ctx2d.font = 'bold 11px system-ui';
+  ctx2d.textBaseline = 'alphabetic';
+  ctx2d.fillStyle = '#0f172a';
+  const label = (op.name || 'Herói') + ' Nv.' + (op.level || 1);
+  ctx2d.fillText(label, s.x + 1, s.y - 29 + bob);
+  ctx2d.fillStyle = '#7ce8ff';
+  ctx2d.fillText(label, s.x, s.y - 30 + bob);
   ctx2d.restore();
 }
 
