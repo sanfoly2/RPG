@@ -6176,9 +6176,9 @@ document.getElementById('confirmCharBtn').addEventListener('click', async () => 
   if(!save.createdAt) save.createdAt = Date.now();
   persist(); syncCloudSave(true); Audio.sfx.click();
   try {
-    fetchJsonTimeout('/online/sync', {
-      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(getMyOnlineProfile())
-    }).catch(()=>{});
+    await fetchJsonTimeout('/online/sync', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ player: getMyOnlineProfile() })
+      }).catch(()=>{});
   } catch(e){}
   closeModal('classPicker');
   runLoadingScreen('CRIANDO PERSONAGEM...', 2200, () => {
