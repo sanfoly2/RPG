@@ -57,7 +57,14 @@ function findMixamoSpine(root) {
     else if (!spine1 && /spine1|chest/i.test(n)) spine1 = obj;
     else if (!spine && /mixamorig:?spine$/i.test(n)) spine = obj;
   });
-  return spine2 || spine1 || spine || null;
+  if (spine2 || spine1 || spine) return spine2 || spine1 || spine;
+  let fallback = null;
+  root.traverse((obj) => {
+    if (!fallback && obj.isBone && /chest|torso|back|hips|pelvis/i.test(obj.name || '')) {
+      fallback = obj;
+    }
+  });
+  return fallback;
 }
 
 async function extractEmbeddedPngTexture() {
