@@ -5669,7 +5669,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { state.keys[e.key.toLowerCase()] = false; });
 
 /* MODAIS */
-function openModal(id){ if(id !== 'quickSkinWingModal' && id !== 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); if(id === 'pixModal'){ const sm = document.getElementById('shopModal'); if(sm) sm.classList.remove('show'); const fm = document.getElementById('firstRechargeModal'); if(fm) fm.classList.remove('show'); } const el = document.getElementById(id); if(el){ if(id === 'pixModal'){ if(el.parentElement !== document.body) document.body.appendChild(el); el.style.position = 'fixed'; el.style.inset = '0'; el.style.zIndex = '2147483647'; el.style.display = 'flex'; } el.classList.add('show'); } }
+function openModal(id){ if(id !== 'quickSkinWingModal' && id !== 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); if(id === 'pixModal'){ const sm = document.getElementById('shopModal'); if(sm) sm.classList.remove('show'); const fm = document.getElementById('firstRechargeModal'); if(fm) fm.classList.remove('show'); } const el = document.getElementById(id); if(el){ if(id === 'pixModal'){ el.style.zIndex = '99999'; el.style.display = 'flex'; } el.classList.add('show'); } }
 function closeModal(id){ if(id === 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); const el = document.getElementById(id); if(el) el.classList.remove('show'); }
 
 /* TECLADO VIRTUAL HORIZONTAL (#vkb) */
@@ -8851,7 +8851,7 @@ function openFirstRecharge(){
   if(save.firstRechargeClaimed){ toast('Você já resgatou a Primeira Recarga!', '#ffd54f'); return; }
   const prev = document.getElementById('frSkinPreview');
   if(prev && window._butterflyThumbUrl){
-    prev.innerHTML = '<img src="' + window._butterflyThumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;border-radius:10px;display:block">';
+    prev.innerHTML = '<img src="' + window._butterflyThumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:88px;height:88px;object-fit:contain;object-position:center;border-radius:10px;display:block;margin:0 auto">';
     prev.setAttribute('data-bf-ready', 'thumb');
   }
   openModal('firstRechargeModal');
