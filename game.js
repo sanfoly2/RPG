@@ -129,7 +129,7 @@ const Audio = (() => {
     if (musicStep % 4 === 2) tone({freq: SCALE[Math.floor(Math.random()*SCALE.length)] * 2, dur: 0.4, type:'sine', vol:0.055, dest: musicGain});
     musicStep++;
   }
-  function startMusic(mode = 'battle') {
+  function startMusic(mode = 'battle') { if (mode !== 'lobby') { stopMusic(); return; }
     if (!ctx) return;
     if (musicPlaying && musicMode === mode) return;
     musicMode = mode;
