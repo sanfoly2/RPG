@@ -676,7 +676,7 @@ function _pickCampaign3DBossIndex() {
   return Math.min(7, Math.floor((lv - 1) / 10));
 }
 if (!e._c3dAttached && window._c3dMeshCache) {
-    const isBossUnit = Boolean(e.boss || e.isBoss || e.tier === "boss" || (e.slug && String(e.slug).startsWith("boss_")));
+    const isBossUnit = Boolean(e.boss || e.isBoss || e.dailyBoss || e.tier === "boss" || e.kind === "boss" || e.type === "boss" || Number(e.maxHp) >= 50000 || (e.slug && String(e.slug).startsWith("boss_")));
     let fn = null;
     if (isBossUnit) {
       const bSlug = (e.slug && window._c3dMeshCache.bosses[e.slug]) ? e.slug : (CAMPAIGN_BOSS_LIST[_pickCampaign3DBossIndex()] && CAMPAIGN_BOSS_LIST[_pickCampaign3DBossIndex()].slug);
@@ -702,7 +702,7 @@ if (!e._c3dAttached && window._c3dMeshCache) {
   }
   if (e._c3dStandalone) {
     const p3 = world2Dto3D(e.x + shakeX, e.y + shakeY);
-    if (p3) e._c3dStandalone.position.set(p3.wx, 0, p3.wz);
+    if (p3) e._c3dStandalone.position.set(p3.wx, 0, p3.wz); if (e._c3dStandalone.userData && e._c3dStandalone.userData.updateC3D) e._c3dStandalone.userData.updateC3D(performance.now() * 0.001);
   }
   const { wx, wz } = world2Dto3D(e.x + shakeX, e.y + shakeY);
       const hoverY = (e.walkStyle === 'hover') ? (0.22 + Math.sin((state.time || 0) * 3.2 + (e.x * 0.02)) * 0.14) : 0;
