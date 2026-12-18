@@ -913,6 +913,54 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
 
 function build3DArrowGroup(isMulti) {
   const grp = new THREE.Group();
+  if (typeof save !== "undefined" && save && save.cls === "mage") {
+    if (!archer3d._fireballAssets) {
+      const makeSet = (coreCol, shellCol, emissiveCol, tailCol, auraCol) => ({
+        coreMat: new THREE.MeshBasicMaterial({ color: coreCol }),
+        shellMat: new THREE.MeshStandardMaterial({
+          color: shellCol,
+          emissive: emissiveCol,
+          emissiveIntensity: 1.5,
+          transparent: true,
+          opacity: 0.92,
+          roughness: 0.2
+        }),
+        tailMat: new THREE.MeshBasicMaterial({
+          color: tailCol,
+          transparent: true,
+          opacity: 0.62,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }),
+        auraMat: new THREE.MeshBasicMaterial({
+          color: auraCol,
+          transparent: true,
+          opacity: 0.34,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      });
+      archer3d._fireballAssets = {
+        coreGeo: new THREE.SphereGeometry(0.17, 14, 14),
+        shellGeo: new THREE.SphereGeometry(0.3, 14, 14),
+        auraGeo: new THREE.SphereGeometry(0.44, 12, 12),
+        tailGeo: new THREE.ConeGeometry(0.26, 0.95, 12),
+        normal: makeSet(0xfff3a1, 0xff6a00, 0xff3b00, 0xff8c1a, 0xffae42),
+        ult: makeSet(0xe0f2fe, 0x2563eb, 0x0ea5e9, 0x38bdf8, 0x7dd3fc)
+      };
+    }
+    const fb = archer3d._fireballAssets;
+    const pal = isMulti ? fb.ult : fb.normal;
+    grp.add(new THREE.Mesh(fb.coreGeo, pal.coreMat));
+    grp.add(new THREE.Mesh(fb.shellGeo, pal.shellMat));
+    grp.add(new THREE.Mesh(fb.auraGeo, pal.auraMat));
+    const tail = new THREE.Mesh(fb.tailGeo, pal.tailMat);
+    tail.rotation.x = Math.PI;
+    tail.position.y = -0.46;
+    grp.add(tail);
+    if (isMulti) grp.scale.setScalar(1.28);
+    return grp;
+  }
   const fbArrow = createArrow3DModel(isMulti);
   if (fbArrow) {
     fbArrow.scale.set(1.85, 1.35, 1.85);
@@ -1080,7 +1128,7 @@ function world2Dto3D(x2d, y2d) {
 
 function spawn3DMuzzleBurst(origin, isMulti) {
   if (!archer3d.ready || !archer3d.scene) return;
-  const col = isMulti ? 0x34d399 : 0xfbbf24;
+  const col = (typeof save !== "undefined" && save && save.cls === "mage") ? (isMulti ? 0x38bdf8 : 0xff6a00) : (isMulti ? 0x34d399 : 0xfbbf24);
   const flash = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: getVfxGlowTex(),
@@ -1156,7 +1204,7 @@ function spawn3DRainVFX(x2d, y2d) {
 function spawn3DImpactVFX(x2d, y2d, isMulti) {
   if (!archer3d.ready || !archer3d.scene) return;
   const { wx, wz } = world2Dto3D(x2d, y2d);
-  const col = isMulti ? 0x34d399 : 0xfbbf24;
+  const col = (typeof save !== "undefined" && save && save.cls === "mage") ? (isMulti ? 0x38bdf8 : 0xff6a00) : (isMulti ? 0x34d399 : 0xfbbf24);
 
   const flash = new THREE.Sprite(
     new THREE.SpriteMaterial({
