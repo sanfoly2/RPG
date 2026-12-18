@@ -1513,6 +1513,10 @@ export function createArcher(options = {}) {
   }
 
   function applyWing(wingObj) {
+    if (wingObj && wingObj.key === 'butterfly_glb') {
+      applyWing(null);
+      return;
+    }
     currentWing = wingObj || null;
     if (!currentWing) {
       wingsGroup.visible = false;
