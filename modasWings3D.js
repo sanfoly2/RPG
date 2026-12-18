@@ -274,14 +274,14 @@ function tick(now) {
     });
   }
 
-  const isWarrior = detectClass() === 'warrior';
-  const fit = fits.warrior;
+  const cls = detectClass();
+  const fit = fits[cls] || DEFAULT_FIT.warrior;
   const t = (now || performance.now()) * 0.001;
   const flap = Math.sin(t * 3.8) * 0.22 + Math.sin(t * 7.6) * 0.04;
 
   for (const item of instances) {
-    item.wrapper.visible = equipped && isWarrior;
-    if (!equipped || !isWarrior) continue;
+    item.wrapper.visible = equipped;
+    if (!equipped) continue;
 
     item.spine.getWorldScale(tmpScale);
     const inv = 1 / (tmpScale.y || 1);
