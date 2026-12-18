@@ -8056,6 +8056,86 @@ function renderEquip(){
     }
   }
 
+  try { if(state && state.player) recalcPlayerStats(); } catch(_){}
+  const _attrsBox = document.getElementById('bagAttrsList');
+  if(_attrsBox){
+    const _p = (state && state.player) ? state.player : {};
+    const _fmt = (n) => Math.round(Number(n) || 0).toLocaleString('pt-BR');
+    const _rows = [
+      ['Ataque', _fmt(_p.dmg)],
+      ['Defesa', _fmt(_p.def)],
+      ['HP Máx.', _fmt(_p.maxHp || _p.hp)],
+      ['MP Máx.', _fmt(_p.maxMp || _p.mp)],
+      ['Vel. Atq.', Math.round(Number(_p.atkSpd) || 0) + '%'],
+      ['Nível', String((save && save.level) || _p.level || 1)]
+    ];
+    _attrsBox.innerHTML = _rows.map(([k, v]) => '<div class="bag-attr-row"><span>' + k + '</span><b>' + v + '</b></div>').join('');
+  }
+  const _showBagDetail = (it, mode, slotKey) => {
+    const _det = document.getElementById('bagItemDetail');
+    if(!_det || !it) return;
+    const _title = getItemDisplayName(it);
+    const _st = it.stats ? statsToStr(it.stats) : '';
+    const _gm = typeof socketSummary === 'function' ? socketSummary(it) : '';
+    _det.innerHTML =
+      '<div style="font-weight:900;color:#ffd740;margin-bottom:2px">' + _title + '</div>' +
+      (_st ? '<div style="color:#7ce8ff;margin-bottom:2px">' + _st + '</div>' : '') +
+      (_gm ? '<div style="font-size:8.5px;color:#cbd5e1">' + _gm + '</div>' : '') +
+      '<div class="detail-actions">' +
+        (mode === 'equipped'
+          ? '<button type="button" class="btn-secondary" id="bagDetUnequip">Desequipar</button>'
+          : '<button type="button" class="btn-primary" id="bagDetEquip">Equipar</button><button type="button" class="btn-secondary" id="bagDetSell">Vender</button>') +
+      '</div>';
+    _det.style.display = 'block';
+    if(mode === 'equipped'){
+      const uBtn = document.getElementById('bagDetUnequip');
+      if(uBtn) uBtn.onclick = () => {
+        const cur = save.equipment[slotKey];
+        if(!cur) return;
+        save.equipment[slotKey] = null;
+        if(!Array.isArray(save.inventory)) save.inventory = [];
+        save.inventory.push(cur);
+        if(state && state.player) recalcPlayerStats();
+        persist();
+        if(Audio && Audio.sfx && Audio.sfx.equip) Audio.sfx.equip();
+        _det.style.display = 'none';
+        renderEquip();
+        updateHUD();
+        toast('Desequipado: ' + getItemDisplayName(cur), '#cbd5e1');
+      };
+    } else {
+      const eBtn = document.getElementById('bagDetEquip');
+      const sBtn = document.getElementById('bagDetSell');
+      if(eBtn) eBtn.onclick = () => { _det.style.display = 'none'; equipItem(it); };
+      if(sBtn) sBtn.onclick = () => { _det.style.display = 'none'; sellItem(it); };
+    }
+  };
+  Array.from(leftEl.children).forEach((el, i) => {
+    const sl = LEFT_SLOTS[i];
+    const eq = sl && save.equipment ? save.equipment[sl] : null;
+    if(eq) el.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); _showBagDetail(eq, 'equipped', sl); };
+  });
+  Array.from(rightEl.children).forEach((el, i) => {
+    const sl = RIGHT_SLOTS[i];
+    const eq = sl && save.equipment ? save.equipment[sl] : null;
+    if(eq) el.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); _showBagDetail(eq, 'equipped', sl); };
+  });
+  setTimeout(() => {
+    const listNow = document.getElementById('invList');
+    if(!listNow) return;
+    const eqItems = (save.inventory || []).filter(x => x && x.slot);
+    Array.from(listNow.children).forEach((card, i) => {
+      const it = eqItems[i];
+      if(!it) return;
+      card.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        Array.from(listNow.children).forEach(c => c.classList.remove('bag-item-selected'));
+        card.classList.add('bag-item-selected');
+        _showBagDetail(it, 'bag', it.slot);
+      };
+    });
+  }, 0);
   const invList = document.getElementById('invList');
   invList.innerHTML = '';
   const nChests = (save.dungeonChests && save.dungeonChests.normal) || 0;
@@ -13166,191 +13246,4 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
   document.head.appendChild(st);
 })();
 
-
-function unequipSlot(slot){
-  if(!slot || !save || !save.equipment || !save.equipment[slot]) return;
-  const it = save.equipment[slot];
-  save.equipment[slot] = null;
-  if(!Array.isArray(save.inventory)) save.inventory = [];
-  save.inventory.push(it);
-  if(typeof state !== 'undefined' && state.player && typeof recalcPlayerStats === 'function') recalcPlayerStats();
-  if(typeof persist === 'function') persist();
-  if(typeof Audio !== 'undefined' && Audio.sfx && Audio.sfx.equip) Audio.sfx.equip();
-  if(typeof renderEquip === 'function') renderEquip();
-  if(typeof updateHUD === 'function') updateHUD();
-  if(typeof toast === 'function') toast('Desequipado: ' + (typeof getItemDisplayName === 'function' ? getItemDisplayName(it) : (it.name || slot)), '#cbd5e1');
-}
-
-window.updateBagAttrsPanel = function updateBagAttrsPanel(){
-  const box = document.getElementById('bagAttrsList');
-  if(!box || typeof state === 'undefined' || !state.player) return;
-  const p = state.player;
-  const rows = [
-    ['Ataque', Math.round(p.dmg || 0).toLocaleString('pt-BR')],
-    ['Defesa', Math.round(p.def || 0).toLocaleString('pt-BR')],
-    ['HP Máx.', Math.round(p.maxHp || p.hp || 0).toLocaleString('pt-BR')],
-    ['MP Máx.', Math.round(p.maxMp || p.mp || 0).toLocaleString('pt-BR')],
-    ['Vel. Atq.', Math.round(p.atkSpd || 0) + '%']
-  ];
-  box.innerHTML = rows.map(([k, v]) => '<div class="bag-attr-row"><span>' + k + '</span><b>' + v + '</b></div>').join('');
-}
-
-(function(){
-  if(typeof renderEquip !== 'function') return;
-  const _origRenderEquip = renderEquip;
-  renderEquip = function(){
-    const fullInv = Array.isArray(save.inventory) ? save.inventory : [];
-    const equipOnly = fullInv.filter(it => it && typeof it === 'object' && !!it.slot);
-    save.inventory = equipOnly;
-    try {
-      _origRenderEquip.apply(this, arguments);
-    } finally {
-      save.inventory = fullInv;
-    }
-    const cnt = document.getElementById('invCount');
-    if(cnt) cnt.textContent = String(equipOnly.length);
-    const slotKeys = Object.keys(save.equipment || {});
-    const cols = document.querySelectorAll('#equipLeft > *, #equipRight > *');
-    cols.forEach((el, idx) => {
-      const explicitSlot = el.getAttribute('data-slot') || (el.dataset && el.dataset.slot);
-      const slot = explicitSlot || slotKeys[idx];
-      if(!slot || !save.equipment || !save.equipment[slot]) return;
-      el.title = 'Toque para desequipar';
-      el.onclick = (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        unequipSlot(slot);
-      };
-    });
-    updateBagAttrsPanel();
-    const cc = document.getElementById('charCenter');
-    if(cc && typeof drawArcher3DPreview === 'function'){
-      let cv = cc.querySelector('canvas.bag-idle-3d');
-      if(!cv){
-        cv = document.createElement('canvas');
-        cv.className = 'bag-idle-3d';
-        cv.width = 160;
-        cv.height = 190;
-        cv.style.cssText = 'width:100%;max-width:150px;height:auto;display:block;margin:0 auto;pointer-events:none;';
-        cc.innerHTML = '';
-        cc.appendChild(cv);
-      }
-      if(!window._bagIdleRaf){
-        const tickIdle = () => {
-          const modal = document.getElementById('equipModal');
-          if(!modal || !modal.classList.contains('show')){
-            window._bagIdleRaf = null;
-            return;
-          }
-          const c = modal.querySelector('canvas.bag-idle-3d');
-          if(c){
-            const ctx = c.getContext('2d');
-            ctx.clearRect(0, 0, c.width, c.height);
-            const cls = (state.player && state.player.cls) || save.cls || 'tank';
-            const targetCls = (cls === 'tank' || cls === 'warrior') ? 'warrior' : (cls === 'mage' ? 'mage' : 'archer');
-            try {
-              drawArcher3DPreview(ctx, c.width / 2, c.height * 0.62, targetCls === 'mage' ? 112 : 124, {
-                cls: targetCls,
-                gender: save.gender || 'male',
-                skinKey: save.equippedSkin || 'default',
-                wingKey: save.equippedWing || null,
-                isMounted: false,
-                yaw: 0.35,
-                isMoving: false
-              });
-            } catch(_){}
-          }
-          window._bagIdleRaf = requestAnimationFrame(tickIdle);
-        };
-        window._bagIdleRaf = requestAnimationFrame(tickIdle);
-      }
-    }
-  };
-})();
-
-
-(function(){
-  function fillBagAttrsNow(){
-    const box = document.getElementById('bagAttrsList');
-    if(!box) return;
-    try {
-      if(typeof state !== 'undefined' && state && state.player && typeof recalcPlayerStats === 'function'){
-        recalcPlayerStats();
-      }
-    } catch(_){}
-    const p = (typeof state !== 'undefined' && state && state.player) ? state.player : {};
-    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('pt-BR');
-    const rows = [
-      ['Ataque', fmt(p.dmg)],
-      ['Defesa', fmt(p.def)],
-      ['HP Máx.', fmt(p.maxHp || p.hp)],
-      ['MP Máx.', fmt(p.maxMp || p.mp)],
-      ['Vel. Atq.', Math.round(Number(p.atkSpd) || 0) + '%'],
-      ['Nível', String((typeof save !== 'undefined' && save && save.level) || p.level || 1)]
-    ];
-    box.innerHTML = rows.map(([k, v]) => '<div class="bag-attr-row"><span>' + k + '</span><b>' + v + '</b></div>').join('');
-  }
-
-  function bindCompactInvCards(){
-    const list = document.getElementById('invList');
-    const detail = document.getElementById('bagItemDetail');
-    if(!list || !detail) return;
-    const equipOnly = (typeof save !== 'undefined' && save && Array.isArray(save.inventory))
-      ? save.inventory.filter(it => it && typeof it === 'object' && !!it.slot)
-      : [];
-    const cards = Array.from(list.children);
-    if(!cards.length || !equipOnly.length){
-      detail.style.display = 'none';
-      detail.innerHTML = '';
-      return;
-    }
-    cards.forEach((card, idx) => {
-      const it = equipOnly[idx];
-      if(!it) return;
-      card.onclick = (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        cards.forEach(c => c.classList.remove('bag-item-selected'));
-        card.classList.add('bag-item-selected');
-        const title = (typeof getItemDisplayName === 'function') ? getItemDisplayName(it) : (it.name || it.slot);
-        const statLine = (typeof statsToStr === 'function' && it.stats) ? statsToStr(it.stats) : '';
-        const gemLine = (typeof socketSummary === 'function') ? socketSummary(it) : '';
-        detail.innerHTML =
-          '<div style="font-weight:900;color:#ffd740;margin-bottom:2px">' + title + '</div>' +
-          (statLine ? '<div style="color:#7ce8ff;margin-bottom:2px">' + statLine + '</div>' : '') +
-          (gemLine ? '<div style="font-size:8.5px;color:#cbd5e1">' + gemLine + '</div>' : '') +
-          '<div class="detail-actions">' +
-            '<button type="button" class="btn-primary" id="bagSelEquipBtn">Equipar</button>' +
-            '<button type="button" class="btn-secondary" id="bagSelSellBtn">Vender</button>' +
-          '</div>';
-        detail.style.display = 'block';
-        const eqBtn = document.getElementById('bagSelEquipBtn');
-        const slBtn = document.getElementById('bagSelSellBtn');
-        if(eqBtn) eqBtn.onclick = () => {
-          detail.style.display = 'none';
-          if(typeof equipItem === 'function') equipItem(it);
-          setTimeout(() => { fillBagAttrsNow(); bindCompactInvCards(); }, 30);
-        };
-        if(slBtn) slBtn.onclick = () => {
-          if(typeof sellItem === 'function') sellItem(it);
-          setTimeout(() => { fillBagAttrsNow(); bindCompactInvCards(); }, 30);
-        };
-      };
-    });
-  }
-
-  function refreshBagUI(){
-    const modal = document.getElementById('equipModal');
-    if(!modal || !modal.classList.contains('show')) return;
-    fillBagAttrsNow();
-    bindCompactInvCards();
-  }
-
-  document.addEventListener('click', (e) => {
-    if(e.target && e.target.closest && e.target.closest('#equipModal, [onclick*="equipModal"]')){
-      setTimeout(refreshBagUI, 40);
-    }
-  });
-  setInterval(refreshBagUI, 450);
-})();
 
