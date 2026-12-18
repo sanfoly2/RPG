@@ -19,10 +19,14 @@ let thumbUrl = '';
 const pending = new Set();
 const rigs = [];
 
-const origAdd = THREE.Scene.prototype.add;
-THREE.Scene.prototype.add = function (...objs) {
+const origAdd = THREE.Object3D.prototype.add;
+THREE.Object3D.prototype.add = function (...objs) {
   const res = origAdd.apply(this, objs);
-  for (const o of objs) if (o && o.isObject3D && !o.userData.__isModasWing) pending.add(o);
+  for (const o of objs) {
+    if (o && o.isObject3D && !o.userData.__isModasWing && !o.userData.__wingChecked) {
+      pending.add(o);
+    }
+  }
   return res;
 };
 
@@ -160,11 +164,45 @@ function syncCards() {
 }
 
 const sc = new THREE.Vector3();
-const wp = new THREE.Vector3();
-const wq = new THREE.Quaternion();
-const off = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick);
+  syncCards();
+  if (wingTemplate && pending.size) {
+    let n = 0;
+    for (const o of pending) {
+      if (++n > 12) break;
+      pending.delete(o);
+      if (!o.parent || o.userData.__wingChecked) continue;
+      const sp = findSpine(o);
+      if (!sp || sp.userData.__wingsAttached) continue;
+      o.userData.__wingChecked = true;
+      sp.userData.__wingsAttached = true;
+      const wrapper = new THREE.Group(), pivot = new THREE.Group();
+      wrapper.userData.__isModasWing = true;
+      pivot.add(wingTemplate.clone(true));
+      wrapper.add(pivot);
+      origAdd.call(sp, wrapper);
+      rigs.push({ hero: o, spine: sp, wrapper, pivot });
+    }
+  }
+  const fit = FITS[detectClass()], t = (now || 0) * 0.001;
+  for (let i = rigs.length - 1; i >= 0; i--) {
+    const r = rigs[i];
+    if (!r.spine.parent) { rigs.splice(i, 1); continue; }
+    r.wrapper.visible = owned && equipped && r.hero.visible;
+    if (!r.wrapper.visible) continue;
+    r.spine.getWorldScale(sc);
+    const inv = 1 / (sc.y || 1);
+    r.wrapper.scale.setScalar(fit.scale * inv);
+    r.wrapper.position.set(0, fit.y * inv, fit.z * inv);
+    r.wrapper.rotation.set(fit.rotX, Math.PI, 0);
+    r.pivot.rotation.y = Math.sin(t * 3.8) * 0.1;
+    r.pivot.position.y = Math.sin(t * 2.4) * 0.035;
+  }
+}
+
+initAssets();
+requestAnimationFrame(tick);
   syncCards();
   if (wingTemplate) pending.forEach((o) => {
     const sp = o.parent && !o.userData.__wingChecked && findSpine(o);
