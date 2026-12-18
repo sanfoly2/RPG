@@ -4591,15 +4591,24 @@ function update(dt){
   }
 
   if(state.mode === 'sanctuary' && Array.isArray(state.sanctuaryOthers)){
-    const alpha = 1 - Math.exp(-10 * dt);
-      const nowMs = Date.now();
+    const nowMs = Date.now();
       for(const op of state.sanctuaryOthers){
-        if(typeof op._sx !== 'number'){ op._sx = op.x || 0; op._sy = op.y || 0; }
-        const age = Math.min(0.26, Math.max(0, (nowMs - (op._recvAt || nowMs)) / 1000));
-        const tx = (op.x || 0) + (op.vx || 0) * age;
-        const ty = (op.y || 0) + (op.vy || 0) * age;
-        if(Math.hypot(tx - op._sx, ty - op._sy) > 420){ op._sx = tx; op._sy = ty; }
-        else { op._sx += (tx - op._sx) * alpha; op._sy += (ty - op._sy) * alpha; }
+        const toX = typeof op._toX === 'number' ? op._toX : (Number(op.x) || 0);
+        const toY = typeof op._toY === 'number' ? op._toY : (Number(op.y) || 0);
+        if(typeof op._sx !== 'number'){
+          op._fromX = toX; op._fromY = toY;
+          op._sx = toX; op._sy = toY;
+          op._dur = 200; op._recvAt = nowMs;
+        }
+        if(Math.hypot(toX - op._sx, toY - op._sy) > 420){
+          op._fromX = toX; op._fromY = toY;
+          op._sx = toX; op._sy = toY;
+        } else {
+          const dur = op._dur || 200;
+          const t = Math.min(1, Math.max(0, (nowMs - (op._recvAt || nowMs)) / dur));
+          op._sx = op._fromX + (toX - op._fromX) * t;
+          op._sy = op._fromY + (toY - op._fromY) * t;
+        }
       if(Math.hypot(op.vx || 0, op.vy || 0) > 15){ op.walkAnim = (op.walkAnim || 0) + dt * 13; }
     }
   }
@@ -9171,7 +9180,8 @@ async function refreshOnlineData(){
     await fetchJsonTimeout(PAYMENT_API_URL + '/online/sync', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(me)
     });
-    const rk = await fetchJsonTimeout(PAYMENT_API_URL + '/online/ranking');
+    try { const ch0 = await fetchJsonTimeout('/online/chat'); if(ch0 && Array.isArray(ch0.messages)) onlineChatCache = ch0.messages; } catch(_){}
+      const rk = await fetchJsonTimeout(PAYMENT_API_URL + '/online/ranking');
     if(Array.isArray(rk.players) && rk.players.length > 0){
       onlineRankingCache = rk.players;
       serverOnline = true;
@@ -12499,13 +12509,30 @@ function startSanctuarySync(){
       if(state.mode !== 'sanctuary' || !state.gameStarted) return;
       if(res && res.ok){
         const prevMap = new Map((state.sanctuaryOthers || []).map(o => [o.id, o]));
-        const nowMs = Date.now();
-        state.sanctuaryOthers = (res.others || []).map(op => {
-          const old = prevMap.get(op.id);
-          if(old){ op._sx = old._sx; op._sy = old._sy; }
-          op._recvAt = nowMs;
-          return op;
-        });
+          const nowMs = Date.now();
+          state.sanctuaryOthers = (res.others || []).map(op => {
+            const old = prevMap.get(op.id);
+            const nx = Number(op.x) || 0;
+            const ny = Number(op.y) || 0;
+            if(old && typeof old._sx === 'number'){
+              op._fromX = old._sx;
+              op._fromY = old._sy;
+              op._sx = old._sx;
+              op._sy = old._sy;
+              const gap = nowMs - (old._recvAt || nowMs);
+              op._dur = Math.min(450, Math.max(170, gap || 200));
+            } else {
+              op._fromX = nx;
+              op._fromY = ny;
+              op._sx = nx;
+              op._sy = ny;
+              op._dur = 200;
+            }
+            op._toX = nx;
+            op._toY = ny;
+            op._recvAt = nowMs;
+            return op;
+          });
         if(res.chatTs) _sanctuaryChatTs = res.chatTs;
         if(Array.isArray(res.chat)){
           const msgBox = document.getElementById('sanctuaryChatMsgs');
@@ -12578,65 +12605,44 @@ function drawSingleSanctuaryOther(op){
   const wx = typeof op._sx === 'number' ? op._sx : (op.x || 0);
   const wy = typeof op._sy === 'number' ? op._sy : (op.y || 0);
   const s = w2s(wx, wy);
-  if(s.x < -120 || s.x > W + 120 || s.y < -120 || s.y > H + 120) return;
+  if(s.x < -140 || s.x > W + 140 || s.y < -140 || s.y > H + 140) return;
   const cls = op.cls || 'tank';
-  const skin = String(op.equippedSkin || 'default');
-  const clsColor = cls === 'archer' ? '#22c55e' : (cls === 'mage' ? '#a855f7' : '#38bdf8');
-  const clsIcon = cls === 'archer' ? '🏹' : (cls === 'mage' ? '🔮' : '🛡️');
-  let skinRing = clsColor;
-  if(skin !== 'default'){
-    let h = 0;
-    for(let i = 0; i < skin.length; i++) h = (h * 31 + skin.charCodeAt(i)) >>> 0;
-    skinRing = 'hsl(' + (h % 360) + ', 88%, 64%)';
-  }
-  const bob = Math.sin((op.walkAnim || 0) * 1.4) * 3;
-  const facing = Number(op.facing) || 0;
+  const targetCls = (cls === 'tank' || cls === 'warrior') ? 'warrior' : (cls === 'mage' ? 'mage' : 'archer');
   ctx2d.save();
-  ctx2d.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx2d.fillStyle = 'rgba(0,0,0,0.48)';
   ctx2d.beginPath();
-  ctx2d.ellipse(s.x, s.y + 18, 18, 7, 0, 0, Math.PI * 2);
+  ctx2d.ellipse(s.x, s.y + 18, 19, 7, 0, 0, Math.PI * 2);
   ctx2d.fill();
-  if(op.equippedMount){
-    ctx2d.strokeStyle = '#f59e0b';
-    ctx2d.lineWidth = 2.5;
-    ctx2d.beginPath();
-    ctx2d.ellipse(s.x, s.y + 13, 22, 9, 0, 0, Math.PI * 2);
-    ctx2d.stroke();
+  ctx2d.restore();
+  let drew3d = false;
+  if(typeof drawArcher3DPreview === 'function'){
+    try {
+      drawArcher3DPreview(ctx2d, s.x, s.y - 6, 86, {
+        cls: targetCls,
+        gender: op.gender || 'male',
+        skinKey: op.equippedSkin || 'default',
+        wingKey: op.equippedWing || null,
+        facing: Number(op.facing) || 0,
+        walkAnim: Number(op.walkAnim) || 0,
+        atkAnim: Number(op.atkAnim) || 0
+      });
+      drew3d = true;
+    } catch(_){}
   }
-  if(op.equippedWing){
-    ctx2d.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx2d.save();
+  if(!drew3d){
+    ctx2d.fillStyle = cls === 'archer' ? '#22c55e' : (cls === 'mage' ? '#a855f7' : '#38bdf8');
     ctx2d.beginPath();
-    ctx2d.ellipse(s.x - 16, s.y - 6 + bob, 11, 5, -0.45, 0, Math.PI * 2);
-    ctx2d.ellipse(s.x + 16, s.y - 6 + bob, 11, 5, 0.45, 0, Math.PI * 2);
+    ctx2d.arc(s.x, s.y - 4, 14, 0, Math.PI * 2);
     ctx2d.fill();
   }
-  ctx2d.fillStyle = clsColor;
-  ctx2d.strokeStyle = skinRing;
-  ctx2d.lineWidth = skin !== 'default' ? 4 : 2.5;
-  ctx2d.beginPath();
-  ctx2d.arc(s.x, s.y - 4 + bob, 15, 0, Math.PI * 2);
-  ctx2d.fill();
-  ctx2d.stroke();
-  ctx2d.font = '15px system-ui';
-  ctx2d.textAlign = 'center';
-  ctx2d.textBaseline = 'middle';
-  ctx2d.fillText(clsIcon, s.x, s.y - 3 + bob);
-  if((Number(op.atkAnim) || 0) > 0){
-    const ax = s.x + Math.cos(facing) * 28;
-    const ay = (s.y - 4 + bob) + Math.sin(facing) * 28;
-    ctx2d.strokeStyle = skinRing;
-    ctx2d.lineWidth = 3.5;
-    ctx2d.beginPath();
-    ctx2d.arc(ax, ay, 14, facing - 1.1, facing + 1.1);
-    ctx2d.stroke();
-  }
   ctx2d.font = 'bold 11px system-ui';
-  ctx2d.textBaseline = 'alphabetic';
+  ctx2d.textAlign = 'center';
   ctx2d.fillStyle = '#0f172a';
   const label = (op.name || 'Herói') + ' Nv.' + (op.level || 1);
-  ctx2d.fillText(label, s.x + 1, s.y - 29 + bob);
+  ctx2d.fillText(label, s.x + 1, s.y - 43);
   ctx2d.fillStyle = '#7ce8ff';
-  ctx2d.fillText(label, s.x, s.y - 30 + bob);
+  ctx2d.fillText(label, s.x, s.y - 44);
   ctx2d.restore();
 }
 
