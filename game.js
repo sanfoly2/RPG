@@ -7796,10 +7796,14 @@ function renderShop(){
   setTimeout(() => {
     const shop = document.getElementById('shopModal');
     if (!shop) return;
-    shop.querySelectorAll('button').forEach(btn => {
+    shop.querySelectorAll('button, [role="button"], .tier-tab, .shop-tier-btn').forEach(btn => {
       const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
-      if (/^(Vermelho|Branco|Amarelo|Roxo|Verde|Laranja)$/i.test(txt)) {
-        btn.style.display = 'none';
+      if (/^Vermelho$/i.test(txt)) {
+        if (!btn.classList.contains('active') && btn.getAttribute('data-auto-clicked') !== '1') {
+          btn.setAttribute('data-auto-clicked', '1');
+          try { btn.click(); } catch(_){}
+        }
+        btn.style.setProperty('display', 'none', 'important');
       }
     });
   }, 0);
@@ -8229,6 +8233,10 @@ function renderEquip(){
     Array.from(listNow.children).forEach((card, i) => {
       const it = eqItems[i];
       if(!it) return;
+      if (typeof buildTierClassEquipSVG === 'function') {
+        const _ib = it.bracketId || (typeof getBracketForLevel === 'function' ? getBracketForLevel(it.levelMin || 1).id : 'b1');
+        card.innerHTML = buildTierClassEquipSVG(it.slot, (save && save.cls) || 'tank', _ib, 32);
+      }
       card.onclick = (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -8238,6 +8246,26 @@ function renderEquip(){
       };
     });
   }, 0);
+
+  const _eqCls = (save && save.cls) || 'tank';
+  if (typeof buildTierClassEquipSVG === 'function') {
+    Array.from(leftEl.children).forEach((el, i) => {
+      const sl = LEFT_SLOTS[i];
+      const eq = sl && save.equipment ? save.equipment[sl] : null;
+      if (eq) {
+        const bId = eq.bracketId || (typeof getBracketForLevel === 'function' ? getBracketForLevel(eq.levelMin || 1).id : 'b1');
+        el.innerHTML = buildTierClassEquipSVG(sl, _eqCls, bId, 34);
+      }
+    });
+    Array.from(rightEl.children).forEach((el, i) => {
+      const sl = RIGHT_SLOTS[i];
+      const eq = sl && save.equipment ? save.equipment[sl] : null;
+      if (eq) {
+        const bId = eq.bracketId || (typeof getBracketForLevel === 'function' ? getBracketForLevel(eq.levelMin || 1).id : 'b1');
+        el.innerHTML = buildTierClassEquipSVG(sl, _eqCls, bId, 34);
+      }
+    });
+  }
   const invList = document.getElementById('invList');
   invList.innerHTML = '';
   const nChests = (save.dungeonChests && save.dungeonChests.normal) || 0;
