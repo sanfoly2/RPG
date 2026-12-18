@@ -23,14 +23,14 @@ const SAVE_VERSION = 'epicos_save_v20_';
 const ACCOUNTS_KEY = 'epicos_accounts_v18';
 (function wipeAllLocalAccountsOnce(){
   try {
-    if(localStorage.getItem('epicos_wipe_v3') !== '1'){
+    if(localStorage.getItem('epicos_wipe_2026_12_18_v1') !== '1'){
       const toDel = [];
       for(let i = 0; i < localStorage.length; i++){
         const k = localStorage.key(i);
         if(k && (k.startsWith('epicos_') || k === LAST_USER_KEY)) toDel.push(k);
       }
       for(const k of toDel) localStorage.removeItem(k);
-      localStorage.setItem('epicos_wipe_v3', '1');
+      localStorage.setItem('epicos_wipe_2026_12_18_v1', '1');
     }
   } catch(e){}
 })();
