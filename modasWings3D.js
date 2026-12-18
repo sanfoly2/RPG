@@ -3,251 +3,162 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const WING_URL = './assets/modas/butterfly_wings.glb';
-const STORAGE_KEY = 'rpg_modas_wings_equipped';
-const FIT_KEY = 'rpg_modas_wings_fit_v3';
-
-const DEFAULT_FIT = {
-  archer:  { scale: 1.05, y: 0.28, z: -0.15, rotX: 0.08 },
-  warrior: { scale: 1.18, y: 0.30, z: -0.18, rotX: 0.06 },
-  mage:    { scale: 1.15, y: 0.30, z: -0.22, rotX: 0.06 },
+const OWNED_KEY = 'rpg_modas_wings_owned';
+const EQUIPPED_KEY = 'rpg_modas_wings_equipped';
+const WING_PRICE_GOLD = 500;
+const FITS = {
+  archer:  { scale: 1.05, y: 0.14, z: -0.15, rotX: 0.08 },
+  warrior: { scale: 1.18, y: 0.16, z: -0.18, rotX: 0.06 },
+  mage:    { scale: 1.15, y: 0.16, z: -0.22, rotX: 0.06 },
 };
 
-function loadFits() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(FIT_KEY) || '{}');
-    return {
-      archer:  { ...DEFAULT_FIT.archer,  ...(saved.archer  || {}) },
-      warrior: { ...DEFAULT_FIT.warrior, ...(saved.warrior || {}) },
-      mage:    { ...DEFAULT_FIT.mage,    ...(saved.mage    || {}) },
-    };
-  } catch (_) {
-    return JSON.parse(JSON.stringify(DEFAULT_FIT));
-  }
-}
+let owned = localStorage.getItem(OWNED_KEY) === '1';
+let equipped = owned && localStorage.getItem(EQUIPPED_KEY) === '1';
+let wingTemplate = null;
+const pending = new Set();
+const rigs = [];
 
-const fits = loadFits();
-let equipped = localStorage.getItem(STORAGE_KEY) !== '0';
-let wingRoot = null;
-let wingPivot = null;
-let attachedSpine = null;
-let lastHero = null;
+const origAdd = THREE.Scene.prototype.add;
+THREE.Scene.prototype.add = function (...objs) {
+  const res = origAdd.apply(this, objs);
+  for (const o of objs) if (o && o.isObject3D && !o.userData.__isModasWing) pending.add(o);
+  return res;
+};
 
 function detectClass() {
-  const cls = String(
-    (window.state && (window.state.heroClass || (window.state.player && (window.state.player.cls || window.state.player.classId)))) ||
-    window.selectedClass ||
-    'warrior'
-  ).toLowerCase();
-  if (cls.includes('warr') || cls.includes('guerr')) return 'warrior';
-  if (cls.includes('mag')) return 'mage';
-  return 'archer';
+  const s = String((window.state && (window.state.heroClass || (window.state.player && (window.state.player.cls || window.state.player.classId)))) || window.selectedClass || 'warrior').toLowerCase();
+  return s.includes('warr') || s.includes('guerr') ? 'warrior' : s.includes('mag') ? 'mage' : 'archer';
 }
 
-function findHeroRoot() {
-  if (window.archer3d && (window.archer3d.archer || window.archer3d.mesh)) {
-    return window.archer3d.archer || window.archer3d.mesh;
-  }
-  return null;
-}
-
-function findSpineOnce(hero) {
-  let spine2 = null;
-  let spine1 = null;
-  let spine = null;
-  hero.traverse((obj) => {
-    if (!obj.isBone) return;
-    const n = obj.name || '';
-    if (!spine2 && /spine2|upperchest/i.test(n)) spine2 = obj;
-    else if (!spine1 && /spine1|chest/i.test(n)) spine1 = obj;
-    else if (!spine && /spine$/i.test(n)) spine = obj;
+function findSpine(root) {
+  let s2 = null, s1 = null, s0 = null, ch = null;
+  root.traverse((o) => {
+    if (!o.isBone) return;
+    const n = o.name || '';
+    if (!s2 && /spine2|upperchest/i.test(n)) s2 = o;
+    else if (!s1 && /spine1/i.test(n)) s1 = o;
+    else if (!s0 && /spine$/i.test(n)) s0 = o;
+    else if (!ch && /chest|torso|upperbody/i.test(n)) ch = o;
   });
-  return spine2 || spine1 || spine || null;
+  return s2 || s1 || s0 || ch;
 }
-
-async function extractEmbeddedPngTexture() {
-  const res = await fetch(WING_URL);
-  const buf = await res.arrayBuffer();
-  const dv = new DataView(buf);
-  const jsonLen = dv.getUint32(12, true);
-  const jsonText = new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen));
-  const gltfJson = JSON.parse(jsonText);
-  const binStart = 20 + jsonLen + 8;
-
-  const imgDef = (gltfJson.images || [])[0];
-  if (!imgDef || imgDef.bufferView === undefined) return null;
-  const bv = gltfJson.bufferViews[imgDef.bufferView];
-  const bytes = new Uint8Array(buf, binStart + (bv.byteOffset || 0), bv.byteLength);
-  const blob = new Blob([bytes], { type: imgDef.mimeType || 'image/png' });
-  const url = URL.createObjectURL(blob);
-
-  return new Promise((resolve) => {
-    new THREE.TextureLoader().load(
-      url,
-      (tex) => {
-        URL.revokeObjectURL(url);
-        tex.flipY = false;
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.needsUpdate = true;
-        resolve(tex);
-      },
-      undefined,
-      () => {
-        URL.revokeObjectURL(url);
-        resolve(null);
-      }
-    );
-  });
+async function extractPng() {
+  const buf = await (await fetch(WING_URL)).arrayBuffer();
+  const len = new DataView(buf).getUint32(12, true);
+  const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
+  const img = (j.images || [])[0];
+  if (!img || img.bufferView === undefined) return null;
+  const bv = j.bufferViews[img.bufferView];
+  const url = URL.createObjectURL(new Blob([new Uint8Array(buf, 28 + len + (bv.byteOffset || 0), bv.byteLength)], { type: img.mimeType || 'image/png' }));
+  return new Promise((res) => new THREE.TextureLoader().load(url, (t) => {
+    URL.revokeObjectURL(url);
+    t.flipY = false;
+    t.colorSpace = THREE.SRGBColorSpace;
+    res(t);
+  }, undefined, () => { URL.revokeObjectURL(url); res(null); }));
 }
 
 function loadWings() {
   const loader = new GLTFLoader();
-  if (MeshoptDecoder && loader.setMeshoptDecoder) {
-    loader.setMeshoptDecoder(MeshoptDecoder);
-  }
+  if (MeshoptDecoder && loader.setMeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
   loader.load(WING_URL, async (gltf) => {
-    const embeddedTex = await extractEmbeddedPngTexture();
-    const model = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-    if (!model) return;
-    const box = new THREE.Box3().setFromObject(model);
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-    box.getSize(size);
-    box.getCenter(center);
-    const maxDim = Math.max(size.x, size.y, size.z) || 1;
-    const norm = 1.45 / maxDim;
-
-    model.scale.setScalar(norm);
-    model.position.set(-center.x * norm, -center.y * norm, -center.z * norm);
-    model.traverse((child) => {
-      if (!child.isMesh || !child.material) return;
-      const mats = Array.isArray(child.material) ? child.material : [child.material];
-      mats.forEach((m) => {
-        if (embeddedTex && !m.map) m.map = embeddedTex;
-        m.transparent = true;
-        m.alphaTest = 0.08;
-        m.depthWrite = false;
-        m.side = THREE.DoubleSide;
-        m.needsUpdate = true;
+    const tex = await extractPng();
+    const m = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+    if (!m) return;
+    const box = new THREE.Box3().setFromObject(m);
+    const sz = box.getSize(new THREE.Vector3());
+    const ct = box.getCenter(new THREE.Vector3());
+    const k = 1.45 / (Math.max(sz.x, sz.y, sz.z) || 1);
+    m.scale.setScalar(k);
+    m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
+    m.traverse((c) => {
+      if (!c.isMesh || !c.material) return;
+      (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
+        if (tex && !mt.map) mt.map = tex;
+        mt.transparent = true;
+        mt.alphaTest = 0.08;
+        mt.depthWrite = false;
+        mt.side = THREE.DoubleSide;
       });
     });
-
-    wingRoot = new THREE.Group();
-    wingPivot = new THREE.Group();
-    wingPivot.add(model);
-    wingRoot.add(wingPivot);
+    wingTemplate = m;
   });
 }
 
-function createToggleBtn() {
-  if (document.getElementById('modasWingsBtn')) return;
-  const btn = document.createElement('button');
-  btn.id = 'modasWingsBtn';
-  btn.type = 'button';
-  btn.style.cssText =
-    'position:fixed;top:150px;right:68px;left:auto;transform:rotate(90deg);transform-origin:center center;' +
-    'z-index:9999;padding:5px 10px;border-radius:10px;border:1px solid rgba(155,231,255,0.6);' +
-    'background:rgba(15,23,42,0.78);color:#e0f2fe;font-size:11px;font-weight:800;' +
-    'cursor:pointer;pointer-events:auto;backdrop-filter:blur(4px);';
-  const sync = () => {
-    btn.textContent = equipped ? '🦋 Asa: ON' : '🦋 Asa: OFF';
-    btn.style.opacity = equipped ? '0.95' : '0.6';
-  };
-  btn.onclick = () => {
-    equipped = !equipped;
-    localStorage.setItem(STORAGE_KEY, equipped ? '1' : '0');
-    sync();
-  };
-  sync();
-  document.body.appendChild(btn);
+function syncUI() {
+  const q = document.getElementById('modasWingsBtn');
+  if (q) q.textContent = !owned ? '🦋 Asa: Loja' : equipped ? '🦋 Asa: Equipada' : '🦋 Asa: Guardada';
+  const b = document.getElementById('modasWingsShopAction');
+  if (b) b.textContent = !owned ? `Comprar (${WING_PRICE_GOLD} Ouro)` : equipped ? 'Desequipar' : 'Equipar';
+  const st = document.getElementById('modasWingsShopStatus');
+  if (st) st.textContent = !owned ? 'Moda 3D (todas as classes)' : equipped ? 'Equipada' : 'Comprada (desequipada)';
 }
 
-const tmpPos = new THREE.Vector3();
-const tmpScale = new THREE.Vector3();
-const tmpOffset = new THREE.Vector3();
-const tmpQuat = new THREE.Quaternion();
+function toggleEquip(val) {
+  if (!owned) return;
+  equipped = Boolean(val);
+  localStorage.setItem(EQUIPPED_KEY, equipped ? '1' : '0');
+  rigs.forEach((r) => { r.wrapper.visible = equipped && r.hero.visible; });
+  syncUI();
+}
+function buyWings() {
+  const h = window.state && typeof window.state.gold === 'number' ? window.state : window.state && window.state.player;
+  if (h && typeof h.gold === 'number') {
+    if (h.gold < WING_PRICE_GOLD) return window.toast && window.toast(`Ouro insuficiente (${WING_PRICE_GOLD})`, '#f87171');
+    h.gold -= WING_PRICE_GOLD;
+    if (window.updateHUD) window.updateHUD();
+  }
+  owned = true;
+  localStorage.setItem(OWNED_KEY, '1');
+  toggleEquip(true);
+}
 
+function injectShop() {
+  const modal = document.getElementById('shopModal');
+  if (!modal || document.getElementById('modasWingsShopCard')) return;
+  const host = modal.querySelector('.modal-body, .shop-list, .shop-grid') || modal;
+  const card = document.createElement('div');
+  card.id = 'modasWingsShopCard';
+  card.style.cssText = 'margin:10px 0;padding:10px;border-radius:10px;border:1px solid #38bdf8;background:rgba(15,23,42,.9);color:#e0f2fe;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;';
+  card.innerHTML = '<div><strong>🦋 Asa de Borboleta</strong><div id="modasWingsShopStatus" style="font-size:10.5px;opacity:.85"></div></div><button id="modasWingsShopAction" type="button" style="padding:7px 11px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:800;font-size:11px"></button>';
+  card.querySelector('#modasWingsShopAction').onclick = () => (!owned ? buyWings() : toggleEquip(!equipped));
+  host.insertBefore(card, host.firstChild);
+  syncUI();
+}
+
+const p = new THREE.Vector3(), off = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick);
-  if (!wingRoot) return;
-
-  const hero = findHeroRoot();
-  if (!hero) {
-    wingRoot.visible = false;
-    return;
-  }
-
-  const host = hero.parent || hero;
-  if (hero !== lastHero || wingRoot.parent !== host) {
-    lastHero = hero;
-    attachedSpine = findSpineOnce(hero);
-    host.add(wingRoot);
-  }
-
-  wingRoot.visible = equipped;
-  if (!equipped) return;
-
-  const fit = fits[detectClass()] || DEFAULT_FIT.warrior;
-  hero.getWorldScale(tmpScale);
-  const heroScale = Math.max(0.05, Math.min(20, tmpScale.y || 1));
-
-  if (attachedSpine) {
-    attachedSpine.getWorldPosition(tmpPos);
-  } else {
-    hero.getWorldPosition(tmpPos);
-    tmpPos.y += 1.25 * heroScale;
-  }
-
-  hero.getWorldQuaternion(tmpQuat);
-  tmpOffset.set(0, fit.y * heroScale, fit.z * heroScale).applyQuaternion(tmpQuat);
-  tmpPos.add(tmpOffset);
-  host.worldToLocal(tmpPos);
-
-  wingRoot.position.copy(tmpPos);
-  wingRoot.scale.setScalar(fit.scale * heroScale);
-  wingRoot.rotation.set(fit.rotX, hero.rotation.y + Math.PI, 0);
-
-  const t = (now || performance.now()) * 0.001;
-  wingPivot.rotation.y = Math.sin(t * 3.8) * 0.1;
-  wingPivot.position.y = Math.sin(t * 2.4) * 0.035;
+  injectShop();
+  if (wingTemplate) pending.forEach((o) => {
+    const sp = o.parent && !o.userData.__wingChecked && findSpine(o);
+    if (!o.parent || sp) pending.delete(o);
+    if (!sp) return;
+    o.userData.__wingChecked = true;
+    const wrapper = new THREE.Group(), pivot = new THREE.Group();
+    wrapper.userData.__isModasWing = true;
+    pivot.add(wingTemplate.clone(true));
+    wrapper.add(pivot);
+    o.parent.add(wrapper);
+    rigs.push({ hero: o, host: o.parent, spine: sp, wrapper, pivot });
+  });
+  const fit = FITS[detectClass()], t = (now || 0) * 0.001;
+  rigs.forEach((r) => {
+    r.wrapper.visible = owned && equipped && Boolean(r.hero.parent) && r.hero.visible;
+    if (!r.wrapper.visible) return;
+    const s = Math.max(0.05, Math.min(20, r.hero.getWorldScale(sc).y || 1));
+    r.spine.getWorldPosition(p);
+    r.hero.getWorldQuaternion(q);
+    r.host.worldToLocal(p.add(off.set(0, fit.y * s, fit.z * s).applyQuaternion(q)));
+    r.wrapper.position.copy(p);
+    r.wrapper.scale.setScalar(fit.scale * s);
+    r.wrapper.quaternion.copy(q);
+    r.wrapper.rotateY(Math.PI);
+    r.wrapper.rotateX(fit.rotX);
+    r.pivot.rotation.y = Math.sin(t * 3.8) * 0.1;
+    r.pivot.position.y = Math.sin(t * 2.4) * 0.035;
+  });
 }
 
-createToggleBtn();
-loadWings();
-requestAnimationFrame(tick);
-  if (!wingRoot) return;
-
-  const hero = findHeroRoot();
-  if (hero && hero !== lastHero) {
-    lastHero = hero;
-    attachedSpine = findSpineOnce(hero);
-    if (hero.parent) {
-      hero.parent.add(wingRoot);
-    } else {
-      hero.add(wingRoot);
-    }
-  }
-
-  if (!lastHero || !wingRoot.parent) return;
-  wingRoot.visible = equipped;
-  if (!equipped) return;
-
-  const fit = fits[detectClass()] || DEFAULT_FIT.warrior;
-  if (attachedSpine) {
-    attachedSpine.getWorldPosition(tmpPos);
-    wingRoot.parent.worldToLocal(tmpPos);
-    wingRoot.position.set(tmpPos.x, tmpPos.y + fit.y, tmpPos.z + fit.z);
-  } else {
-    wingRoot.position.set(lastHero.position.x, lastHero.position.y + 1.35 + fit.y, lastHero.position.z + fit.z);
-  }
-
-  wingRoot.scale.setScalar(fit.scale);
-  wingRoot.rotation.set(fit.rotX, lastHero.rotation.y + Math.PI, 0);
-
-  const t = (now || performance.now()) * 0.001;
-  wingPivot.rotation.y = Math.sin(t * 3.8) * 0.1;
-  wingPivot.position.y = Math.sin(t * 2.4) * 0.035;
-}
-
-createToggleBtn();
 loadWings();
 requestAnimationFrame(tick);
