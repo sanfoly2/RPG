@@ -4310,7 +4310,7 @@ function update(dt){
       state.projectiles.splice(i,1);
       continue;
     }
-    if(pr.isFireball && !pr.mesh3d && pr.owner && pr.owner.isPlayer && shouldUseArcher3D(pr.owner)) attach3DFireballToProjectile(pr);
+    if(pr.isFireball && !pr.mesh3d && pr.owner && pr.owner.isPlayer && shouldUseArcher3D(pr.owner)) attach3DArrowToProjectile(pr, !!pr.isMulti);
     if(pr.mesh3d){
       const { wx, wz } = world2Dto3D(pr.x, pr.y);
       const elapsed = Math.max(0, (pr.maxLife || 1.0) - pr.life);
