@@ -637,7 +637,74 @@ function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
 
     if (rec) {
       e._hasGLB3D = true;
-      const { wx, wz } = world2Dto3D(e.x + shakeX, e.y + shakeY);
+      
+window._c3dMeshCache = { mobs: {}, bosses: {}, loading: false };
+(function loadCampaign3DMeshes() {
+  if (window._c3dMeshCache.loading) return;
+  window._c3dMeshCache.loading = true;
+  const mobIds = ["golem_madeira", "arqueira_inimiga", "maga_inimiga"];
+  const bossIds = [
+    "boss_01_colosso_musgo",
+    "boss_02_cavaleiro_forja",
+    "boss_03_arquimaga_eclipse",
+    "boss_04_cacadora_real",
+    "boss_05_senhor_mares",
+    "boss_06_rainha_obsidiana",
+    "boss_07_carrasco_bronze",
+    "boss_08_guardiao_solar"
+  ];
+  mobIds.forEach((id) => {
+    import("./src/campaign3d/mobs/" + id + ".js")
+      .then((m) => { if (m && m.createMobMesh) window._c3dMeshCache.mobs[id] = m.createMobMesh; })
+      .catch(() => {});
+  });
+  bossIds.forEach((id) => {
+    import("./src/campaign3d/bosses/" + id + ".js")
+      .then((m) => { if (m && m.createBossMesh) window._c3dMeshCache.bosses[id] = m.createBossMesh; })
+      .catch(() => {});
+  });
+})();
+function _pickCampaign3DBossIndex() {
+  const mode = String((typeof state !== "undefined" && state && state.mode) || "").toLowerCase();
+  if (mode.includes("daily") || mode.includes("diario")) return 7;
+  if (mode.includes("tower") || mode.includes("torre")) {
+    const fl = Number((state && (state.towerFloor || state.floor)) || 1);
+    return Math.min(7, Math.max(0, fl - 1));
+  }
+  const lv = Number((typeof save !== "undefined" && save && (save.level || save.lv)) || (typeof state !== "undefined" && state && state.player && state.player.level) || 1);
+  if (lv <= 20) return 0;
+  return Math.min(7, Math.floor((lv - 1) / 10));
+}
+if (!e._c3dAttached && window._c3dMeshCache) {
+    const isBossUnit = Boolean(e.boss || e.isBoss || e.tier === "boss" || (e.slug && String(e.slug).startsWith("boss_")));
+    let fn = null;
+    if (isBossUnit) {
+      const bSlug = (e.slug && window._c3dMeshCache.bosses[e.slug]) ? e.slug : (CAMPAIGN_BOSS_LIST[_pickCampaign3DBossIndex()] && CAMPAIGN_BOSS_LIST[_pickCampaign3DBossIndex()].slug);
+      fn = bSlug ? window._c3dMeshCache.bosses[bSlug] : null;
+    } else {
+      const mobOrder = ["golem_madeira", "arqueira_inimiga", "maga_inimiga"];
+      const seed = Math.abs(Math.floor(Number(e.id || e.spawnIdx || e.x || 0))) % 3;
+      fn = window._c3dMeshCache.mobs[mobOrder[seed]] || null;
+    }
+    if (typeof fn === "function") {
+      const built = fn(THREE);
+      const target = e.mesh3d || e.mesh || e.group || e.obj3d;
+      if (built && target && typeof target.add === "function") {
+        target.children.forEach((ch) => { ch.visible = false; });
+        target.add(built);
+        e._c3dAttached = true;
+      } else if (built && typeof archer3d !== "undefined" && archer3d && archer3d.scene) {
+        archer3d.scene.add(built);
+        e._c3dStandalone = built;
+        e._c3dAttached = true;
+      }
+    }
+  }
+  if (e._c3dStandalone) {
+    const p3 = world2Dto3D(e.x + shakeX, e.y + shakeY);
+    if (p3) e._c3dStandalone.position.set(p3.wx, 0, p3.wz);
+  }
+  const { wx, wz } = world2Dto3D(e.x + shakeX, e.y + shakeY);
       const hoverY = (e.walkStyle === 'hover') ? (0.22 + Math.sin((state.time || 0) * 3.2 + (e.x * 0.02)) * 0.14) : 0;
       rec.mesh.position.set(wx, hoverY, wz);
       rec.mesh.rotation.y = Math.PI * 0.5 - (e.facing || 0);
