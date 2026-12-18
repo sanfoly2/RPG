@@ -121,17 +121,20 @@ async function initAssets() {
       m.scale.setScalar(k);
       m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
       m.traverse((c) => {
-        if (!c.isMesh || !c.material) return;
-        (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
-          const srcImg = (mt.map && mt.map.image) || (tex && tex.image);
-          if (srcImg && srcImg.width) mt.map = cutCornersToAlpha(srcImg);
-          mt.alphaMap = null;
-          mt.transparent = true;
-          mt.alphaTest = 0.22;
-          mt.depthWrite = false;
-          mt.side = THREE.DoubleSide;
-          mt.needsUpdate = true;
+        if (!c.isMesh) return;
+        const cleanMat = new THREE.MeshStandardMaterial({
+          map: tex,
+          transparent: true,
+          alphaTest: 0.15,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          roughness: 0.35,
+          metalness: 0.1,
+          emissive: new THREE.Color(0x38bdf8),
+          emissiveMap: tex,
+          emissiveIntensity: 0.25,
         });
+        c.material = cleanMat;
       });
       wingTemplate = m;
     });
