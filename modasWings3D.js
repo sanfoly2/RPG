@@ -92,10 +92,10 @@ function stripSolidBackground(tex) {
     const dg = d[i + 1] - bg;
     const db = d[i + 2] - bb;
     const dist = Math.sqrt(dr * dr + dg * dg + db * db);
-    if (dist < 42) {
+    if (dist < 14) {
       d[i + 3] = 0;
-    } else if (dist < 85) {
-      d[i + 3] = Math.round(d[i + 3] * ((dist - 42) / 43));
+    } else if (dist < 36) {
+      d[i + 3] = Math.round(d[i + 3] * ((dist - 14) / 22));
     }
   }
   ctx.putImageData(id, 0, 0);
@@ -116,18 +116,17 @@ function enhanceMaterials(model) {
         m.map = stripSolidBackground(m.map);
         m.emissiveMap = m.map;
         m.emissive = new THREE.Color(0x7dd3fc);
-        m.emissiveIntensity = 0.28;
+        m.emissiveIntensity = 0.85;
       } else if (m.color) {
         const c = m.color;
         if (c.r > 0.85 && c.g > 0.85 && c.b > 0.85) {
-          child.visible = false;
-          return;
+          m.opacity = 0.85;
         }
         m.emissive = c.clone().multiplyScalar(0.18);
         m.emissiveIntensity = 0.25;
       }
       m.transparent = true;
-      m.alphaTest = 0.12;
+      m.alphaTest = 0.03;
       m.depthWrite = false;
       if (typeof m.roughness === 'number') m.roughness = 0.35;
       if (typeof m.metalness === 'number') m.metalness = 0.15;
@@ -321,7 +320,7 @@ function tick(now) {
     item.pivot.rotation.y = flap * 0.45;
     item.pivot.rotation.x = Math.cos(t * 3.8) * 0.09;
     item.pivot.position.y = Math.sin(t * 2.4) * 0.035;
-    item.light.intensity = 0.38 + Math.sin(t * 4.2) * 0.14;
+    item.light.intensity = 0.72 + Math.sin(t * 4.2) * 0.22;
   }
 }
 
