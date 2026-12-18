@@ -72,7 +72,7 @@
   cursor: pointer !important;
   box-sizing: border-box !important;
 }
-#equipModal .inv-grid > * > *:not(img):not(svg):not(canvas):not(.item-ico):not(.inv-ico) {
+#equipModal .inv-grid > * > *:not(:first-child):not(img):not(svg):not(canvas) {
   display: none !important;
 }
 #equipModal .inv-grid > * img,
@@ -100,6 +100,16 @@
   font-weight: 800;
   border-radius: 6px;
   cursor: pointer;
+}
+
+
+#equipModal .inv-grid > * > :first-child {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
 }
 
 </style>
@@ -136,9 +146,15 @@
 </style>
 <style id="bag-layout-3col-style">
 #equipModal {
-  max-width: 96% !important;
-  max-height: 94% !important;
-  padding: 8px 10px !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  border-radius: 0 !important;
+  background: #0b1614 !important;
+  padding: 8px 12px !important;
+  box-sizing: border-box !important;
   overflow: hidden !important;
 }
 #equipModal > h1 {

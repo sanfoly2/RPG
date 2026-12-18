@@ -8059,15 +8059,15 @@ function renderEquip(){
   try { if(state && state.player) recalcPlayerStats(); } catch(_){}
   const _attrsBox = document.getElementById('bagAttrsList');
   if(_attrsBox){
-    const _p = (state && state.player) ? state.player : {};
+    const _p = (save && save.cls && typeof calcPlayerStats === 'function') ? calcPlayerStats(save.cls) : {};
     const _fmt = (n) => Math.round(Number(n) || 0).toLocaleString('pt-BR');
     const _rows = [
       ['Ataque', _fmt(_p.dmg)],
       ['Defesa', _fmt(_p.def)],
-      ['HP Máx.', _fmt(_p.maxHp || _p.hp)],
-      ['MP Máx.', _fmt(_p.maxMp || _p.mp)],
+      ['HP Máx.', _fmt(_p.hpMax)],
+      ['MP Máx.', _fmt(_p.mpMax)],
       ['Vel. Atq.', Math.round(Number(_p.atkSpd) || 0) + '%'],
-      ['Nível', String((save && save.level) || _p.level || 1)]
+      ['Nível', String((save && save.level) || 1)]
     ];
     _attrsBox.innerHTML = _rows.map(([k, v]) => '<div class="bag-attr-row"><span>' + k + '</span><b>' + v + '</b></div>').join('');
   }
