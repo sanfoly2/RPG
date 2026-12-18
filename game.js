@@ -2440,7 +2440,7 @@ function getPlayerUniqueId(){
 
 function hashPassword(s){ let h = 0; for(let i=0; i<s.length; i++){ h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return 'h' + Math.abs(h).toString(16); }
 function loadAccounts(){ try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || {}; } catch(e){ return {}; } }
-function saveAccounts(a){ try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a)); } catch(e){} }
+let _saveAccTimer = null; function saveAccounts(a){ if(_saveAccTimer) clearTimeout(_saveAccTimer); _saveAccTimer = setTimeout(() => { _saveAccTimer = null; try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a)); } catch(e){} }, 120); }
 function normalizeItem(it){
   if(!it) return null;
   if(!it.sockets) it.sockets = { atk:0, def:0, hp:0, spd:0 };
@@ -2558,7 +2558,7 @@ function persist(){
     save.phase = state.phase;
   }
   save.updatedAt = Date.now();
-  try { localStorage.setItem(SAVE_VERSION + key, JSON.stringify(save)); } catch(e){ toast('Sem espaço pra salvar'); }
+  if(window._saveGameTimer) clearTimeout(window._saveGameTimer); window._saveGameTimer = setTimeout(() => { window._saveGameTimer = null; try { localStorage.setItem(SAVE_VERSION + key, JSON.stringify(save)); } catch(e){ toast('Sem espaço pra salvar'); } }, 140);
   syncCloudSave(false);
 }
 
@@ -4143,7 +4143,7 @@ function spawnTraps(phase){
     state.traps.push({ x: c.x, y: c.y, r: 45, dmg: 8 + phase * 1.8, hitCd: 0, seed: Math.random()*10 });
   }
 }
-function startPhase(phase){
+function startPhase(phase){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
   try {
     if (!archer3d.ready && !archer3d.failed) initArcher3D();
     if (archer3d.ready && archer3d.archer && state.player) {
@@ -4206,7 +4206,7 @@ function onPhaseClear(){
     openModal('phaseCompleteModal');
   }, 3000);
 }
-function nextPhase(){
+function nextPhase(){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
   closeModal('phaseCompleteModal'); Audio.sfx.click();
   if(state.phase >= CONFIG.maxPhases){ toast('Você zerou o jogo! Parabéns!'); state.transitioning = false; return; }
   const targetPhase = save.phase;
@@ -6526,7 +6526,7 @@ function startLobbyHeroAnim(){
         try {
           if (archerPreview3d.canvas) {
             const snapUrl = archerPreview3d.canvas.toDataURL('image/png');
-            localStorage.setItem('epicos_hero_snap_v1_' + heroSnapSig, snapUrl);
+            setTimeout(() => { try { localStorage.setItem('epicos_hero_snap_v1_' + heroSnapSig, snapUrl); } catch(e){} }, 220);
             window._heroSnapImgCache = window._heroSnapImgCache || {};
             const im = new Image(); im.src = snapUrl;
             window._heroSnapImgCache[heroSnapSig] = im;
@@ -6920,7 +6920,7 @@ function openTowerModal(){
   switchTowerTab('floors');
   openModal('towerModal');
 }
-function startTowerFloor(){
+function startTowerFloor(){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
   clearBattle3DScene();
   closeModal('towerModal');
   closeModal('modePicker');
@@ -6982,7 +6982,7 @@ function finishTowerFloor(floor){
     openModal('towerResultModal');
   }, 5000);
 }
-function nextTowerFloor(){
+function nextTowerFloor(){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
   closeModal('towerResultModal');
   startTowerFloor();
 }
@@ -7867,7 +7867,7 @@ function renderSkinThumbToCanvas(cv, skinKey) {
     ctx.drawImage(off, 0, 0, cv.width, cv.height);
     try {
       const dataUrl = off.toDataURL('image/png');
-      localStorage.setItem(cacheKey, dataUrl);
+      setTimeout(() => { try { localStorage.setItem(cacheKey, dataUrl); } catch(e){} }, 180);
       const im = new Image();
       im.src = dataUrl;
       _skinThumbImgCache[sig] = im;
