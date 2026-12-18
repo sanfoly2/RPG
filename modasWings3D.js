@@ -201,7 +201,7 @@ function createToggleBtn() {
   btn.id = 'modasWingsBtn';
   btn.type = 'button';
   btn.style.cssText =
-    'position:fixed;top:12px;left:12px;z-index:9999;padding:5px 10px;border-radius:10px;' +
+    'position:fixed;top:64px;right:14px;left:auto;transform:rotate(90deg);transform-origin:center center;z-index:9999;padding:5px 10px;border-radius:10px;border:1px solid rgba(155,231,255,0.6);background:rgba(15,23,42,0.78);color:#e0f2fe;font-size:11px;font-weight:800;cursor:pointer;pointer-events:auto;backdrop-filter:blur(4px);' +
     'border:1px solid rgba(155,231,255,0.6);background:rgba(15,23,42,0.78);color:#e0f2fe;' +
     'font-size:11px;font-weight:800;cursor:pointer;pointer-events:auto;backdrop-filter:blur(4px);';
   btn.onclick = () => setEquipped(!equipped);
