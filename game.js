@@ -12460,7 +12460,7 @@ function leaveSanctuary(){
   if(chatHud) chatHud.style.display = 'none';
   if(state.mode === 'sanctuary'){
     state.sanctuaryOthers = [];
-    fetch(PAYMENT_API_URL + '/online/sanctuary/leave', {
+    fetch('/online/sanctuary/leave', {
       method:'POST', headers:{'Content-Type':'application/json'},
       keepalive: true,
       body: JSON.stringify({ id: getPlayerUniqueId() })
@@ -12476,7 +12476,7 @@ function startSanctuarySync(){
     if(state.mode !== 'sanctuary' || !state.gameStarted) return;
     const tStart = Date.now();
     const p = state.player;
-    fetchJsonTimeout(PAYMENT_API_URL + '/online/sanctuary/sync', {
+    fetchJsonTimeout('/online/sanctuary/sync', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
         id: getPlayerUniqueId(),
