@@ -2770,7 +2770,7 @@ function canAffordGems(price){ return save.gems.white >= (price.white||0) && sav
 function payGems(price){ save.gems.white -= (price.white||0); save.gems.green -= (price.green||0); save.gems.yellow -= (price.yellow||0); save.gems.red -= (price.red||0); }
 
 function rollGemDrop(type){
-  const cfg = ENEMY_TYPES[type].stoneDrop;
+  const _rawDrop = ENEMY_TYPES[type].stoneDrop; const _dMult = (typeof state !== 'undefined' && state.mode === 'campaign') ? 0.5 : 1; const cfg = _rawDrop ? { white: _rawDrop.white * _dMult, green: _rawDrop.green * _dMult, yellow: _rawDrop.yellow * _dMult, red: _rawDrop.red * _dMult } : _rawDrop;
   const d = {white:0, green:0, yellow:0, red:0};
   if(type === 'boss'){
     d.white = Math.random() < 0.25 ? 1 : 0;
@@ -3929,7 +3929,7 @@ function updateEnemy(e, dt){
     // Habilidades rápidas telegrafadas (esquivar ou toma dano alto!)
     e.skillCd = (e.skillCd || 0) - dt;
     if(e.skillCd <= 0){
-      e.skillCd = Math.max(1.9, 2.7 - (e.towerFloor || 1) * 0.08);
+      e.skillCd = Math.max(3.8, 5.2 - (e.towerFloor || 1) * 0.06);
       e.skillIdx = ((e.skillIdx || 0) + 1) % 3;
       if(e.skillIdx === 0){
         // Investida Relâmpago (linha vermelha -> dash do chefão)
@@ -4184,7 +4184,7 @@ function onPhaseClear(){
   const xpReward = 10 + clearedPhase * 3;
   const isBoss = isBossPhase(clearedPhase);
   const sMult = isBoss ? 2 : 1;
-  const stoneReward = { white: 7 * sMult, green: 5 * sMult, yellow: 2 * sMult, red: 2 * sMult };
+  const stoneReward = { white: Math.max(1, Math.round(7 * sMult * 0.5)), green: Math.max(1, Math.round(5 * sMult * 0.5)), yellow: Math.max(1, Math.round(2 * sMult * 0.5)), red: Math.max(1, Math.round(2 * sMult * 0.5)) };
   save.gold += goldReward; save.xp += Math.round(xpReward * 3);
   addGems(stoneReward);
   processLevelUps();
