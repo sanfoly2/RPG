@@ -271,6 +271,15 @@ async function initAssets() {
 
 function patchOfficialThumbs() {
   if (!thumbUrl) return;
+  window._butterflyThumbUrl = thumbUrl;
+  const frPrev = document.getElementById('frSkinPreview');
+  if (frPrev) {
+    const oldFr = frPrev.querySelector('img');
+    if (!oldFr || oldFr.getAttribute('data-thumb-ok') !== '1') {
+      frPrev.innerHTML = '<img src="' + thumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;border-radius:10px;display:block">';
+      frPrev.setAttribute('data-bf-ready', 'thumb');
+    }
+  }
   document.querySelectorAll('#wingShopList .shop-card, #qswList > *').forEach((card) => {
     if (card.textContent && card.textContent.includes('Asas Infernais') && hellThumbUrl) {
       const swH = card.querySelector('.swatch');
