@@ -3179,8 +3179,15 @@ function playerDeath(){
       state._sanctuaryRespawning = false;
       state.playerDying = false;
       if(state.mode === 'sanctuary' && state.player){
-        state.player.hp = state.player.hpMax;
-        state.player.mp = state.player.mpMax;
+        const safeHpMax = Number(state.player.hpMax || state.player.maxHp) || 1179;
+        const safeMpMax = Number(state.player.mpMax || state.player.maxMp) || 527;
+        state.player.hpMax = safeHpMax;
+        state.player.mpMax = safeMpMax;
+        state.player.hp = safeHpMax;
+        state.player.mp = safeMpMax;
+        state.player.vx = 0;
+        state.player.vy = 0;
+        state.player.dead = false;
         state.player.x = 0;
         state.player.y = 0;
         state.player.stun = 0;
