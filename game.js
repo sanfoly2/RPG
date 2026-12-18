@@ -1,4 +1,3 @@
-import { buildSyncC3DUnit } from "./src/campaign3d/syncDraw.js";
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -6,7 +5,6 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=85';
 import { createArcherMobileController } from './archerMobileController.js';
-setTimeout(() => { import('./src/campaign3d/index.js').then((m) => { window.CAMPAIGN_3D = m; }).catch(() => {}); }, 2000);
 
 /* CONFIG */
 /* © 2026 FOLY GAMES — TODOS OS DIREITOS RESERVADOS */
@@ -531,14 +529,26 @@ function initCampaign3D() {
 }
 
 const CAMPAIGN_BOSS_LIST = [
-  { slug: 'boss_01_colosso_musgo', name: 'Colosso de Musgo e Pedra', walk: 'stomp', ability: 'seismic_hybrid', homing: 1.75 },
-  { slug: 'boss_02_cavaleiro_forja', name: 'Cavaleiro da Forja Negra', walk: 'stomp', ability: 'charge_cleave', homing: 1.5 },
-  { slug: 'boss_03_arquimaga_eclipse', name: 'Arquimaga do Eclipse', walk: 'hover', ability: 'homing_volley', homing: 2.0 },
-  { slug: 'boss_04_cacadora_real', name: 'Caçadora Real', walk: 'prowl', ability: 'feather_homing', homing: 1.9 },
-  { slug: 'boss_05_senhor_mares', name: 'Senhor das Marés', walk: 'stomp', ability: 'shockwave_slam', homing: 1.6 },
-  { slug: 'boss_06_rainha_obsidiana', name: 'Rainha de Obsidiana', walk: 'hover', ability: 'void_homing', homing: 2.1 },
-  { slug: 'boss_07_carrasco_bronze', name: 'Carrasco de Bronze', walk: 'march', ability: 'charge_cleave', homing: 1.5 },
-  { slug: 'boss_08_guardiao_solar', name: 'Guardião Solar', walk: 'hover', ability: 'magma_eruption', homing: 1.85 }
+  { slug: 'boss_01_tita_obsidiana',      name: 'Titã de Obsidiana',        walk: 'stomp', ability: 'seismic_hybrid', homing: 1.75 },
+  { slug: 'boss_02_senhor_ossos',        name: 'Senhor dos Ossos',         walk: 'hover', ability: 'homing_volley',  homing: 2.05 },
+  { slug: 'boss_03_demonio_abissal',     name: 'Demônio Abissal',          walk: 'prowl', ability: 'charge_cleave',  homing: 0.0  },
+  { slug: 'boss_04_colosso_ferro',       name: 'Colosso de Ferro Sangrento',walk:'stomp', ability: 'shockwave_slam', homing: 0.0  },
+  { slug: 'boss_05_arcanjo_caido',       name: 'Arcanjo Caído',            walk: 'hover', ability: 'feather_homing', homing: 1.95 },
+  { slug: 'boss_06_lich_necrotico',      name: 'Lich Necrótico',           walk: 'hover', ability: 'homing_volley',  homing: 2.15 },
+  { slug: 'boss_07_fera_carniceira',     name: 'Fera Carniceira',          walk: 'prowl', ability: 'feral_lunge',    homing: 0.0  },
+  { slug: 'boss_08_golem_magma',         name: 'Golem de Magma',           walk: 'stomp', ability: 'magma_eruption', homing: 1.80 },
+  { slug: 'boss_09_espectro_vazio',      name: 'Espectro do Vazio',        walk: 'hover', ability: 'void_homing',    homing: 2.20 },
+  { slug: 'boss_10_senhor_peste',        name: 'Senhor da Peste',          walk: 'march', ability: 'plague_homing',  homing: 1.95 },
+  { slug: 'boss_11_cavaleiro_maldito',   name: 'Cavaleiro Maldito',        walk: 'march', ability: 'cursed_dash',    homing: 0.0  },
+  { slug: 'boss_12_behemoth_glacial',    name: 'Behemoth Glacial',         walk: 'stomp', ability: 'frost_burst',    homing: 1.80 },
+  { slug: 'boss_13_rei_escorpiao',       name: 'Rei Escorpião Sombrio',    walk: 'prowl', ability: 'venom_rush',     homing: 0.0  },
+  { slug: 'boss_14_inquisidor_sangue',   name: 'Inquisidor de Sangue',     walk: 'march', ability: 'blood_homing',   homing: 2.10 },
+  { slug: 'boss_15_kraken_terrestre',    name: 'Devastador Abissal',       walk: 'march', ability: 'abyss_slam',     homing: 1.85 },
+  { slug: 'boss_16_arquidemonio_cinzas', name: 'Arquidemônio das Cinzas',  walk: 'prowl', ability: 'ash_nova',       homing: 1.95 },
+  { slug: 'boss_17_colosso_runico',      name: 'Colosso Rúnico',           walk: 'stomp', ability: 'rune_homing',    homing: 2.05 },
+  { slug: 'boss_18_ceifador_almas',      name: 'Ceifador de Almas',        walk: 'hover', ability: 'soul_homing',    homing: 2.25 },
+  { slug: 'boss_19_dragao_humanoide',    name: 'Senhor Dracônico',         walk: 'prowl', ability: 'dragon_breath',  homing: 1.90 },
+  { slug: 'boss_20_imperador_caos',      name: 'Imperador do Caos',        walk: 'march', ability: 'chaos_storm',    homing: 2.25 },
 ];
 
 const _campaignDraco = new DRACOLoader();
@@ -638,73 +648,7 @@ function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
 
     if (rec) {
       e._hasGLB3D = true;
-      
-window._c3dMeshCache = { mobs: {}, bosses: {}, loading: false };
-(function loadCampaign3DMeshes() {
-  if (window._c3dMeshCache.loading) return;
-  window._c3dMeshCache.loading = true;
-  const mobIds = ["golem_madeira", "arqueira_inimiga", "maga_inimiga"];
-  const bossIds = [
-    "boss_01_colosso_musgo",
-    "boss_02_cavaleiro_forja",
-    "boss_03_arquimaga_eclipse",
-    "boss_04_cacadora_real",
-    "boss_05_senhor_mares",
-    "boss_06_rainha_obsidiana",
-    "boss_07_carrasco_bronze",
-    "boss_08_guardiao_solar"
-  ];
-  mobIds.forEach((id) => {
-    import("./src/campaign3d/mobs/" + id + ".js")
-      .then((m) => { if (m && m.createMobMesh) window._c3dMeshCache.mobs[id] = m.createMobMesh; })
-      .catch(() => {});
-  });
-  bossIds.forEach((id) => {
-    import("./src/campaign3d/bosses/" + id + ".js")
-      .then((m) => { if (m && m.createBossMesh) window._c3dMeshCache.bosses[id] = m.createBossMesh; })
-      .catch(() => {});
-  });
-})();
-function _pickCampaign3DBossIndex() {
-  const mode = String((typeof state !== "undefined" && state && state.mode) || "").toLowerCase();
-  if (mode.includes("daily") || mode.includes("diario")) return 7;
-  if (mode.includes("tower") || mode.includes("torre")) {
-    const fl = Number((state && (state.towerFloor || state.floor)) || 1);
-    return Math.min(7, Math.max(0, fl - 1));
-  }
-  const ph = Number((typeof state !== "undefined" && state && (state.phase || state.stage)) || 5);
-  return (Math.max(1, Math.floor(ph / 5)) - 1) % 8;
-}
-if (!e._c3dAttached && window._c3dMeshCache) {
-    const isBossUnit = Boolean(e.boss || e.isBoss || e.dailyBoss || e.tier === "boss" || e.kind === "boss" || e.type === "boss" || Number(e.maxHp) >= 50000 || (typeof state !== "undefined" && state && state.mode === "dailyBoss") || /CHEF[ÃA]O|BOSS/i.test(String(e.name || "")) || (e.slug && String(e.slug).startsWith("boss_")));
-    let fn = null;
-    if (isBossUnit) {
-      const bSlug = (e.slug && window._c3dMeshCache.bosses[e.slug]) ? e.slug : (CAMPAIGN_BOSS_LIST[_pickCampaign3DBossIndex()] && CAMPAIGN_BOSS_LIST[_pickCampaign3DBossIndex()].slug);
-      fn = bSlug ? window._c3dMeshCache.bosses[bSlug] : null;
-    } else {
-      const mobOrder = ["golem_madeira", "arqueira_inimiga", "maga_inimiga"];
-      const seed = Math.abs(Math.floor(Number(e.id || e.spawnIdx || e.x || 0))) % 3;
-      fn = window._c3dMeshCache.mobs[mobOrder[seed]] || null;
-    }
-    if (typeof fn === "function") {
-      const built = fn(THREE);
-      const target = e.mesh3d || e.mesh || e.group || e.obj3d;
-      if (built && target && typeof target.add === "function") {
-        target.children.forEach((ch) => { ch.visible = false; });
-        target.add(built);
-        e._c3dAttached = true;
-      } else if (built && typeof archer3d !== "undefined" && archer3d && archer3d.scene) {
-        archer3d.scene.add(built);
-        e._c3dStandalone = built;
-        e._c3dAttached = true;
-      }
-    }
-  }
-  if (e._c3dStandalone) {
-    const p3 = world2Dto3D(e.x + shakeX, e.y + shakeY);
-    if (p3) e._c3dStandalone.position.set(p3.wx, 0, p3.wz); if (e.hp <= 0) { if (e._c3dStandalone.parent) e._c3dStandalone.parent.remove(e._c3dStandalone); e._c3dStandalone = null; } else if (e._c3dStandalone.userData && e._c3dStandalone.userData.updateC3D) { e._c3dStandalone.userData.updateC3D(performance.now() * 0.001); }
-  }
-  const { wx, wz } = world2Dto3D(e.x + shakeX, e.y + shakeY);
+      const { wx, wz } = world2Dto3D(e.x + shakeX, e.y + shakeY);
       const hoverY = (e.walkStyle === 'hover') ? (0.22 + Math.sin((state.time || 0) * 3.2 + (e.x * 0.02)) * 0.14) : 0;
       rec.mesh.position.set(wx, hoverY, wz);
       rec.mesh.rotation.y = Math.PI * 0.5 - (e.facing || 0);
@@ -4925,8 +4869,7 @@ function drawPlayerEntity(p){
   }
 }
 
-function drawEnemy(e){const ok=typeof archer3d!=="undefined"&&archer3d&&archer3d.scene&&typeof world2Dto3D==="function";if(e&&ok){const mode=String((typeof state!=="undefined"&&state&&state.mode)||"").toLowerCase();const isB=Boolean(e.boss||e.isBoss||e.dailyBoss||e.tier==="boss"||e.kind==="boss"||e.type==="boss"||Number(e.maxHp)>=50000||mode.includes("daily")||/CHEF[ÃA]O|BOSS/i.test(String(e.name||"")));const key=isB?("B_"+_pickCampaign3DBossIndex()):("M_"+(Math.abs(Math.floor(Number(e.id||e.spawnIdx||0)))%3));if(!e._c3dStandalone||e._c3dKey!==key){if(e._c3dStandalone&&e._c3dStandalone.parent)e._c3dStandalone.parent.remove(e._c3dStandalone);const b=buildSyncC3DUnit(THREE,isB,Number(key.slice(2))||0);if(b){archer3d.scene.add(b);e._c3dStandalone=b;e._c3dKey=key;}}if(e._c3dStandalone){if(e.hp<=0){if(e._c3dStandalone.parent)e._c3dStandalone.parent.remove(e._c3dStandalone);e._c3dStandalone=null;}else{const p3=world2Dto3D(e.x,e.y);if(p3)e._c3dStandalone.position.set(p3.wx,0,p3.wz);if(e._c3dStandalone.userData&&e._c3dStandalone.userData.updateC3D)e._c3dStandalone.userData.updateC3D(performance.now()*0.001);if(typeof ctx!=="undefined"&&ctx&&e.maxHp>0){const bw=Math.max(38,(e.r||18)*2.1),pct=Math.max(0,Math.min(1,e.hp/e.maxHp)),by=e.y-(e.r||18)-16;ctx.fillStyle="rgba(0,0,0,0.68)";ctx.fillRect(e.x-bw/2,by,bw,5);ctx.fillStyle=isB?"#facc15":"#ef4444";ctx.fillRect(e.x-bw/2,by,bw*pct,5);}return;}}}return _drawEnemyOrig(e);}
-function _drawEnemyOrig(e){
+function drawEnemy(e){
   if(e.isDuelRival || e.isBrawlHero || e.isDungeonAlly){
     const s = w2s(e.x, e.y);
     if(s.x < -120 || s.x > W + 120 || s.y < -120 || s.y > H + 120) return;
@@ -5843,7 +5786,10 @@ function runLoadingScreen(tagline, durationMs, onDone, opts = {}){
   let finished = false;
   let lastRetryAt = 0;
 
-  const checkAllReady = () => { try { if (requireCore) return areCore3DModelsReady() && lobbyBgImg.ready; return isClassAssetsReady(targetCls); } catch (e) { txt.textContent = 'ERRO: ' + (e && e.message || e); return false; } };
+  const checkAllReady = () => {
+    if(requireCore) return areCore3DModelsReady() && lobbyBgImg.ready;
+    return isClassAssetsReady(targetCls);
+  };
 
   let assetsReady = checkAllReady();
   const retryBtn = _ensureSplashRetryBtn(splash, () => {
