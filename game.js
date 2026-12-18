@@ -1865,6 +1865,16 @@ function getActiveMount(){
   return null;
 }
 const WINGS = {};
+WINGS['butterfly_glb'] = {
+  key: 'butterfly_glb',
+  name: 'Asa de Borboleta',
+  cost: 150,
+  mid: '#38bdf8',
+  edge: '#7dd3fc',
+  statBonus: { dmg: 12, hp: 180, def: 10, atkSpd: 4 },
+  glbUrl: './assets/modas/butterfly_wings.glb',
+};
+window.WINGS = WINGS;
 function calcWingPower(w){
   if(!w || !w.statBonus) return 0;
   return Math.round((w.statBonus.dmg||0)*5 + (w.statBonus.hp||0)*0.6 + (w.statBonus.def||0)*3 + (w.statBonus.atkSpd||0)*8);
