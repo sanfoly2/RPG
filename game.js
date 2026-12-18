@@ -7633,7 +7633,7 @@ function renderWings(){
         <div class="swatch" style="color:${w.mid}">${wingSprite(key)}</div>
         <h4 style="color:${w.edge}">${w.name}</h4>
         <div class="card-power">⚡ +${pwr.toLocaleString('pt-BR')} Poder</div>
-        <div class="card-stats">⚔️ +${w.statBonus.dmg} • ❤️ +${w.statBonus.hp.toLocaleString('pt-BR')} • 🛡️ +${w.statBonus.def} • ⚡ +${w.statBonus.atkSpd}%</div>
+        <div class="card-stats">⚔️ +${w.statBonus.dmg} • ❤️ +${w.statBonus.hp.toLocaleString('pt-BR')} • 🛡️ +${w.statBonus.def}${w.statBonus.atkSpd ? ' • ⚡ +' + w.statBonus.atkSpd + '%' : ''}</div>
         ${isFreeToday ? '<div style="font-size:10px;color:#f0abfc;font-weight:900;margin-top:3px">🎁 Grátis Hoje na aba Eventos!</div>' : ''}
       </div>
       <div>
@@ -8870,7 +8870,7 @@ function renderEvents(){
         <div style="width:56px;height:56px;flex-shrink:0">${wingSprite('flame_purple')}</div>
         <div style="flex:1;min-width:190px">
           <div style="font-size:13.5px;font-weight:900;color:${owned?'#8bd48b':'#f0abfc'}">🔥 ${w.name} (Grátis Hoje!)</div>
-          <div style="font-size:11px;color:#e9d5ff;margin-top:2px;font-weight:700">⚡ +${pwr.toLocaleString('pt-BR')} Poder • ⚔️ +${w.statBonus.dmg} • ❤️ +${w.statBonus.hp.toLocaleString('pt-BR')} • 🛡️ +${w.statBonus.def} • ⚡ +${w.statBonus.atkSpd}%</div>
+          <div style="font-size:11px;color:#e9d5ff;margin-top:2px;font-weight:700">⚡ +${pwr.toLocaleString('pt-BR')} Poder • ⚔️ +${w.statBonus.dmg} • ❤️ +${w.statBonus.hp.toLocaleString('pt-BR')} • 🛡️ +${w.statBonus.def}${w.statBonus.atkSpd ? ' • ⚡ +' + w.statBonus.atkSpd + '%' : ''}</div>
           <div style="font-size:10.5px;color:#fde047;margin-top:3px;font-weight:800">⏳ Exclusivo para quem logar hoje (14/12/2026) — sai automaticamente amanhã!</div>
         </div>
         <button class="${owned?'btn-secondary':'btn-primary'}" style="padding:8px 14px;font-size:11.5px" ${owned?'disabled':''} onclick="claimPurpleWingEvent()">${owned ? '✅ Resgatado' : '🎁 Resgatar Grátis'}</button>
