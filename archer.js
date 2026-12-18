@@ -12,8 +12,8 @@ const MAGE_ANIM_FILES = {
   idle: 'Standing Idle 04.fbx',
   aimIdle: 'Standing Idle 04.fbx',
   mountIdle: '../arqueira/Sits_down_on_a_chair.fbx',
-  walk: '../guerreira/Great Sword Run.fbx',
-  run: '../guerreira/Great Sword Run.fbx',
+  walk: 'Standing Idle 04.fbx',
+  run: 'Standing 1H Magic Attack 01.fbx',
   draw: 'Standing 1H Magic Attack 01.fbx',
   shoot: 'Standing 1H Magic Attack 01.fbx',
   recoil: 'Standing 1H Magic Attack 01.fbx',
@@ -641,6 +641,7 @@ export function preloadArcherBase() {
   try { return ensureBaseModel(); } catch (e) { return Promise.resolve(null); }
 }
 
+if (typeof window !== 'undefined') window._mageFireballShared = _shared;
 function ensureMageFireballModel() {
   if (_shared.mageFireballPromise) return _shared.mageFireballPromise;
   _shared.mageFireballPromise = loadGLBRaw(MAGE_FIREBALL_FILE, MAGE_BASE)
