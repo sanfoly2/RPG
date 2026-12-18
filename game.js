@@ -3607,43 +3607,35 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       break;
     }
     case 'mfire': {
-      const dFire = hasAim ? (90 + 330 * aimDistRatio) : (t ? Math.min(420, dist(entity, t)) : 220);
-      const tx = t ? t.x : entity.x + Math.cos(ang) * dFire;
-      const ty = t ? t.y : entity.y + Math.sin(ang) * dFire;
-      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(tx, ty, 0xff8c00, 2.2, 0.38);
-      state.enemies.forEach(e => {
-        if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 145){
-          dealDamage(e, entity.dmg * 2.5);
-        }
-      });
+      if (use3D) triggerArcher3DAttack(ang, true);
+      for(let i = -2; i <= 2; i++){
+        const a = ang + i * 0.15;
+        const mPr = {x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a, invisible: use3D};
+        if (use3D) attach3DArrowToProjectile(mPr, true);
+        state.projectiles.push(mPr);
+      }
+      if (!use3D) state.fx.push({type:'slash', x:entity.x, y:entity.y, ang, life:0.28, maxLife:0.28, color:'#b9f6ca', radius:52});
+      Audio.sfx.shoot();
       break;
-    }
+      }
     case 'mnova': {
-      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, false);
-      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(entity.x, entity.y, 0x38bdf8, 3.2, 0.48);
-      state.enemies.forEach(e => {
-        if(isHostileToPlayer(e) && dist(e, entity) <= 220){
-          dealDamage(e, entity.dmg * 1.9);
-          e.slow = Math.max(e.slow || 0, 2.5);
-        }
-      });
+      const dTrap = hasAim ? (60 + 220 * aimDistRatio) : 200;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dTrap;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dTrap;
+      state.fx.push({type:'trap', x:tx, y:ty, life:8, maxLife:8, radius:100, tickCd:0, dmg:entity.dmg*1.5, owner:entity});
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.45, maxLife:0.45, radius:100, color:'#ff8a65'});
+      if (use3D) spawn3DTrapVFX(tx, ty);
       break;
-    }
+      }
     case 'mmeteor': {
-      const dMet = hasAim ? (80 + 320 * aimDistRatio) : (t ? Math.min(400, dist(entity, t)) : 200);
-      const tx = t ? t.x : entity.x + Math.cos(ang) * dMet;
-      const ty = t ? t.y : entity.y + Math.sin(ang) * dMet;
-      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-      if (archer3d.ready && !archer3d.failed) spawnSimple3DCirclePulse(tx, ty, 0xf59e0b, 3.0, 0.46);
-      state.enemies.forEach(e => {
-        if(isHostileToPlayer(e) && dist(e, {x:tx, y:ty}) <= 200){
-          dealDamage(e, entity.dmg * 6.2);
-          e.stun = Math.max(e.stun || 0, 1.2);
-        }
-      });
+      const dRain = hasAim ? (60 + 220 * aimDistRatio) : 200;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dRain;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dRain;
+      state.fx.push({type:'rain', x:tx, y:ty, life:4, maxLife:4, radius:180, tickCd:0, dmg:entity.dmg*0.6, owner:entity});
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.6, maxLife:0.6, radius:180, color:'#69f0ae'});
+      if (use3D) spawn3DRainVFX(tx, ty);
       break;
-    }
+      }
   }
   return true;
 }
