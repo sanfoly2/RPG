@@ -1892,7 +1892,7 @@ WINGS['butterfly_glb'] = {
   reqLevel: 30,
   mid: '#38bdf8',
   edge: '#7dd3fc',
-  statBonus: { dmg: 700, hp: 2400, def: 220 },
+  statBonus: { dmg: 1351, hp: 4600, def: 417 },
   glbUrl: './assets/modas/butterfly_wings.glb',
 };
 window.WINGS = WINGS;
@@ -7667,7 +7667,7 @@ function renderQuickSkinWing(){
       renderSkinThumbToCanvas(card.querySelector('canvas.skin-thumb-3d'), key);
     }
   } else {
-    const keys = Object.keys(WINGS).filter(k => k !== 'butterfly_glb' || (save.ownedWings || []).includes(k)).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
+    const keys = Object.keys(WINGS).filter(k => { const w = WINGS[k]; return !(w && w.firstRechargeOnly && !(save && ((Array.isArray(save.ownedWings) && save.ownedWings.includes(k)) || (Array.isArray(save.wings) && save.wings.includes(k)) || (save.unlockedWings && save.unlockedWings[k]) || save.firstRechargeClaimed))); }).filter(k => k !== 'butterfly_glb' || (save.ownedWings || []).includes(k)).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
     for(const key of keys){
       const w = WINGS[key];
       const owned = (save.ownedWings || []).includes(key);
@@ -8767,34 +8767,20 @@ function grantPurchasedItem(itemCode){
   if(itemCode === 'first_recharge_f'){
     if(save.firstRechargeClaimed) return;
     save.firstRechargeClaimed = true;
-    save.diamonds = (save.diamonds || 0) + 5000;
-    save.rechargedDiamonds = (save.rechargedDiamonds || 0) + 5000;
-    const redWepTemplate = SHOP_CATALOG.find(i => i.bracketId === 'b40' && i.tier === 'red' && i.slot === 'weapon');
-    if(redWepTemplate){
-      save.inventory.push({
-        id: redWepTemplate.id,
-        name: redWepTemplate.name, slot: 'weapon', tier: 'red',
-        bracketId: redWepTemplate.bracketId, bracketIdx: redWepTemplate.bracketIdx,
-        bracketLabel: redWepTemplate.bracketLabel, bracketName: redWepTemplate.bracketName,
-        levelMin: redWepTemplate.levelMin || 40,
-        price: Object.assign({}, redWepTemplate.price),
-        stats: Object.assign({}, redWepTemplate.stats),
-        sockets: {atk:0, def:0, hp:0, spd:0}, fromShop: true
-      });
-    }
-    if(!Array.isArray(save.ownedMounts)) save.ownedMounts = [];
-    if(!save.ownedMounts.includes('moto_infernal')) save.ownedMounts.push('moto_infernal');
-    if(save.level >= MOUNT_UNLOCK_LEVEL) save.equippedMount = 'moto_infernal';
-    addAttrGem('atk', 5, 1);
-    addAttrGem('spd', 5, 1);
-    if(!save.ownedSkins.includes('first_recharge_f')) save.ownedSkins.push('first_recharge_f');
-    save.equippedSkin = 'first_recharge_f';
-    if(state.player){ state.player.color = getPlayerColor(); recalcPlayerStats(); }
-    persist(); Audio.sfx.phaseComplete();
-    closeModal('firstRechargeModal');
+  if(!Array.isArray(save.ownedWings)) save.ownedWings = [];
+  if(!save.ownedWings.includes('butterfly_glb')) save.ownedWings.push('butterfly_glb');
+  if(!Array.isArray(save.wings)) save.wings = [];
+  if(!save.wings.includes('butterfly_glb')) save.wings.push('butterfly_glb');
+  if(!save.unlockedWings || typeof save.unlockedWings !== 'object') save.unlockedWings = {};
+  save.unlockedWings['butterfly_glb'] = true;
+  save.diamonds = (Number(save.diamonds) || 0) + 5000;
+  save.gold = (Number(save.gold) || 0) + 50000;
+  if(typeof persist === 'function') persist();
+  if(typeof updateHUD === 'function') updateHUD();
+  closeModal('firstRechargeModal');
     updateHUD();
     if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
-    toast(`🔥 Primeira Recarga! +5.000 ${diaIconSVG(13)}, Moto Infernal (Nv.40) e Arma Vermelha Nv.40 na Mochila!`, '#ffd740');
+    toast(`🦋 Primeira Recarga! Asa de Borboleta, +5.000 ${diaIconSVG(13)} e +50.000 Ouro!`, '#ffd740');
     return;
   }
   const pk = DIAMOND_PACKS.find(p => p.id === itemCode);
@@ -13446,3 +13432,17 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
   setInterval(applyForgeAndEquipVisuals, 320);
 })();
 
+
+(function(){
+  function syncFirstRechargePreview(){
+    const modal = document.getElementById('firstRechargeModal');
+    if(!modal || typeof wingSprite !== 'function') return;
+    modal.querySelectorAll('img').forEach(img => {
+      const wrap = document.createElement('span');
+      wrap.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;';
+      wrap.innerHTML = wingSprite('butterfly_glb');
+      img.replaceWith(wrap);
+    });
+  }
+  setInterval(syncFirstRechargePreview, 400);
+})();
