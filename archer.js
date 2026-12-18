@@ -1562,6 +1562,7 @@ export function createArcher(options = {}) {
           });
           _butterflyGlbGroup = new THREE.Group();
           _butterflyGlbGroup.name = 'butterflyGlbNode';
+          _butterflyGlbGroup.position.set(-0.22, 0, 0);
           _butterflyGlbGroup.add(m);
           wingsGroup.add(_butterflyGlbGroup);
           if (currentWing && currentWing.key === 'butterfly_glb') {
