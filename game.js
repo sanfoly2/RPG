@@ -4189,7 +4189,7 @@ function onPhaseClear(){
   addGems(stoneReward);
   processLevelUps();
   if(clearedPhase < CONFIG.maxPhases) save.phase = clearedPhase + 1;
-  persist(); syncCloudSave(true);
+  setTimeout(() => { try { persist(); syncCloudSave(true); } catch(_){} }, 90);
   Audio.sfx.phaseComplete();
   showWave('FASE ' + clearedPhase + ' COMPLETA!');
   setTimeout(() => {
