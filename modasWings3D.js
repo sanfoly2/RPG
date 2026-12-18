@@ -65,14 +65,20 @@ function enhanceMaterials(model) {
     if (!child.isMesh || !child.material) return;
     const mats = Array.isArray(child.material) ? child.material : [child.material];
     mats.forEach((m) => {
-      if (m.color) {
-        m.emissive = m.emissive || m.color.clone();
-        m.emissive.copy(m.color).multiplyScalar(0.38);
-        m.emissiveIntensity = 1.25;
+      m.transparent = true;
+      m.alphaTest = 0.35;
+      m.depthWrite = true;
+      if (m.map) {
+        m.emissiveMap = m.map;
+        m.emissive = new THREE.Color(0x7dd3fc);
+        m.emissiveIntensity = 0.28;
+      } else if (m.color) {
+        m.emissive = m.color.clone().multiplyScalar(0.18);
+        m.emissiveIntensity = 0.25;
       }
-      if (typeof m.roughness === 'number') m.roughness = Math.min(m.roughness, 0.25);
-      if (typeof m.metalness === 'number') m.metalness = Math.max(m.metalness, 0.22);
-      if (typeof m.envMapIntensity === 'number') m.envMapIntensity = 1.9;
+      if (typeof m.roughness === 'number') m.roughness = 0.38;
+      if (typeof m.metalness === 'number') m.metalness = 0.12;
+      if (typeof m.envMapIntensity === 'number') m.envMapIntensity = 1.0;
       m.side = THREE.DoubleSide;
       m.needsUpdate = true;
     });
@@ -91,7 +97,7 @@ function attachToSpine(spine) {
   pivot.add(model);
   wrapper.add(pivot);
 
-  const light = new THREE.PointLight(0x9be7ff, 1.45, 4.5, 1.5);
+  const light = new THREE.PointLight(0x7dd3fc, 0.45, 3.0, 1.8);
   light.position.set(0, 0.1, -0.25);
   wrapper.add(light);
 
@@ -262,7 +268,7 @@ function tick(now) {
     item.pivot.rotation.y = flap * 0.45;
     item.pivot.rotation.x = Math.cos(t * 3.8) * 0.09;
     item.pivot.position.y = Math.sin(t * 2.4) * 0.035;
-    item.light.intensity = 1.2 + Math.sin(t * 4.2) * 0.35;
+    item.light.intensity = 0.38 + Math.sin(t * 4.2) * 0.14;
   }
 }
 
