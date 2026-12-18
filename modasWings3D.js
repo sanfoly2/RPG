@@ -113,18 +113,54 @@ function buyWings() {
   toggleEquip(true);
 }
 
-function injectShop() {
-  const modal = document.getElementById('shopModal');
-  if (!modal || document.getElementById('modasWingsShopCard')) return;
-  const host = modal.querySelector('.modal-body, .shop-list, .shop-grid') || modal;
-  const card = document.createElement('div');
-  card.id = 'modasWingsShopCard';
-  card.style.cssText = 'margin:10px 0;padding:10px;border-radius:10px;border:1px solid #38bdf8;background:rgba(15,23,42,.9);color:#e0f2fe;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;';
-  card.innerHTML = '<div><strong>🦋 Asa de Borboleta</strong><div id="modasWingsShopStatus" style="font-size:10.5px;opacity:.85"></div></div><button id="modasWingsShopAction" type="button" style="padding:7px 11px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:800;font-size:11px"></button>';
-  card.querySelector('#modasWingsShopAction').onclick = () => (!owned ? buyWings() : toggleEquip(!equipped));
-  host.insertBefore(card, host.firstChild);
-  syncUI();
+
+const WING_PRICE_DIA = 150;
+function buyWingsDia() {
+  const s = window.state;
+  const key = s && typeof s.diamonds === 'number' ? 'diamonds' : s && typeof s.gems === 'number' ? 'gems' : null;
+  if (key) {
+    if (s[key] < WING_PRICE_DIA) {
+      if (window.toast) window.toast('Diamantes insuficientes (150)', '#f87171');
+      return;
+    }
+    s[key] -= WING_PRICE_DIA;
+    const wd = document.getElementById('wingDiamonds');
+    if (wd) wd.textContent = String(s[key]);
+    if (window.updateHUD) window.updateHUD();
+  }
+  owned = true;
+  localStorage.setItem(OWNED_KEY, '1');
+  toggleEquip(true);
 }
+function makeWingCard(id) {
+  const c = document.createElement('div');
+  c.id = id;
+  c.style.cssText = 'padding:10px;border-radius:10px;border:1px solid #38bdf8;background:rgba(15,23,42,.92);color:#e0f2fe;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;';
+  c.innerHTML = '<img class="mw-thumb" alt="Asa de Borboleta" style="width:64px;height:64px;object-fit:contain;border-radius:8px;background:rgba(2,6,23,.55);padding:3px"><strong>Asa de Borboleta</strong><div class="mw-st" style="font-size:10.5px;opacity:.85"></div><button type="button" class="mw-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer"></button>';
+  c.querySelector('.mw-btn').onclick = () => (!owned ? buyWingsDia() : toggleEquip(!equipped));
+  return c;
+}
+function injectShop() {
+  const old = document.getElementById('modasWingsShopCard');
+  if (old) old.remove();
+  const shop = document.getElementById('wingShopList');
+  if (shop && !document.getElementById('mwShopCard')) shop.prepend(makeWingCard('mwShopCard'));
+  const qsw = document.getElementById('qswList');
+  const qswTab = document.getElementById('qswTabWings');
+  const qswCard = document.getElementById('mwQswCard');
+  if (qsw && qswTab && qswTab.classList.contains('active')) {
+    if (!qswCard) qsw.prepend(makeWingCard('mwQswCard'));
+  } else if (qswCard) {
+    qswCard.remove();
+  }
+  document.querySelectorAll('#mwShopCard,#mwQswCard').forEach((c) => {
+    const th = c.querySelector('.mw-thumb');
+    if (th && wingThumbUrl && th.src !== wingThumbUrl) th.src = wingThumbUrl;
+    c.querySelector('.mw-st').textContent = !owned ? '150 Diamantes' : equipped ? 'Equipada' : 'Guardada';
+    c.querySelector('.mw-btn').textContent = !owned ? 'Comprar (150)' : equipped ? 'Desequipar' : 'Equipar';
+  });
+}
+
 
 const p = new THREE.Vector3(), off = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
 function tick(now) {
