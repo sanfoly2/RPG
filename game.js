@@ -5669,7 +5669,7 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('keyup', (e) => { state.keys[e.key.toLowerCase()] = false; });
 
 /* MODAIS */
-function openModal(id){ if(id !== 'quickSkinWingModal' && id !== 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); const el = document.getElementById(id); if(el) el.classList.add('show'); }
+function openModal(id){ if(id !== 'quickSkinWingModal' && id !== 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); if(id === 'pixModal'){ const sm = document.getElementById('shopModal'); if(sm) sm.classList.remove('show'); const fm = document.getElementById('firstRechargeModal'); if(fm) fm.classList.remove('show'); } const el = document.getElementById(id); if(el){ if(id === 'pixModal'){ if(el.parentElement !== document.body) document.body.appendChild(el); el.style.position = 'fixed'; el.style.inset = '0'; el.style.zIndex = '2147483647'; el.style.display = 'flex'; } el.classList.add('show'); } }
 function closeModal(id){ if(id === 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); const el = document.getElementById(id); if(el) el.classList.remove('show'); }
 
 /* TECLADO VIRTUAL HORIZONTAL (#vkb) */
@@ -8750,7 +8750,7 @@ let activePix = { id: null, item: null, timer: null };
 function closePixModal(){
   if(activePix.timer){ clearInterval(activePix.timer); activePix.timer = null; }
   activePix.id = null; activePix.item = null;
-  closeModal('pixModal');
+  closeModal('pixModal'); const _pmClose = document.getElementById('pixModal'); if(_pmClose) _pmClose.style.display = '';
 }
 function copyPixCode(){
   const el = document.getElementById('pixCopyCode');
@@ -13488,7 +13488,7 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
           box.innerHTML = capturedMediaHtml;
           box.setAttribute('data-bf-ready', 'img');
         } else if(typeof wingSprite === 'function'){
-          box.innerHTML = '<div style="width:92px;height:92px;display:flex;align-items:center;justify-content:center">' + wingSprite('butterfly_glb') + '</div>';
+          box.innerHTML = "<img src=\"assets/modas/butterfly_wings.png\" data-bf-photo=\"1\" alt=\"Asa de Borboleta\" style=\"width:92px;height:92px;object-fit:contain;border-radius:10px;display:block\" onerror=\"this.onerror=null;this.src='data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2255%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233a0a28%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2309030c%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22wl%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ff3ea5%22%2F%3E%3Cstop%20offset%3D%2235%25%22%20stop-color%3D%22%23f5d0fe%22%2F%3E%3Cstop%20offset%3D%2268%25%22%20stop-color%3D%22%237dd3fc%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2338bdf8%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22wr%22%20x1%3D%22100%25%22%20y1%3D%220%25%22%20x2%3D%220%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ff3ea5%22%2F%3E%3Cstop%20offset%3D%2235%25%22%20stop-color%3D%22%23f5d0fe%22%2F%3E%3Cstop%20offset%3D%2268%25%22%20stop-color%3D%22%237dd3fc%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2338bdf8%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2214%22%20fill%3D%22url(%23bg)%22%2F%3E%3Cpath%20d%3D%22M58%2056%20C42%2022%2C12%2012%2C11%2033%20C9%2052%2C32%2062%2C56%2061%20Z%22%20fill%3D%22url(%23wl)%22%20stroke%3D%22%23ffe4f5%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M57%2063%20C35%2066%2C18%2082%2C28%2096%20C38%20106%2C54%2088%2C58%2067%20Z%22%20fill%3D%22url(%23wl)%22%20stroke%3D%22%23ffe4f5%22%20stroke-width%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M62%2056%20C78%2022%2C108%2012%2C109%2033%20C111%2052%2C88%2062%2C64%2061%20Z%22%20fill%3D%22url(%23wr)%22%20stroke%3D%22%23ffe4f5%22%20stroke-width%3D%221.3%22%2F%3E%3Cpath%20d%3D%22M63%2063%20C85%2066%2C102%2082%2C92%2096%20C82%20106%2C66%2088%2C62%2067%20Z%22%20fill%3D%22url(%23wr)%22%20stroke%3D%22%23ffe4f5%22%20stroke-width%3D%221.2%22%2F%3E%3Cellipse%20cx%3D%2260%22%20cy%3D%2261%22%20rx%3D%223%22%20ry%3D%2215%22%20fill%3D%22%23e0f2fe%22%2F%3E%3C%2Fsvg%3E'\">";
           box.setAttribute('data-bf-ready', 'svg');
         }
       }
