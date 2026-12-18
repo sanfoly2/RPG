@@ -3077,7 +3077,7 @@ function killEntity(e, killer){
     floatText(e.x, e.y - 84, '+1 🛡️ Moeda do Clã', '#fbbf24');
   }
   if(Math.random() < 0.55) save.gold += Math.max(1, Math.round(rand(1, 2) * (1 + (save.level - 1) * 0.06)));
-  save.xp += e.xp;
+  save.xp += Math.round(e.xp * 5);
   damageNum(e.x, e.y - 30, '+'+e.xp+' XP', '#ffd700');
 
   const gems = rollGemDrop(e.type); addGems(gems);
@@ -4127,7 +4127,7 @@ function onPhaseClear(){
   const isBoss = isBossPhase(clearedPhase);
   const sMult = isBoss ? 2 : 1;
   const stoneReward = { white: 7 * sMult, green: 5 * sMult, yellow: 2 * sMult, red: 2 * sMult };
-  save.gold += goldReward; save.xp += xpReward;
+  save.gold += goldReward; save.xp += Math.round(xpReward * 5);
   addGems(stoneReward);
   processLevelUps();
   if(clearedPhase < CONFIG.maxPhases) save.phase = clearedPhase + 1;
@@ -6901,7 +6901,7 @@ function finishTowerFloor(floor){
   save.gems.yellow = (save.gems.yellow || 0) + st.yellow;
   save.gems.red = (save.gems.red || 0) + st.red;
   save.bossCoins = (save.bossCoins || 0) + st.coins;
-  save.xp = (save.xp || 0) + st.xp;
+  save.xp = (save.xp || 0) + Math.round(st.xp * 5);
   processLevelUps();
   save.towerFloor = floor + 1;
   persist(); syncCloudSave(true);
@@ -11201,7 +11201,7 @@ function openDungeonChest(diff, count){
   }
   save.diamonds = (save.diamonds || 0) + totalDias;
   save.gold = (save.gold || 0) + totalGold;
-  save.xp = (save.xp || 0) + totalXp;
+  save.xp = (save.xp || 0) + Math.round(totalXp * 5);
   addGems(st);
   processLevelUps();
   persist();
