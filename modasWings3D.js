@@ -21,6 +21,23 @@ let hellThumbUrl = '';
     loader.parse(buf, '', (gltf) => {
       const m = gltf.scene || (gltf.scenes && gltf.scenes[0]);
       if (!m) return;
+      if (gltf.animations && gltf.animations.length) {
+        const mx = new THREE.AnimationMixer(m);
+        gltf.animations.forEach((cl) => mx.clipAction(cl).play());
+        mx.update(0.05);
+        m.updateMatrixWorld(true);
+      }
+      m.traverse((c) => {
+        if (!c.isMesh || !c.material) return;
+        (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
+          if (mt.emissive) mt.emissive.setRGB(0, 0, 0);
+          mt.emissiveIntensity = 0;
+          mt.transparent = false;
+          mt.alphaTest = 0.25;
+          mt.side = THREE.DoubleSide;
+          mt.needsUpdate = true;
+        });
+      });
       const box = new THREE.Box3().setFromObject(m);
       const sz = box.getSize(new THREE.Vector3());
       const ct = box.getCenter(new THREE.Vector3());

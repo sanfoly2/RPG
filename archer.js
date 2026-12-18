@@ -1547,6 +1547,11 @@ export function createArcher(options = {}) {
           m.traverse((c) => {
             if (!c.isMesh || !c.material) return;
             (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
+              if (mt.emissive) mt.emissive.setRGB(0, 0, 0);
+              mt.emissiveIntensity = 0;
+              mt.transparent = false;
+              mt.alphaTest = 0.25;
+              mt.depthWrite = true;
               mt.side = THREE.DoubleSide;
               mt.needsUpdate = true;
             });
@@ -1554,6 +1559,8 @@ export function createArcher(options = {}) {
           if (gltf.animations && gltf.animations.length) {
             _hellMixer = new THREE.AnimationMixer(m);
             gltf.animations.forEach((clip) => _hellMixer.clipAction(clip).play());
+            _hellMixer.update(0.05);
+            m.updateMatrixWorld(true);
           }
           _hellGlbGroup = new THREE.Group();
           _hellGlbGroup.name = 'hellGlbNode';
