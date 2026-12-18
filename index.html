@@ -54,7 +54,6 @@
 }
 </style>
 <style id="splashClean">#splash .brand,#splash .logo,#splash h1,#splashTagline{display:none!important;}</style>
-<script id="errTrap">addEventListener("error",e=>{const el=document.getElementById("splashStatus")||document.querySelector("#splash p,#splash div:last-child");if(el)el.textContent="ERRO: "+(e.message||e.filename);});addEventListener("unhandledrejection",e=>{const el=document.getElementById("splashStatus")||document.querySelector("#splash p,#splash div:last-child");if(el)el.textContent="REJ: "+(e.reason&&e.reason.message||e.reason);});</script>
 </head>
 <body class="loading">
 <div id="pingHudBadge">📶 -- ms</div>
@@ -824,6 +823,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=114"></script>
+<script type="module" src="./game.js?v=115"></script>
 </html>
 ```
