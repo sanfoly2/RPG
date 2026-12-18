@@ -50,7 +50,7 @@ function classLabel(cls) {
 }
 
 function findHeroRoot() {
-  if (window.archer3d && window.archer3d.mesh) return window.archer3d.mesh;
+  if (window.archer3d && (window.archer3d.archer || window.archer3d.mesh)) return window.archer3d.archer || window.archer3d.mesh;
   if (window.state && window.state.player && window.state.player.mesh3d) {
     return window.state.player.mesh3d;
   }
