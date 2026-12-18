@@ -1,3 +1,4 @@
+import { buildSyncC3DUnit } from "./src/campaign3d/syncDraw.js";
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -4924,51 +4925,7 @@ function drawPlayerEntity(p){
   }
 }
 
-function drawEnemy(e) {
-  if (e && !e._c3dAttached && window._c3dMeshCache && typeof archer3d !== "undefined" && archer3d && archer3d.scene && typeof world2Dto3D === "function") {
-    const isB = Boolean(e.boss || e.isBoss || e.dailyBoss || e.tier === "boss" || e.kind === "boss" || e.type === "boss" || Number(e.maxHp) >= 50000 || (typeof state !== "undefined" && state && state.mode === "dailyBoss") || /CHEF[ÃA]O|BOSS/i.test(String(e.name || "")));
-    let fn = null;
-    if (isB) {
-      const bItem = CAMPAIGN_BOSS_LIST[_pickCampaign3DBossIndex()];
-      const bSlug = (e.slug && window._c3dMeshCache.bosses[e.slug]) ? e.slug : (bItem && bItem.slug);
-      fn = bSlug ? window._c3dMeshCache.bosses[bSlug] : null;
-    } else {
-      const mIds = ["golem_madeira", "arqueira_inimiga", "maga_inimiga"];
-      fn = window._c3dMeshCache.mobs[mIds[Math.abs(Math.floor(Number(e.id || e.spawnIdx || e.x || 0))) % 3]] || null;
-    }
-    if (typeof fn === "function") {
-      const built = fn(THREE);
-      if (built) {
-        archer3d.scene.add(built);
-        e._c3dStandalone = built;
-        e._c3dAttached = true;
-      }
-    }
-  }
-  if (e && e._c3dStandalone) {
-    if (e.hp <= 0) {
-      if (e._c3dStandalone.parent) e._c3dStandalone.parent.remove(e._c3dStandalone);
-      e._c3dStandalone = null;
-    } else if (typeof world2Dto3D === "function") {
-      const p3 = world2Dto3D(e.x, e.y);
-      if (p3) e._c3dStandalone.position.set(p3.wx, 0, p3.wz);
-      if (e._c3dStandalone.userData && e._c3dStandalone.userData.updateC3D) e._c3dStandalone.userData.updateC3D(performance.now() * 0.001);
-    }
-  }
-  if (e && e._c3dAttached) {
-    if (typeof ctx !== "undefined" && ctx && e.maxHp > 0 && e.hp > 0) {
-      const bw = Math.max(36, (e.r || 18) * 2.1);
-      const pct = Math.max(0, Math.min(1, e.hp / e.maxHp));
-      const by = e.y - (e.r || 18) - 16;
-      ctx.fillStyle = "rgba(0,0,0,0.65)";
-      ctx.fillRect(e.x - bw / 2, by, bw, 5);
-      ctx.fillStyle = "#ef4444";
-      ctx.fillRect(e.x - bw / 2, by, bw * pct, 5);
-    }
-    return;
-  }
-  return _drawEnemyOrig(e);
-}
+function drawEnemy(e){const ok=typeof archer3d!=="undefined"&&archer3d&&archer3d.scene&&typeof world2Dto3D==="function";if(e&&ok){const mode=String((typeof state!=="undefined"&&state&&state.mode)||"").toLowerCase();const isB=Boolean(e.boss||e.isBoss||e.dailyBoss||e.tier==="boss"||e.kind==="boss"||e.type==="boss"||Number(e.maxHp)>=50000||mode.includes("daily")||/CHEF[ÃA]O|BOSS/i.test(String(e.name||"")));const key=isB?("B_"+_pickCampaign3DBossIndex()):("M_"+(Math.abs(Math.floor(Number(e.id||e.spawnIdx||0)))%3));if(!e._c3dStandalone||e._c3dKey!==key){if(e._c3dStandalone&&e._c3dStandalone.parent)e._c3dStandalone.parent.remove(e._c3dStandalone);const b=buildSyncC3DUnit(THREE,isB,Number(key.slice(2))||0);if(b){archer3d.scene.add(b);e._c3dStandalone=b;e._c3dKey=key;}}if(e._c3dStandalone){if(e.hp<=0){if(e._c3dStandalone.parent)e._c3dStandalone.parent.remove(e._c3dStandalone);e._c3dStandalone=null;}else{const p3=world2Dto3D(e.x,e.y);if(p3)e._c3dStandalone.position.set(p3.wx,0,p3.wz);if(e._c3dStandalone.userData&&e._c3dStandalone.userData.updateC3D)e._c3dStandalone.userData.updateC3D(performance.now()*0.001);if(typeof ctx!=="undefined"&&ctx&&e.maxHp>0){const bw=Math.max(38,(e.r||18)*2.1),pct=Math.max(0,Math.min(1,e.hp/e.maxHp)),by=e.y-(e.r||18)-16;ctx.fillStyle="rgba(0,0,0,0.68)";ctx.fillRect(e.x-bw/2,by,bw,5);ctx.fillStyle=isB?"#facc15":"#ef4444";ctx.fillRect(e.x-bw/2,by,bw*pct,5);}return;}}}return _drawEnemyOrig(e);}
 function _drawEnemyOrig(e){
   if(e.isDuelRival || e.isBrawlHero || e.isDungeonAlly){
     const s = w2s(e.x, e.y);
