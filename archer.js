@@ -9,8 +9,8 @@ const MAGE_BASE = './assets/mago/';
 const MAGE_MODEL_FILE = 'Demon T Wiezzorek.fbx';
 const MAGE_FIREBALL_FILE = 'mago_bola_fogo_mao.glb';
 const MAGE_ANIM_FILES = {
-  idle: 'Standing Idle 04.fbx',
-  aimIdle: 'Standing Idle 04.fbx',
+  idle: '../arqueira/Standing W_Briefcase Idle.fbx',
+  aimIdle: '../arqueira/Standing W_Briefcase Idle.fbx',
   mountIdle: '../arqueira/Sits_down_on_a_chair.fbx',
   walk: '../arqueira/Running.fbx',
   run: '../arqueira/Running.fbx',
@@ -36,8 +36,8 @@ const WARRIOR_ANIM_FILES = {
   death: '../arqueira/Standing Death Left 02.fbx',
 };
 const ANIM_FILES = {
-  idle: 'Standing Aim Idle 02 Looking.fbx',
-  aimIdle: 'Standing Aim Idle 02 Looking.fbx',
+  idle: 'Standing W_Briefcase Idle.fbx',
+  aimIdle: 'Standing W_Briefcase Idle.fbx',
   mountIdle: 'Sits_down_on_a_chair.fbx',
   walk: 'Female Start Walking.fbx',
   run: 'Running.fbx',
