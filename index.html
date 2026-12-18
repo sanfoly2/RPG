@@ -856,7 +856,7 @@
     </div>
     <div class="tab-pane" id="tab-buydia">
       <div style="font-size:13px;color:#7ce8ff;margin-bottom:6px;font-weight:800"><span id="buyDiaIco"></span> Seus Diamantes: <span id="buyDiaBalance">0</span></div>
-      <div style="font-size:10px;color:#cbd5e1;margin-bottom:12px">Pagamento instantâneo via PIX</div>
+      
       <div class="shop-grid" id="buyDiaShopList"></div>
     </div>
     <div class="action-row"><button class="btn-secondary" onclick="closeModal('shopModal')">Fechar</button></div>
@@ -923,14 +923,14 @@
           <div class="fr-rew-pill" style="color:#7dd3fc">🦋 Asa Exclusiva: <b>Asa de Borboleta (+10.766 Poder)</b></div>
   <div class="fr-rew-pill" style="color:#38bdf8">💎 <b>5.000 Diamantes</b></div>
   <div class="fr-rew-pill" style="color:#ffd740">🪙 <b>50.000 de Ouro</b></div>
-  <div class="action-row"><button type="button" class="btn-primary fr-buy-btn" onclick="buyFirstRecharge()">PAGAR R$ 15,99 VIA PIX</button><button type="button" class="btn-secondary" onclick="closeModal('firstRechargeModal')">Fechar</button></div>
+  <div class="action-row"><button type="button" class="btn-primary fr-buy-btn" onclick="buyFirstRecharge()">Comprar</button><button type="button" class="btn-secondary" onclick="closeModal('firstRechargeModal')">Fechar</button></div>
   </div>
 
-  <div class="modal" id="pixModal" style="justify-content:center">
+  <div class="modal" id="pixModal" style="justify-content:center;align-items:center;z-index:99999;padding:6px;overflow-y:auto">
     <h1>💠 PAGAMENTO PIX</h1>
-    <p id="pixModalTitle">Escaneie o QR Code ou copie o código PIX</p>
-    <div style="background:rgba(12,22,18,.95);border:2px solid #00e5ff;border-radius:16px;padding:16px;max-width:380px;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px">
-      <div id="pixQrBox" style="background:#fff;padding:10px;border-radius:12px;min-width:170px;min-height:170px;display:flex;align-items:center;justify-content:center;color:#111;font-size:12px;font-weight:800">Gerando QR Code...</div>
+    <p id="pixModalTitle" style="margin:2px 0 4px;font-size:12px;font-weight:800;color:#ffd54f;text-align:center">Escaneie o QR Code ou copie o código</p>
+    <div style="background:rgba(12,22,18,.96);border:2px solid #00e5ff;border-radius:14px;padding:8px 12px;max-width:320px;width:100%;max-height:94vh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:6px">
+      <div id="pixQrBox" style="background:#fff;padding:6px;border-radius:10px;min-width:112px;min-height:112px;display:flex;align-items:center;justify-content:center;color:#111;font-size:11px;font-weight:800">Gerando QR Code...</div>
       <div id="pixStatusTxt" style="font-size:12px;font-weight:800;color:#ffd54f">⏳ Aguardando pagamento...</div>
       <textarea id="pixCopyCode" readonly rows="2" style="width:100%;background:rgba(0,0,0,.45);color:#e2e8f0;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px;font-size:10px;resize:none"></textarea>
       <div class="action-row" style="margin:0;width:100%">

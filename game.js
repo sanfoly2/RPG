@@ -7435,7 +7435,7 @@ function renderBuyDiamonds(){
       <div>
         <div class="price dia" style="font-size:14px">R$ ${pk.price.toFixed(2).replace('.', ',')}</div>
         <div style="display:flex;flex-direction:column;gap:4px">
-          <button class="dia-btn" onclick="buyDiamondPack('${pk.id}', false)">💳 Pagar com PIX</button>
+          <button class="dia-btn" onclick="buyDiamondPack('${pk.id}', false)">Comprar</button>
         </div>
       </div>`;
     list.appendChild(card);
@@ -8817,7 +8817,7 @@ async function startPixCheckout(itemCode, label){
   document.getElementById('pixCopyCode').value = '';
   document.getElementById('pixStatusTxt').textContent = '⏳ Gerando QR Code PIX...';
   document.getElementById('pixStatusTxt').style.color = '#ffd54f';
-  openModal('pixModal');
+  openModal('pixModal'); const _pm = document.getElementById('pixModal'); if (_pm) { _pm.style.zIndex = '99999'; _pm.classList.add('show'); }
   try {
     const res = await fetch('/pix', {
       method: 'POST',
@@ -8831,7 +8831,7 @@ async function startPixCheckout(itemCode, label){
       return;
     }
     if(data.qr_code_base64){
-      document.getElementById('pixQrBox').innerHTML = `<img src="data:image/png;base64,${data.qr_code_base64}" style="width:170px;height:170px;display:block">`;
+      document.getElementById('pixQrBox').innerHTML = `<img src="data:image/png;base64,${data.qr_code_base64}" style="width:108px;height:108px;display:block">`;
     } else {
       document.getElementById('pixQrBox').innerHTML = '<div style="padding:12px;text-align:center">Use o código Copia e Cola abaixo</div>';
     }
@@ -8850,7 +8850,10 @@ async function startPixCheckout(itemCode, label){
 function openFirstRecharge(){
   if(save.firstRechargeClaimed){ toast('Você já resgatou a Primeira Recarga!', '#ffd54f'); return; }
   const prev = document.getElementById('frSkinPreview');
-  if(prev) prev.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;width:100%"><img src="data:image/svg+xml;utf8,${encodeURIComponent(skinSprite(save.cls || 'tank', 'first_recharge_f', save.gender || 'male'))}" style="width:52px;height:52px"><img src="data:image/svg+xml;utf8,${encodeURIComponent(mountSprite('moto_infernal'))}" style="width:52px;height:42px"></div>`;
+  if(prev){
+    prev.innerHTML = '<img src="assets/modas/butterfly_wings.png" data-bf-photo="1" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;border-radius:10px;display:block" onerror="this.onerror=null;this.src=\'' + 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fw3.org%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22bg%22%20cx%3D%2250%25%22%20cy%3D%2250%25%22%20r%3D%2255%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%232a0a2e%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2309030c%22%2F%3E%3C%2FradialGradient%3E%3ClinearGradient%20id%3D%22wl%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ff3ea5%22%2F%3E%3Cstop%20offset%3D%2238%25%22%20stop-color%3D%22%239be7ff%22%2F%3E%3Cstop%20offset%3D%2272%25%22%20stop-color%3D%22%2338bdf8%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23e879f9%22%2F%3E%3C%2FlinearGradient%3E%3ClinearGradient%20id%3D%22wr%22%20x1%3D%22100%25%22%20y1%3D%220%25%22%20x2%3D%220%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ff3ea5%22%2F%3E%3Cstop%20offset%3D%2238%25%22%20stop-color%3D%22%239be7ff%22%2F%3E%3Cstop%20offset%3D%2272%25%22%20stop-color%3D%22%2338bdf8%22%2F%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23e879f9%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%22120%22%20height%3D%22120%22%20rx%3D%2216%22%20fill%3D%22url(%23bg)%22%2F%3E%3Cpath%20d%3D%22M58%2058%20C44%2026%2C14%2014%2C12%2034%20C10%2052%2C32%2062%2C56%2062%20Z%22%20fill%3D%22url(%23wl)%22%20stroke%3D%22%23ffe4f5%22%20stroke-width%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M57%2063%20C36%2066%2C18%2082%2C28%2096%20C38%20106%2C54%2088%2C58%2067%20Z%22%20fill%3D%22url(%23wl)%22%20stroke%3D%22%23ffe4f5%22%20stroke-width%3D%221.1%22%2F%3E%3Cpath%20d%3D%22M62%2058%20C76%2026%2C106%2014%2C108%2034%20C110%2052%2C88%2062%2C64%2062%20Z%22%20fill%3D%22url(%23wr)%22%20stroke%3D%22%23ffe4f5%22%20stroke-width%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M63%2063%20C84%2066%2C102%2082%2C92%2096%20C82%20106%2C66%2088%2C62%2067%20Z%22%20fill%3D%22url(%23wr)%22%20stroke%3D%22%23ffe4f5%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%2260%22%20cy%3D%2261%22%20rx%3D%223%22%20ry%3D%2215%22%20fill%3D%22%23e0f2fe%22%2F%3E%3C%2Fsvg%3E' + '\'">';
+    prev.setAttribute('data-bf-ready', 'photo');
+  }
   openModal('firstRechargeModal');
 }
 async function buyFirstRecharge(isTest){
@@ -13478,8 +13481,7 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
 
     const modal = document.getElementById('firstRechargeModal');
     if(modal){
-      const box = modal.querySelector('.fr-preview, .fr-art, .fr-media, .fr-hero-box')
-        || (modal.querySelector('img, span, svg') && modal.querySelector('img, span, svg').parentElement);
+      const box = document.getElementById('frSkinPreview');
       if(box && box.getAttribute('data-bf-ready') !== (capturedMediaHtml ? 'img' : 'svg')){
         box.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:108px;padding:8px;';
         if(capturedMediaHtml){
@@ -13496,7 +13498,7 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'btn-primary fr-buy-btn';
-          b.textContent = 'PAGAR R$ 15,99 VIA PIX';
+          b.textContent = 'Comprar';
           b.onclick = () => buyFirstRecharge();
           act.insertBefore(b, act.firstChild);
         }
@@ -13515,3 +13517,6 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
     }
   }, 500);
 })();
+
+window.buyDiamondPack = buyDiamondPack;
+window.buyFirstRecharge = buyFirstRecharge;
