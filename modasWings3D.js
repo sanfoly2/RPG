@@ -4,12 +4,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const WING_URL = './assets/modas/butterfly_wings.glb';
 const STORAGE_KEY = 'rpg_modas_wings_equipped';
-const FIT_KEY = 'rpg_modas_wings_fit_v2';
+const FIT_KEY = 'rpg_modas_wings_fit_v3';
 
 const DEFAULT_FIT = {
-  archer:  { scale: 1.05, y: 0.14, z: -0.14, rotX: 0.08 },
-  warrior: { scale: 1.18, y: 0.16, z: -0.18, rotX: 0.06 },
-  mage:    { scale: 1.15, y: 0.17, z: -0.22, rotX: 0.06 },
+  archer:  { scale: 1.05, y: 0.28, z: -0.15, rotX: 0.08 },
+  warrior: { scale: 1.18, y: 0.30, z: -0.18, rotX: 0.06 },
+  mage:    { scale: 1.15, y: 0.30, z: -0.22, rotX: 0.06 },
 };
 
 function loadFits() {
@@ -27,8 +27,10 @@ function loadFits() {
 
 const fits = loadFits();
 let equipped = localStorage.getItem(STORAGE_KEY) !== '0';
-let wingTemplate = null;
-const instances = [];
+let wingRoot = null;
+let wingPivot = null;
+let attachedSpine = null;
+let lastHero = null;
 
 function detectClass() {
   const cls = String(
@@ -41,30 +43,25 @@ function detectClass() {
   return 'archer';
 }
 
-function classLabel(cls) {
-  if (cls === 'warrior') return 'Guerreira';
-  if (cls === 'mage') return 'Mago';
-  return 'Arqueira';
+function findHeroRoot() {
+  if (window.archer3d && (window.archer3d.archer || window.archer3d.mesh)) {
+    return window.archer3d.archer || window.archer3d.mesh;
+  }
+  return null;
 }
 
-function findMixamoSpine(root) {
+function findSpineOnce(hero) {
   let spine2 = null;
   let spine1 = null;
   let spine = null;
-  let chest = null;
-  let skinnedParent = null;
-  root.traverse((obj) => {
+  hero.traverse((obj) => {
+    if (!obj.isBone) return;
     const n = obj.name || '';
-    if (obj.isBone) {
-      if (!spine2 && /spine2|upperchest/i.test(n)) spine2 = obj;
-      else if (!spine1 && /spine1/i.test(n)) spine1 = obj;
-      else if (!spine && /spine$/i.test(n)) spine = obj;
-      else if (!chest && /chest|torso|upperbody/i.test(n)) chest = obj;
-    } else if (!skinnedParent && obj.isSkinnedMesh && obj.parent) {
-      skinnedParent = obj.parent;
-    }
+    if (!spine2 && /spine2|upperchest/i.test(n)) spine2 = obj;
+    else if (!spine1 && /spine1|chest/i.test(n)) spine1 = obj;
+    else if (!spine && /spine$/i.test(n)) spine = obj;
   });
-  return spine2 || spine1 || spine || chest || skinnedParent || null;
+  return spine2 || spine1 || spine || null;
 }
 
 async function extractEmbeddedPngTexture() {
@@ -102,158 +99,43 @@ async function extractEmbeddedPngTexture() {
   });
 }
 
-function prepareOriginalMaterials(model, embeddedTex) {
-  model.traverse((child) => {
-    if (!child.isMesh || !child.material) return;
-    const mats = Array.isArray(child.material) ? child.material : [child.material];
-    mats.forEach((m) => {
-      if (embeddedTex && !m.map) {
-        m.map = embeddedTex;
-      }
-      m.transparent = true;
-      m.alphaTest = 0.08;
-      m.depthWrite = false;
-      m.side = THREE.DoubleSide;
-      m.needsUpdate = true;
-    });
-    child.castShadow = false;
-    child.receiveShadow = false;
-  });
-}
-
-function attachToSpine(spine) {
-  if (!wingTemplate || !spine) return;
-  if (spine.userData.__wingsAttached && spine.children.some((c) => c.userData && c.userData.__isModasWing)) return;
-  spine.userData.__wingsAttached = true;
-
-  const wrapper = new THREE.Group();
-  wrapper.userData.__isModasWing = true;
-  const pivot = new THREE.Group();
-  pivot.add(wingTemplate.clone(true));
-  wrapper.add(pivot);
-
-  spine.add(wrapper);
-  instances.push({ spine, wrapper, pivot });
-}
-
-const origAdd = THREE.Object3D.prototype.add;
-const knownRoots = new Set();
-THREE.Object3D.prototype.add = function (...objs) {
-  const res = origAdd.apply(this, objs);
-  for (const obj of objs) {
-    if (obj && obj.isObject3D) {
-      knownRoots.add(obj);
-      if (wingTemplate) {
-        const sp = findMixamoSpine(obj);
-        if (sp) attachToSpine(sp);
-      }
-    }
-  }
-  return res;
-};
-
 function loadWings() {
   const loader = new GLTFLoader();
   if (MeshoptDecoder && loader.setMeshoptDecoder) {
     loader.setMeshoptDecoder(MeshoptDecoder);
   }
-  loader.load(
-    WING_URL,
-    async (gltf) => {
-      const embeddedTex = await extractEmbeddedPngTexture();
-      const model = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-      if (!model) return;
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3();
-      const center = new THREE.Vector3();
-      box.getSize(size);
-      box.getCenter(center);
-      const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const norm = 1.45 / maxDim;
+  loader.load(WING_URL, async (gltf) => {
+    const embeddedTex = await extractEmbeddedPngTexture();
+    const model = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+    if (!model) return;
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const norm = 1.45 / maxDim;
 
-      model.scale.setScalar(norm);
-      model.position.set(-center.x * norm, -center.y * norm, -center.z * norm);
-      prepareOriginalMaterials(model, embeddedTex);
-      wingTemplate = model;
-
-      knownRoots.forEach((r) => {
-        const sp = findMixamoSpine(r);
-        if (sp) attachToSpine(sp);
+    model.scale.setScalar(norm);
+    model.position.set(-center.x * norm, -center.y * norm, -center.z * norm);
+    model.traverse((child) => {
+      if (!child.isMesh || !child.material) return;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      mats.forEach((m) => {
+        if (embeddedTex && !m.map) m.map = embeddedTex;
+        m.transparent = true;
+        m.alphaTest = 0.08;
+        m.depthWrite = false;
+        m.side = THREE.DoubleSide;
+        m.needsUpdate = true;
       });
-    },
-    undefined,
-    (err) => console.error('Erro ao carregar GLB de moda:', err)
-  );
-}
+    });
 
-function setEquipped(val) {
-  equipped = !!val;
-  localStorage.setItem(STORAGE_KEY, equipped ? '1' : '0');
-  syncUI();
-}
-
-function saveFit(cls, key, delta) {
-  fits[cls][key] = Number((fits[cls][key] + delta).toFixed(3));
-  localStorage.setItem(FIT_KEY, JSON.stringify(fits));
-  syncUI();
-}
-
-function syncUI() {
-  const cls = detectClass();
-  const fit = fits[cls];
-  const quick = document.getElementById('modasWingsBtn');
-  if (quick) {
-    quick.textContent = equipped ? '🦋 Asa: ON' : '🦋 Asa: OFF';
-    quick.style.opacity = equipped ? '0.95' : '0.6';
-  }
-  const shopBtn = document.getElementById('modasWingsShopToggle');
-  if (shopBtn) shopBtn.textContent = equipped ? 'Tirar Teste' : 'Testar Grátis';
-  const info = document.getElementById('modasWingsFitInfo');
-  if (info) {
-    info.textContent = `${classLabel(cls)} · Escala ${fit.scale} · Alt ${fit.y} · Dist ${fit.z}`;
-  }
-}
-
-function injectShopCard() {
-  const modal = document.getElementById('shopModal');
-  if (!modal || document.getElementById('modasWingsShopCard')) return;
-  const host = modal.querySelector('.modal-body, .shop-list, .shop-grid') || modal;
-
-  const card = document.createElement('div');
-  card.id = 'modasWingsShopCard';
-  card.style.cssText =
-    'margin:10px 0;padding:10px 12px;border-radius:12px;' +
-    'border:1px solid rgba(125,211,252,0.45);background:rgba(15,23,42,0.88);' +
-    'color:#e0f2fe;font-size:12px;display:flex;flex-direction:column;gap:8px;';
-
-  card.innerHTML =
-    '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-      '<div><strong>🦋 Asa de Borboleta (Moda GLB)</strong><div style="font-size:10.5px;opacity:0.8;">Liberada para teste apenas na Guerreira</div></div>' +
-      '<button id="modasWingsShopToggle" type="button" style="padding:6px 10px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer;"></button>' +
-    '</div>' +
-    '<div id="modasWingsFitInfo" style="font-size:10.5px;opacity:0.85;"></div>' +
-    '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
-      '<button type="button" data-fit="y:0.03">Subir</button>' +
-      '<button type="button" data-fit="y:-0.03">Descer</button>' +
-      '<button type="button" data-fit="z:-0.03">Afastar</button>' +
-      '<button type="button" data-fit="z:0.03">Aproximar</button>' +
-      '<button type="button" data-fit="scale:0.05">+ Escala</button>' +
-      '<button type="button" data-fit="scale:-0.05">- Escala</button>' +
-    '</div>';
-
-  card.querySelectorAll('[data-fit]').forEach((b) => {
-    b.style.cssText =
-      'padding:4px 8px;border-radius:7px;border:1px solid rgba(148,163,184,0.45);' +
-      'background:rgba(30,41,59,0.9);color:#e2e8f0;font-size:10.5px;cursor:pointer;';
-    b.onclick = () => {
-      const [k, d] = b.dataset.fit.split(':');
-      saveFit(detectClass(), k, parseFloat(d));
-    };
+    wingRoot = new THREE.Group();
+    wingPivot = new THREE.Group();
+    wingPivot.add(model);
+    wingRoot.add(wingPivot);
   });
-
-  card.querySelector('#modasWingsShopToggle').onclick = () => setEquipped(!equipped);
-  host.insertBefore(card, host.firstChild);
-  syncUI();
 }
 
 function createToggleBtn() {
@@ -266,44 +148,56 @@ function createToggleBtn() {
     'z-index:9999;padding:5px 10px;border-radius:10px;border:1px solid rgba(155,231,255,0.6);' +
     'background:rgba(15,23,42,0.78);color:#e0f2fe;font-size:11px;font-weight:800;' +
     'cursor:pointer;pointer-events:auto;backdrop-filter:blur(4px);';
-  btn.onclick = () => setEquipped(!equipped);
+  const sync = () => {
+    btn.textContent = equipped ? '🦋 Asa: ON' : '🦋 Asa: OFF';
+    btn.style.opacity = equipped ? '0.95' : '0.6';
+  };
+  btn.onclick = () => {
+    equipped = !equipped;
+    localStorage.setItem(STORAGE_KEY, equipped ? '1' : '0');
+    sync();
+  };
+  sync();
   document.body.appendChild(btn);
-  syncUI();
 }
 
-const tmpScale = new THREE.Vector3();
+const tmpPos = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick);
-  injectShopCard();
+  if (!wingRoot) return;
 
-  if (instances.length > 12) {
-    for (let i = instances.length - 1; i >= 0; i--) {
-      if (!instances[i].spine.parent) instances.splice(i, 1);
+  const hero = findHeroRoot();
+  if (hero && hero !== lastHero) {
+    lastHero = hero;
+    attachedSpine = findSpineOnce(hero);
+    if (hero.parent) {
+      hero.parent.add(wingRoot);
+    } else {
+      hero.add(wingRoot);
     }
   }
 
-  const cls = detectClass();
-  const fit = fits[cls] || DEFAULT_FIT.warrior;
-  const t = (now || performance.now()) * 0.001;
-  const flap = Math.sin(t * 3.8) * 0.22 + Math.sin(t * 7.6) * 0.04;
+  if (!lastHero || !wingRoot.parent) return;
+  wingRoot.visible = equipped;
+  if (!equipped) return;
 
-  for (const item of instances) {
-    item.wrapper.visible = equipped;
-    if (!equipped) continue;
-
-    item.spine.getWorldScale(tmpScale);
-    const inv = 1 / (tmpScale.y || 1);
-    item.wrapper.scale.setScalar(fit.scale * inv);
-    item.wrapper.position.set(0, fit.y * inv, fit.z * inv);
-    item.wrapper.rotation.set(fit.rotX, Math.PI, 0);
-
-    item.pivot.rotation.y = flap * 0.45;
-    item.pivot.rotation.x = Math.cos(t * 3.8) * 0.09;
-    item.pivot.position.y = Math.sin(t * 2.4) * 0.035;
+  const fit = fits[detectClass()] || DEFAULT_FIT.warrior;
+  if (attachedSpine) {
+    attachedSpine.getWorldPosition(tmpPos);
+    wingRoot.parent.worldToLocal(tmpPos);
+    wingRoot.position.set(tmpPos.x, tmpPos.y + fit.y, tmpPos.z + fit.z);
+  } else {
+    wingRoot.position.set(lastHero.position.x, lastHero.position.y + 1.35 + fit.y, lastHero.position.z + fit.z);
   }
+
+  wingRoot.scale.setScalar(fit.scale);
+  wingRoot.rotation.set(fit.rotX, lastHero.rotation.y + Math.PI, 0);
+
+  const t = (now || performance.now()) * 0.001;
+  wingPivot.rotation.y = Math.sin(t * 3.8) * 0.1;
+  wingPivot.position.y = Math.sin(t * 2.4) * 0.035;
 }
 
 createToggleBtn();
-injectShopCard();
 loadWings();
 requestAnimationFrame(tick);
