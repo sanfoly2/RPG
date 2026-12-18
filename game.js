@@ -4145,6 +4145,7 @@ function nextPhase(){
   closeModal('phaseCompleteModal'); Audio.sfx.click();
   if(state.phase >= CONFIG.maxPhases){ toast('Você zerou o jogo! Parabéns!'); state.transitioning = false; return; }
   const targetPhase = save.phase;
+if (state && state.player && typeof state.player.maxHp === "number") { state.player.hp = state.player.maxHp; } 
   runLoadingScreen(`CARREGANDO A PRÓXIMA FASE (${targetPhase})...`, 1600, () => {
     state.phase = targetPhase;
     state.transitioning = false;
