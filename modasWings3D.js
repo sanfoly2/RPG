@@ -51,30 +51,20 @@ function findMixamoSpine(root) {
   let spine2 = null;
   let spine1 = null;
   let spine = null;
+  let chest = null;
+  let skinnedParent = null;
   root.traverse((obj) => {
     const n = obj.name || '';
-    if (!spine2 && /spine2|upperchest/i.test(n)) spine2 = obj;
-    else if (!spine1 && /spine1|chest/i.test(n)) spine1 = obj;
-    else if (!spine && /mixamorig:?spine$/i.test(n)) spine = obj;
-  });
-  if (spine2 || spine1 || spine) return spine2 || spine1 || spine;
-  let fallback = null;
-  root.traverse((obj) => {
-    if (!fallback && obj.isBone && /chest|torso|back|hips|pelvis/i.test(obj.name || '')) {
-      fallback = obj;
+    if (obj.isBone) {
+      if (!spine2 && /spine2|upperchest/i.test(n)) spine2 = obj;
+      else if (!spine1 && /spine1/i.test(n)) spine1 = obj;
+      else if (!spine && /spine$/i.test(n)) spine = obj;
+      else if (!chest && /chest|torso|upperbody/i.test(n)) chest = obj;
+    } else if (!skinnedParent && obj.isSkinnedMesh && obj.parent) {
+      skinnedParent = obj.parent;
     }
   });
-  if (fallback) return fallback;
-  let neckOrMesh = null;
-  root.traverse((obj) => {
-    if (neckOrMesh) return;
-    if (obj.isBone && /neck|head|shoulder|clavicle|root/i.test(obj.name || '')) {
-      neckOrMesh = obj;
-    } else if (obj.isSkinnedMesh && obj.skeleton && obj.skeleton.bones && obj.skeleton.bones.length) {
-      neckOrMesh = obj.skeleton.bones[Math.min(2, obj.skeleton.bones.length - 1)];
-    }
-  });
-  return neckOrMesh;
+  return spine2 || spine1 || spine || chest || skinnedParent || null;
 }
 
 async function extractEmbeddedPngTexture() {
@@ -286,11 +276,10 @@ function tick(now) {
   requestAnimationFrame(tick);
   injectShopCard();
 
-  if (wingTemplate) {
-    knownRoots.forEach((r) => {
-      const sp = findMixamoSpine(r);
-      if (sp) attachToSpine(sp);
-    });
+  if (instances.length > 12) {
+    for (let i = instances.length - 1; i >= 0; i--) {
+      if (!instances[i].spine.parent) instances.splice(i, 1);
+    }
   }
 
   const cls = detectClass();
