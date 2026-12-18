@@ -12475,7 +12475,7 @@ function toggleSanctuaryChat(){
   const btn = document.getElementById('sanctuaryChatToggleBtn');
   if(hud) hud.classList.toggle('sanctuary-hidden', _sanctuaryChatHidden); if(body) body.style.setProperty('display', _sanctuaryChatHidden ? 'none' : 'flex', 'important');
   if(btn) btn.textContent = _sanctuaryChatHidden ? '💬 Mostrar Chat' : '🔽 Ocultar';
-  if(hud) hud.style.width = _sanctuaryChatHidden ? 'auto' : 'min(94vw,680px)';
+  if(hud) hud.style.width = _sanctuaryChatHidden ? 'auto' : 'min(92vw,370px)';
 }
 
 async function sendSanctuaryChat(){
