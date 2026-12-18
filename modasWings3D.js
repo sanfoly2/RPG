@@ -162,8 +162,58 @@ function createToggleBtn() {
 }
 
 const tmpPos = new THREE.Vector3();
+const tmpScale = new THREE.Vector3();
+const tmpOffset = new THREE.Vector3();
+const tmpQuat = new THREE.Quaternion();
+
 function tick(now) {
   requestAnimationFrame(tick);
+  if (!wingRoot) return;
+
+  const hero = findHeroRoot();
+  if (!hero) {
+    wingRoot.visible = false;
+    return;
+  }
+
+  const host = hero.parent || hero;
+  if (hero !== lastHero || wingRoot.parent !== host) {
+    lastHero = hero;
+    attachedSpine = findSpineOnce(hero);
+    host.add(wingRoot);
+  }
+
+  wingRoot.visible = equipped;
+  if (!equipped) return;
+
+  const fit = fits[detectClass()] || DEFAULT_FIT.warrior;
+  hero.getWorldScale(tmpScale);
+  const heroScale = Math.max(0.05, Math.min(20, tmpScale.y || 1));
+
+  if (attachedSpine) {
+    attachedSpine.getWorldPosition(tmpPos);
+  } else {
+    hero.getWorldPosition(tmpPos);
+    tmpPos.y += 1.25 * heroScale;
+  }
+
+  hero.getWorldQuaternion(tmpQuat);
+  tmpOffset.set(0, fit.y * heroScale, fit.z * heroScale).applyQuaternion(tmpQuat);
+  tmpPos.add(tmpOffset);
+  host.worldToLocal(tmpPos);
+
+  wingRoot.position.copy(tmpPos);
+  wingRoot.scale.setScalar(fit.scale * heroScale);
+  wingRoot.rotation.set(fit.rotX, hero.rotation.y + Math.PI, 0);
+
+  const t = (now || performance.now()) * 0.001;
+  wingPivot.rotation.y = Math.sin(t * 3.8) * 0.1;
+  wingPivot.position.y = Math.sin(t * 2.4) * 0.035;
+}
+
+createToggleBtn();
+loadWings();
+requestAnimationFrame(tick);
   if (!wingRoot) return;
 
   const hero = findHeroRoot();
