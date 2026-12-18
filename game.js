@@ -1868,14 +1868,17 @@ const WINGS = {};
 WINGS['butterfly_glb'] = {
   key: 'butterfly_glb',
   name: 'Asa de Borboleta',
-  cost: 150,
-  price: 150,
-  priceDiamonds: 150,
-  currency: 'diamonds',
-  shop: true,
+  cost: 0,
+  price: 0,
+  priceDiamonds: 0,
+  currency: 'special',
+  shop: false,
+  firstRechargeOnly: true,
+  rarity: 'red',
+  reqLevel: 30,
   mid: '#38bdf8',
   edge: '#7dd3fc',
-  statBonus: { dmg: 12, hp: 180, def: 10, atkSpd: 4 },
+  statBonus: { dmg: 700, hp: 2400, def: 220 },
   glbUrl: './assets/modas/butterfly_wings.glb',
 };
 window.WINGS = WINGS;
@@ -7555,7 +7558,7 @@ function renderQuickSkinWing(){
       renderSkinThumbToCanvas(card.querySelector('canvas.skin-thumb-3d'), key);
     }
   } else {
-    const keys = Object.keys(WINGS).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
+    const keys = Object.keys(WINGS).filter(k => k !== 'butterfly_glb' || (save.ownedWings || []).includes(k)).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
     for(const key of keys){
       const w = WINGS[key];
       const owned = (save.ownedWings || []).includes(key);
@@ -7636,7 +7639,8 @@ function buyWing(key){
   if((save.ownedWings || []).includes(key)){ equipWing(key); return; }
   if((save.diamonds || 0) < w.price){ toast('Diamantes insuficientes!', '#ff6b6b'); return; }
   openBuyConfirm(`Comprar <b style="color:#ffd740">${w.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${w.price.toLocaleString('pt-BR')} ${diaIconSVG(13)}</span>`, () => {
-    if((save.ownedWings || []).includes(key) || (save.diamonds || 0) < w.price) return;
+    if(key === 'butterfly_glb' && !(save.ownedWings || []).includes(key)){ if(typeof toast==='function') toast('Exclusiva do Pacote de 1ª Recarga!', '#ffd54f'); return; }
+  if((save.ownedWings || []).includes(key) || (save.diamonds || 0) < w.price) return;
     spendDiamonds(w.price);
     if(!Array.isArray(save.ownedWings)) save.ownedWings = [];
     save.ownedWings.push(key);
