@@ -53,22 +53,7 @@
   }
 }
 </style>
-<style id="splashRotateFix">
-@media (orientation: portrait){
-  #splash{
-    position:fixed!important;
-    top:0!important;
-    left:100vw!important;
-    width:100vh!important;
-    height:100vw!important;
-    right:auto!important;
-    bottom:auto!important;
-    transform:rotate(90deg)!important;
-    transform-origin:top left!important;
-    transition:none!important;
-  }
-}
-</style>
+<style id="splashClean">#splash .brand,#splash .logo,#splash h1,#splashTagline{display:none!important;}</style>
 </head>
 <body class="loading">
 <div id="pingHudBadge">📶 -- ms</div>
@@ -838,6 +823,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=108"></script>
+<script type="module" src="./game.js?v=109"></script>
 </html>
 ```
