@@ -2954,7 +2954,7 @@ function createEnemy(type, x, y, phase){
 const rand = (a,b) => a + Math.random()*(b-a);
 const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
 function toast(m, color){ const el = document.getElementById('toast'); el.innerHTML = m; el.style.color = color || '#fff'; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(()=>{ el.classList.remove('show'); el.style.color = '#fff'; }, 2500); }
-function showWave(t){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {}; const el = document.getElementById('wave'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 1800); }
+function showWave(t){ const el = document.getElementById('wave'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 1800); }
 function flashScreen(){ const el = document.getElementById('wave-flash'); el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 200); }
 function particle(x, y, color, count=1, speed=80, life=0.5){ for(let i=0;i<count;i++){ const a = rand(0, Math.PI*2), s = rand(speed*0.5, speed); state.particles.push({x, y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, color, life, maxLife:life, r:rand(1.5,3.5)}); } }
 function damageNum(x, y, val, color='#fff'){ state.damageNums.push({x, y, vy:-60, life:0.9, val, color}); }
@@ -3310,7 +3310,7 @@ function playerDeath(){
     document.getElementById('gameOverModal').classList.add('show');
   }, 2400);
 }
-function respawnInPhase(){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
+function respawnInPhase(){
   document.getElementById('gameOverModal').classList.remove('show');
   if (archer3d.ready && archer3d.archer && typeof archer3d.archer.resetDeath === 'function') archer3d.archer.resetDeath();
   if(state.mode === 'tower'){
@@ -4206,7 +4206,7 @@ function onPhaseClear(){
     openModal('phaseCompleteModal');
   }, 3000);
 }
-function nextPhase(){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
+function nextPhase(){
   closeModal('phaseCompleteModal'); Audio.sfx.click();
   if(state.phase >= CONFIG.maxPhases){ toast('Você zerou o jogo! Parabéns!'); state.transitioning = false; return; }
   const targetPhase = save.phase;
@@ -6982,7 +6982,7 @@ function finishTowerFloor(floor){
     openModal('towerResultModal');
   }, 5000);
 }
-function nextTowerFloor(){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
+function nextTowerFloor(){
   closeModal('towerResultModal');
   startTowerFloor();
 }
