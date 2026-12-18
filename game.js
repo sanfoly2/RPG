@@ -13146,3 +13146,22 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
   st.textContent = '#onlineChatBox, #onlineChatPanel, .online-chat-box, [data-online-chat="home"] { display: none !important; }';
   document.head.appendChild(st);
 })();
+
+/* remove-home-chat-btn */
+(function(){
+  function hideHomeChatBtn(){
+    const nodes = document.querySelectorAll("button, [role='button']");
+    for (const el of nodes) {
+      const txt = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (txt === "Chat" || txt === "💬 Chat") {
+        el.remove();
+      }
+    }
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hideHomeChatBtn);
+  } else {
+    hideHomeChatBtn();
+  }
+  setInterval(hideHomeChatBtn, 800);
+})();
