@@ -530,26 +530,14 @@ function initCampaign3D() {
 }
 
 const CAMPAIGN_BOSS_LIST = [
-  { slug: 'boss_01_tita_obsidiana',      name: 'Titã de Obsidiana',        walk: 'stomp', ability: 'seismic_hybrid', homing: 1.75 },
-  { slug: 'boss_02_senhor_ossos',        name: 'Senhor dos Ossos',         walk: 'hover', ability: 'homing_volley',  homing: 2.05 },
-  { slug: 'boss_03_demonio_abissal',     name: 'Demônio Abissal',          walk: 'prowl', ability: 'charge_cleave',  homing: 0.0  },
-  { slug: 'boss_04_colosso_ferro',       name: 'Colosso de Ferro Sangrento',walk:'stomp', ability: 'shockwave_slam', homing: 0.0  },
-  { slug: 'boss_05_arcanjo_caido',       name: 'Arcanjo Caído',            walk: 'hover', ability: 'feather_homing', homing: 1.95 },
-  { slug: 'boss_06_lich_necrotico',      name: 'Lich Necrótico',           walk: 'hover', ability: 'homing_volley',  homing: 2.15 },
-  { slug: 'boss_07_fera_carniceira',     name: 'Fera Carniceira',          walk: 'prowl', ability: 'feral_lunge',    homing: 0.0  },
-  { slug: 'boss_08_golem_magma',         name: 'Golem de Magma',           walk: 'stomp', ability: 'magma_eruption', homing: 1.80 },
-  { slug: 'boss_09_espectro_vazio',      name: 'Espectro do Vazio',        walk: 'hover', ability: 'void_homing',    homing: 2.20 },
-  { slug: 'boss_10_senhor_peste',        name: 'Senhor da Peste',          walk: 'march', ability: 'plague_homing',  homing: 1.95 },
-  { slug: 'boss_11_cavaleiro_maldito',   name: 'Cavaleiro Maldito',        walk: 'march', ability: 'cursed_dash',    homing: 0.0  },
-  { slug: 'boss_12_behemoth_glacial',    name: 'Behemoth Glacial',         walk: 'stomp', ability: 'frost_burst',    homing: 1.80 },
-  { slug: 'boss_13_rei_escorpiao',       name: 'Rei Escorpião Sombrio',    walk: 'prowl', ability: 'venom_rush',     homing: 0.0  },
-  { slug: 'boss_14_inquisidor_sangue',   name: 'Inquisidor de Sangue',     walk: 'march', ability: 'blood_homing',   homing: 2.10 },
-  { slug: 'boss_15_kraken_terrestre',    name: 'Devastador Abissal',       walk: 'march', ability: 'abyss_slam',     homing: 1.85 },
-  { slug: 'boss_16_arquidemonio_cinzas', name: 'Arquidemônio das Cinzas',  walk: 'prowl', ability: 'ash_nova',       homing: 1.95 },
-  { slug: 'boss_17_colosso_runico',      name: 'Colosso Rúnico',           walk: 'stomp', ability: 'rune_homing',    homing: 2.05 },
-  { slug: 'boss_18_ceifador_almas',      name: 'Ceifador de Almas',        walk: 'hover', ability: 'soul_homing',    homing: 2.25 },
-  { slug: 'boss_19_dragao_humanoide',    name: 'Senhor Dracônico',         walk: 'prowl', ability: 'dragon_breath',  homing: 1.90 },
-  { slug: 'boss_20_imperador_caos',      name: 'Imperador do Caos',        walk: 'march', ability: 'chaos_storm',    homing: 2.25 },
+  { slug: 'boss_01_colosso_musgo', name: 'Colosso de Musgo e Pedra', walk: 'stomp', ability: 'seismic_hybrid', homing: 1.75 },
+  { slug: 'boss_02_cavaleiro_forja', name: 'Cavaleiro da Forja Negra', walk: 'stomp', ability: 'charge_cleave', homing: 1.5 },
+  { slug: 'boss_03_arquimaga_eclipse', name: 'Arquimaga do Eclipse', walk: 'hover', ability: 'homing_volley', homing: 2.0 },
+  { slug: 'boss_04_cacadora_real', name: 'Caçadora Real', walk: 'prowl', ability: 'feather_homing', homing: 1.9 },
+  { slug: 'boss_05_senhor_mares', name: 'Senhor das Marés', walk: 'stomp', ability: 'shockwave_slam', homing: 1.6 },
+  { slug: 'boss_06_rainha_obsidiana', name: 'Rainha de Obsidiana', walk: 'hover', ability: 'void_homing', homing: 2.1 },
+  { slug: 'boss_07_carrasco_bronze', name: 'Carrasco de Bronze', walk: 'march', ability: 'charge_cleave', homing: 1.5 },
+  { slug: 'boss_08_guardiao_solar', name: 'Guardião Solar', walk: 'hover', ability: 'magma_eruption', homing: 1.85 }
 ];
 
 const _campaignDraco = new DRACOLoader();
@@ -5787,10 +5775,7 @@ function runLoadingScreen(tagline, durationMs, onDone, opts = {}){
   let finished = false;
   let lastRetryAt = 0;
 
-  const checkAllReady = () => {
-    if(requireCore) return areCore3DModelsReady() && lobbyBgImg.ready;
-    return isClassAssetsReady(targetCls);
-  };
+  const checkAllReady = () => { try { if (requireCore) return areCore3DModelsReady() && lobbyBgImg.ready; return isClassAssetsReady(targetCls); } catch (e) { txt.textContent = 'ERRO: ' + (e && e.message || e); return false; } };
 
   let assetsReady = checkAllReady();
   const retryBtn = _ensureSplashRetryBtn(splash, () => {
