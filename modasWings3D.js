@@ -5,7 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const WING_URL = './assets/modas/butterfly_wings.glb';
 const OWNED_KEY = 'rpg_modas_wings_owned';
 const EQUIPPED_KEY = 'rpg_modas_wings_equipped';
-const WING_PRICE_GOLD = 500;
+const PRICE_DIA = 150;
 const FITS = {
   archer:  { scale: 1.05, y: 0.14, z: -0.15, rotX: 0.08 },
   warrior: { scale: 1.18, y: 0.16, z: -0.18, rotX: 0.06 },
@@ -15,6 +15,7 @@ const FITS = {
 let owned = localStorage.getItem(OWNED_KEY) === '1';
 let equipped = owned && localStorage.getItem(EQUIPPED_KEY) === '1';
 let wingTemplate = null;
+let thumbUrl = '';
 const pending = new Set();
 const rigs = [];
 
@@ -42,163 +43,126 @@ function findSpine(root) {
   });
   return s2 || s1 || s0 || ch;
 }
-async function extractPng() {
-  const buf = await (await fetch(WING_URL)).arrayBuffer();
-  const len = new DataView(buf).getUint32(12, true);
-  const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
-  const img = (j.images || [])[0];
-  if (!img || img.bufferView === undefined) return null;
-  const bv = j.bufferViews[img.bufferView];
-  const url = URL.createObjectURL(new Blob([new Uint8Array(buf, 28 + len + (bv.byteOffset || 0), bv.byteLength)], { type: img.mimeType || 'image/png' }));
-  return new Promise((res) => new THREE.TextureLoader().load(url, (t) => {
-    URL.revokeObjectURL(url);
-    t.flipY = false;
-    t.colorSpace = THREE.SRGBColorSpace;
-    res(t);
-  }, undefined, () => { URL.revokeObjectURL(url); res(null); }));
-}
 
-function loadWings() {
-  const loader = new GLTFLoader();
-  if (MeshoptDecoder && loader.setMeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
-  loader.load(WING_URL, async (gltf) => {
-    const tex = await extractPng();
-    const m = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-    if (!m) return;
-    const box = new THREE.Box3().setFromObject(m);
-    const sz = box.getSize(new THREE.Vector3());
-    const ct = box.getCenter(new THREE.Vector3());
-    const k = 1.45 / (Math.max(sz.x, sz.y, sz.z) || 1);
-    m.scale.setScalar(k);
-    m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
-    m.traverse((c) => {
-      if (!c.isMesh || !c.material) return;
-      (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
-        if (tex && !mt.map) mt.map = tex;
-        mt.transparent = true;
-        mt.alphaTest = 0.08;
-        mt.depthWrite = false;
-        mt.side = THREE.DoubleSide;
-      });
-    });
-    wingTemplate = m;
-  });
-}
-
-function syncUI() {
-  const q = document.getElementById('modasWingsBtn');
-  if (q) q.textContent = !owned ? '🦋 Asa: Loja' : equipped ? '🦋 Asa: Equipada' : '🦋 Asa: Guardada';
-  const b = document.getElementById('modasWingsShopAction');
-  if (b) b.textContent = !owned ? `Comprar (${WING_PRICE_GOLD} Ouro)` : equipped ? 'Desequipar' : 'Equipar';
-  const st = document.getElementById('modasWingsShopStatus');
-  if (st) st.textContent = !owned ? 'Moda 3D (todas as classes)' : equipped ? 'Equipada' : 'Comprada (desequipada)';
-}
-
-function toggleEquip(val) {
-  if (!owned) return;
-  equipped = Boolean(val);
-  localStorage.setItem(EQUIPPED_KEY, equipped ? '1' : '0');
-  rigs.forEach((r) => { r.wrapper.visible = equipped && r.hero.visible; });
-  syncUI();
-}
-function buyWings() {
-  const h = window.state && typeof window.state.gold === 'number' ? window.state : window.state && window.state.player;
-  if (h && typeof h.gold === 'number') {
-    if (h.gold < WING_PRICE_GOLD) return window.toast && window.toast(`Ouro insuficiente (${WING_PRICE_GOLD})`, '#f87171');
-    h.gold -= WING_PRICE_GOLD;
-    if (window.updateHUD) window.updateHUD();
-  }
-  owned = true;
-  localStorage.setItem(OWNED_KEY, '1');
-  toggleEquip(true);
-}
-
-
-const WING_PRICE_DIA = 150;
-
-let __mwThumbLoading = false;
-async function ensureWingThumb() {
-  if (wingThumbUrl || __mwThumbLoading) return;
-  __mwThumbLoading = true;
+async function initAssets() {
   try {
     const buf = await (await fetch(WING_URL)).arrayBuffer();
     const len = new DataView(buf).getUint32(12, true);
-    const j = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
-    const img = (j.images || [])[0];
+    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
+    const img = (json.images || [])[0];
+    let tex = null;
     if (img && img.bufferView !== undefined) {
-      const bv = j.bufferViews[img.bufferView];
+      const bv = json.bufferViews[img.bufferView];
       const bytes = new Uint8Array(buf, 28 + len + (bv.byteOffset || 0), bv.byteLength);
-      wingThumbUrl = URL.createObjectURL(new Blob([bytes], { type: img.mimeType || 'image/png' }));
+      thumbUrl = URL.createObjectURL(new Blob([bytes], { type: img.mimeType || 'image/png' }));
+      tex = await new Promise((res) => new THREE.TextureLoader().load(thumbUrl, (t) => {
+        t.flipY = false;
+        t.colorSpace = THREE.SRGBColorSpace;
+        res(t);
+      }, undefined, () => res(null)));
     }
-  } catch (_) {}
-}
-function updateMwCards() {
-  ensureWingThumb();
-  document.querySelectorAll('#mwShopCard,#mwQswCard').forEach((c) => {
-    const th = c.querySelector('.mw-thumb');
-    if (th && wingThumbUrl && th.getAttribute('data-loaded') !== '1') {
-      th.src = wingThumbUrl;
-      th.setAttribute('data-loaded', '1');
-    }
-    const st = c.querySelector('.mw-st');
-    const btn = c.querySelector('.mw-btn');
-    const labelSt = !owned ? '150 Diamantes' : equipped ? 'Equipada' : 'Guardada';
-    const labelBtn = !owned ? 'Comprar (150)' : equipped ? 'Desequipar' : 'Equipar';
-    if (st && st.textContent !== labelSt) st.textContent = labelSt;
-    if (btn && btn.textContent !== labelBtn) btn.textContent = labelBtn;
-  });
+    const loader = new GLTFLoader();
+    if (MeshoptDecoder && loader.setMeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.parse(buf, '', (gltf) => {
+      const m = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+      if (!m) return;
+      const box = new THREE.Box3().setFromObject(m);
+      const sz = box.getSize(new THREE.Vector3());
+      const ct = box.getCenter(new THREE.Vector3());
+      const k = 1.45 / (Math.max(sz.x, sz.y, sz.z) || 1);
+      m.scale.setScalar(k);
+      m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
+      m.traverse((c) => {
+        if (!c.isMesh || !c.material) return;
+        (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
+          if (tex && !mt.map) mt.map = tex;
+          mt.transparent = true;
+          mt.alphaTest = 0.08;
+          mt.depthWrite = false;
+          mt.side = THREE.DoubleSide;
+          mt.needsUpdate = true;
+        });
+      });
+      wingTemplate = m;
+    });
+  } catch (err) {
+    console.error('Erro ao carregar asa:', err);
+  }
 }
 
-function buyWingsDia() {
-  const s = window.state;
-  const key = s && typeof s.diamonds === 'number' ? 'diamonds' : s && typeof s.gems === 'number' ? 'gems' : null;
-  if (key) {
-    if (s[key] < WING_PRICE_DIA) {
-      if (window.toast) window.toast('Diamantes insuficientes (150)', '#f87171');
-      return;
+function handleAction(e) {
+  if (e) { e.preventDefault(); e.stopPropagation(); }
+  if (!owned) {
+    const s = window.state;
+    const key = s && typeof s.diamonds === 'number' ? 'diamonds' : s && typeof s.gems === 'number' ? 'gems' : null;
+    if (key) {
+      if (s[key] < PRICE_DIA) {
+        if (window.toast) window.toast('Diamantes insuficientes (150)', '#f87171');
+        return;
+      }
+      s[key] -= PRICE_DIA;
+      const wd = document.getElementById('wingDiamonds');
+      if (wd) wd.textContent = String(s[key]);
+      if (window.updateHUD) window.updateHUD();
     }
-    s[key] -= WING_PRICE_DIA;
-    const wd = document.getElementById('wingDiamonds');
-    if (wd) wd.textContent = String(s[key]);
-    if (window.updateHUD) window.updateHUD();
+    owned = true;
+    equipped = true;
+    localStorage.setItem(OWNED_KEY, '1');
+    localStorage.setItem(EQUIPPED_KEY, '1');
+  } else {
+    equipped = !equipped;
+    localStorage.setItem(EQUIPPED_KEY, equipped ? '1' : '0');
   }
-  owned = true;
-  localStorage.setItem(OWNED_KEY, '1');
-  toggleEquip(true);
+  syncCards();
 }
-function makeWingCard(id) {
+
+function makeCard(id) {
   const c = document.createElement('div');
   c.id = id;
   c.style.cssText = 'padding:10px;border-radius:10px;border:1px solid #38bdf8;background:rgba(15,23,42,.92);color:#e0f2fe;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;';
-  c.innerHTML = '<img class="mw-thumb" alt="Asa de Borboleta" style="width:64px;height:64px;object-fit:contain;border-radius:8px;background:rgba(2,6,23,.55);padding:3px"><strong>Asa de Borboleta</strong><div class="mw-st" style="font-size:10.5px;opacity:.85"></div><button type="button" class="mw-btn" style="padding:6px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer"></button>';
-  const _b = c.querySelector('.mw-btn');
-  _b.style.pointerEvents = 'auto';
-  _b.style.position = 'relative';
-  _b.style.zIndex = '20';
-  _b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); if (!owned) buyWingsDia(); else toggleEquip(!equipped); updateMwCards(); };
+  const img = document.createElement('img');
+  img.className = 'mw-thumb';
+  img.alt = 'Asa de Borboleta';
+  img.style.cssText = 'width:64px;height:64px;object-fit:contain;border-radius:8px;background:rgba(2,6,23,.55);padding:3px;';
+  const title = document.createElement('strong');
+  title.textContent = 'Asa de Borboleta';
+  const st = document.createElement('div');
+  st.className = 'mw-st';
+  st.style.cssText = 'font-size:10.5px;opacity:.88;';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mw-btn';
+  btn.style.cssText = 'padding:7px 12px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:800;font-size:11px;cursor:pointer;position:relative;z-index:30;pointer-events:auto;';
+  btn.addEventListener('click', handleAction);
+  c.append(img, title, st, btn);
   return c;
 }
-function injectShop() {
-  const old = document.getElementById('modasWingsShopCard');
-  if (old) old.remove();
+
+function syncCards() {
   const shop = document.getElementById('wingShopList');
-  if (shop && !document.getElementById('mwShopCard')) shop.prepend(makeWingCard('mwShopCard'));
+  if (shop && !document.getElementById('mwShopCard')) shop.prepend(makeCard('mwShopCard'));
   const qsw = document.getElementById('qswList');
   const qswTab = document.getElementById('qswTabWings');
   const qswCard = document.getElementById('mwQswCard');
   if (qsw && qswTab && qswTab.classList.contains('active')) {
-    if (!qswCard) qsw.prepend(makeWingCard('mwQswCard'));
+    if (!qswCard) qsw.prepend(makeCard('mwQswCard'));
   } else if (qswCard) {
     qswCard.remove();
   }
-  updateMwCards();
+  const stText = !owned ? '150 Diamantes' : equipped ? 'Equipada' : 'Guardada';
+  const btnText = !owned ? 'Comprar (150)' : equipped ? 'Desequipar' : 'Equipar';
+  document.querySelectorAll('#mwShopCard,#mwQswCard').forEach((c) => {
+    const im = c.querySelector('.mw-thumb');
+    if (im && thumbUrl && im.src !== thumbUrl) im.src = thumbUrl;
+    c.querySelector('.mw-st').textContent = stText;
+    c.querySelector('.mw-btn').textContent = btnText;
+  });
 }
-
 
 const p = new THREE.Vector3(), off = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick);
-  injectShop();
+  syncCards();
   if (wingTemplate) pending.forEach((o) => {
     const sp = o.parent && !o.userData.__wingChecked && findSpine(o);
     if (!o.parent || sp) pending.delete(o);
@@ -229,5 +193,5 @@ function tick(now) {
   });
 }
 
-loadWings();
+initAssets();
 requestAnimationFrame(tick);
