@@ -60,25 +60,78 @@ function findMixamoSpine(root) {
   return spine2 || spine1 || spine || null;
 }
 
+function stripSolidBackground(tex) {
+  const img = tex && tex.image;
+  if (!img || !img.width || !img.height || tex.userData.__bgStripped) return tex;
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const id = ctx.getImageData(0, 0, c.width, c.height);
+  const d = id.data;
+  const w = c.width;
+  const h = c.height;
+
+  const corners = [
+    0,
+    (w - 1) * 4,
+    (h - 1) * w * 4,
+    ((h - 1) * w + (w - 1)) * 4,
+  ];
+  let br = 0, bg = 0, bb = 0;
+  for (const i of corners) {
+    br += d[i];
+    bg += d[i + 1];
+    bb += d[i + 2];
+  }
+  br /= 4; bg /= 4; bb /= 4;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const dr = d[i] - br;
+    const dg = d[i + 1] - bg;
+    const db = d[i + 2] - bb;
+    const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+    if (dist < 42) {
+      d[i + 3] = 0;
+    } else if (dist < 85) {
+      d[i + 3] = Math.round(d[i + 3] * ((dist - 42) / 43));
+    }
+  }
+  ctx.putImageData(id, 0, 0);
+  const out = new THREE.CanvasTexture(c);
+  out.flipY = tex.flipY;
+  out.colorSpace = tex.colorSpace || THREE.SRGBColorSpace;
+  out.userData.__bgStripped = true;
+  out.needsUpdate = true;
+  return out;
+}
+
 function enhanceMaterials(model) {
   model.traverse((child) => {
     if (!child.isMesh || !child.material) return;
     const mats = Array.isArray(child.material) ? child.material : [child.material];
     mats.forEach((m) => {
-      m.transparent = true;
-      m.alphaTest = 0.35;
-      m.depthWrite = true;
       if (m.map) {
+        m.map = stripSolidBackground(m.map);
         m.emissiveMap = m.map;
         m.emissive = new THREE.Color(0x7dd3fc);
         m.emissiveIntensity = 0.28;
       } else if (m.color) {
-        m.emissive = m.color.clone().multiplyScalar(0.18);
+        const c = m.color;
+        if (c.r > 0.85 && c.g > 0.85 && c.b > 0.85) {
+          child.visible = false;
+          return;
+        }
+        m.emissive = c.clone().multiplyScalar(0.18);
         m.emissiveIntensity = 0.25;
       }
-      if (typeof m.roughness === 'number') m.roughness = 0.38;
-      if (typeof m.metalness === 'number') m.metalness = 0.12;
-      if (typeof m.envMapIntensity === 'number') m.envMapIntensity = 1.0;
+      m.transparent = true;
+      m.alphaTest = 0.12;
+      m.depthWrite = false;
+      if (typeof m.roughness === 'number') m.roughness = 0.35;
+      if (typeof m.metalness === 'number') m.metalness = 0.15;
+      if (typeof m.envMapIntensity === 'number') m.envMapIntensity = 1.1;
       m.side = THREE.DoubleSide;
       m.needsUpdate = true;
     });
