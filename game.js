@@ -2715,6 +2715,63 @@ function getBracketVisual(bId){
   return BRACKET_VISUALS[bId] || BRACKET_VISUALS.b80;
 }
 
+
+function buildTierClassEquipSVG(slot, cls, bId, size){
+  const sz = Number(size) || 34;
+  const v = typeof getBracketVisual === 'function'
+    ? getBracketVisual(bId)
+    : { color:'#ff4444', colorLight:'#ffaaaa', colorDark:'#8a0000' };
+  const idxMap = { b1:0, b20:1, b30:2, b40:3, b50:4, b60:5, b70:6, b80:7 };
+  const d = idxMap[bId] !== undefined ? idxMap[bId] : 7;
+  const c = v.color, cl = v.colorLight, cd = v.colorDark;
+  const crest = d >= 6
+    ? `<polygon points="24,2 27,8 21,8" fill="${cl}"/><polygon points="15,5 19,10 14,11" fill="${c}"/><polygon points="33,5 34,11 29,10" fill="${c}"/>`
+    : (d >= 4
+      ? `<polygon points="24,3 28,9 24,12 20,9" fill="${cl}"/>`
+      : (d >= 2 ? `<circle cx="24" cy="6" r="2.6" fill="${cl}"/>` : ''));
+  const aura = d >= 3
+    ? `<circle cx="24" cy="24" r="${17 + Math.min(4, d - 2)}" fill="none" stroke="${c}" stroke-width="${d >= 6 ? 1.8 : 1}" stroke-dasharray="${d % 2 ? '4 2' : 'none'}" opacity="0.72"/>`
+    : '';
+  let shape = '';
+  if (slot === 'weapon') {
+    if (cls === 'archer') {
+      const curve = 9 + d;
+      shape = `<path d="M16,9 Q${24 + curve},24 16,39" fill="none" stroke="${c}" stroke-width="${3 + d * 0.25}" stroke-linecap="round"/>
+        <line x1="16" y1="9" x2="16" y2="39" stroke="${cl}" stroke-width="1.2"/>
+        <line x1="11" y1="24" x2="39" y2="24" stroke="${cl}" stroke-width="2.1"/>
+        <polygon points="42,24 35,20 36,24 35,28" fill="${c}" stroke="${cd}" stroke-width="0.8"/>`;
+    } else if (cls === 'mage') {
+      shape = `<line x1="14" y1="40" x2="31" y2="13" stroke="${cd}" stroke-width="4" stroke-linecap="round"/>
+        <line x1="14" y1="40" x2="31" y2="13" stroke="${c}" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="34,7 40,14 33,20 27,13" fill="${c}" stroke="${cl}" stroke-width="1.4"/>
+        <circle cx="33.5" cy="13.5" r="${2.5 + d * 0.22}" fill="${cl}"/>`;
+    } else {
+      const w = 4 + Math.min(4, d * 0.55);
+      shape = `<polygon points="38,8 ${38 - w},20 22,32 16,26 28,${10 + w}" fill="${c}" stroke="${cl}" stroke-width="1.2"/>
+        <line x1="13" y1="23" x2="25" y2="35" stroke="${cl}" stroke-width="3.2" stroke-linecap="round"/>
+        <line x1="18" y1="30" x2="11" y2="37" stroke="${cd}" stroke-width="4" stroke-linecap="round"/>`;
+    }
+  } else if (slot === 'armor') {
+    const pad = 2 + Math.min(4, d * 0.5);
+    shape = `<path d="M${13 - pad},13 L19,10 L24,14 L29,10 L${35 + pad},13 L${37 + pad * 0.4},22 L32,23 L33,38 L15,38 L16,23 L${11 - pad * 0.4},22 Z" fill="${c}" stroke="${cl}" stroke-width="1.4"/>
+      <polygon points="24,17 ${27 + d * 0.3},25 24,33 ${21 - d * 0.3},25" fill="${cd}" stroke="${cl}" stroke-width="1"/>`;
+  } else if (slot === 'helmet') {
+    shape = `<path d="M13,27 C13,14 35,14 35,27 L34,36 L27,36 L27,27 L21,27 L21,36 L14,36 Z" fill="${c}" stroke="${cl}" stroke-width="1.4"/>
+      <rect x="17" y="22" width="14" height="3.2" rx="1.2" fill="${cd}"/>`;
+  } else if (slot === 'ornament') {
+    const r = 9 + Math.min(4, d * 0.5);
+    shape = `<polygon points="24,${24 - r} ${24 + r},24 24,${24 + r} ${24 - r},24" fill="${c}" stroke="${cl}" stroke-width="1.5"/>
+      <circle cx="24" cy="24" r="${3.2 + d * 0.25}" fill="${cl}"/>`;
+  } else if (slot === 'necklace') {
+    shape = `<path d="M13,12 Q24,33 35,12" fill="none" stroke="${cl}" stroke-width="2.4" stroke-linecap="round"/>
+      <polygon points="24,23 ${29 + d * 0.35},31 24,39 ${19 - d * 0.35},31" fill="${c}" stroke="${cl}" stroke-width="1.2"/>`;
+  } else {
+    shape = `<circle cx="24" cy="28" r="9.5" fill="none" stroke="${c}" stroke-width="${3.4 + d * 0.2}"/>
+      <polygon points="24,11 ${28 + d * 0.35},17 24,22 ${20 - d * 0.35},17" fill="${cl}" stroke="${cd}" stroke-width="1"/>`;
+  }
+  return `<svg xmlns="http://w3.org" viewBox="0 0 48 48" width="${sz}" height="${sz}">${aura}${shape}${crest}</svg>`;
+}
+
 function makeShopItem(bracket, tier, slot){
   const _vis0 = getBracketVisual(bracket && bracket.id);
   const tierData = { ...TIERS.red, name: _vis0.colorName, color: _vis0.color, colorLight: _vis0.colorLight, colorDark: _vis0.colorDark, badge: _vis0.badge };
@@ -13293,4 +13350,45 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
   document.head.appendChild(st);
 })();
 
+
+
+
+(function(){
+  function applyForgeAndEquipVisuals(){
+    const forge = document.getElementById('forgeModal');
+    if (forge) {
+      forge.querySelectorAll('button').forEach(btn => {
+        const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+        if (/^(Vermelho|Branco|Amarelo|Roxo|Verde|Laranja)$/i.test(txt)) {
+          btn.style.display = 'none';
+        }
+      });
+    }
+    const cls = (typeof save !== 'undefined' && save && save.cls) || 'tank';
+    const slots = ['weapon','armor','ornament','helmet','necklace','ring'];
+    const left = document.querySelectorAll('#equipLeft > *');
+    const right = document.querySelectorAll('#equipRight > *');
+    const eq = (typeof save !== 'undefined' && save && save.equipment) || {};
+    slots.slice(0, 3).forEach((sl, i) => {
+      if (left[i] && eq[sl] && typeof buildTierClassEquipSVG === 'function') {
+        left[i].innerHTML = buildTierClassEquipSVG(sl, cls, eq[sl].bracketId, 34);
+      }
+    });
+    slots.slice(3, 6).forEach((sl, i) => {
+      if (right[i] && eq[sl] && typeof buildTierClassEquipSVG === 'function') {
+        right[i].innerHTML = buildTierClassEquipSVG(sl, cls, eq[sl].bracketId, 34);
+      }
+    });
+    const inv = document.getElementById('invList');
+    if (inv && typeof save !== 'undefined' && save && Array.isArray(save.inventory) && typeof buildTierClassEquipSVG === 'function') {
+      const items = save.inventory.filter(x => x && x.slot);
+      Array.from(inv.children).forEach((card, i) => {
+        const it = items[i];
+        if (!it) return;
+        card.innerHTML = buildTierClassEquipSVG(it.slot, cls, it.bracketId, 32);
+      });
+    }
+  }
+  setInterval(applyForgeAndEquipVisuals, 320);
+})();
 
