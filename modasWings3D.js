@@ -159,9 +159,38 @@ function syncCards() {
   });
 }
 
-const p = new THREE.Vector3(), off = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+const sc = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick);
+  syncCards();
+  if (wingTemplate) pending.forEach((o) => {
+    const sp = o.parent && !o.userData.__wingChecked && findSpine(o);
+    if (!o.parent || sp) pending.delete(o);
+    if (!sp) return;
+    o.userData.__wingChecked = true;
+    const wrapper = new THREE.Group(), pivot = new THREE.Group();
+    wrapper.userData.__isModasWing = true;
+    pivot.add(wingTemplate.clone(true));
+    wrapper.add(pivot);
+    sp.add(wrapper);
+    rigs.push({ hero: o, spine: sp, wrapper, pivot });
+  });
+  const fit = FITS[detectClass()], t = (now || 0) * 0.001;
+  rigs.forEach((r) => {
+    r.wrapper.visible = owned && equipped && Boolean(r.spine.parent) && r.hero.visible;
+    if (!r.wrapper.visible) return;
+    r.spine.getWorldScale(sc);
+    const inv = 1 / (sc.y || 1);
+    r.wrapper.scale.setScalar(fit.scale * inv);
+    r.wrapper.position.set(0, fit.y * inv, fit.z * inv);
+    r.wrapper.rotation.set(fit.rotX, Math.PI, 0);
+    r.pivot.rotation.y = Math.sin(t * 3.8) * 0.1;
+    r.pivot.position.y = Math.sin(t * 2.4) * 0.035;
+  });
+}
+
+initAssets();
+requestAnimationFrame(tick);
   syncCards();
   if (wingTemplate) pending.forEach((o) => {
     const sp = o.parent && !o.userData.__wingChecked && findSpine(o);
