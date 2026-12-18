@@ -12653,7 +12653,7 @@ function updatePingBadge(ms){
 async function measureServerPing(){
   const t0 = performance.now();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/ping', {}, 3500);
+    const res = await fetchJsonTimeout('/api/ping', {}, 3500);
     if(res && res.ok){
       updatePingBadge(performance.now() - t0);
     } else {
