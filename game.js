@@ -13181,7 +13181,7 @@ function unequipSlot(slot){
   if(typeof toast === 'function') toast('Desequipado: ' + (typeof getItemDisplayName === 'function' ? getItemDisplayName(it) : (it.name || slot)), '#cbd5e1');
 }
 
-function updateBagAttrsPanel(){
+window.updateBagAttrsPanel = function updateBagAttrsPanel(){
   const box = document.getElementById('bagAttrsList');
   if(!box || typeof state === 'undefined' || !state.player) return;
   const p = state.player;
@@ -13267,3 +13267,90 @@ function updateBagAttrsPanel(){
     }
   };
 })();
+
+
+(function(){
+  function fillBagAttrsNow(){
+    const box = document.getElementById('bagAttrsList');
+    if(!box) return;
+    try {
+      if(typeof state !== 'undefined' && state && state.player && typeof recalcPlayerStats === 'function'){
+        recalcPlayerStats();
+      }
+    } catch(_){}
+    const p = (typeof state !== 'undefined' && state && state.player) ? state.player : {};
+    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('pt-BR');
+    const rows = [
+      ['Ataque', fmt(p.dmg)],
+      ['Defesa', fmt(p.def)],
+      ['HP Máx.', fmt(p.maxHp || p.hp)],
+      ['MP Máx.', fmt(p.maxMp || p.mp)],
+      ['Vel. Atq.', Math.round(Number(p.atkSpd) || 0) + '%'],
+      ['Nível', String((typeof save !== 'undefined' && save && save.level) || p.level || 1)]
+    ];
+    box.innerHTML = rows.map(([k, v]) => '<div class="bag-attr-row"><span>' + k + '</span><b>' + v + '</b></div>').join('');
+  }
+
+  function bindCompactInvCards(){
+    const list = document.getElementById('invList');
+    const detail = document.getElementById('bagItemDetail');
+    if(!list || !detail) return;
+    const equipOnly = (typeof save !== 'undefined' && save && Array.isArray(save.inventory))
+      ? save.inventory.filter(it => it && typeof it === 'object' && !!it.slot)
+      : [];
+    const cards = Array.from(list.children);
+    if(!cards.length || !equipOnly.length){
+      detail.style.display = 'none';
+      detail.innerHTML = '';
+      return;
+    }
+    cards.forEach((card, idx) => {
+      const it = equipOnly[idx];
+      if(!it) return;
+      card.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        cards.forEach(c => c.classList.remove('bag-item-selected'));
+        card.classList.add('bag-item-selected');
+        const title = (typeof getItemDisplayName === 'function') ? getItemDisplayName(it) : (it.name || it.slot);
+        const statLine = (typeof statsToStr === 'function' && it.stats) ? statsToStr(it.stats) : '';
+        const gemLine = (typeof socketSummary === 'function') ? socketSummary(it) : '';
+        detail.innerHTML =
+          '<div style="font-weight:900;color:#ffd740;margin-bottom:2px">' + title + '</div>' +
+          (statLine ? '<div style="color:#7ce8ff;margin-bottom:2px">' + statLine + '</div>' : '') +
+          (gemLine ? '<div style="font-size:8.5px;color:#cbd5e1">' + gemLine + '</div>' : '') +
+          '<div class="detail-actions">' +
+            '<button type="button" class="btn-primary" id="bagSelEquipBtn">Equipar</button>' +
+            '<button type="button" class="btn-secondary" id="bagSelSellBtn">Vender</button>' +
+          '</div>';
+        detail.style.display = 'block';
+        const eqBtn = document.getElementById('bagSelEquipBtn');
+        const slBtn = document.getElementById('bagSelSellBtn');
+        if(eqBtn) eqBtn.onclick = () => {
+          detail.style.display = 'none';
+          if(typeof equipItem === 'function') equipItem(it);
+          setTimeout(() => { fillBagAttrsNow(); bindCompactInvCards(); }, 30);
+        };
+        if(slBtn) slBtn.onclick = () => {
+          if(typeof sellItem === 'function') sellItem(it);
+          setTimeout(() => { fillBagAttrsNow(); bindCompactInvCards(); }, 30);
+        };
+      };
+    });
+  }
+
+  function refreshBagUI(){
+    const modal = document.getElementById('equipModal');
+    if(!modal || !modal.classList.contains('show')) return;
+    fillBagAttrsNow();
+    bindCompactInvCards();
+  }
+
+  document.addEventListener('click', (e) => {
+    if(e.target && e.target.closest && e.target.closest('#equipModal, [onclick*="equipModal"]')){
+      setTimeout(refreshBagUI, 40);
+    }
+  });
+  setInterval(refreshBagUI, 450);
+})();
+

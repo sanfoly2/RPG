@@ -52,7 +52,57 @@
     transform:none!important;
   }
 }
-#sanctuaryChatHud{position:fixed!important;left:58px!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center!important;width:min(46vh,290px)!important;max-width:46vh!important;font-size:11px!important;opacity:0.78!important;background:rgba(15,23,42,0.58)!important;backdrop-filter:blur(4px)!important;z-index:9999!important;pointer-events:auto!important;}#sanctuaryChatToggleBtn{pointer-events:auto!important;touch-action:manipulation;}#sanctuaryChatHud.sanctuary-hidden{width:auto!important;left:36px!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(90deg)!important;opacity:0.72!important;}#sanctuaryChatHud.sanctuary-hidden #sanctuaryChatBody{display:none!important;}</style>
+#sanctuaryChatHud{position:fixed!important;left:58px!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center!important;width:min(46vh,290px)!important;max-width:46vh!important;font-size:11px!important;opacity:0.78!important;background:rgba(15,23,42,0.58)!important;backdrop-filter:blur(4px)!important;z-index:9999!important;pointer-events:auto!important;}#sanctuaryChatToggleBtn{pointer-events:auto!important;touch-action:manipulation;}#sanctuaryChatHud.sanctuary-hidden{width:auto!important;left:36px!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(90deg)!important;opacity:0.72!important;}#sanctuaryChatHud.sanctuary-hidden #sanctuaryChatBody{display:none!important;}
+#equipModal .inv-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)) !important;
+  gap: 5px !important;
+}
+#equipModal .inv-grid > * {
+  width: 46px !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  max-height: 46px !important;
+  padding: 3px !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+#equipModal .inv-grid > * > *:not(img):not(svg):not(canvas):not(.item-ico):not(.inv-ico) {
+  display: none !important;
+}
+#equipModal .inv-grid > * img,
+#equipModal .inv-grid > * svg,
+#equipModal .inv-grid > * canvas {
+  width: 34px !important;
+  height: 34px !important;
+  max-width: 34px !important;
+  max-height: 34px !important;
+  object-fit: contain !important;
+  display: block !important;
+}
+#equipModal .inv-grid > *.bag-item-selected {
+  outline: 2px solid #ffd740 !important;
+}
+#bagItemDetail .detail-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 5px;
+}
+#bagItemDetail .detail-actions button {
+  flex: 1;
+  padding: 4px 6px;
+  font-size: 9.5px;
+  font-weight: 800;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+</style>
 <style id="splashClean">#splash .brand,#splash .logo,#splash h1,#splashTagline{display:none!important;}</style>
 <style id="__wingsScrollFix">
 #qswList, #wingShopList {
@@ -768,6 +818,7 @@
     <div class="bag-items-col">
       <h3 style="font-size:12px;margin:0 0 8px;color:#cbd5e1">🎒 EQUIPAMENTOS (<span id="invCount">0</span>)</h3>
       <div class="inv-grid" id="invList"></div>
+      <div id="bagItemDetail" style="display:none;margin-top:6px;padding:6px;border-radius:7px;background:rgba(2,6,23,0.92);border:1px solid rgba(124,232,255,0.35);font-size:9.5px;color:#e2e8f0"></div>
     </div>
   </div>
   <div class="action-row">
