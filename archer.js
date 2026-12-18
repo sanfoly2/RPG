@@ -1533,6 +1533,25 @@ export function createArcher(options = {}) {
       try {
         const res = await fetch('./assets/modas/hell_wings.glb');
         const buf = await res.arrayBuffer();
+        const hLen = new DataView(buf).getUint32(12, true);
+        const hJson = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, hLen)));
+        const hImg = (hJson.images || [])[0];
+        let hTex = null;
+        if (hImg && hImg.bufferView !== undefined) {
+          const hBv = hJson.bufferViews[hImg.bufferView];
+          const hBytes = new Uint8Array(buf, 28 + hLen + (hBv.byteOffset || 0), hBv.byteLength);
+          const hBmp = await createImageBitmap(new Blob([hBytes], { type: hImg.mimeType || 'image/png' }));
+          const hCv = document.createElement('canvas');
+          hCv.width = hBmp.width;
+          hCv.height = hBmp.height;
+          hCv.getContext('2d').drawImage(hBmp, 0, 0);
+          hTex = new THREE.CanvasTexture(hCv);
+          hTex.flipY = false;
+          hTex.colorSpace = THREE.SRGBColorSpace;
+          hTex.magFilter = THREE.NearestFilter;
+          hTex.minFilter = THREE.NearestFilter;
+          hTex.needsUpdate = true;
+        }
         const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
         const loader = new GLTFLoader();
         loader.parse(buf, '', (gltf) => {
@@ -1545,15 +1564,13 @@ export function createArcher(options = {}) {
           m.scale.setScalar(k);
           m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
           m.traverse((c) => {
-            if (!c.isMesh || !c.material) return;
-            (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
-              if (mt.emissive) mt.emissive.setRGB(0, 0, 0);
-              mt.emissiveIntensity = 0;
-              mt.transparent = false;
-              mt.alphaTest = 0.25;
-              mt.depthWrite = true;
-              mt.side = THREE.DoubleSide;
-              mt.needsUpdate = true;
+            if (!c.isMesh) return;
+            c.material = new THREE.MeshBasicMaterial({
+              map: hTex,
+              transparent: true,
+              alphaTest: 0.1,
+              depthWrite: true,
+              side: THREE.DoubleSide,
             });
           });
           if (gltf.animations && gltf.animations.length) {
