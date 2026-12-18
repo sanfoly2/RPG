@@ -1507,7 +1507,7 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   archerPreview3d.archer = inst;
   syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null, targetCls);
   inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
-  inst.update(opts.isPortrait ? 0 : dt, false, !!opts.isMounted);
+  inst.update(opts.isPortrait ? 0 : dt, !!opts.isMoving, !!opts.isMounted);
   if (typeof inst.isLoaded === 'function' && !inst.isLoaded()) return false;
   if (archerPreview3d.camera) {
     let camZ = opts.isMounted ? 4.45 : (targetCls === 'warrior' ? 4.25 : 3.55);
@@ -9175,13 +9175,13 @@ async function fetchJsonTimeout(url, opts, ms=3500){
 async function refreshOnlineData(){
   const badge = document.getElementById('onlineStatusBadge');
   const me = getMyOnlineProfile();
+  try { const ch0 = await fetchJsonTimeout('/online/chat'); if(ch0 && Array.isArray(ch0.messages)) onlineChatCache = ch0.messages; } catch(_){}
   let serverOnline = false;
   try {
     await fetchJsonTimeout(PAYMENT_API_URL + '/online/sync', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(me)
     });
-    try { const ch0 = await fetchJsonTimeout('/online/chat'); if(ch0 && Array.isArray(ch0.messages)) onlineChatCache = ch0.messages; } catch(_){}
-      const rk = await fetchJsonTimeout(PAYMENT_API_URL + '/online/ranking');
+    const rk = await fetchJsonTimeout(PAYMENT_API_URL + '/online/ranking');
     if(Array.isArray(rk.players) && rk.players.length > 0){
       onlineRankingCache = rk.players;
       serverOnline = true;
@@ -11027,6 +11027,8 @@ function startOnlineDuel(rival, matchId){
             facing: Number((state.player.facing || 0).toFixed(3)),
             walkAnim: Number((state.player.walkAnim || 0).toFixed(2)),
             atkAnim: Number((state.player.atkAnim || 0).toFixed(2)),
+            skillKey: String(state._mySkillKey || ''),
+            skillSeq: Number(state._mySkillSeq || 0),
             hp: Math.max(0, Math.round(state.player.hp)),
             maxHp: Math.round(state.player.maxHp),
             actions: out,
@@ -12608,6 +12610,10 @@ function drawSingleSanctuaryOther(op){
   if(s.x < -140 || s.x > W + 140 || s.y < -140 || s.y > H + 140) return;
   const cls = op.cls || 'tank';
   const targetCls = (cls === 'tank' || cls === 'warrior') ? 'warrior' : (cls === 'mage' ? 'mage' : 'archer');
+  const facing = Number(op.facing) || 0;
+  const speed = Math.hypot(Number(op.vx) || 0, Number(op.vy) || 0);
+  const moving = speed > 10 || (Number(op.walkAnim) || 0) > 0.05;
+  const atk = Number(op.atkAnim) || 0;
   ctx2d.save();
   ctx2d.fillStyle = 'rgba(0,0,0,0.48)';
   ctx2d.beginPath();
@@ -12617,14 +12623,15 @@ function drawSingleSanctuaryOther(op){
   let drew3d = false;
   if(typeof drawArcher3DPreview === 'function'){
     try {
-      drawArcher3DPreview(ctx2d, s.x, s.y - 6, 86, {
+      drawArcher3DPreview(ctx2d, s.x, s.y - 6, 88, {
         cls: targetCls,
         gender: op.gender || 'male',
         skinKey: op.equippedSkin || 'default',
         wingKey: op.equippedWing || null,
-        facing: Number(op.facing) || 0,
-        walkAnim: Number(op.walkAnim) || 0,
-        atkAnim: Number(op.atkAnim) || 0
+        isMounted: !!op.equippedMount,
+        yaw: Math.PI * 0.5 - facing,
+        isMoving: moving,
+        atkAnim: atk
       });
       drew3d = true;
     } catch(_){}
@@ -12635,6 +12642,35 @@ function drawSingleSanctuaryOther(op){
     ctx2d.beginPath();
     ctx2d.arc(s.x, s.y - 4, 14, 0, Math.PI * 2);
     ctx2d.fill();
+  }
+  const nowMs = Date.now();
+  if(op.skillSeq && op.skillSeq !== op._seenSkillSeq){
+    op._seenSkillSeq = op.skillSeq;
+    op._skillFxUntil = nowMs + 650;
+  }
+  const fxColor = cls === 'archer' ? '#4ade80' : (cls === 'mage' ? '#c084fc' : '#38bdf8');
+  if(op._skillFxUntil && nowMs < op._skillFxUntil){
+    const p = 1 - (op._skillFxUntil - nowMs) / 650;
+    const rad = 22 + p * 68;
+    ctx2d.strokeStyle = fxColor;
+    ctx2d.globalAlpha = Math.max(0, 1 - p);
+    ctx2d.lineWidth = 5 * (1 - p) + 1.5;
+    ctx2d.beginPath();
+    ctx2d.arc(s.x, s.y - 2, rad, 0, Math.PI * 2);
+    ctx2d.stroke();
+    ctx2d.beginPath();
+    ctx2d.moveTo(s.x, s.y - 6);
+    ctx2d.lineTo(s.x + Math.cos(facing) * (rad + 24), s.y - 6 + Math.sin(facing) * (rad + 24));
+    ctx2d.stroke();
+    ctx2d.globalAlpha = 1;
+  } else if(atk > 0){
+    const ax = s.x + Math.cos(facing) * 28;
+    const ay = (s.y - 6) + Math.sin(facing) * 28;
+    ctx2d.strokeStyle = fxColor;
+    ctx2d.lineWidth = 3.5;
+    ctx2d.beginPath();
+    ctx2d.arc(ax, ay, 18, facing - 1.15, facing + 1.15);
+    ctx2d.stroke();
   }
   ctx2d.font = 'bold 11px system-ui';
   ctx2d.textAlign = 'center';

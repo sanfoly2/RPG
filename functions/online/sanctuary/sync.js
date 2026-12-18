@@ -40,6 +40,8 @@ export async function onRequestPost({ request, env }) {
       facing: Number(b.facing) || 0,
       walkAnim: Number(b.walkAnim) || 0,
       atkAnim: Number(b.atkAnim) || 0,
+      skillKey: String(b.skillKey || '').slice(0, 24),
+      skillSeq: Number(b.skillSeq) || 0,
       ts: now
     };
 
