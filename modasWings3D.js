@@ -276,7 +276,7 @@ function patchOfficialThumbs() {
   if (frPrev) {
     const oldFr = frPrev.querySelector('img');
     if (!oldFr || oldFr.getAttribute('data-thumb-ok') !== '1') {
-      frPrev.innerHTML = '<img src="' + thumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:88px;height:88px;object-fit:contain;object-position:center;border-radius:10px;display:block;margin:0 auto">';
+      frPrev.innerHTML = '<img src="' + thumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:88px;height:88px;object-fit:contain;object-position:center;border-radius:10px;display:block;margin:0 auto;transform:translateY(-6px)">';
       frPrev.setAttribute('data-bf-ready', 'thumb');
     }
   }

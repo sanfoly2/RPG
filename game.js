@@ -6106,7 +6106,7 @@ function renderClassCards(){
     const card = document.createElement('div');
     card.className = 'classCard' + (pendingClass === cls ? ' selected' : '');
     card.innerHTML = `
-      <div class="sprite"><canvas id="classPickerCanvas_${cls}" width="140" height="140" style="width:92px;height:92px;display:block;margin:0 auto"></canvas></div>
+      <div class="sprite"><canvas id="classPickerCanvas_${cls}" width="140" height="140" style="width:92px;height:92px;display:block;margin:0 auto;transform:translateY(-6px)"></canvas></div>
       <h3>${titles[cls] || c.name}</h3>
       <p>${desc[cls] || ''}</p>
       <div class="stats">❤️ ${Math.round(c.hp)} • ⚔️ ${Math.round(c.dmg)}<br>🛡️ ${c.def} • 🎯 ${c.range}</div>`;
@@ -8129,7 +8129,7 @@ function renderEquip(){
   const sk = SKINS[save.equippedSkin] || SKINS.default;
   const charName = save.charName || save.playerName || 'Herói';
   const portraitHtml = is3DHeroClass(cls)
-    ? `<canvas id="equipArcherCanvas" width="130" height="130" style="width:86px;height:86px;display:block;margin:0 auto"></canvas>`
+    ? `<canvas id="equipArcherCanvas" width="130" height="130" style="width:86px;height:86px;display:block;margin:0 auto;transform:translateY(-6px)"></canvas>`
     : skinSprite(cls, save.equippedSkin);
   centerEl.innerHTML = `
     <div class="char-portrait">${portraitHtml}</div>
@@ -8775,6 +8775,7 @@ function grantPurchasedItem(itemCode){
   save.unlockedWings['butterfly_glb'] = true;
   save.diamonds = (Number(save.diamonds) || 0) + 5000;
   save.gold = (Number(save.gold) || 0) + 50000;
+    if(typeof addAttrGem === "function") addAttrGem("atk", 5, 6);
   if(typeof persist === 'function') persist();
   if(typeof updateHUD === 'function') updateHUD();
   closeModal('firstRechargeModal');
@@ -8851,7 +8852,7 @@ function openFirstRecharge(){
   if(save.firstRechargeClaimed){ toast('Você já resgatou a Primeira Recarga!', '#ffd54f'); return; }
   const prev = document.getElementById('frSkinPreview');
   if(prev && window._butterflyThumbUrl){
-    prev.innerHTML = '<img src="' + window._butterflyThumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:88px;height:88px;object-fit:contain;object-position:center;border-radius:10px;display:block;margin:0 auto">';
+    prev.innerHTML = '<img src="' + window._butterflyThumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:88px;height:88px;object-fit:contain;object-position:center;border-radius:10px;display:block;margin:0 auto;transform:translateY(-6px)">';
     prev.setAttribute('data-bf-ready', 'thumb');
   }
   openModal('firstRechargeModal');
@@ -11540,7 +11541,7 @@ function buildDungeonSlotsHtml(members, leaderId, canvasPrefix = 'dungeonHeroCan
     const mntObj = m.equippedMount && MOUNTS[m.equippedMount] ? MOUNTS[m.equippedMount] : null;
     return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:178px;padding:8px 6px;border-radius:12px;background:linear-gradient(180deg,rgba(30,41,59,0.92),rgba(15,23,42,0.96));border:1.5px solid ${isLdr?'rgba(251,191,36,0.75)':'rgba(56,189,248,0.45)'};text-align:center;position:relative">
       <div style="font-size:11px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${isLdr?'👑 ':''}${String(m.name||'Herói').replace(/</g,'&lt;')}</div>
-      <canvas id="${canvasPrefix}_${idx}" width="160" height="140" style="width:108px;height:95px;display:block;margin:0 auto"></canvas>
+      <canvas id="${canvasPrefix}_${idx}" width="160" height="140" style="width:108px;height:95px;display:block;margin:0 auto;transform:translateY(-6px)"></canvas>
       <div style="font-size:9px;color:${skObj.accent||'#7ce8ff'};font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${skObj.name||'Padrão'}${mntObj?' • 🐎':''}</div>
       <div style="font-size:9.5px;color:#94a3b8;font-weight:700">${CLASSES[mCls]?.name||'Herói'} • Lv ${m.level||1}</div>
       <div style="font-size:10.5px;font-weight:900;color:#fbbf24">⚡ ${Number(m.power||0).toLocaleString('pt-BR')}</div>
@@ -13457,12 +13458,12 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
           const media = card.querySelector('img, canvas, svg');
           if(media && !capturedMediaHtml){
             if(media.tagName === 'IMG' && media.src){
-              capturedMediaHtml = '<img src="' + media.src + '" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;display:block;margin:0 auto;">';
+              capturedMediaHtml = '<img src="' + media.src + '" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;display:block;margin:0 auto;transform:translateY(-6px);">';
             } else if(media.tagName === 'CANVAS'){
               try {
                 const url = media.toDataURL();
                 if(url && url.length > 64){
-                  capturedMediaHtml = '<img src="' + url + '" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;display:block;margin:0 auto;">';
+                  capturedMediaHtml = '<img src="' + url + '" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;display:block;margin:0 auto;transform:translateY(-6px);">';
                 }
               } catch(_){}
             } else {
