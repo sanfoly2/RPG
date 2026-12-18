@@ -1512,17 +1512,89 @@ export function createArcher(options = {}) {
     }
   }
 
+  let _butterflyGlbGroup = null;
+  let _butterflyGlbLoading = false;
+  function _ensureButterflyGlb() {
+    if (_butterflyGlbGroup || _butterflyGlbLoading) return;
+    _butterflyGlbLoading = true;
+    (async () => {
+      try {
+        const res = await fetch('./assets/modas/butterfly_wings.glb');
+        const buf = await res.arrayBuffer();
+        const len = new DataView(buf).getUint32(12, true);
+        const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
+        const img = (json.images || [])[0];
+        let tex = null;
+        if (img && img.bufferView !== undefined) {
+          const bv = json.bufferViews[img.bufferView];
+          const bytes = new Uint8Array(buf, 28 + len + (bv.byteOffset || 0), bv.byteLength);
+          const bmp = await createImageBitmap(new Blob([bytes], { type: img.mimeType || 'image/png' }));
+          const cv = document.createElement('canvas');
+          cv.width = bmp.width;
+          cv.height = bmp.height;
+          const cx = cv.getContext('2d');
+          cx.drawImage(bmp, 0, 0);
+          tex = new THREE.CanvasTexture(cv);
+          tex.flipY = false;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.needsUpdate = true;
+        }
+        const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+        const loader = new GLTFLoader();
+        loader.parse(buf, '', (gltf) => {
+          const m = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+          if (!m) return;
+          const box = new THREE.Box3().setFromObject(m);
+          const sz = box.getSize(new THREE.Vector3());
+          const ct = box.getCenter(new THREE.Vector3());
+          const k = 1.45 / (Math.max(sz.x, sz.y, sz.z) || 1);
+          m.scale.setScalar(k);
+          m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
+          m.traverse((c) => {
+            if (!c.isMesh) return;
+            c.material = new THREE.MeshBasicMaterial({
+              map: tex,
+              transparent: true,
+              alphaTest: 0.12,
+              depthWrite: false,
+              side: THREE.DoubleSide,
+            });
+          });
+          _butterflyGlbGroup = new THREE.Group();
+          _butterflyGlbGroup.name = 'butterflyGlbNode';
+          _butterflyGlbGroup.add(m);
+          wingsGroup.add(_butterflyGlbGroup);
+          if (currentWing && currentWing.key === 'butterfly_glb') {
+            applyWing(currentWing);
+          } else {
+            _butterflyGlbGroup.visible = false;
+          }
+        });
+      } catch (e) {
+        _butterflyGlbLoading = false;
+        console.error('Erro butterfly_wings.glb:', e);
+      }
+    })();
+  }
   function applyWing(wingObj) {
-    if (wingObj && wingObj.key === 'butterfly_glb') {
-      applyWing(null);
-      return;
-    }
     currentWing = wingObj || null;
     if (!currentWing) {
       wingsGroup.visible = false;
+      if (_butterflyGlbGroup) _butterflyGlbGroup.visible = false;
       return;
     }
+    const isGlb = currentWing.key === 'butterfly_glb';
     wingsGroup.visible = true;
+    for (const ch of wingsGroup.children) {
+      if (ch === _butterflyGlbGroup) continue;
+      ch.visible = !isGlb;
+    }
+    if (isGlb) {
+      _ensureButterflyGlb();
+      if (_butterflyGlbGroup) _butterflyGlbGroup.visible = true;
+      return;
+    }
+    if (_butterflyGlbGroup) _butterflyGlbGroup.visible = false;
     wingMatCore.color.set(currentWing.core || '#ffffff');
     wingMatOuter.color.set(currentWing.mid || currentWing.outer || '#38bdf8');
     if (currentWing.edge) particleMat.color.set(currentWing.edge);
