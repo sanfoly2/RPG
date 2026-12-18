@@ -13166,3 +13166,104 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
   document.head.appendChild(st);
 })();
 
+
+function unequipSlot(slot){
+  if(!slot || !save || !save.equipment || !save.equipment[slot]) return;
+  const it = save.equipment[slot];
+  save.equipment[slot] = null;
+  if(!Array.isArray(save.inventory)) save.inventory = [];
+  save.inventory.push(it);
+  if(typeof state !== 'undefined' && state.player && typeof recalcPlayerStats === 'function') recalcPlayerStats();
+  if(typeof persist === 'function') persist();
+  if(typeof Audio !== 'undefined' && Audio.sfx && Audio.sfx.equip) Audio.sfx.equip();
+  if(typeof renderEquip === 'function') renderEquip();
+  if(typeof updateHUD === 'function') updateHUD();
+  if(typeof toast === 'function') toast('Desequipado: ' + (typeof getItemDisplayName === 'function' ? getItemDisplayName(it) : (it.name || slot)), '#cbd5e1');
+}
+
+function updateBagAttrsPanel(){
+  const box = document.getElementById('bagAttrsList');
+  if(!box || typeof state === 'undefined' || !state.player) return;
+  const p = state.player;
+  const rows = [
+    ['Ataque', Math.round(p.dmg || 0).toLocaleString('pt-BR')],
+    ['Defesa', Math.round(p.def || 0).toLocaleString('pt-BR')],
+    ['HP Máx.', Math.round(p.maxHp || p.hp || 0).toLocaleString('pt-BR')],
+    ['MP Máx.', Math.round(p.maxMp || p.mp || 0).toLocaleString('pt-BR')],
+    ['Vel. Atq.', Math.round(p.atkSpd || 0) + '%']
+  ];
+  box.innerHTML = rows.map(([k, v]) => '<div class="bag-attr-row"><span>' + k + '</span><b>' + v + '</b></div>').join('');
+}
+
+(function(){
+  if(typeof renderEquip !== 'function') return;
+  const _origRenderEquip = renderEquip;
+  renderEquip = function(){
+    const fullInv = Array.isArray(save.inventory) ? save.inventory : [];
+    const equipOnly = fullInv.filter(it => it && typeof it === 'object' && !!it.slot);
+    save.inventory = equipOnly;
+    try {
+      _origRenderEquip.apply(this, arguments);
+    } finally {
+      save.inventory = fullInv;
+    }
+    const cnt = document.getElementById('invCount');
+    if(cnt) cnt.textContent = String(equipOnly.length);
+    const slotKeys = Object.keys(save.equipment || {});
+    const cols = document.querySelectorAll('#equipLeft > *, #equipRight > *');
+    cols.forEach((el, idx) => {
+      const explicitSlot = el.getAttribute('data-slot') || (el.dataset && el.dataset.slot);
+      const slot = explicitSlot || slotKeys[idx];
+      if(!slot || !save.equipment || !save.equipment[slot]) return;
+      el.title = 'Toque para desequipar';
+      el.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        unequipSlot(slot);
+      };
+    });
+    updateBagAttrsPanel();
+    const cc = document.getElementById('charCenter');
+    if(cc && typeof drawArcher3DPreview === 'function'){
+      let cv = cc.querySelector('canvas.bag-idle-3d');
+      if(!cv){
+        cv = document.createElement('canvas');
+        cv.className = 'bag-idle-3d';
+        cv.width = 160;
+        cv.height = 190;
+        cv.style.cssText = 'width:100%;max-width:150px;height:auto;display:block;margin:0 auto;pointer-events:none;';
+        cc.innerHTML = '';
+        cc.appendChild(cv);
+      }
+      if(!window._bagIdleRaf){
+        const tickIdle = () => {
+          const modal = document.getElementById('equipModal');
+          if(!modal || !modal.classList.contains('show')){
+            window._bagIdleRaf = null;
+            return;
+          }
+          const c = modal.querySelector('canvas.bag-idle-3d');
+          if(c){
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+            const cls = (state.player && state.player.cls) || save.cls || 'tank';
+            const targetCls = (cls === 'tank' || cls === 'warrior') ? 'warrior' : (cls === 'mage' ? 'mage' : 'archer');
+            try {
+              drawArcher3DPreview(ctx, c.width / 2, c.height * 0.62, targetCls === 'mage' ? 112 : 124, {
+                cls: targetCls,
+                gender: save.gender || 'male',
+                skinKey: save.equippedSkin || 'default',
+                wingKey: save.equippedWing || null,
+                isMounted: false,
+                yaw: 0.35,
+                isMoving: false
+              });
+            } catch(_){}
+          }
+          window._bagIdleRaf = requestAnimationFrame(tickIdle);
+        };
+        window._bagIdleRaf = requestAnimationFrame(tickIdle);
+      }
+    }
+  };
+})();

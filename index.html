@@ -84,6 +84,71 @@
   pointer-events: auto !important;
 }
 </style>
+<style id="bag-layout-3col-style">
+#equipModal .bag-layout-3col {
+  display: grid;
+  grid-template-columns: 155px minmax(220px, 1fr) minmax(220px, 1.15fr);
+  gap: 10px;
+  align-items: start;
+  width: 100%;
+  margin: 8px 0;
+}
+#equipModal .bag-attrs-col {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  padding: 8px;
+  font-size: 11px;
+  color: #e2e8f0;
+}
+#equipModal .bag-attrs-title {
+  font-weight: 900;
+  font-size: 11px;
+  color: #7ce8ff;
+  margin-bottom: 6px;
+  letter-spacing: 0.4px;
+}
+#equipModal .bag-attr-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+#equipModal .bag-attr-row b {
+  color: #ffd740;
+}
+#equipModal .paperdoll {
+  display: grid;
+  grid-template-columns: 64px 1fr 64px;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+}
+#equipModal .slot-col > * {
+  cursor: pointer;
+}
+#equipModal .bag-items-col {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 10px;
+  padding: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+#equipModal .inv-grid {
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 6px;
+}
+@media (max-width: 680px) {
+  #equipModal .bag-layout-3col {
+    grid-template-columns: 120px 1fr;
+  }
+  #equipModal .bag-items-col {
+    grid-column: 1 / -1;
+    max-height: 210px;
+  }
+}
+</style>
 </head>
 <body class="loading">
 <div id="pingHudBadge">📶 -- ms</div>
@@ -610,21 +675,29 @@
   </div>
 
   <div class="modal" id="equipModal">
-    <h1>MOCHILA &amp; HERÓI</h1>
-    <p>Seus 6 equipamentos ao lado do personagem</p>
-    <div class="power-banner" id="equipPowerBanner">⚡ Poder Total: 0</div>
+  <h1>MOCHILA &amp; HERÓI</h1>
+  <p>Toque em um equipamento na mochila para equipar ou em um slot ao lado do herói para desequipar</p>
+  <div class="power-banner" id="equipPowerBanner">⚡ Poder Total: 0</div>
+  <div class="bag-layout-3col">
+    <div class="bag-attrs-col" id="bagAttrsPanel">
+      <div class="bag-attrs-title">ATRIBUTOS</div>
+      <div id="bagAttrsList"></div>
+    </div>
     <div class="paperdoll">
       <div class="slot-col" id="equipLeft"></div>
       <div class="char-center" id="charCenter"></div>
       <div class="slot-col" id="equipRight"></div>
     </div>
-    <h3 style="font-size:13px;margin-bottom:8px;color:#aaa">🎒 MOCHILA (<span id="invCount">0</span>)</h3>
-    <div class="inv-grid" id="invList"></div>
-    <div class="action-row">
-      <button class="btn-primary" onclick="closeModal('equipModal');renderForge();openModal('forgeModal')">🔨 Ir para o Ferreiro</button>
-      <button class="btn-secondary" onclick="closeModal('equipModal')">Fechar</button>
+    <div class="bag-items-col">
+      <h3 style="font-size:12px;margin:0 0 8px;color:#cbd5e1">🎒 EQUIPAMENTOS (<span id="invCount">0</span>)</h3>
+      <div class="inv-grid" id="invList"></div>
     </div>
   </div>
+  <div class="action-row">
+    <button class="btn-primary" onclick="closeModal('equipModal');renderForge();openModal('forgeModal')">⚒️ Ir para o Ferreiro</button>
+    <button class="btn-secondary" onclick="closeModal('equipModal')">Fechar</button>
+  </div>
+</div>
 
   <div class="modal" id="forgeModal">
     <h1>🔨 FERREIRO</h1>
