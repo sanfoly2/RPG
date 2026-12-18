@@ -9178,7 +9178,7 @@ async function refreshOnlineData(){
     }
     const dl = await fetchJsonTimeout(PAYMENT_API_URL + '/online/duel-lobby');
     if(Array.isArray(dl.players)) onlineDuelPlayers = dl.players;
-    const ch = await fetchJsonTimeout(PAYMENT_API_URL + '/online/chat');
+    const ch = await fetchJsonTimeout('/online/chat');
     if(Array.isArray(ch.messages)) onlineChatCache = ch.messages;
   } catch(e){
     const merged = [me, ...FALLBACK_RIVALS.filter(r => r.id !== me.id)];
@@ -9581,7 +9581,7 @@ async function pollOnlineDuel(){
     } else if(poll && poll.declined){
       toast('O jogador recusou o desafio.', '#ffd54f');
     }
-    const ch = await fetchJsonTimeout(PAYMENT_API_URL + '/online/chat', {}, 2500);
+    const ch = await fetchJsonTimeout('/online/chat', {}, 2500);
     if(ch && Array.isArray(ch.messages)){
       const prevLast = onlineChatCache.length ? onlineChatCache[onlineChatCache.length - 1] : null;
       const nextLast = ch.messages.length ? ch.messages[ch.messages.length - 1] : null;
@@ -9655,7 +9655,7 @@ async function sendOnlineChat(){
   onlineChatCache.push({ name: me.name, text: txt, ts: Date.now() });
   renderOnlineChat();
   try {
-    await fetchJsonTimeout(PAYMENT_API_URL + '/online/chat', {
+    await fetchJsonTimeout('/online/chat', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ name: me.name, text: txt })
     }, 2500);
   } catch(e){}
@@ -9708,7 +9708,7 @@ async function openChatModal(){
   openModal('chatModal');
   renderOnlineChat();
   try {
-    const ch = await fetchJsonTimeout(PAYMENT_API_URL + '/online/chat');
+    const ch = await fetchJsonTimeout('/online/chat');
     if(Array.isArray(ch.messages)){
       onlineChatCache = ch.messages;
       renderOnlineChat();
@@ -10561,7 +10561,7 @@ async function inviteArenaInGlobalChat(){
   const msg = `⚔️ [SALA ${currentArenaRoom.id}] ${me.name} convidou para formar Trio 3v3! (⚡${(me.power||0).toLocaleString('pt-BR')})`;
   onlineChatCache.push({ name: me.name, text: msg, ts: Date.now() });
   try {
-    await fetchJsonTimeout(PAYMENT_API_URL + '/online/chat', {
+    await fetchJsonTimeout('/online/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: me.name, text: msg })
     }, 2500);
@@ -11557,7 +11557,7 @@ async function inviteDungeonInChat(){
   const diffTxt = myDungeonRoom.difficulty === 'epic' ? 'ÉPICA 🔥' : 'NORMAL 🛡️';
   const msg = `Venha para a Masmorra ${diffTxt} (20 Ondas)! [MASMORRA ${myDungeonRoom.id}]`;
   try {
-    await fetchJsonTimeout(PAYMENT_API_URL + '/online/chat', {
+    await fetchJsonTimeout('/online/chat', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ id: getPlayerUniqueId(), name: save.charName || save.playerName || 'Herói', text: msg })
     }, 3500);
@@ -12082,7 +12082,7 @@ function closeFriendDm(){
 async function loadFriendDm(friendId){
   if(!friendId) return;
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends/messages?playerId=' + encodeURIComponent(getPlayerUniqueId()) + '&friendId=' + encodeURIComponent(friendId), {}, 3000);
+    const res = await fetchJsonTimeout('/online/friends/messages?playerId=' + encodeURIComponent(getPlayerUniqueId()) + '&friendId=' + encodeURIComponent(friendId), {}, 3000);
     if(res && res.ok){
       const box = document.getElementById('friendDmMsgs');
       if(!box) return;
@@ -12118,7 +12118,7 @@ async function sendFriendDm(){
   inp.value = '';
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends/send', {
+    const res = await fetchJsonTimeout('/online/friends/send', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fromId: me.id, fromName: me.name, toId: _activeDmFriendId, text })
     }, 3000);
@@ -12545,7 +12545,7 @@ async function sendSanctuaryChat(){
   if(!txt) return;
   inp.value = '';
   try {
-    await fetchJsonTimeout(PAYMENT_API_URL + '/online/chat', {
+    await fetchJsonTimeout('/online/chat', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ id: getPlayerUniqueId(), name: save.charName || save.playerName || 'Herói', text: txt })
     }, 3000);
