@@ -3655,13 +3655,13 @@ function castAbility(entity, id, targetEnemy, aimOverride){
     case 'taunt': {
       state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, entity) < 350) e.slow = 3; });
       state.fx.push({type:'tauntWave', x:entity.x, y:entity.y, life:0.75, maxLife:0.75, radius:350, color:'#ff5252'});
-      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.55, maxLife:0.55, radius:240, color:'#ffd54f'});
+      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:1.05, maxLife:1.05, radius:240, color:'#ffd54f'});
       particle(entity.x, entity.y, '#ff5252', 36, 260, 0.7);
       break;
     }
     case 'quake': {
       state.fx.push({type:'quake', x:entity.x, y:entity.y, life:0.9, maxLife:0.9, radius:250, color:'#ff9800'});
-      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:0.65, maxLife:0.65, radius:250, color:'#ffd54f'});
+      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:1.15, maxLife:1.15, radius:250, color:'#ffd54f'});
       state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, entity) < 250){ dealDamage(e, entity.dmg * 3.5); e.stun = 1.5; } });
       entity.buffs.shield = 4;
       particle(entity.x, entity.y, '#ffb84d', 55, 340, 0.95);
@@ -3989,7 +3989,7 @@ function updateEnemy(e, dt){
     }
     // Ataque corpo a corpo rápido
     e.atkCd = (e.atkCd || 0) + dt;
-    if(d <= 92 && e.atkCd >= 0.95 && target && target.hp > 0 && !state.playerDying){
+    if(d <= 92 && e.atkCd >= 1.65 && target && target.hp > 0 && !state.playerDying){
       e.atkCd = 0;
       if(target.dashing <= 0 && !isWarriorImmune(target)){
         const actual = calcTowerBossHitDmg(e.dmg, target, e.towerFloor, 0.24);
@@ -4002,12 +4002,12 @@ function updateEnemy(e, dt){
     }
     // Ataque à distância rápido quando longe
     e.rangedCd = (e.rangedCd || 0) + dt;
-    if(d > 92 && d < 540 && e.rangedCd >= 1.25){
+    if(d > 92 && d < 540 && e.rangedCd >= 2.2){
       e.rangedCd = 0;
       state.enemyProjectiles.push({
         x: e.x, y: e.y,
-        vx: Math.cos(angToP) * (470 + (e.towerFloor || 1) * 14),
-        vy: Math.sin(angToP) * (470 + (e.towerFloor || 1) * 14),
+        vx: Math.cos(angToP) * (290 + (e.towerFloor || 1) * 6),
+        vy: Math.sin(angToP) * (290 + (e.towerFloor || 1) * 6),
         r: 11, dmg: e.dmg * 0.9, color: '#ff3366', life: 2.6, isFire: true, isTowerBossProj: true, towerFloor: e.towerFloor || 1, hpPct: 0.18
       });
       particle(e.x, e.y, '#ff5252', 8, 130, 0.35);
@@ -4015,17 +4015,17 @@ function updateEnemy(e, dt){
     // Habilidades rápidas telegrafadas (esquivar ou toma dano alto!)
     e.skillCd = (e.skillCd || 0) - dt;
     if(e.skillCd <= 0){
-      e.skillCd = Math.max(3.8, 5.2 - (e.towerFloor || 1) * 0.06);
+      e.skillCd = Math.max(5.5, 6.8 - (e.towerFloor || 1) * 0.05);
       e.skillIdx = ((e.skillIdx || 0) + 1) % 3;
       if(e.skillIdx === 0){
         // Investida Relâmpago (linha vermelha -> dash do chefão)
-        const dashLen = 280;
+        const dashLen = 230;
         const tx = e.x + Math.cos(angToP) * dashLen, ty = e.y + Math.sin(angToP) * dashLen;
-        state.fx.push({ type:'towerDashWarn', boss:e, x1:e.x, y1:e.y, x2:tx, y2:ty, ang:angToP, life:0.55, maxLife:0.55, dmg:e.dmg * 1.45, hit:false });
+        state.fx.push({ type:'towerDashWarn', boss:e, x1:e.x, y1:e.y, x2:tx, y2:ty, ang:angToP, life:1.05, maxLife:1.05, dmg:e.dmg * 1.45, hit:false });
         floatText(e.x, e.y - 55, '⚡ INVESTIDA!', '#ff5252');
       } else if(e.skillIdx === 1){
         // Explosão Sombria sob o jogador
-        state.fx.push({ type:'towerBlastWarn', x:target.x, y:target.y, radius:125, life:0.65, maxLife:0.65, dmg:e.dmg * 1.75, towerFloor:e.towerFloor || 1, hit:false });
+        state.fx.push({ type:'towerBlastWarn', x:target.x, y:target.y, radius:125, life:1.15, maxLife:1.15, dmg:e.dmg * 1.75, towerFloor:e.towerFloor || 1, hit:false });
         floatText(e.x, e.y - 55, '💥 EXPLOSÃO!', '#ff9100');
       } else {
         // Leque Mortal (5 projéteis rápidos)
@@ -4033,8 +4033,8 @@ function updateEnemy(e, dt){
           const sa = angToP + si * 0.22;
           state.enemyProjectiles.push({
             x: e.x, y: e.y,
-            vx: Math.cos(sa) * (510 + (e.towerFloor || 1) * 14),
-            vy: Math.sin(sa) * (510 + (e.towerFloor || 1) * 14),
+            vx: Math.cos(sa) * (310 + (e.towerFloor || 1) * 6),
+            vy: Math.sin(sa) * (310 + (e.towerFloor || 1) * 6),
             r: 10, dmg: e.dmg * 0.88, color: '#ff9100', life: 2.5, isFire: true, isTowerBossProj: true, towerFloor: e.towerFloor || 1, hpPct: 0.20
           });
         }
@@ -4489,7 +4489,7 @@ function update(dt){
         if(dist(pr, e) < e.r + pr.r){
           if(pr.explodeRadius){
             state.enemies.forEach(en => { if(isHostileToPlayer(en) && dist(en, pr) < pr.explodeRadius) dealDamage(en, pr.dmg); });
-            state.fx.push({type:'meteorImpact', x:pr.x, y:pr.y, life:0.55, maxLife:0.55, radius:pr.explodeRadius, color:'#ff6d00'});
+            state.fx.push({type:'meteorImpact', x:pr.x, y:pr.y, life:1.05, maxLife:1.05, radius:pr.explodeRadius, color:'#ff6d00'});
             state.fx.push({type:'ring', x:pr.x, y:pr.y, life:0.45, maxLife:0.45, radius:pr.explodeRadius, color:'#ffd54f'});
             particle(pr.x, pr.y, '#ffab40', 30, 300, 0.75);
             state.camera.shake = Math.max(state.camera.shake, 7);
@@ -7026,14 +7026,14 @@ function startTowerFloor(){ if(typeof state !== 'undefined' && state && state.pl
     const boss = createEnemy('boss', 280, 0, Math.max(20, floor * 10));
     boss.hp = st.hp;
     boss.maxHp = st.hp;
-    boss.speed = st.speed;
+    boss.speed = st.speed * 0.68;
     boss.dmg = st.dmg;
     boss.r = 44;
     boss.ranged = false;
     boss.isTowerBoss = true;
     boss.towerFloor = floor;
-    boss.skillCd = 1.6;
-    boss.rangedCd = 0.6;
+    boss.skillCd = 3.8;
+    boss.rangedCd = -1.2;
     boss.name = `GUARDIÃO • PISO ${floor}`;
     boss.color = '#ff1744';
     boss.body = '#4a0018';
@@ -11884,7 +11884,7 @@ function spawnDungeonWaveBoss(wave, diff){
   const boss = createEnemy('boss', 260, 0, Math.max(25, wave * 12));
   boss.hp = st.hp;
   boss.maxHp = st.hp;
-  boss.speed = st.speed;
+  boss.speed = st.speed * 0.68;
   boss.dmg = st.dmg;
   boss.r = 46;
   boss.ranged = false;
