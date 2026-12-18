@@ -68,6 +68,30 @@ function wrapInst(inst) {
   };
 }
 
+function cutCornersToAlpha(img) {
+  const c = document.createElement('canvas');
+  c.width = img.width;
+  c.height = img.height;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0);
+  const id = ctx.getImageData(0, 0, c.width, c.height);
+  const d = id.data, w = c.width, h = c.height;
+  const cs = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + w - 1) * 4];
+  let br = 0, bg = 0, bb = 0;
+  for (const i of cs) { br += d[i]; bg += d[i + 1]; bb += d[i + 2]; }
+  br /= 4; bg /= 4; bb /= 4;
+  for (let i = 0; i < d.length; i += 4) {
+    const dist = Math.hypot(d[i] - br, d[i + 1] - bg, d[i + 2] - bb);
+    if (dist < 26) d[i + 3] = 0;
+    else if (dist < 60) d[i + 3] = Math.round(d[i + 3] * ((dist - 26) / 34));
+  }
+  ctx.putImageData(id, 0, 0);
+  const out = new THREE.CanvasTexture(c);
+  out.flipY = false;
+  out.colorSpace = THREE.SRGBColorSpace;
+  out.needsUpdate = true;
+  return out;
+}
 async function initAssets() {
   try {
     const buf = await (await fetch(WING_URL)).arrayBuffer();
@@ -99,9 +123,11 @@ async function initAssets() {
       m.traverse((c) => {
         if (!c.isMesh || !c.material) return;
         (Array.isArray(c.material) ? c.material : [c.material]).forEach((mt) => {
-          if (tex && !mt.map) mt.map = tex;
+          const srcImg = (mt.map && mt.map.image) || (tex && tex.image);
+          if (srcImg && srcImg.width) mt.map = cutCornersToAlpha(srcImg);
+          mt.alphaMap = null;
           mt.transparent = true;
-          mt.alphaTest = 0.08;
+          mt.alphaTest = 0.22;
           mt.depthWrite = false;
           mt.side = THREE.DoubleSide;
           mt.needsUpdate = true;
