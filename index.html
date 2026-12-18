@@ -27,9 +27,30 @@
 </script>
 <link rel="stylesheet" href="./style.css?v=47">
 <style id="pingHudFix">
-#pingHudBadge{position:fixed!important;top:6px!important;right:6px!important;left:auto!important;bottom:auto!important;z-index:20!important;font-size:10px!important;line-height:1!important;padding:2px 5px!important;border-radius:6px!important;opacity:0.78!important;pointer-events:none!important;white-space:nowrap!important;writing-mode:horizontal-tb!important;transform:rotate(90deg)!important;transform-origin:top right!important;}
+#pingHudBadge{
+  position:fixed!important;
+  bottom:78px!important;
+  left:18px!important;
+  top:auto!important;
+  right:auto!important;
+  z-index:30!important;
+  font-size:10px!important;
+  line-height:1!important;
+  padding:2px 6px!important;
+  border-radius:6px!important;
+  opacity:0.82!important;
+  pointer-events:none!important;
+  white-space:nowrap!important;
+  writing-mode:horizontal-tb!important;
+  transform:rotate(90deg)!important;
+  transform-origin:left bottom!important;
+}
 @media (orientation: landscape){
-  #pingHudBadge{top:6px!important;right:8px!important;transform:none!important;}
+  #pingHudBadge{
+    bottom:10px!important;
+    left:16px!important;
+    transform:none!important;
+  }
 }
 </style>
 </head>
@@ -801,6 +822,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=101"></script>
+<script type="module" src="./game.js?v=102"></script>
 </html>
 ```
