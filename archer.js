@@ -1593,7 +1593,11 @@ export function createArcher(options = {}) {
     }
     if (isGlb) {
       _ensureButterflyGlb();
-      if (_butterflyGlbGroup) _butterflyGlbGroup.visible = true;
+      if (_butterflyGlbGroup) {
+      _butterflyGlbGroup.visible = true;
+      const _c = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
+      _butterflyGlbGroup.position.set(0, _c.includes('warr') ? 0.26 : 0.08, 0);
+    }
       return;
     }
     if (_butterflyGlbGroup) _butterflyGlbGroup.visible = false;
