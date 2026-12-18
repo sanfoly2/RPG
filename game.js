@@ -6512,7 +6512,7 @@ function startLobbyHeroAnim(){
   function drawFrame(now){
     if(!mp || !mp.classList.contains('show')){ lobbyAnimId = null; return; }
     lobbyAnimId = requestAnimationFrame(drawFrame);
-    const modalOpen = document.getElementById('shopModal')?.classList.contains('show') || document.getElementById('equipModal')?.classList.contains('show') || document.getElementById('forgeModal')?.classList.contains('show') || document.getElementById('pixModal')?.classList.contains('show') || document.getElementById('firstRechargeModal')?.classList.contains('show') || document.getElementById('myProfileModal')?.classList.contains('show');
+    const modalOpen = ['shopModal','equipModal','forgeModal','pixModal','firstRechargeModal','myProfileModal'].some(id => { const el = document.getElementById(id); return el && el.classList.contains('show') && el.offsetParent !== null; });
     if(modalOpen) return;
     try {
     const t = now * 0.001;
@@ -8811,10 +8811,7 @@ async function checkPixNow(){
   finally { activePix.checking = false; }
 }
 async function startPixCheckout(itemCode, label){
-  if(!PAYMENT_API_URL){
-    toast('Servidor de pagamento não configurado.', '#ff6b6b');
-    return;
-  }
+  /* PIX via /pix no mesmo domínio */
   document.getElementById('pixModalTitle').textContent = label || 'Escaneie o QR Code ou copie o código PIX';
   document.getElementById('pixQrBox').innerHTML = '<div style="padding:20px;text-align:center">⏳ Conectando ao servidor PIX...<br><span style="font-size:10px;color:#555">(Pode levar até 30s na 1ª vez)</span></div>';
   document.getElementById('pixCopyCode').value = '';
@@ -13507,4 +13504,14 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
     }
   }
   setInterval(syncButterflyAndFirstRecharge, 250);
+})();
+
+(function(){
+  if (window._lobbyAnimWatch) return;
+  window._lobbyAnimWatch = setInterval(() => {
+    const mp = document.getElementById('modePicker');
+    if (mp && mp.classList.contains('show') && !lobbyAnimId && typeof startLobbyHeroAnim === 'function') {
+      startLobbyHeroAnim();
+    }
+  }, 500);
 })();
