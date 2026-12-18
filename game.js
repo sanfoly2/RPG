@@ -1,5 +1,4 @@
-import * as Campaign3D from './src/campaign3d/index.js';
-if (typeof window !== 'undefined') window.CAMPAIGN_3D = Campaign3D;
+import('./src/campaign3d/index.js').then(m=>{window.CAMPAIGN_3D=m;}).catch(e=>console.warn('campaign3d:',e));
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
