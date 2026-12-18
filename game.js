@@ -8334,6 +8334,34 @@ function removeGemFromItem(refType, refKey, gemType){
   updateHUD();
 }
 function renderForge(){
+  setTimeout(() => {
+    const forge = document.getElementById('forgeModal');
+    if (!forge) return;
+    forge.querySelectorAll('button').forEach(btn => {
+      const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^(Vermelho|Branco|Amarelo|Roxo|Verde|Laranja)$/i.test(txt)) {
+        btn.style.display = 'none';
+      }
+    });
+    const activeBracket = (typeof forgeBracket !== 'undefined' && forgeBracket)
+      ? forgeBracket
+      : ((typeof save !== 'undefined' && save && save.level && typeof getBracketForLevel === 'function')
+        ? getBracketForLevel(save.level).id
+        : 'b1');
+    const cls = (typeof save !== 'undefined' && save && save.cls) || 'tank';
+    const slots = ['weapon', 'armor', 'ornament', 'helmet', 'necklace', 'ring'];
+    const cards = Array.from(forge.querySelectorAll('.forge-card, .shop-card, .event-card'));
+    if (cards.length >= 6 && typeof buildTierClassEquipSVG === 'function') {
+      slots.forEach((sl, i) => {
+        const iconHolder = cards[i].querySelector('svg, img');
+        if (iconHolder) {
+          const wrap = document.createElement('span');
+          wrap.innerHTML = buildTierClassEquipSVG(sl, cls, activeBracket, 36);
+          if (wrap.firstChild) iconHolder.replaceWith(wrap.firstChild);
+        }
+      });
+    }
+  }, 0);
   const fg = document.getElementById('forgeGold');
   if(fg) fg.textContent = (save.gold || 0).toLocaleString('pt-BR');
   const synthList = document.getElementById('forgeSynthList');
