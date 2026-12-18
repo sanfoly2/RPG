@@ -1868,9 +1868,9 @@ const WINGS = {};
 WINGS['hell_glb'] = {
   key: 'hell_glb',
   name: 'Asas Infernais',
-  cost: 1,
-  price: 1,
-  priceDiamonds: 1,
+  cost: 500,
+  price: 500,
+  priceDiamonds: 500,
   currency: 'diamonds',
   shop: true,
   rarity: 'red',
