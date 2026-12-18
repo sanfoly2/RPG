@@ -3,13 +3,16 @@ const HEADERS = {
   "Cache-Control": "no-store"
 };
 
+let schemaReady = false;
+let lastPruneAt = 0;
+
 async function ensureTables(db) {
-  await db.prepare(
-    "CREATE TABLE IF NOT EXISTS sanctuary_players (id TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)"
-  ).run();
-  await db.prepare(
-    "CREATE TABLE IF NOT EXISTS global_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL)"
-  ).run();
+  if (schemaReady) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS sanctuary_players (id TEXT PRIMARY KEY, data TEXT NOT NULL, ts INTEGER NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS global_chat (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL)")
+  ]);
+  schemaReady = true;
 }
 
 export async function onRequestPost({ request, env }) {
@@ -21,7 +24,6 @@ export async function onRequestPost({ request, env }) {
     }
     const now = Date.now();
     await ensureTables(env.DB);
-    await env.DB.prepare("DELETE FROM sanctuary_players WHERE ts < ?").bind(now - 15000).run();
 
     const entry = {
       id: playerId,
@@ -33,41 +35,37 @@ export async function onRequestPost({ request, env }) {
       equippedMount: b.equippedMount ? String(b.equippedMount) : null,
       equippedWing: b.equippedWing ? String(b.equippedWing) : null,
       gender: b.gender === "female" ? "female" : "male",
-      x: Number(b.x) || 0,
-      y: Number(b.y) || 0,
-      vx: Number(b.vx) || 0,
-      vy: Number(b.vy) || 0,
-      facing: Number(b.facing) || 0,
-      walkAnim: Number(b.walkAnim) || 0,
-      atkAnim: Number(b.atkAnim) || 0,
-      skillKey: String(b.skillKey || '').slice(0, 24),
-      skillSeq: Number(b.skillSeq) || 0,
+      x: Math.round(Number(b.x) || 0),
+      y: Math.round(Number(b.y) || 0),
+      vx: Math.round(Number(b.vx) || 0),
+      vy: Math.round(Number(b.vy) || 0),
+      facing: Number((Number(b.facing) || 0).toFixed(3)),
+      atkAnim: Number((Number(b.atkAnim) || 0).toFixed(2)),
       ts: now
     };
 
-    await env.DB.prepare(
-      "INSERT OR REPLACE INTO sanctuary_players (id, data, ts) VALUES (?, ?, ?)"
-    ).bind(playerId, JSON.stringify(entry), now).run();
+    const stmts = [
+      env.DB.prepare("INSERT OR REPLACE INTO sanctuary_players (id, data, ts) VALUES (?, ?, ?)").bind(playerId, JSON.stringify(entry), now),
+      env.DB.prepare("SELECT data FROM sanctuary_players WHERE id != ? AND ts >= ?").bind(playerId, now - 8000),
+      env.DB.prepare("SELECT name, text, ts FROM global_chat ORDER BY id DESC LIMIT 15")
+    ];
+    if (now - lastPruneAt > 5000) {
+      lastPruneAt = now;
+      stmts.push(env.DB.prepare("DELETE FROM sanctuary_players WHERE ts < ?").bind(now - 8000));
+    }
 
-    const { results: pRows } = await env.DB.prepare(
-      "SELECT data FROM sanctuary_players WHERE id != ? AND ts >= ?"
-    ).bind(playerId, now - 15000).all();
+    const batchRes = await env.DB.batch(stmts);
+    const pRows = (batchRes[1] && batchRes[1].results) || [];
+    const cRows = (batchRes[2] && batchRes[2].results) || [];
 
-    const others = (pRows || [])
+    const others = pRows
       .map((r) => {
-        try {
-          return JSON.parse(r.data);
-        } catch {
-          return null;
-        }
+        try { return JSON.parse(r.data); } catch { return null; }
       })
       .filter(Boolean);
 
     const clientChatTs = Number(b.chatTs) || 0;
-    const { results: cRows } = await env.DB.prepare(
-      "SELECT name, text, ts FROM global_chat ORDER BY id DESC LIMIT 15"
-    ).all();
-    const recentChat = (cRows || []).reverse();
+    const recentChat = cRows.slice().reverse();
     const latestChatTs = recentChat.length ? recentChat[recentChat.length - 1].ts : 0;
 
     return new Response(

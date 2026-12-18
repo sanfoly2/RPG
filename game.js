@@ -9187,8 +9187,7 @@ async function refreshOnlineData(){
     }
     const dl = await fetchJsonTimeout(PAYMENT_API_URL + '/online/duel-lobby');
     if(Array.isArray(dl.players)) onlineDuelPlayers = dl.players;
-    const ch = await fetchJsonTimeout('/online/chat');
-    if(Array.isArray(ch.messages)) onlineChatCache = ch.messages;
+    
   } catch(e){
     const merged = [me, ...FALLBACK_RIVALS.filter(r => r.id !== me.id)];
     onlineRankingCache = merged;
@@ -11026,8 +11025,6 @@ function startOnlineDuel(rival, matchId){
             facing: Number((state.player.facing || 0).toFixed(3)),
             walkAnim: Number((state.player.walkAnim || 0).toFixed(2)),
             atkAnim: Number((state.player.atkAnim || 0).toFixed(2)),
-            skillKey: String(state._mySkillKey || ''),
-            skillSeq: Number(state._mySkillSeq || 0),
             hp: Math.max(0, Math.round(state.player.hp)),
             maxHp: Math.round(state.player.maxHp),
             actions: out,
@@ -12513,15 +12510,15 @@ function startSanctuarySync(){
           const nowMs = Date.now();
           state.sanctuaryOthers = (res.others || []).map(op => {
             const old = prevMap.get(op.id);
-            const nx = (Number(op.x) || 0) + (Number(op.vx) || 0) * 0.045;
-            const ny = (Number(op.y) || 0) + (Number(op.vy) || 0) * 0.045;
+            const nx = Number(op.x) || 0;
+            const ny = Number(op.y) || 0;
             if(old && typeof old._sx === 'number'){
               op._fromX = old._sx;
               op._fromY = old._sy;
               op._sx = old._sx;
               op._sy = old._sy;
               const gap = nowMs - (old._recvAt || nowMs);
-              op._dur = Math.min(220, Math.max(85, gap || 105));
+              op._dur = Math.min(180, Math.max(110, gap || 140));
             } else {
               op._fromX = nx;
               op._fromY = ny;
@@ -12543,7 +12540,7 @@ function startSanctuarySync(){
           }
         }
       }
-      const wait = Math.max(55, 95 - (Date.now() - tStart));
+      const wait = Math.max(90, 140 - (Date.now() - tStart));
       sanctuarySyncTimer = setTimeout(doSync, wait);
     }).catch(() => {
       if(state.mode === 'sanctuary' && state.gameStarted){
@@ -12611,8 +12608,8 @@ function drawSingleSanctuaryOther(op){
   const targetCls = (cls === 'tank' || cls === 'warrior') ? 'warrior' : (cls === 'mage' ? 'mage' : 'archer');
   const facing = Number(op.facing) || 0;
   const speed = Math.hypot(Number(op.vx) || 0, Number(op.vy) || 0);
-  const moving = speed > 10 || (Number(op.walkAnim) || 0) > 0.05;
-  const atk = Number(op.atkAnim) || 0;
+  const stale = (Date.now() - (op._recvAt || 0)) > 260;
+  const moving = !stale && speed > 8;
   ctx2d.save();
   ctx2d.fillStyle = 'rgba(0,0,0,0.48)';
   ctx2d.beginPath();
@@ -12630,8 +12627,7 @@ function drawSingleSanctuaryOther(op){
         wingKey: op.equippedWing || null,
         isMounted: !!op.equippedMount,
         yaw: Math.PI * 0.5 - facing,
-        isMoving: moving,
-        atkAnim: atk
+        isMoving: moving
       });
       drew3d = true;
     } catch(_){}
@@ -12642,35 +12638,6 @@ function drawSingleSanctuaryOther(op){
     ctx2d.beginPath();
     ctx2d.arc(s.x, s.y - 4, 14, 0, Math.PI * 2);
     ctx2d.fill();
-  }
-  const nowMs = Date.now();
-  if(op.skillSeq && op.skillSeq !== op._seenSkillSeq){
-    op._seenSkillSeq = op.skillSeq;
-    op._skillFxUntil = nowMs + 650;
-  }
-  const fxColor = cls === 'archer' ? '#4ade80' : (cls === 'mage' ? '#c084fc' : '#38bdf8');
-  if(op._skillFxUntil && nowMs < op._skillFxUntil){
-    const p = 1 - (op._skillFxUntil - nowMs) / 650;
-    const rad = 22 + p * 68;
-    ctx2d.strokeStyle = fxColor;
-    ctx2d.globalAlpha = Math.max(0, 1 - p);
-    ctx2d.lineWidth = 5 * (1 - p) + 1.5;
-    ctx2d.beginPath();
-    ctx2d.arc(s.x, s.y - 2, rad, 0, Math.PI * 2);
-    ctx2d.stroke();
-    ctx2d.beginPath();
-    ctx2d.moveTo(s.x, s.y - 6);
-    ctx2d.lineTo(s.x + Math.cos(facing) * (rad + 24), s.y - 6 + Math.sin(facing) * (rad + 24));
-    ctx2d.stroke();
-    ctx2d.globalAlpha = 1;
-  } else if(atk > 0){
-    const ax = s.x + Math.cos(facing) * 28;
-    const ay = (s.y - 6) + Math.sin(facing) * 28;
-    ctx2d.strokeStyle = fxColor;
-    ctx2d.lineWidth = 3.5;
-    ctx2d.beginPath();
-    ctx2d.arc(ax, ay, 18, facing - 1.15, facing + 1.15);
-    ctx2d.stroke();
   }
   ctx2d.font = 'bold 11px system-ui';
   ctx2d.textAlign = 'center';
