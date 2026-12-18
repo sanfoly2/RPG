@@ -64,7 +64,17 @@ function findMixamoSpine(root) {
       fallback = obj;
     }
   });
-  return fallback;
+  if (fallback) return fallback;
+  let neckOrMesh = null;
+  root.traverse((obj) => {
+    if (neckOrMesh) return;
+    if (obj.isBone && /neck|head|shoulder|clavicle|root/i.test(obj.name || '')) {
+      neckOrMesh = obj;
+    } else if (obj.isSkinnedMesh && obj.skeleton && obj.skeleton.bones && obj.skeleton.bones.length) {
+      neckOrMesh = obj.skeleton.bones[Math.min(2, obj.skeleton.bones.length - 1)];
+    }
+  });
+  return neckOrMesh;
 }
 
 async function extractEmbeddedPngTexture() {
@@ -122,10 +132,12 @@ function prepareOriginalMaterials(model, embeddedTex) {
 }
 
 function attachToSpine(spine) {
-  if (!wingTemplate || !spine || spine.userData.__wingsAttached) return;
+  if (!wingTemplate || !spine) return;
+  if (spine.userData.__wingsAttached && spine.children.some((c) => c.userData && c.userData.__isModasWing)) return;
   spine.userData.__wingsAttached = true;
 
   const wrapper = new THREE.Group();
+  wrapper.userData.__isModasWing = true;
   const pivot = new THREE.Group();
   pivot.add(wingTemplate.clone(true));
   wrapper.add(pivot);
