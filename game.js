@@ -671,9 +671,8 @@ function _pickCampaign3DBossIndex() {
     const fl = Number((state && (state.towerFloor || state.floor)) || 1);
     return Math.min(7, Math.max(0, fl - 1));
   }
-  const lv = Number((typeof save !== "undefined" && save && (save.level || save.lv)) || (typeof state !== "undefined" && state && state.player && state.player.level) || 1);
-  if (lv <= 20) return 0;
-  return Math.min(7, Math.floor((lv - 1) / 10));
+  const ph = Number((typeof state !== "undefined" && state && (state.phase || state.stage)) || 5);
+  return (Math.max(1, Math.floor(ph / 5)) - 1) % 8;
 }
 if (!e._c3dAttached && window._c3dMeshCache) {
     const isBossUnit = Boolean(e.boss || e.isBoss || e.dailyBoss || e.tier === "boss" || e.kind === "boss" || e.type === "boss" || Number(e.maxHp) >= 50000 || (typeof state !== "undefined" && state && state.mode === "dailyBoss") || /CHEF[ÃA]O|BOSS/i.test(String(e.name || "")) || (e.slug && String(e.slug).startsWith("boss_")));
