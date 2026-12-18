@@ -160,8 +160,47 @@ function syncCards() {
 }
 
 const sc = new THREE.Vector3();
+const wp = new THREE.Vector3();
+const wq = new THREE.Quaternion();
+const off = new THREE.Vector3();
 function tick(now) {
   requestAnimationFrame(tick);
+  syncCards();
+  if (wingTemplate) pending.forEach((o) => {
+    const sp = o.parent && !o.userData.__wingChecked && findSpine(o);
+    if (!o.parent || sp) pending.delete(o);
+    if (!sp) return;
+    o.userData.__wingChecked = true;
+    const wrapper = new THREE.Group(), pivot = new THREE.Group();
+    wrapper.userData.__isModasWing = true;
+    pivot.add(wingTemplate.clone(true));
+    wrapper.add(pivot);
+    o.parent.add(wrapper);
+    rigs.push({ hero: o, host: o.parent, spine: sp, wrapper, pivot });
+  });
+  const fit = FITS[detectClass()], t = (now || 0) * 0.001;
+  rigs.forEach((r) => {
+    r.wrapper.visible = owned && equipped && Boolean(r.hero.parent) && r.hero.visible;
+    if (!r.wrapper.visible) return;
+    r.spine.getWorldScale(sc);
+    const inv = 1 / (sc.y || 1);
+    const unit = (sc.y || 1) * inv;
+    r.spine.getWorldPosition(wp);
+    r.hero.getWorldQuaternion(wq);
+    off.set(0, fit.y * unit, fit.z * unit).applyQuaternion(wq);
+    r.host.worldToLocal(wp.add(off));
+    r.wrapper.position.copy(wp);
+    r.wrapper.scale.setScalar(fit.scale * unit);
+    r.wrapper.quaternion.copy(wq);
+    r.wrapper.rotateY(Math.PI);
+    r.wrapper.rotateX(fit.rotX);
+    r.pivot.rotation.y = Math.sin(t * 3.8) * 0.1;
+    r.pivot.position.y = Math.sin(t * 2.4) * 0.035;
+  });
+}
+
+initAssets();
+requestAnimationFrame(tick);
   syncCards();
   if (wingTemplate) pending.forEach((o) => {
     const sp = o.parent && !o.userData.__wingChecked && findSpine(o);
