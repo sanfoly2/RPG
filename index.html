@@ -53,6 +53,22 @@
   }
 }
 </style>
+<style id="splashRotateFix">
+@media (orientation: portrait){
+  #splash{
+    position:fixed!important;
+    top:0!important;
+    left:100vw!important;
+    width:100vh!important;
+    height:100vw!important;
+    right:auto!important;
+    bottom:auto!important;
+    transform:rotate(90deg)!important;
+    transform-origin:top left!important;
+    transition:none!important;
+  }
+}
+</style>
 </head>
 <body class="loading">
 <div id="pingHudBadge">📶 -- ms</div>
@@ -814,7 +830,7 @@
 
   <div id="splash">
     <div class="company">FOLY GAMES</div>
-    <div class="tagline" id="splashTagline">APRESENTA</div>
+    <div class="tagline" id="splashTagline"></div>
     <div class="load-wrap">
       <div class="load-track"><div class="load-fill" id="splashBar"></div></div>
       <div class="load-txt" id="splashLoadTxt">Carregando... 0%</div>
@@ -822,6 +838,6 @@
   </div>
 </div>
 
-<script type="module" src="./game.js?v=105"></script>
+<script type="module" src="./game.js?v=106"></script>
 </html>
 ```
