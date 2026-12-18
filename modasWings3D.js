@@ -1,3 +1,27 @@
+
+// __rotatedTouchScroll
+function bindRotatedScroll(id) {
+  const el = document.getElementById(id);
+  if (!el || el.dataset.rotScroll === '1') return;
+  el.dataset.rotScroll = '1';
+  let sx = 0, sy = 0, startTop = 0, active = false;
+  el.addEventListener('touchstart', (e) => {
+    if (!e.touches || !e.touches[0]) return;
+    active = true;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    startTop = el.scrollTop;
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (!active || !e.touches || !e.touches[0]) return;
+    const dx = e.touches[0].clientX - sx;
+    const dy = e.touches[0].clientY - sy;
+    const delta = Math.abs(dx) > Math.abs(dy) ? dx : -dy;
+    el.scrollTop = startTop + delta;
+  }, { passive: true });
+  el.addEventListener('touchend', () => { active = false; }, { passive: true });
+}
+
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -272,6 +296,8 @@ function tick(now) {
     if (window.archerPreview3d.actors) Object.values(window.archerPreview3d.actors).forEach(wrapInst);
   }
   patchOfficialThumbs();
+  bindRotatedScroll("qswList");
+  bindRotatedScroll("wingShopList");
   const t = (now || 0) * 0.001;
   activeRigs.forEach((r, inst) => {
     if (inst._wantButterflyGlb && !r.wrapper.visible) mountOnInst(inst, true);
