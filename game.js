@@ -4229,7 +4229,7 @@ function spawnTraps(phase){
     state.traps.push({ x: c.x, y: c.y, r: 45, dmg: 8 + phase * 1.8, hitCd: 0, seed: Math.random()*10 });
   }
 }
-function startPhase(phase){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
+function startPhase(phase){ if(typeof state !== 'undefined' && state && state.player){ state.player.x = 0; state.player.y = 0; state.player.vx = 0; state.player.vy = 0; } if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
   try {
     if (!archer3d.ready && !archer3d.failed) initArcher3D();
     if (archer3d.ready && archer3d.archer && state.player) {
@@ -7006,7 +7006,7 @@ function openTowerModal(){
   switchTowerTab('floors');
   openModal('towerModal');
 }
-function startTowerFloor(){ if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
+function startTowerFloor(){ if(typeof state !== 'undefined' && state && state.player){ state.player.x = 0; state.player.y = 0; state.player.vx = 0; state.player.vy = 0; } if(typeof state !== 'undefined' && state && state.player) state.player.cooldowns = {};
   clearBattle3DScene();
   closeModal('towerModal');
   closeModal('modePicker');
