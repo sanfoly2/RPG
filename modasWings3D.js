@@ -103,11 +103,23 @@ async function initAssets() {
       const bv = json.bufferViews[img.bufferView];
       const bytes = new Uint8Array(buf, 28 + len + (bv.byteOffset || 0), bv.byteLength);
       thumbUrl = URL.createObjectURL(new Blob([bytes], { type: img.mimeType || 'image/png' }));
-      tex = await new Promise((res) => new THREE.TextureLoader().load(thumbUrl, (t) => {
-        t.flipY = false;
-        t.colorSpace = THREE.SRGBColorSpace;
-        res(t);
-      }, undefined, () => res(null)));
+      const bmp = await createImageBitmap(new Blob([bytes], { type: img.mimeType || 'image/png' }));
+      const cv = document.createElement('canvas');
+      cv.width = bmp.width;
+      cv.height = bmp.height;
+      const cx = cv.getContext('2d');
+      cx.clearRect(0, 0, cv.width, cv.height);
+      cx.drawImage(bmp, 0, 0);
+      const id = cx.getImageData(0, 0, cv.width, cv.height);
+      const px = id.data;
+      for (let i = 0; i < px.length; i += 4) {
+        if (px[i + 3] < 40) px[i + 3] = 0;
+      }
+      cx.putImageData(id, 0, 0);
+      tex = new THREE.CanvasTexture(cv);
+      tex.flipY = false;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
     }
     const loader = new GLTFLoader();
     if (MeshoptDecoder && loader.setMeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
