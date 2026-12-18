@@ -2302,6 +2302,17 @@ function attrGemSVG(type, size=14){
 }
 
 function equipSprite(slot, tier, clsOverride, bracketIdx){
+  const _bIds = ['b1','b20','b30','b40','b50','b60','b70','b80'];
+  const _resolvedIdx = (typeof bracketIdx === 'number' && bracketIdx >= 0)
+    ? Math.min(7, bracketIdx)
+    : ((typeof shopBracketIdx === 'number' && shopBracketIdx >= 0)
+      ? Math.min(7, shopBracketIdx)
+      : 0);
+  const _bId = _bIds[_resolvedIdx] || 'b1';
+  const _cls = clsOverride || (typeof save !== 'undefined' && save && save.cls) || 'tank';
+  if (typeof buildTierClassEquipSVG === 'function') {
+    return buildTierClassEquipSVG(slot, _cls, _bId, 48);
+  }
   const t = TIERS[tier] || TIERS.white;
   const c1 = t.colorLight, c2 = t.color, c3 = t.colorDark;
   const cls = clsOverride || save.cls || 'tank';
@@ -7777,6 +7788,21 @@ function unequipMount(){
   toast('Você desmontou', '#ffd54f');
 }
 function renderShop(){
+  try {
+    if (typeof shopTier !== 'undefined') shopTier = 'red';
+    if (typeof selectedTier !== 'undefined') selectedTier = 'red';
+    if (typeof currentTier !== 'undefined') currentTier = 'red';
+  } catch(_){}
+  setTimeout(() => {
+    const shop = document.getElementById('shopModal');
+    if (!shop) return;
+    shop.querySelectorAll('button').forEach(btn => {
+      const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^(Vermelho|Branco|Amarelo|Roxo|Verde|Laranja)$/i.test(txt)) {
+        btn.style.display = 'none';
+      }
+    });
+  }, 0);
   const gemBal = document.getElementById('gemBalance');
   if(gemBal) gemBal.innerHTML = `<span class="gem-badge">${stoneDiamond('white',13)}${save.gems.white}</span><span class="gem-badge">${stoneDiamond('green',13)}${save.gems.green}</span><span class="gem-badge">${stoneDiamond('yellow',13)}${save.gems.yellow}</span><span class="gem-badge">${stoneDiamond('red',13)}${save.gems.red}</span>`;
   const bTabs = document.getElementById('bracketTabs');
