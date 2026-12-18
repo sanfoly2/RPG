@@ -6090,7 +6090,7 @@ document.getElementById('confirmCharBtn').addEventListener('click', async () => 
   if(!save.createdAt) save.createdAt = Date.now();
   persist(); syncCloudSave(true); Audio.sfx.click();
   try {
-    fetchJsonTimeout(PAYMENT_API_URL + '/online/sync', {
+    fetchJsonTimeout('/online/sync', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(getMyOnlineProfile())
     }).catch(()=>{});
   } catch(e){}
@@ -9150,7 +9150,7 @@ function scheduleOnlineRankSync(){
 function syncOnlineProfile(){
   try {
     if(!save || !save.cls) return;
-    fetchJsonTimeout(PAYMENT_API_URL + '/online/sync', {
+    fetchJsonTimeout('/online/sync', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify(getMyOnlineProfile())
@@ -9177,10 +9177,10 @@ async function refreshOnlineData(){
   const me = getMyOnlineProfile();
   let serverOnline = false;
   try {
-    await fetchJsonTimeout(PAYMENT_API_URL + '/online/sync', {
+    await fetchJsonTimeout('/online/sync', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(me)
     });
-    const rk = await fetchJsonTimeout(PAYMENT_API_URL + '/online/ranking');
+    const rk = await fetchJsonTimeout('/online/ranking');
     if(Array.isArray(rk.players) && rk.players.length > 0){
       onlineRankingCache = rk.players;
       serverOnline = true;
@@ -9189,7 +9189,7 @@ async function refreshOnlineData(){
     if(Array.isArray(dl.players)) onlineDuelPlayers = dl.players;
     
   } catch(e){
-    const merged = [me, ...FALLBACK_RIVALS.filter(r => r.id !== me.id)];
+    const merged = [me];
     onlineRankingCache = merged;
     onlineDuelPlayers = inDuelLobby ? [me] : [];
   }
@@ -9208,9 +9208,9 @@ let onlineRankingMode = 'power';
 function sortOnlineRankingCache(){
   onlineRankingCache.sort((a,b) => {
     if(onlineRankingMode === 'level'){
-      return ((b.level || 1) - (a.level || 1)) || ((b.xp || 0) - (a.xp || 0)) || ((b.power || 0) - (a.power || 0));
+      return ((b.level || 1) - (a.level || 1)) || ((b.power || 0) - (a.power || 0)) || ((b.xp || 0) - (a.xp || 0));
     }
-    return ((b.power || 0) - (a.power || 0)) || ((b.duelWins || 0) - (a.duelWins || 0));
+    return ((b.power || 0) - (a.power || 0)) || ((b.level || 1) - (a.level || 1)) || ((b.duelWins || 0) - (a.duelWins || 0));
   });
 }
 function switchRankingMode(mode){
@@ -9236,17 +9236,24 @@ function switchRankingMode(mode){
 function renderOnlineRanking(){
   const list = document.getElementById('onlineRankingList');
   if(!list) return;
+  const me = getMyOnlineProfile();
+  const meId = me.id;
+  const map = new Map();
+  for(const pl of (onlineRankingCache || [])){
+    if(pl && pl.id) map.set(pl.id, pl);
+  }
+  if(meId && !map.has(meId)) map.set(meId, me);
+  onlineRankingCache = Array.from(map.values());
   sortOnlineRankingCache();
-  const meId = getMyOnlineProfile().id;
   list.innerHTML = '';
-  onlineRankingCache.forEach((pl, idx) => {
+
+  const buildCard = (pl, rankNum) => {
     const isMe = pl.id === meId;
-    const rankNum = idx + 1;
-    const medal = rankNum === 1 ? '🥇 ' : rankNum === 2 ? '🥈 ' : rankNum === 3 ? '🥉 ' : '';
+    const medal = rankNum === 1 ? '🥇 ' : rankNum == 2 ? '🥈 ' : rankNum === 3 ? '🥉 ' : '';
     const safeName = String(pl.name || 'Herói').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const safeId = String(pl.id || 'sem_id').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const statLine = onlineRankingMode === 'level'
-      ? `⭐ Nível: ${pl.level || 1} &nbsp;•&nbsp; ✨ EXP: ${(pl.xp || 0).toLocaleString('pt-BR')} &nbsp;•&nbsp; ⚡ ${(pl.power || 0).toLocaleString('pt-BR')}`
+      ? `⭐ Nível: ${pl.level || 1} &nbsp;•&nbsp; ⚡ ${(pl.power || 0).toLocaleString('pt-BR')} &nbsp;•&nbsp; ✨ EXP: ${(pl.xp || 0).toLocaleString('pt-BR')}`
       : `⚡ Poder: ${(pl.power || 0).toLocaleString('pt-BR')} &nbsp;•&nbsp; ⭐ Nv.${pl.level || 1} &nbsp;•&nbsp; 🏆 Vitórias: ${pl.duelWins || 0}`;
     const card = document.createElement('div');
     card.className = 'event-card' + (isMe ? ' ready' : '');
@@ -9257,14 +9264,26 @@ function renderOnlineRanking(){
         <div style="font-size:11px;color:#7ce8ff;font-weight:800;margin-top:3px">${statLine}</div>
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
-        <span style="font-size:10.5px;color:${isMe ? '#ffd740' : '#94a3b8'};font-weight:800">${isMe ? 'Seu Perfil' : '#' + rankNum + ' Mundial'}</span>
+        <span style="font-size:10.5px;color:${isMe ? '#ffd740' : '#94a3b8'};font-weight:800">${isMe ? '#' + rankNum + ' • Você' : '#' + rankNum + ' Mundial'}</span>
         <div style="display:flex;gap:4px">
           <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px;border-color:#38bdf8;color:#7ce8ff" onclick="openPlayerProfile('${escapeHtml(pl.id)}')">👤 Perfil</button>
           <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px" onclick="copyPlayerId('${escapeHtml(pl.id)}')">📋 ID</button>
         </div>
       </div>`;
-    list.appendChild(card);
-  });
+    return card;
+  };
+
+  const top10 = onlineRankingCache.slice(0, 10);
+  top10.forEach((pl, idx) => list.appendChild(buildCard(pl, idx + 1)));
+
+  const myIdx = onlineRankingCache.findIndex(pl => pl.id === meId);
+  if(myIdx >= 10){
+    const sep = document.createElement('div');
+    sep.style.cssText = 'text-align:center;font-size:11px;font-weight:800;color:#ffd740;margin:8px 0 4px';
+    sep.textContent = `Sua posição atual no ranking: #${myIdx + 1}`;
+    list.appendChild(sep);
+    list.appendChild(buildCard(onlineRankingCache[myIdx], myIdx + 1));
+  }
 }
 
 function copyPlayerId(id){
@@ -9569,7 +9588,7 @@ async function pollOnlineDuel(){
   const me = getMyOnlineProfile();
   try {
     if(inDuelLobby){
-      await fetchJsonTimeout(PAYMENT_API_URL + '/online/sync', {
+      await fetchJsonTimeout('/online/sync', {
         method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(me)
       }, 2500);
       const dl = await fetchJsonTimeout(PAYMENT_API_URL + '/online/duel-lobby', {}, 2500);
@@ -11130,7 +11149,7 @@ function finishOnlineDuel(rival){
   persist();
   syncCloudSave(true);
   try {
-    fetchJsonTimeout(PAYMENT_API_URL + '/online/sync', {
+    fetchJsonTimeout('/online/sync', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(getMyOnlineProfile())
     }).catch(()=>{});
   } catch(e){}
