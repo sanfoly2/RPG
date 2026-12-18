@@ -3449,6 +3449,11 @@ function getAbilityAimMeta(id){
     default:          return { kind:'line',  range:260, radius:60,  color:'#7ce8ff' };
   }
 }
+function spawn3DWShieldVFX(o){if(!archer3d||!archer3d.scene)return;const g=new THREE.Group(),dg=new THREE.SphereGeometry(1.18,20,14),dm=new THREE.MeshStandardMaterial({color:0xfde047,emissive:0xf59e0b,emissiveIntensity:1.15,transparent:true,opacity:.28,depthWrite:false}),rg=new THREE.TorusGeometry(1.22,.055,10,28),rm=new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false}),d=new THREE.Mesh(dg,dm),r=new THREE.Mesh(rg,rm);d.position.y=.95;r.rotation.x=Math.PI/2;r.position.y=.92;g.add(d,r);archer3d.scene.add(g);const t0=performance.now();(function s(){const e=performance.now()-t0;if(e>=4500||!o||o.hp<=0){archer3d.scene.remove(g);dg.dispose();rg.dispose();dm.dispose();rm.dispose();return;}const p=world2Dto3D(o.x,o.y);if(p)g.position.set(p.wx,0,p.wz);r.rotation.z=e*.004;requestAnimationFrame(s);})();}
+function spawn3DWPullVFX(o){if(!archer3d||!archer3d.scene)return;const g=new THREE.Group(),rg=new THREE.TorusGeometry(3.2,.06,10,36),rm=new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false}),bg=new THREE.BoxGeometry(.14,.04,1.35),bm=new THREE.MeshStandardMaterial({color:0xe0f2fe,emissive:0x0ea5e9,emissiveIntensity:1.35,transparent:true,opacity:.9,depthWrite:false}),ring=new THREE.Mesh(rg,rm);ring.rotation.x=Math.PI/2;ring.position.y=.28;g.add(ring);const bs=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(bg,bm);m.position.y=.75;g.add(m);bs.push({m,a:Math.PI*2*i/6});}archer3d.scene.add(g);const t0=performance.now();(function s(){const t=(performance.now()-t0)/1100;if(t>=1||!o||o.hp<=0){archer3d.scene.remove(g);rg.dispose();bg.dispose();rm.dispose();bm.dispose();return;}const p=world2Dto3D(o.x,o.y);if(p)g.position.set(p.wx,0,p.wz);const rad=3.2*(1-t*.78);ring.scale.setScalar(Math.max(.2,1-t*.78));bs.forEach(b=>{const a=b.a+t*Math.PI*5;b.m.position.set(Math.cos(a)*rad,.75,Math.sin(a)*rad);b.m.rotation.y=-a;});requestAnimationFrame(s);})();}
+function spawn3DWUltSwordVFX(x,y){if(!archer3d||!archer3d.scene)return;const p=world2Dto3D(x,y);if(!p)return;const g=new THREE.Group();g.position.set(p.wx,0,p.wz);const zg=new THREE.RingGeometry(.4,2.5,32),zm=new THREE.MeshBasicMaterial({color:0xf59e0b,side:THREE.DoubleSide,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}),z=new THREE.Mesh(zg,zm);z.rotation.x=-Math.PI/2;z.position.y=.08;const sw=new THREE.Group(),bg=new THREE.BoxGeometry(.42,4.4,.14),tg=new THREE.ConeGeometry(.3,.9,4),gg=new THREE.BoxGeometry(1.5,.22,.28),bm=new THREE.MeshStandardMaterial({color:0xfef3c7,emissive:0xf59e0b,emissiveIntensity:1.5}),bl=new THREE.Mesh(bg,bm),tp=new THREE.Mesh(tg,bm),gd=new THREE.Mesh(gg,bm);bl.position.y=2.6;tp.rotation.x=Math.PI;gd.position.y=4.85;sw.add(bl,tp,gd);sw.position.y=11.5;g.add(z,sw);archer3d.scene.add(g);const t0=performance.now();(function s(){const t=(performance.now()-t0)/1350;if(t>=1){archer3d.scene.remove(g);zg.dispose();bg.dispose();tg.dispose();gg.dispose();zm.dispose();bm.dispose();return;}if(t<.28){const k=t/.28;sw.position.y=11.5*(1-k*k);}else{sw.position.y=0;zm.opacity=.55*(1-(t-.28)/.72);}requestAnimationFrame(s);})();}
+/* balanceSyncV1 */
+(function(){if(typeof CLASSES==="undefined"||!CLASSES||!CLASSES.archer)return;const b=Math.round(CLASSES.archer.dmg*1.12);Object.keys(CLASSES).forEach(k=>{if(CLASSES[k]&&typeof CLASSES[k].dmg==="number")CLASSES[k].dmg=b;});})();
 function castAbility(entity, id, targetEnemy, aimOverride){
   if(!entity || entity.hp <= 0) return false;
   if((state.mode === 'brawl' || state.mode === 'duel') && (state.arenaGathering || state.arenaCountdown > 0)) return false;
@@ -3576,7 +3581,8 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       entity.stun = 0;
       floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
       spawnSkillVFX3D('wshield', entity.x, entity.y, 0, 3.0, 0.95, entity);
-      break;
+      if(use3D)spawn3DWShieldVFX(entity);
+        break;
     }
     case 'wpull': {
       let pulled = 0;
@@ -3596,14 +3602,16 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       });
       spawnSkillVFX3D('wpull', entity.x, entity.y, ang, 0.65, 1.9);
       if(pulled > 0) floatText(entity.x, entity.y - 34, '🧲 ATRAÇÃO!', '#38bdf8');
-      break;
+      if(use3D)spawn3DWPullVFX(entity);
+        break;
     }
     case 'wult': {
+        const dWU=hasAim?(60+220*aimDistRatio):200;if(use3D)spawn3DWUltSwordVFX(t?t.x:entity.x+Math.cos(ang)*dWU,t?t.y:entity.y+Math.sin(ang)*dWU);
       const dUlt = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(240, dist(entity, t)) : 130);
       const tx = t ? t.x : entity.x + Math.cos(ang) * dUlt;
       const ty = t ? t.y : entity.y + Math.sin(ang) * dUlt;
       if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-      state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg*6.8, radius:195, hit:false, owner:entity});
+      state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg * 10.88 /* wultBoost */, radius:195, hit:false, owner:entity});
       if (archer3d.ready && !archer3d.failed) spawn3DFallingSwordVFX(tx, ty);
       break;
     }
