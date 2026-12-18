@@ -13433,16 +13433,78 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
 })();
 
 
+
 (function(){
-  function syncFirstRechargePreview(){
-    const modal = document.getElementById('firstRechargeModal');
-    if(!modal || typeof wingSprite !== 'function') return;
-    modal.querySelectorAll('img').forEach(img => {
-      const wrap = document.createElement('span');
-      wrap.style.cssText = 'display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;';
-      wrap.innerHTML = wingSprite('butterfly_glb');
-      img.replaceWith(wrap);
-    });
+  function hasButterflyWing(){
+    if(typeof save === 'undefined' || !save) return false;
+    return !!(
+      save.firstRechargeClaimed ||
+      save.equippedWing === 'butterfly_glb' ||
+      (Array.isArray(save.ownedWings) && save.ownedWings.includes('butterfly_glb')) ||
+      (Array.isArray(save.wings) && save.wings.includes('butterfly_glb')) ||
+      (save.unlockedWings && save.unlockedWings['butterfly_glb'])
+    );
   }
-  setInterval(syncFirstRechargePreview, 400);
+
+  function syncButterflyAndFirstRecharge(){
+    const owned = hasButterflyWing();
+    const shop = document.getElementById('shopModal');
+    let capturedMediaHtml = window._butterflyShopMediaHtml || '';
+    if(shop){
+      shop.querySelectorAll('.shop-card, .event-card, .wing-card, [class*="card"]').forEach(card => {
+        const txt = card.textContent || '';
+        if(/Asa de Borboleta/i.test(txt) && txt.length < 260){
+          const media = card.querySelector('img, canvas, svg');
+          if(media && !capturedMediaHtml){
+            if(media.tagName === 'IMG' && media.src){
+              capturedMediaHtml = '<img src="' + media.src + '" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;display:block;margin:0 auto;">';
+            } else if(media.tagName === 'CANVAS'){
+              try {
+                const url = media.toDataURL();
+                if(url && url.length > 64){
+                  capturedMediaHtml = '<img src="' + url + '" alt="Asa de Borboleta" style="width:92px;height:92px;object-fit:contain;display:block;margin:0 auto;">';
+                }
+              } catch(_){}
+            } else {
+              capturedMediaHtml = media.outerHTML;
+            }
+            window._butterflyShopMediaHtml = capturedMediaHtml;
+          }
+          if(!owned){
+            card.style.setProperty('display', 'none', 'important');
+          } else {
+            card.style.removeProperty('display');
+          }
+        }
+      });
+    }
+
+    const modal = document.getElementById('firstRechargeModal');
+    if(modal){
+      const box = modal.querySelector('.fr-preview, .fr-art, .fr-media, .fr-hero-box')
+        || (modal.querySelector('img, span, svg') && modal.querySelector('img, span, svg').parentElement);
+      if(box && box.getAttribute('data-bf-ready') !== (capturedMediaHtml ? 'img' : 'svg')){
+        box.style.cssText = 'display:flex;align-items:center;justify-content:center;min-height:108px;padding:8px;';
+        if(capturedMediaHtml){
+          box.innerHTML = capturedMediaHtml;
+          box.setAttribute('data-bf-ready', 'img');
+        } else if(typeof wingSprite === 'function'){
+          box.innerHTML = '<div style="width:92px;height:92px;display:flex;align-items:center;justify-content:center">' + wingSprite('butterfly_glb') + '</div>';
+          box.setAttribute('data-bf-ready', 'svg');
+        }
+      }
+      if(!modal.querySelector('[onclick*="FirstRecharge"], [onclick*="firstRecharge"], .fr-buy-btn') && typeof buyFirstRecharge === 'function'){
+        const act = modal.querySelector('.action-row');
+        if(act){
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-primary fr-buy-btn';
+          b.textContent = 'PAGAR R$ 15,99 VIA PIX';
+          b.onclick = () => buyFirstRecharge();
+          act.insertBefore(b, act.firstChild);
+        }
+      }
+    }
+  }
+  setInterval(syncButterflyAndFirstRecharge, 250);
 })();
