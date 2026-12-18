@@ -1541,7 +1541,7 @@ export function createArcher(options = {}) {
           const box = new THREE.Box3().setFromObject(m);
           const sz = box.getSize(new THREE.Vector3());
           const ct = box.getCenter(new THREE.Vector3());
-          const k = 1.45 / (Math.max(sz.x, sz.y, sz.z) || 1);
+          const k = 1.65 / (Math.max(sz.x, sz.y, sz.z) || 1);
           m.scale.setScalar(k);
           m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
           m.traverse((c) => {
@@ -1557,6 +1557,8 @@ export function createArcher(options = {}) {
           }
           _hellGlbGroup = new THREE.Group();
           _hellGlbGroup.name = 'hellGlbNode';
+          const _clsInit = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
+          _hellGlbGroup.position.set(0, _clsInit.includes('warr') ? 0.24 : 0.08, -0.04);
           _hellGlbGroup.add(m);
           wingsGroup.add(_hellGlbGroup);
           if (currentWing && currentWing.key === 'hell_glb') {

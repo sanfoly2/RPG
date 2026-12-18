@@ -16,14 +16,31 @@ let hellThumbUrl = '';
 (async () => {
   try {
     const buf = await (await fetch('./assets/modas/hell_wings.glb')).arrayBuffer();
-    const len = new DataView(buf).getUint32(12, true);
-    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, len)));
-    const img = (json.images || [])[0];
-    if (img && img.bufferView !== undefined) {
-      const bv = json.bufferViews[img.bufferView];
-      const bytes = new Uint8Array(buf, 28 + len + (bv.byteOffset || 0), bv.byteLength);
-      hellThumbUrl = URL.createObjectURL(new Blob([bytes], { type: img.mimeType || 'image/png' }));
-    }
+    const loader = new GLTFLoader();
+    if (MeshoptDecoder && loader.setMeshoptDecoder) loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.parse(buf, '', (gltf) => {
+      const m = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+      if (!m) return;
+      const box = new THREE.Box3().setFromObject(m);
+      const sz = box.getSize(new THREE.Vector3());
+      const ct = box.getCenter(new THREE.Vector3());
+      const k = 1.6 / (Math.max(sz.x, sz.y, sz.z) || 1);
+      m.scale.setScalar(k);
+      m.position.set(-ct.x * k, -ct.y * k, -ct.z * k);
+      const sc = new THREE.Scene();
+      sc.add(new THREE.AmbientLight(0xffffff, 1.4));
+      const dl = new THREE.DirectionalLight(0xffedd5, 1.2);
+      dl.position.set(1, 2, 3);
+      sc.add(dl);
+      sc.add(m);
+      const cam = new THREE.PerspectiveCamera(35, 1, 0.1, 20);
+      cam.position.set(0, 0, 2.7);
+      const rr = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+      rr.setSize(128, 128);
+      rr.render(sc, cam);
+      hellThumbUrl = rr.domElement.toDataURL('image/png');
+      rr.dispose();
+    });
   } catch (_) {}
 })();
 
@@ -198,7 +215,7 @@ function patchOfficialThumbs() {
   document.querySelectorAll('#wingShopList .shop-card, #qswList > *').forEach((card) => {
     if (card.textContent && card.textContent.includes('Asas Infernais') && hellThumbUrl) {
       const swH = card.querySelector('.swatch');
-      if (swH && !swH.querySelector('img')) {
+      const _oldH = swH && swH.querySelector("img"); if (swH && (!_oldH || _oldH.src !== hellThumbUrl)) {
         swH.innerHTML = '<img src="' + hellThumbUrl + '" alt="Asas Infernais" style="width:48px;height:48px;object-fit:contain">';
       }
       return;

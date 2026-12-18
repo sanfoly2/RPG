@@ -54,6 +54,16 @@
 }
 #sanctuaryChatHud{position:fixed!important;left:58px!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center center!important;width:min(46vh,290px)!important;max-width:46vh!important;font-size:11px!important;opacity:0.78!important;background:rgba(15,23,42,0.58)!important;backdrop-filter:blur(4px)!important;z-index:9999!important;pointer-events:auto!important;}#sanctuaryChatToggleBtn{pointer-events:auto!important;touch-action:manipulation;}#sanctuaryChatHud.sanctuary-hidden{width:auto!important;left:36px!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(90deg)!important;opacity:0.72!important;}#sanctuaryChatHud.sanctuary-hidden #sanctuaryChatBody{display:none!important;}</style>
 <style id="splashClean">#splash .brand,#splash .logo,#splash h1,#splashTagline{display:none!important;}</style>
+<style id="__wingsScrollFix">
+#qswList, #wingShopList {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  max-height: 58vh !important;
+  -webkit-overflow-scrolling: touch !important;
+  touch-action: pan-y !important;
+  padding-bottom: 18px !important;
+}
+</style>
 </head>
 <body class="loading">
 <div id="pingHudBadge">📶 -- ms</div>
