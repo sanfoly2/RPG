@@ -8852,7 +8852,7 @@ function openFirstRecharge(){
   if(save.firstRechargeClaimed){ toast('Você já resgatou a Primeira Recarga!', '#ffd54f'); return; }
   const prev = document.getElementById('frSkinPreview');
   if(prev && window._butterflyThumbUrl){
-    prev.innerHTML = '<img src="' + window._butterflyThumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:88px;height:88px;object-fit:contain;object-position:center;border-radius:10px;display:block;margin:0 auto;transform:translateY(-6px)">';
+    prev.innerHTML = '<img src="' + window._butterflyThumbUrl + '" data-thumb-ok="1" alt="Asa de Borboleta" style="width:96px;height:96px;object-fit:contain;object-position:center;border-radius:10px;display:block;margin:0 auto">';
     prev.setAttribute('data-bf-ready', 'thumb');
   }
   openModal('firstRechargeModal');
