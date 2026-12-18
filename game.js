@@ -1251,10 +1251,6 @@ function removeProjectile3DMesh(pr) {
 function attach3DArrowToProjectile(pr, isMulti) {
   if (!pr || !archer3d.ready || !archer3d.scene) return;
 
-  if (typeof save !== 'undefined' && save && save.cls === 'mage') {
-    attach3DFireballToProjectile(pr);
-    return;
-  }
 
   const mesh = build3DArrowGroup(isMulti);
   const pos2d = world2Dto3D(pr.x, pr.y);
@@ -1365,9 +1361,7 @@ function triggerArcher3DAttack(ang, isMulti) {
   }
   const skillType = isMulti ? 'multiShot' : 'basic';
   archer3d.archer.triggerAttack((origin) => {
-    if (typeof save === 'undefined' || !save || save.cls !== 'mage') {
-      spawn3DMuzzleBurst(origin, isMulti);
-    }
+    spawn3DMuzzleBurst(origin, isMulti);
   }, skillType);
 }
 
