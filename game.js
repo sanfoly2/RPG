@@ -2613,7 +2613,7 @@ const TIERS = {
   green:  {name:'Verde',    color:'#4dff88', colorLight:'#a8ffc8', colorDark:'#157a3a'},
   orange: {name:'Laranja',  color:'#ff8b3d', colorLight:'#ffc088', colorDark:'#9a3f00'},
 };
-const TIER_ORDER = ['white','yellow','purple','red'];
+const TIER_ORDER = ['red'];
 
 /* CUSTO BASE DOS EQUIPAMENTOS (ESCALA POR PATAMAR DE NÍVEL; VERMELHO EXIGE PEDRAS VERMELHAS RARAS) */
 const GEM_COSTS = {
@@ -2694,14 +2694,32 @@ function getItemDisplayName(item){
   if(item.slot === 'weapon'){
     const tName = (TIERS[item.tier] || TIERS.white).name;
     const bName = item.bracketName ? `${item.bracketName} ` : '';
-    return getWeaponDisplay(save.cls || 'tank', `${bName}${tName}`).name + bTag;
+    const _wv = getBracketVisual(item.bracketId);
+    return getWeaponDisplay(save.cls || 'tank', `${bName}${_wv.colorName}`).name + bTag;
   }
   return item.name + (item.bracketLabel && !item.name.includes('Nv.') ? bTag : '');
 }
 
+
+const BRACKET_VISUALS = {
+  b1:  { colorName:'Branco',   color:'#e5e7eb', colorLight:'#ffffff', colorDark:'#6b7280', badge:'◆' },
+  b20: { colorName:'Preto',    color:'#1f2937', colorLight:'#64748b', colorDark:'#030712', badge:'◈' },
+  b30: { colorName:'Azul',     color:'#38bdf8', colorLight:'#bae6fd', colorDark:'#0369a1', badge:'✦' },
+  b40: { colorName:'Verde',    color:'#4dff88', colorLight:'#a8ffc8', colorDark:'#157a3a', badge:'❖' },
+  b50: { colorName:'Roxo',     color:'#c77dff', colorLight:'#e9c4ff', colorDark:'#5a189a', badge:'✧' },
+  b60: { colorName:'Roxo',     color:'#a855f7', colorLight:'#e9d5ff', colorDark:'#4c1d95', badge:'❂' },
+  b70: { colorName:'Amarelo',  color:'#ffd700', colorLight:'#ffffa8', colorDark:'#9a7500', badge:'♛' },
+  b80: { colorName:'Vermelho', color:'#ff4444', colorLight:'#ffaaaa', colorDark:'#8a0000', badge:'✪' }
+};
+function getBracketVisual(bId){
+  return BRACKET_VISUALS[bId] || BRACKET_VISUALS.b80;
+}
+
 function makeShopItem(bracket, tier, slot){
-  const tierData = TIERS[tier];
-  const baseStats = TIER_STATS[tier];
+  const _vis0 = getBracketVisual(bracket && bracket.id);
+  const tierData = { ...TIERS.red, name: _vis0.colorName, color: _vis0.color, colorLight: _vis0.colorLight, colorDark: _vis0.colorDark, badge: _vis0.badge };
+  const baseStats = TIER_STATS.red;
+  const _bVis = getBracketVisual(bracket && bracket.id);
   const stats = {
     dmg: Math.round(baseStats.dmg * bracket.mult),
     def: Math.round(baseStats.def * bracket.mult),
@@ -8074,11 +8092,12 @@ function renderEquip(){
   const _showBagDetail = (it, mode, slotKey) => {
     const _det = document.getElementById('bagItemDetail');
     if(!_det || !it) return;
-    const _title = getItemDisplayName(it);
+    const _bv = getBracketVisual(it.bracketId);
+    const _title = _bv.badge + ' ' + getItemDisplayName(it);
     const _st = it.stats ? statsToStr(it.stats) : '';
     const _gm = typeof socketSummary === 'function' ? socketSummary(it) : '';
     _det.innerHTML =
-      '<div style="font-weight:900;color:#ffd740;margin-bottom:2px">' + _title + '</div>' +
+      '<div style="font-weight:900;color:' + _bv.colorLight + ';margin-bottom:2px">' + _title + '</div>' +
       (_st ? '<div style="color:#7ce8ff;margin-bottom:2px">' + _st + '</div>' : '') +
       (_gm ? '<div style="font-size:8.5px;color:#cbd5e1">' + _gm + '</div>' : '') +
       '<div class="detail-actions">' +
