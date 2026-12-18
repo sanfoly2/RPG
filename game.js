@@ -9175,7 +9175,6 @@ async function fetchJsonTimeout(url, opts, ms=3500){
 async function refreshOnlineData(){
   const badge = document.getElementById('onlineStatusBadge');
   const me = getMyOnlineProfile();
-  try { const ch0 = await fetchJsonTimeout('/online/chat'); if(ch0 && Array.isArray(ch0.messages)) onlineChatCache = ch0.messages; } catch(_){}
   let serverOnline = false;
   try {
     await fetchJsonTimeout(PAYMENT_API_URL + '/online/sync', {
@@ -12514,15 +12513,15 @@ function startSanctuarySync(){
           const nowMs = Date.now();
           state.sanctuaryOthers = (res.others || []).map(op => {
             const old = prevMap.get(op.id);
-            const nx = Number(op.x) || 0;
-            const ny = Number(op.y) || 0;
+            const nx = (Number(op.x) || 0) + (Number(op.vx) || 0) * 0.045;
+            const ny = (Number(op.y) || 0) + (Number(op.vy) || 0) * 0.045;
             if(old && typeof old._sx === 'number'){
               op._fromX = old._sx;
               op._fromY = old._sy;
               op._sx = old._sx;
               op._sy = old._sy;
               const gap = nowMs - (old._recvAt || nowMs);
-              op._dur = Math.min(450, Math.max(170, gap || 200));
+              op._dur = Math.min(220, Math.max(85, gap || 105));
             } else {
               op._fromX = nx;
               op._fromY = ny;
@@ -12544,7 +12543,7 @@ function startSanctuarySync(){
           }
         }
       }
-      const wait = Math.max(120, 180 - (Date.now() - tStart));
+      const wait = Math.max(55, 95 - (Date.now() - tStart));
       sanctuarySyncTimer = setTimeout(doSync, wait);
     }).catch(() => {
       if(state.mode === 'sanctuary' && state.gameStarted){
@@ -12623,7 +12622,8 @@ function drawSingleSanctuaryOther(op){
   let drew3d = false;
   if(typeof drawArcher3DPreview === 'function'){
     try {
-      drawArcher3DPreview(ctx2d, s.x, s.y - 6, 88, {
+      const modelSize = targetCls === 'mage' ? 62 : 72;
+      drawArcher3DPreview(ctx2d, s.x, s.y - 4, modelSize, {
         cls: targetCls,
         gender: op.gender || 'male',
         skinKey: op.equippedSkin || 'default',
@@ -12676,9 +12676,10 @@ function drawSingleSanctuaryOther(op){
   ctx2d.textAlign = 'center';
   ctx2d.fillStyle = '#0f172a';
   const label = (op.name || 'Herói') + ' Nv.' + (op.level || 1);
-  ctx2d.fillText(label, s.x + 1, s.y - 43);
+  const labelY = targetCls === 'mage' ? s.y - 34 : s.y - 38;
+  ctx2d.fillText(label, s.x + 1, labelY + 1);
   ctx2d.fillStyle = '#7ce8ff';
-  ctx2d.fillText(label, s.x, s.y - 44);
+  ctx2d.fillText(label, s.x, labelY);
   ctx2d.restore();
 }
 
@@ -13171,3 +13172,10 @@ Object.assign(window, {
   xpNeeded
 });
 window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")window.state=state;if(typeof archer3d!=="undefined")window.archer3d=archer3d;}catch(_){}},250);
+
+(function(){
+  const st = document.createElement('style');
+  st.id = 'hide-home-chat-style';
+  st.textContent = '#onlineChatBox, #onlineChatPanel, .online-chat-box, [data-online-chat="home"] { display: none !important; }';
+  document.head.appendChild(st);
+})();
