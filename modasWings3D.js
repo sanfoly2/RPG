@@ -9,7 +9,7 @@ const FIT_KEY = 'rpg_modas_wings_fit_v2';
 const DEFAULT_FIT = {
   archer:  { scale: 1.05, y: 0.14, z: -0.14, rotX: 0.08 },
   warrior: { scale: 1.18, y: 0.16, z: -0.18, rotX: 0.06 },
-  mage:    { scale: 1.08, y: 0.15, z: -0.15, rotX: 0.07 },
+  mage:    { scale: 1.15, y: 0.17, z: -0.22, rotX: 0.06 },
 };
 
 function loadFits() {
