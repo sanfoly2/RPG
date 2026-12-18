@@ -13043,3 +13043,4 @@ Object.assign(window, {
   wingSprite,
   xpNeeded
 });
+window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")window.state=state;if(typeof archer3d!=="undefined")window.archer3d=archer3d;}catch(_){}},250);
