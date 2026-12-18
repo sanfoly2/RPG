@@ -641,8 +641,7 @@ export function preloadArcherBase() {
   try { return ensureBaseModel(); } catch (e) { return Promise.resolve(null); }
 }
 
-if (typeof window !== 'undefined') window._mageFireballShared = _shared;
-function ensureMageFireballModel() {
+function ensureMageFireballModel() { return Promise.resolve(null);
   if (_shared.mageFireballPromise) return _shared.mageFireballPromise;
   _shared.mageFireballPromise = loadGLBRaw(MAGE_FIREBALL_FILE, MAGE_BASE)
     .then((glb) => {

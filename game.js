@@ -949,24 +949,7 @@ function build3DArrowGroup(isMulti) {
         ult: makeSet(0xe0f2fe, 0x2563eb, 0x0ea5e9, 0x38bdf8, 0x7dd3fc)
       };
     }
-    const sharedFb = (typeof window !== "undefined") ? window._mageFireballShared : null;
-    if (sharedFb && sharedFb.mageFireballScene) {
-      const clone = sharedFb.mageFireballScene.clone(true);
-      const ns = sharedFb.mageFireballNormScale || 1;
-      clone.scale.multiplyScalar(ns * (isMulti ? 1.3 : 1.0));
-      clone.traverse((o) => {
-        if (o.isMesh && o.material) {
-          o.material = o.material.clone();
-          if (o.material.color) o.material.color.setHex(isMulti ? 0x38bdf8 : 0xff6a00);
-          if (o.material.emissive) {
-            o.material.emissive.setHex(isMulti ? 0x0ea5e9 : 0xff3b00);
-            o.material.emissiveIntensity = isMulti ? 1.8 : 1.3;
-          }
-        }
-      });
-      grp.add(clone);
-      return grp;
-    }
+    
     const fb = archer3d._fireballAssets;
     const pal = isMulti ? fb.ult : fb.normal;
     grp.add(new THREE.Mesh(fb.coreGeo, pal.coreMat));
