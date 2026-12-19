@@ -1075,19 +1075,37 @@ const activeSkillVFX3D = [];
 
 function triggerWarriorNewVFX(skill, x2d, y2d, ang = 0, ent = null) {
   const isWar = (ent && ent.cls === 'warrior') || (typeof state !== 'undefined' && state.player && state.player.cls === 'warrior') || (typeof save !== 'undefined' && save && save.cls === 'warrior');
-  if (!isWar || typeof archer3d === 'undefined' || !archer3d.scene || typeof window.createGuerreiraVFX !== 'function') return;
+  if (!isWar || typeof archer3d === 'undefined' || typeof window.createGuerreiraVFX !== 'function') return;
+  if (!archer3d.scene && !archer3d.failed && typeof initArcher3D === 'function') {
+    try { initArcher3D(); } catch (e) {}
+  }
+  if (!archer3d.scene) return;
   if (!archer3d._wVfxAnchor) {
     archer3d._wVfxAnchor = new THREE.Group();
+    archer3d._wVfxAnchor.traverse?.((o) => { if (o) o.frustumCulled = false; });
     archer3d.scene.add(archer3d._wVfxAnchor);
     archer3d._wVfxInst = window.createGuerreiraVFX(THREE, archer3d.scene, archer3d._wVfxAnchor);
+    archer3d._wVfxInst?.group?.traverse?.((o) => {
+      if (o && o.isMesh) { o.frustumCulled = false; o.renderOrder = 30; }
+    });
     archer3d._wVfxLast = performance.now();
   }
+  if (archer3d._wVfxAnchor.parent !== archer3d.scene) archer3d.scene.add(archer3d._wVfxAnchor);
   const src = ent || state.player;
+  const effAng = (typeof src?.facing === 'number' && !Number.isFinite(ang)) ? src.facing : (ang || 0);
   if (typeof world2Dto3D === 'function' && src) {
-    const p3 = world2Dto3D(src.x, src.y);
-    if (p3) archer3d._wVfxAnchor.position.set(p3.wx, 0, p3.wz);
+    const p0 = world2Dto3D(src.x, src.y);
+    const p1 = world2Dto3D(src.x + Math.cos(effAng) * 40, src.y + Math.sin(effAng) * 40);
+    if (p0) archer3d._wVfxAnchor.position.set(p0.wx, 0, p0.wz);
+    if (p0 && p1) {
+      archer3d._wVfxAnchor.rotation.y = Math.atan2(p1.wx - p0.wx, p1.wz - p0.wz);
+    } else {
+      archer3d._wVfxAnchor.rotation.y = Math.atan2(Math.cos(effAng), Math.sin(effAng));
+    }
+  } else {
+    archer3d._wVfxAnchor.rotation.y = Math.atan2(Math.cos(effAng), Math.sin(effAng));
   }
-  archer3d._wVfxAnchor.rotation.y = Math.PI / 2 - ang;
+  archer3d._wVfxAnchor.visible = true;
   archer3d._wVfxInst?.trigger(skill);
 }
 function spawnSkillVFX3D(kind, x2d, y2d, ang = 0, duration = 0.55, scale = 1.0, followEntity = null) {
