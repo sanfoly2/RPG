@@ -1210,7 +1210,8 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
       }
     }
   }
-  if (archer3d.campaignEnvGroup && typeof world2Dto3D === 'function') {
+  if (typeof window.updateTowerColiseu3D === 'function') window.updateTowerColiseu3D(archer3d, shakeX, shakeY, typeof dt === 'number' ? dt : 0.016);
+      if (archer3d.campaignEnvGroup && typeof world2Dto3D === 'function') {
     const origin = world2Dto3D(shakeX, shakeY);
     if (origin) archer3d.campaignEnvGroup.position.set(origin.wx, 0, origin.wz);
     if (archer3d.campaignFlames) {
