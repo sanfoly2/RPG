@@ -523,6 +523,224 @@ function initCampaign3D() {
   }
 
   archer3d.campaignTrapMeshes = [];
+  
+  for (let i = 0; i < grp.children.length; i++) {
+    grp.children[i].visible = false;
+  }
+  const envGrp = new THREE.Group();
+  envGrp.name = 'campaign_glb_placeholder';
+
+  function makeStoneTextures() {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 512;
+    const g = c.getContext('2d');
+    const b = document.createElement('canvas');
+    b.width = 512;
+    b.height = 512;
+    const bg = b.getContext('2d');
+
+    g.fillStyle = '#23262d';
+    g.fillRect(0, 0, 512, 512);
+    bg.fillStyle = '#202020';
+    bg.fillRect(0, 0, 512, 512);
+
+    const rows = 8;
+    const rh = 512 / rows;
+    for (let r = 0; r < rows; r++) {
+      const cols = 4;
+      const cw = 512 / cols;
+      const off = (r % 2) * (cw * 0.5);
+      for (let col = -1; col <= cols; col++) {
+        const x = col * cw + off;
+        const y = r * rh;
+        const shade = 44 + ((r * 17 + col * 31 + 64) % 24);
+        const moss = ((r * 13 + col * 7 + 40) % 11) === 0;
+        g.fillStyle = moss
+          ? 'rgb(' + (shade - 6) + ',' + (shade + 12) + ',' + (shade - 8) + ')'
+          : 'rgb(' + shade + ',' + (shade + 2) + ',' + (shade + 8) + ')';
+        g.fillRect(x + 3, y + 3, cw - 6, rh - 6);
+        bg.fillStyle = 'rgb(' + (150 + ((r * 23 + col * 19 + 50) % 70)) + ',' + (150 + ((r * 23 + col * 19 + 50) % 70)) + ',' + (150 + ((r * 23 + col * 19 + 50) % 70)) + ')';
+        bg.fillRect(x + 4, y + 4, cw - 8, rh - 8);
+      }
+    }
+    for (let i = 0; i < 420; i++) {
+      const rx = (i * 97) % 512;
+      const ry = (i * 193) % 512;
+      const rs = 1 + (i % 4);
+      g.fillStyle = i % 3 === 0 ? 'rgba(12,14,18,0.35)' : 'rgba(130,140,160,0.12)';
+      g.fillRect(rx, ry, rs, rs);
+    }
+
+    const map = new THREE.CanvasTexture(c);
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(16, 16);
+    const bumpMap = new THREE.CanvasTexture(b);
+    bumpMap.wrapS = THREE.RepeatWrapping;
+    bumpMap.wrapT = THREE.RepeatWrapping;
+    bumpMap.repeat.set(16, 16);
+    return { map, bumpMap };
+  }
+
+  const tex = makeStoneTextures();
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: tex.map,
+    bumpMap: tex.bumpMap,
+    bumpScale: 0.14,
+    roughness: 0.9,
+    metalness: 0.08
+  });
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(46, 48), floorMat);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.02;
+  envGrp.add(floor);
+
+  const outerGround = new THREE.Mesh(
+    new THREE.RingGeometry(45.5, 95, 48),
+    new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 1.0, metalness: 0.0 })
+  );
+  outerGround.rotation.x = -Math.PI / 2;
+  outerGround.position.y = -0.06;
+  envGrp.add(outerGround);
+
+  const runeOuter = new THREE.Mesh(
+    new THREE.RingGeometry(5.6, 6.0, 48),
+    new THREE.MeshBasicMaterial({ color: 0x6d4aff, side: THREE.DoubleSide, transparent: true, opacity: 0.42 })
+  );
+  runeOuter.rotation.x = -Math.PI / 2;
+  runeOuter.position.y = 0.015;
+  envGrp.add(runeOuter);
+
+  const runeInner = new THREE.Mesh(
+    new THREE.RingGeometry(2.5, 2.72, 6),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.36 })
+  );
+  runeInner.rotation.x = -Math.PI / 2;
+  runeInner.position.y = 0.02;
+  envGrp.add(runeInner);
+
+  const stoneMat = new THREE.MeshStandardMaterial({
+    map: tex.map,
+    bumpMap: tex.bumpMap,
+    bumpScale: 0.12,
+    color: 0x9aa3b2,
+    roughness: 0.88,
+    metalness: 0.1
+  });
+  const darkStoneMat = new THREE.MeshStandardMaterial({
+    color: 0x2c313b,
+    roughness: 0.92,
+    metalness: 0.08
+  });
+  const woodMat = new THREE.MeshStandardMaterial({
+    color: 0x2a211b,
+    roughness: 0.95,
+    metalness: 0.02
+  });
+  const flameMat = new THREE.MeshBasicMaterial({
+    color: 0xff8a2b,
+    transparent: true,
+    opacity: 0.92
+  });
+
+  const flames = [];
+  const wallCount = 24;
+  const arenaR = 26;
+  for (let i = 0; i < wallCount; i++) {
+    const a = (i / wallCount) * Math.PI * 2;
+    const x = Math.cos(a) * arenaR;
+    const z = Math.sin(a) * arenaR;
+    if (i % 3 !== 0) {
+      const segH = 1.3 + ((i * 7) % 3) * 0.45;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(5.4, segH, 1.15), darkStoneMat);
+      seg.position.set(x, segH * 0.5, z);
+      seg.rotation.y = -a + Math.PI / 2;
+      envGrp.add(seg);
+    }
+    if (i % 2 === 0) {
+      const broken = i % 4 === 2;
+      const pH = broken ? 3.2 + (i % 3) * 0.7 : 6.2;
+      const pGrp = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.7, 1.75), darkStoneMat);
+      base.position.y = 0.35;
+      pGrp.add(base);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, pH, 8), stoneMat);
+      shaft.position.y = 0.7 + pH * 0.5;
+      pGrp.add(shaft);
+      if (!broken) {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.55, 1.7), darkStoneMat);
+        cap.position.y = 0.7 + pH + 0.27;
+        pGrp.add(cap);
+      }
+      pGrp.position.set(x, 0, z);
+      pGrp.rotation.y = -a;
+      envGrp.add(pGrp);
+
+      if (i % 4 === 0) {
+        const bx = Math.cos(a) * (arenaR - 2.3);
+        const bz = Math.sin(a) * (arenaR - 2.3);
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.6, 1.05, 8), darkStoneMat);
+        stand.position.set(bx, 0.52, bz);
+        envGrp.add(stand);
+        const coal = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.34, 0.28, 8), new THREE.MeshBasicMaterial({ color: 0xb91c1c }));
+        coal.position.set(bx, 1.12, bz);
+        envGrp.add(coal);
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.95, 7), flameMat);
+        fl.position.set(bx, 1.62, bz);
+        envGrp.add(fl);
+        flames.push({ mesh: fl, phase: i * 0.9, baseY: 1.62 });
+      }
+    }
+  }
+
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+    const arch = new THREE.Group();
+    const left = new THREE.Mesh(new THREE.BoxGeometry(1.25, 7.2, 1.25), stoneMat);
+    left.position.set(-3.1, 3.6, 0);
+    const right = new THREE.Mesh(new THREE.BoxGeometry(1.25, 7.2, 1.25), stoneMat);
+    right.position.set(3.1, 3.6, 0);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(7.9, 1.3, 1.55), darkStoneMat);
+    top.position.set(0, 7.6, 0);
+    arch.add(left, right, top);
+    arch.position.set(Math.cos(a) * (arenaR + 1.4), 0, Math.sin(a) * (arenaR + 1.4));
+    arch.rotation.y = -a + Math.PI / 2;
+    envGrp.add(arch);
+  }
+
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + 0.14;
+    const dist = 30.5 + (i % 4) * 3.8;
+    const rx = Math.cos(a) * dist;
+    const rz = Math.sin(a) * dist;
+    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 + (i % 3) * 0.65, 0), darkStoneMat);
+    rock.scale.set(1.2, 0.72 + (i % 3) * 0.28, 1.0);
+    rock.position.set(rx, 0.55, rz);
+    rock.rotation.set(i * 0.3, i * 0.9, 0);
+    envGrp.add(rock);
+
+    if (i % 2 === 0) {
+      const tGrp = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.52, 5.2, 6), woodMat);
+      trunk.position.y = 2.6;
+      trunk.rotation.z = ((i % 3) - 1) * 0.12;
+      tGrp.add(trunk);
+      const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.18, 2.6, 5), woodMat);
+      b1.position.set(0.65, 4.1, 0.2);
+      b1.rotation.z = -0.68;
+      const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.16, 2.3, 5), woodMat);
+      b2.position.set(-0.6, 3.8, -0.25);
+      b2.rotation.z = 0.74;
+      tGrp.add(b1, b2);
+      tGrp.position.set(Math.cos(a + 0.08) * (dist + 2.6), 0, Math.sin(a + 0.08) * (dist + 2.6));
+      envGrp.add(tGrp);
+    }
+  }
+
+  grp.add(envGrp);
+  archer3d.campaignEnvGroup = envGrp;
+  archer3d.campaignFlames = flames;
   archer3d.campaignGroup = grp;
   archer3d.scene.add(grp);
   archer3d.campaignReady = true;
@@ -864,11 +1082,24 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
 
   archer3d.campaignTime += dt;
   const tNow = archer3d.campaignTime;
+  if (archer3d.campaignEnvGroup && typeof world2Dto3D === 'function') {
+    const origin = world2Dto3D(shakeX, shakeY);
+    if (origin) archer3d.campaignEnvGroup.position.set(origin.wx, 0, origin.wz);
+    if (archer3d.campaignFlames) {
+      for (let i = 0; i < archer3d.campaignFlames.length; i++) {
+        const f = archer3d.campaignFlames[i];
+        const s = 0.86 + Math.sin(tNow * 11 + f.phase) * 0.16;
+        f.mesh.scale.set(1, s, 1);
+        f.mesh.position.y = f.baseY + (s - 1) * 0.4;
+      }
+    }
+  }
 
   for (let i = 0; i < CAMPAIGN_TREES.length; i++) {
     const tr = CAMPAIGN_TREES[i];
     const mesh = archer3d.campaignTreeMeshes[i];
     if (!mesh) continue;
+    mesh.visible = false;
     const { wx, wz } = world2Dto3D(tr.x + shakeX, tr.y + shakeY);
     mesh.position.set(wx, 0, wz);
     const canopy = mesh.userData.canopy;
