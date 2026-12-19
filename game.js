@@ -1173,8 +1173,7 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
     const o0 = world2Dto3D(0, 0), pN = world2Dto3D(state.player.x, state.player.y);
     if (o0 && pN) {
       let rx = pN.wx - o0.wx, rz = pN.wz - o0.wz, chg = false;
-      const maxR = archer3d.campaignArenaRadius || 24.6, d0 = Math.hypot(rx, rz);
-      if (d0 > maxR && d0 > 1e-4) { rx *= maxR / d0; rz *= maxR / d0; chg = true; }
+      /* travessia livre na arena */
       for (const c of archer3d.campaignColliders) {
         const dx = rx - c.x, dz = rz - c.z, minD = c.r + 0.72, d = Math.hypot(dx, dz);
         if (d < minD) { rx = c.x + (d > 1e-4 ? dx / d : 1) * minD; rz = c.z + (d > 1e-4 ? dz / d : 0) * minD; chg = true; }
@@ -2154,6 +2153,7 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
     archer3d.scene.fog = null;
   }
   archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
+  if (typeof updateCampaignEnemySkills3D === 'function') updateCampaignEnemySkills3D();
   if (typeof updateCampaign3DHud === 'function') updateCampaign3DHud();
   } else {
     archer3d.renderer.render(archer3d.scene, archer3d.camera);
@@ -13935,7 +13935,7 @@ function updateCampaign3DHud() {
   const cam = archer3d.fpCamera, v = new THREE.Vector3();
   const project = (wx, wy, wz) => {
     v.set(wx, wy, wz).project(cam);
-    return (v.z < -1 || v.z > 1) ? null : { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+    return (v.z <= 0 || v.z >= 0.998) ? null : { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
   };
 
   if (!archer3d._mobHitTrack) archer3d._mobHitTrack = new WeakMap();
@@ -13949,7 +13949,7 @@ function updateCampaign3DHud() {
 
     const p3 = world2Dto3D(e.x, e.y);
     if (!p3) continue;
-    const headY = e.isBoss ? 3.2 : 2.35;
+    const headY = e.isBoss ? 2.45 : 1.48;
     const dist = Math.hypot(p3.wx - cam.position.x, headY - cam.position.y, p3.wz - cam.position.z);
     const hitElapsed = now - rec.hitAt;
     const damaged = e.hp < (e.maxHp || e.hp) * 0.999 || (rec.hitAt > 0 && hitElapsed < 1500);
@@ -13988,4 +13988,57 @@ if (!window._campaignHudGuard) {
       cv.style.display = 'none';
     }
   }, 150);
+}
+
+
+function updateCampaignEnemySkills3D() {
+  if (typeof archer3d !== 'object' || !archer3d || !archer3d.scene) return;
+  if (!archer3d._enemyProjGroup) {
+    archer3d._enemyProjGroup = new THREE.Group();
+    archer3d._enemyProjGroup.name = 'campaign_enemy_skills_3d';
+    archer3d._enemyProjPool = [];
+    archer3d.scene.add(archer3d._enemyProjGroup);
+  }
+  const grp = archer3d._enemyProjGroup;
+  const pool = archer3d._enemyProjPool;
+  const active = typeof state !== 'undefined' && state.gameStarted && state.mode === 'campaign' && typeof world2Dto3D === 'function';
+  if (!active) {
+    grp.visible = false;
+    return;
+  }
+  grp.visible = true;
+  const list = Array.isArray(state.enemyProjectiles) ? state.enemyProjectiles : [];
+  let used = 0;
+  for (let i = 0; i < list.length && used < 48; i++) {
+    const pr = list[i];
+    if (!pr || typeof pr.x !== 'number' || typeof pr.y !== 'number') continue;
+    const p3 = world2Dto3D(pr.x, pr.y);
+    if (!p3) continue;
+    let item = pool[used];
+    if (!item) {
+      const g = new THREE.Group();
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), coreMat);
+      const auraMat = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false });
+      const aura = new THREE.Mesh(new THREE.SphereGeometry(0.56, 10, 10), auraMat);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.56, 16), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -0.82;
+      g.add(core, aura, ring);
+      grp.add(g);
+      item = { g, core, coreMat, aura, auraMat, ringMat };
+      pool.push(item);
+    }
+    const isMagic = pr.isMagic || pr.magic || pr.type === 'mage' || pr.type === 'magic' || pr.color === '#38bdf8' || pr.color === '#a855f7' || (pr.r && pr.r >= 10);
+    item.coreMat.color.setHex(isMagic ? 0x67e8f9 : 0xfb923c);
+    item.auraMat.color.setHex(isMagic ? 0xa855f7 : 0xef4444);
+    item.ringMat.color.setHex(isMagic ? 0x38bdf8 : 0xf43f5e);
+    const sc = pr.r ? Math.max(0.75, Math.min(2.2, pr.r / 12)) : (isMagic ? 1.2 : 0.95);
+    item.g.scale.setScalar(sc);
+    item.g.position.set(p3.wx, 0.98, p3.wz);
+    item.g.visible = true;
+    used++;
+  }
+  for (let i = used; i < pool.length; i++) pool[i].g.visible = false;
 }
