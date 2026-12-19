@@ -58,11 +58,10 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
               o.receiveShadow = true;
             }
           });
-          root.scale.setScalar(0.68);
           root.updateMatrixWorld(true);
           const sand = root.getObjectByName('ArenaSand') || root;
           const b = new THREE.Box3().setFromObject(sand);
-          root.position.y -= b.min.y + 0.14;
+          root.position.y -= b.min.y + 0.16;
           g.add(root);
         }
       } catch (e) {}
@@ -76,7 +75,7 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
           const b0 = new THREE.Box3().setFromObject(model);
           const sz = new THREE.Vector3();
           b0.getSize(sz);
-          const sc = sz.y > 0.05 ? (3.1 / sz.y) : 1.0;
+          const sc = sz.y > 0.05 ? (3.0 / sz.y) : 1.0;
           model.scale.setScalar(sc);
           model.updateMatrixWorld(true);
           const b1 = new THREE.Box3().setFromObject(model);
@@ -128,17 +127,13 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
       };
     }
     if (!ctx.towerBgColor) ctx.towerBgColor = new THREE.Color(0x2a1d14);
-    if (!ctx.towerFog) ctx.towerFog = new THREE.FogExp2(0x6e553b, 0.0055);
+    if (!ctx.towerFog) ctx.towerFog = new THREE.FogExp2(0x6e553b, 0.0045);
     ctx.scene.background = ctx.towerBgColor;
     ctx.scene.fog = ctx.towerFog;
     if (rdr) {
       if (THREE.SRGBColorSpace) rdr.outputColorSpace = THREE.SRGBColorSpace;
       if (THREE.ACESFilmicToneMapping !== undefined) rdr.toneMapping = THREE.ACESFilmicToneMapping;
       rdr.toneMappingExposure = 1.18;
-    }
-    if (ctx.camera) {
-      ctx.camera.position.y = Math.max(ctx.camera.position.y, 13.5);
-      ctx.camera.position.z = Math.max(ctx.camera.position.z, 17.5);
     }
     for (const ch of ctx.scene.children) {
       if (!ch || ch === grp || ch === ctx.campaignEnvGroup || ch.isLight || ch.isCamera) continue;
@@ -174,7 +169,7 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
   ctx.towerLastNow = now;
 
   if (typeof world2Dto3D !== 'function') return;
-  const orig = world2Dto3D(shakeX, shakeY);
+  const orig = world2Dto3D(shakeX || 0, shakeY || 0);
   if (orig) grp.position.set(orig.wx, 0, orig.wz);
 
   const bo = ctx.towerBossObj;
@@ -187,11 +182,13 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
 
   const bx = orig ? (b3.wx - orig.wx) : b3.wx;
   const bz = orig ? (b3.wz - orig.wz) : b3.wz;
-  const mv = Math.hypot(bx - (ctx.towerBossPrevX ?? bx), bz - (ctx.towerBossPrevZ ?? bz)) / realDt;
-  ctx.towerBossPrevX = bx;
-  ctx.towerBossPrevZ = bz;
-  bo.position.set(bx, ctx.towerBossOffsetY || 0, bz);
+  const prevX = typeof ctx.towerBossPrev2DX === 'number' ? ctx.towerBossPrev2DX : tb.x;
+  const prevY = typeof ctx.towerBossPrev2DY === 'number' ? ctx.towerBossPrev2DY : tb.y;
+  const speed2d = Math.hypot(tb.x - prevX, tb.y - prevY) / realDt;
+  ctx.towerBossPrev2DX = tb.x;
+  ctx.towerBossPrev2DY = tb.y;
 
+  bo.position.set(bx, ctx.towerBossOffsetY || 0, bz);
   const p3 = state.player ? world2Dto3D(state.player.x, state.player.y) : null;
   if (p3) {
     const px = orig ? (p3.wx - orig.wx) : p3.wx;
@@ -204,7 +201,6 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
     if (ctx.towerBossAnimLock > 0) ctx.towerBossAnimLock -= realDt;
     const ca = tb.atkAnim || tb.attackTimer || 0;
     const cs = tb.skillCd || 0;
-    const speed2d = Math.hypot(tb.vx || 0, tb.vy || 0);
     if (ctx.towerBossLastSkill > 1 && cs < 0.5 && ctx.towerBossActions.GroundSlam) {
       ctx.towerBossPlay('GroundSlam', 0.16);
       ctx.towerBossAnimLock = 1.25;
@@ -212,7 +208,7 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
       ctx.towerBossPlay('CleaveAttack', 0.14);
       ctx.towerBossAnimLock = 0.95;
     } else if (ctx.towerBossAnimLock <= 0) {
-      ctx.towerBossPlay((mv > 0.12 || speed2d > 2) ? 'Walk' : 'Idle', 0.2);
+      ctx.towerBossPlay(speed2d > 4 ? 'Walk' : 'Idle', 0.2);
     }
     ctx.towerBossLastAtk = ca;
     ctx.towerBossLastSkill = cs;
