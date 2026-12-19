@@ -758,31 +758,74 @@ function initCampaign3D() {
   });
 
   const skyCanvas = document.createElement('canvas');
-  skyCanvas.width = 64;
-  skyCanvas.height = 256;
+  skyCanvas.width = 1024; skyCanvas.height = 512;
   const sg = skyCanvas.getContext('2d');
-  const grad = sg.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, '#070b14');
-  grad.addColorStop(0.45, '#11192c');
-  grad.addColorStop(0.75, '#1d2436');
-  grad.addColorStop(1.0, '#10131a');
-  sg.fillStyle = grad;
-  sg.fillRect(0, 0, 64, 256);
+  const grad = sg.createLinearGradient(0, 0, 0, 512);
+  [['0.0','#040814'],['0.28','#0b1530'],['0.50','#182449'],['0.64','#2c2952'],['0.73','#4c3556'],['0.80','#1b1e2e'],['1.0','#0b0e17']].forEach(([p, c]) => grad.addColorStop(+p, c));
+  sg.fillStyle = grad; sg.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 6; i++) {
+    const nx = (i * 183 + 90) % 1024, ny = 120 + (i % 3) * 58, nr = 130 + (i % 3) * 45;
+    const ng = sg.createRadialGradient(nx, ny, 8, nx, ny, nr);
+    ng.addColorStop(0, i % 2 === 0 ? 'rgba(99,102,241,0.24)' : 'rgba(192,132,252,0.20)');
+    ng.addColorStop(0.5, i % 2 === 0 ? 'rgba(56,189,248,0.10)' : 'rgba(244,114,182,0.08)');
+    ng.addColorStop(1, 'rgba(0,0,0,0)');
+    sg.fillStyle = ng; sg.beginPath(); sg.arc(nx, ny, nr, 0, Math.PI * 2); sg.fill();
+  }
+  for (let i = 0; i < 340; i++) {
+    const sx = (i * 313 + (i % 7) * 29) % 1024, sy = (i * 127 + (i % 5) * 19) % 315;
+    const sr = i % 13 === 0 ? 1.8 : (i % 4 === 0 ? 1.2 : 0.75);
+    const a = 0.4 + ((i * 37) % 60) / 100;
+    sg.fillStyle = i % 9 === 0 ? 'rgba(186,230,253,' + a + ')' : (i % 11 === 0 ? 'rgba(254,240,138,' + a + ')' : 'rgba(255,255,255,' + a + ')');
+    sg.beginPath(); sg.arc(sx, sy, sr, 0, Math.PI * 2); sg.fill();
+  }
+  sg.fillStyle = '#0e1320'; sg.beginPath(); sg.moveTo(0, 512);
+  for (let x = 0; x <= 1024; x += 16) sg.lineTo(x, 368 + Math.sin(x * 0.025) * 18 + Math.cos(x * 0.062) * 11 + ((x * 13) % 7));
+  sg.lineTo(1024, 512); sg.closePath(); sg.fill();
+
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(128, 24, 16),
+    new THREE.SphereGeometry(128, 32, 20),
     new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyCanvas), side: THREE.BackSide, depthWrite: false, fog: false })
   );
   skyDome.name = 'campaign_sky_dome';
   envGrp.add(skyDome);
 
-  const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(4.2, 16, 16),
-    new THREE.MeshBasicMaterial({ color: 0xe2e8f0, fog: false })
-  );
-  moon.position.set(-48, 52, -78);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(4.4, 20, 20), new THREE.MeshBasicMaterial({ color: 0xf8fafc, fog: false }));
+  moon.position.set(-46, 50, -76);
   envGrp.add(moon);
 
-  grp.add(envGrp);
+  const hc = document.createElement('canvas'); hc.width = 128; hc.height = 128;
+  const hg = hc.getContext('2d'), hgrad = hg.createRadialGradient(64, 64, 8, 64, 64, 62);
+  hgrad.addColorStop(0, 'rgba(224,242,254,0.72)');
+  hgrad.addColorStop(0.35, 'rgba(147,197,253,0.25)');
+  hgrad.addColorStop(1, 'rgba(147,197,253,0)');
+  hg.fillStyle = hgrad; hg.fillRect(0, 0, 128, 128);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), transparent: true, depthWrite: false, fog: false }));
+  halo.position.copy(moon.position); halo.scale.set(28, 28, 1);
+  envGrp.add(halo);
+
+    const colliders = [];
+  for (let i = 0; i < wallCount; i++) {
+    const a = (i / wallCount) * Math.PI * 2;
+    if (i % 2 === 0) {
+      colliders.push({ x: Math.cos(a) * arenaR, z: Math.sin(a) * arenaR, r: 1.35 });
+      if (i % 4 === 0) colliders.push({ x: Math.cos(a) * (arenaR - 2.3), z: Math.sin(a) * (arenaR - 2.3), r: 0.95 });
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI * 0.25;
+    const cx = Math.cos(a) * (arenaR + 1.4), cz = Math.sin(a) * (arenaR + 1.4);
+    const tx = -Math.sin(a), tz = Math.cos(a);
+    colliders.push({ x: cx + tx * 3.1, z: cz + tz * 3.1, r: 1.15 });
+    colliders.push({ x: cx - tx * 3.1, z: cz - tz * 3.1, r: 1.15 });
+  }
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2 + 0.14, dist = 30.5 + (i % 4) * 3.8;
+    colliders.push({ x: Math.cos(a) * dist, z: Math.sin(a) * dist, r: 1.65 + (i % 3) * 0.55 });
+  }
+  archer3d.campaignColliders = colliders;
+  archer3d.campaignArenaRadius = arenaR - 1.35;
+
+    grp.add(envGrp);
   archer3d.campaignEnvGroup = envGrp;
   archer3d.campaignFlames = flames;
   archer3d.campaignGroup = grp;
@@ -1126,6 +1169,24 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
 
   archer3d.campaignTime += dt;
   const tNow = archer3d.campaignTime;
+  if (typeof state !== 'undefined' && state.mode === 'campaign' && state.player && archer3d.campaignColliders && typeof world2Dto3D === 'function') {
+    const o0 = world2Dto3D(0, 0), pN = world2Dto3D(state.player.x, state.player.y);
+    if (o0 && pN) {
+      let rx = pN.wx - o0.wx, rz = pN.wz - o0.wz, chg = false;
+      const maxR = archer3d.campaignArenaRadius || 24.6, d0 = Math.hypot(rx, rz);
+      if (d0 > maxR && d0 > 1e-4) { rx *= maxR / d0; rz *= maxR / d0; chg = true; }
+      for (const c of archer3d.campaignColliders) {
+        const dx = rx - c.x, dz = rz - c.z, minD = c.r + 0.72, d = Math.hypot(dx, dz);
+        if (d < minD) { rx = c.x + (d > 1e-4 ? dx / d : 1) * minD; rz = c.z + (d > 1e-4 ? dz / d : 0) * minD; chg = true; }
+      }
+      if (chg) {
+        const sx = world2Dto3D(1, 0), sy = world2Dto3D(0, 1);
+        const dxP = sx ? sx.wx - o0.wx : 0, dzP = sy ? sy.wz - o0.wz : 0;
+        if (Math.abs(dxP) > 1e-6) state.player.x = rx / dxP;
+        if (Math.abs(dzP) > 1e-6) state.player.y = rz / dzP;
+      }
+    }
+  }
   if (archer3d.campaignEnvGroup && typeof world2Dto3D === 'function') {
     const origin = world2Dto3D(shakeX, shakeY);
     if (origin) archer3d.campaignEnvGroup.position.set(origin.wx, 0, origin.wz);
@@ -13856,109 +13917,75 @@ function updateCampaign3DHud() {
   let cv = document.getElementById('campaign3DOverlay');
   const active = typeof state !== 'undefined' && state.gameStarted && state.mode === 'campaign' && typeof archer3d === 'object' && archer3d && archer3d.fpCamera && typeof world2Dto3D === 'function';
   if (!active) {
-    if (cv) cv.style.display = 'none';
+    if (cv) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none'; }
     return;
   }
   if (!cv) {
     cv = document.createElement('canvas');
     cv.id = 'campaign3DOverlay';
-    cv.style.position = 'fixed';
-    cv.style.inset = '0';
-    cv.style.width = '100vw';
-    cv.style.height = '100vh';
-    cv.style.pointerEvents = 'none';
-    cv.style.zIndex = '18';
+    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:18';
     document.body.appendChild(cv);
   }
   cv.style.display = 'block';
-  const w = window.innerWidth;
-  const h = window.innerHeight;
-  if (cv.width !== w || cv.height !== h) {
-    cv.width = w;
-    cv.height = h;
-  }
+  const w = window.innerWidth, h = window.innerHeight;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, w, h);
 
-  const cam = archer3d.fpCamera;
-  const v = new THREE.Vector3();
-  const project = function(wx, wy, wz) {
+  const cam = archer3d.fpCamera, v = new THREE.Vector3();
+  const project = (wx, wy, wz) => {
     v.set(wx, wy, wz).project(cam);
-    if (v.z < -1 || v.z > 1) return null;
-    return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, z: v.z };
+    return (v.z < -1 || v.z > 1) ? null : { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
   };
 
   if (!archer3d._mobHitTrack) archer3d._mobHitTrack = new WeakMap();
-  const now = performance.now();
-  const enemies = Array.isArray(state.enemies) ? state.enemies : [];
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies[i];
+  const now = performance.now(), items = [];
+  for (const e of (state.enemies || [])) {
     if (!e || e.hp <= 0) continue;
     let rec = archer3d._mobHitTrack.get(e);
-    if (!rec) {
-      rec = { lastHp: e.hp, hitAt: 0, dmg: 0 };
-      archer3d._mobHitTrack.set(e, rec);
-    } else if (e.hp < rec.lastHp - 0.5) {
-      rec.dmg = Math.round(rec.lastHp - e.hp);
-      rec.hitAt = now;
-      rec.lastHp = e.hp;
-    } else {
-      rec.lastHp = e.hp;
-    }
+    if (!rec) { rec = { lastHp: e.hp, hitAt: 0, dmg: 0 }; archer3d._mobHitTrack.set(e, rec); }
+    else if (e.hp < rec.lastHp - 0.5) { rec.dmg = Math.round(rec.lastHp - e.hp); rec.hitAt = now; rec.lastHp = e.hp; }
+    else rec.lastHp = e.hp;
 
     const p3 = world2Dto3D(e.x, e.y);
     if (!p3) continue;
-    const headY = e.isBoss ? 3.2 : 2.15;
-    const sp = project(p3.wx, headY, p3.wz);
-    if (!sp || sp.x < -60 || sp.x > w + 60 || sp.y < -40 || sp.y > h + 40) continue;
-
+    const headY = e.isBoss ? 3.2 : 2.35;
+    const dist = Math.hypot(p3.wx - cam.position.x, headY - cam.position.y, p3.wz - cam.position.z);
     const hitElapsed = now - rec.hitAt;
-    const isHit = rec.hitAt > 0 && hitElapsed < 220;
-    const bw = e.isBoss ? 92 : 52;
-    const bh = e.isBoss ? 9 : 6;
-    const bx = Math.round(sp.x - bw * 0.5);
-    const by = Math.round(sp.y);
-    const pct = Math.max(0, Math.min(1, e.hp / (e.maxHp || e.hp || 1)));
+    const damaged = e.hp < (e.maxHp || e.hp) * 0.999 || (rec.hitAt > 0 && hitElapsed < 1500);
+    if ((!e.isBoss && dist > 28) || (!damaged && !e.isBoss && dist > 13)) continue;
+    const sp = project(p3.wx, headY, p3.wz);
+    if (sp && sp.x > 10 && sp.x < w - 10 && sp.y > 10 && sp.y < h - 10) items.push({ e, rec, dist, sp, hitElapsed });
+  }
 
+  items.sort((a, b) => (a.e.isBoss !== b.e.isBoss ? (a.e.isBoss ? -1 : 1) : a.dist - b.dist));
+  for (const { e, rec, dist, sp, hitElapsed } of items.slice(0, 10)) {
+    const sc = Math.max(0.55, Math.min(1.05, 11 / Math.max(5.5, dist)));
+    const isHit = rec.hitAt > 0 && hitElapsed < 220;
+    const bw = Math.round((e.isBoss ? 88 : 46) * sc), bh = Math.max(4, Math.round((e.isBoss ? 8 : 5) * sc));
+    const bx = Math.round(sp.x - bw * 0.5), by = Math.round(sp.y);
     ctx.fillStyle = isHit ? 'rgba(255,255,255,0.92)' : 'rgba(9,12,20,0.82)';
     ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
     ctx.fillStyle = isHit ? '#fef08a' : (e.isBoss ? '#f97316' : '#ef4444');
-    ctx.fillRect(bx, by, Math.round(bw * pct), bh);
-
+    ctx.fillRect(bx, by, Math.round(bw * Math.max(0, Math.min(1, e.hp / (e.maxHp || e.hp || 1)))), bh);
     if (rec.hitAt > 0 && hitElapsed < 780 && rec.dmg > 0) {
       const t = hitElapsed / 780;
-      ctx.save();
-      ctx.globalAlpha = 1 - t;
-      ctx.font = 'bold ' + (e.isBoss ? 18 : 14) + 'px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      const txt = '-' + rec.dmg;
-      const ty = by - 8 - t * 28;
-      ctx.strokeText(txt, sp.x, ty);
+      ctx.save(); ctx.globalAlpha = 1 - t;
+      ctx.font = 'bold ' + Math.round((e.isBoss ? 17 : 13) * sc) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText('-' + rec.dmg, sp.x, by - 6 - t * 24);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(txt, sp.x, ty);
+      ctx.fillText('-' + rec.dmg, sp.x, by - 6 - t * 24);
       ctx.restore();
     }
   }
-
-  const floats = Array.isArray(state.floatingTexts) ? state.floatingTexts : [];
-  for (let i = 0; i < floats.length; i++) {
-    const ft = floats[i];
-    if (!ft || typeof ft.x !== 'number' || typeof ft.y !== 'number') continue;
-    const p3 = world2Dto3D(ft.x, ft.y);
-    if (!p3) continue;
-    const sp = project(p3.wx, 2.35 + (1.2 - (ft.life || 0)) * 0.9, p3.wz);
-    if (!sp) continue;
-    ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, (ft.life || 0) / 1.2));
-    ctx.font = 'bold 13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
-    ctx.strokeText(String(ft.text || ''), sp.x, sp.y);
-    ctx.fillStyle = ft.color || '#ffffff';
-    ctx.fillText(String(ft.text || ''), sp.x, sp.y);
-    ctx.restore();
-  }
+}
+if (!window._campaignHudGuard) {
+  window._campaignHudGuard = setInterval(() => {
+    const cv = document.getElementById('campaign3DOverlay');
+    if (cv && !(typeof state !== 'undefined' && state.gameStarted && state.mode === 'campaign') && cv.style.display !== 'none') {
+      cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+      cv.style.display = 'none';
+    }
+  }, 150);
 }
