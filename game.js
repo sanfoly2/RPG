@@ -183,9 +183,9 @@ const archer3d = {
   ready: false,
   failed: false,
   isMoving: false,
-  ppu: 92,
-  camY: 1.75,
-  camZ: 14,
+  ppu: 58,
+  camY: 8.5,
+  camZ: 12,
   arrows: [],
   effects: [],
   arrowGeo: null,
@@ -1791,24 +1791,40 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
     const h = (c && (c.clientHeight || c.height)) || window.innerHeight || 720;
     const aspect = Math.max(0.4, w / Math.max(1, h));
     if (!archer3d.fpCamera) {
-      archer3d.fpCamera = new THREE.PerspectiveCamera(72, aspect, 0.08, 120);
-    } else if (Math.abs(archer3d.fpCamera.aspect - aspect) > 0.01) {
-      archer3d.fpCamera.aspect = aspect;
-      archer3d.fpCamera.updateProjectionMatrix();
+      archer3d.fpCamera = new THREE.PerspectiveCamera(56, aspect, 0.15, 160);
+    } else {
+      if (Math.abs(archer3d.fpCamera.fov - 56) > 0.1) {
+        archer3d.fpCamera.fov = 56;
+        archer3d.fpCamera.updateProjectionMatrix();
+      }
+      if (Math.abs(archer3d.fpCamera.aspect - aspect) > 0.01) {
+        archer3d.fpCamera.aspect = aspect;
+        archer3d.fpCamera.updateProjectionMatrix();
+      }
     }
     const m = archer3d.archer.mesh;
-    const yaw = m.rotation.y || 0;
+    const rawYaw = m.rotation.y || 0;
+    if (typeof archer3d.tpsYaw !== 'number') archer3d.tpsYaw = rawYaw;
+    let diff = rawYaw - archer3d.tpsYaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    archer3d.tpsYaw += diff * 0.1;
+    const yaw = archer3d.tpsYaw;
     const fx = Math.sin(yaw);
     const fz = Math.cos(yaw);
-    const eyeX = m.position.x + fx * 0.12;
-    const eyeY = m.position.y + 1.48;
-    const eyeZ = m.position.z + fz * 0.12;
-    archer3d.fpCamera.position.set(eyeX, eyeY, eyeZ);
-    archer3d.fpCamera.lookAt(eyeX + fx * 12, eyeY - 0.12, eyeZ + fz * 12);
-    const prevVis = m.visible;
-    m.visible = false;
+    const rx = Math.cos(yaw);
+    const rz = -Math.sin(yaw);
+    const camX = m.position.x - fx * 3.8 + rx * 0.65;
+    const camY = m.position.y + 2.35;
+    const camZ = m.position.z - fz * 3.8 + rz * 0.65;
+    archer3d.fpCamera.position.set(camX, camY, camZ);
+    archer3d.fpCamera.lookAt(
+      m.position.x + fx * 5.0 + rx * 0.35,
+      m.position.y + 1.15,
+      m.position.z + fz * 5.0 + rz * 0.35
+    );
+    m.visible = true;
     archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
-    m.visible = prevVis;
   } else {
     archer3d.renderer.render(archer3d.scene, archer3d.camera);
   }
