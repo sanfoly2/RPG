@@ -1269,6 +1269,20 @@ export function createArcher(options = {}) {
         mat.emissiveIntensity = origEmissiveInt;
         mat.emissiveMap = origEmissiveMap || null;
       }
+      const sk = currentSkin || {};
+      const key = sk.key || 'default';
+      const label = ((mat.name || '') + ' ' + (rec.meshName || '')).toLowerCase();
+      const isFaceOrBody = /(skin|face|head|body|flesh|eye|iris|pupil|cornea|sclera|brow|lash|mouth|lip|teeth|tongue|hair|scalp|pele|rosto|olho|cabelo)/.test(label);
+      if (key !== 'default' && !isFaceOrBody) {
+        if (sk.theme) mat.color.lerp(new THREE.Color(sk.theme), typeof sk.pbrTint === 'number' ? sk.pbrTint : 0.62);
+        if (typeof origMetalness === 'number') mat.metalness = typeof sk.metalness === 'number' ? sk.metalness : Math.min(0.92, Math.max(0.55, origMetalness + 0.35));
+        if (typeof origRoughness === 'number') mat.roughness = typeof sk.roughness === 'number' ? sk.roughness : Math.max(0.18, Math.min(0.42, origRoughness * 0.55));
+        if (typeof mat.envMapIntensity === 'number') mat.envMapIntensity = 1.45;
+        if (mat.emissive && (sk.accent || sk.hasAura)) {
+          mat.emissive.set(sk.accent || sk.theme);
+          mat.emissiveIntensity = typeof sk.emissiveIntensity === 'number' ? sk.emissiveIntensity : (sk.hasAura ? 0.42 : 0.16);
+        }
+      }
       mat.needsUpdate = true;
     });
     if (bowGroup) {
