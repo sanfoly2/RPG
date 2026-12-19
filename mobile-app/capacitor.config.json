@@ -4,7 +4,7 @@
   "webDir": "www",
   "backgroundColor": "#0d1a0d",
   "server": {
-    "url": "https://pages.dev",
+    "url": "https://rpg-5fg.pages.dev",
     "cleartext": false
   }
 }
