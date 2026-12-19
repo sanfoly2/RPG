@@ -1785,7 +1785,33 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
   if (activeArcher) syncArcher3DMeshPos(state.player, shakeX, shakeY);
   if (activeCampaign) try { updateCampaign3D(0, shakeX, shakeY); } catch (e) {}
   if (activeSkillVFX3D.length > 0) try { updateSkillVFX3D(0, shakeX, shakeY); } catch (e) {}
-  archer3d.renderer.render(archer3d.scene, archer3d.camera);
+  if (activeArcher && archer3d.archer && archer3d.archer.mesh && typeof THREE !== 'undefined' && THREE.PerspectiveCamera) {
+    const c = archer3d.canvas;
+    const w = (c && (c.clientWidth || c.width)) || window.innerWidth || 1280;
+    const h = (c && (c.clientHeight || c.height)) || window.innerHeight || 720;
+    const aspect = Math.max(0.4, w / Math.max(1, h));
+    if (!archer3d.fpCamera) {
+      archer3d.fpCamera = new THREE.PerspectiveCamera(72, aspect, 0.08, 120);
+    } else if (Math.abs(archer3d.fpCamera.aspect - aspect) > 0.01) {
+      archer3d.fpCamera.aspect = aspect;
+      archer3d.fpCamera.updateProjectionMatrix();
+    }
+    const m = archer3d.archer.mesh;
+    const yaw = m.rotation.y || 0;
+    const fx = Math.sin(yaw);
+    const fz = Math.cos(yaw);
+    const eyeX = m.position.x + fx * 0.12;
+    const eyeY = m.position.y + 1.48;
+    const eyeZ = m.position.z + fz * 0.12;
+    archer3d.fpCamera.position.set(eyeX, eyeY, eyeZ);
+    archer3d.fpCamera.lookAt(eyeX + fx * 12, eyeY - 0.12, eyeZ + fz * 12);
+    const prevVis = m.visible;
+    m.visible = false;
+    archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
+    m.visible = prevVis;
+  } else {
+    archer3d.renderer.render(archer3d.scene, archer3d.camera);
+  }
 }
 let W = 0, H = 0, isRotated = false, _chatPortraitMode = false;
 function layout() {
