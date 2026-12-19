@@ -220,8 +220,7 @@ function initArcher3D() {
     });
     renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = false;
 
     const scene = new THREE.Scene();
     const hemi = new THREE.HemisphereLight(0xeef6ff, 0x1e291e, 1.35);
@@ -2141,13 +2140,8 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
     if (!archer3d._campFog) archer3d._campFog = new THREE.FogExp2(0x131824, 0.0145);
     archer3d.scene.fog = archer3d._campFog;
     archer3d.scene.background = new THREE.Color(0x0d121d);
-    if (m) m.traverse(function(o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    if (archer3d.campaignGroup) {
-      archer3d.campaignGroup.traverse(function(o) {
-        if (o.isMesh && o.parent !== archer3d.campaignEnvGroup && !(o.parent && o.parent.parent === archer3d.campaignEnvGroup)) {
-          o.castShadow = true;
-        }
-      });
+    
+    );
     }
   } else {
     archer3d.scene.fog = null;
@@ -13923,11 +13917,11 @@ function updateCampaign3DHud() {
   if (!cv) {
     cv = document.createElement('canvas');
     cv.id = 'campaign3DOverlay';
-    cv.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:18';
+    cv.style.cssText = 'position:fixed;left:50%;top:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center;pointer-events:none;z-index:18';
     document.body.appendChild(cv);
   }
   cv.style.display = 'block';
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = window.innerHeight, h = window.innerWidth;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, w, h);
