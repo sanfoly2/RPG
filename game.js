@@ -8632,7 +8632,20 @@ function canClaimCheckinToday(){
   if(!save.checkin) save.checkin = { streak:0, lastDate:null };
   return save.checkin.lastDate !== getTodayStr();
 }
+function ensureClaimedStarterKit6(){
+  try {
+    if(!save || !save.checkin || save.starterKitCompensated_v1) return;
+    const claimed = (save.checkin.streak || 0) > 0 || !!save.checkin.lastDate;
+    if(!claimed) return;
+    const inv = Array.isArray(save.inventory) ? save.inventory : [];
+    const hasStarter = inv.some(it => it && String(it.id || '').startsWith('starter_'));
+    if(!hasStarter) grantStarterKit6();
+    save.starterKitCompensated_v1 = true;
+    persist();
+  } catch(e){}
+}
 function updateCheckinDot(){
+  ensureClaimedStarterKit6();
   const dot = document.getElementById('checkinDot');
   if(dot) dot.style.display = canClaimCheckinToday() ? 'block' : 'none';
 }
