@@ -2141,8 +2141,6 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
     archer3d.scene.fog = archer3d._campFog;
     archer3d.scene.background = new THREE.Color(0x0d121d);
     
-    );
-    }
   } else {
     archer3d.scene.fog = null;
   }
