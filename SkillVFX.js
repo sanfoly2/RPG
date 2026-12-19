@@ -2,10 +2,19 @@ window.createGuerreiraVFX = function (THREE, scene, ownerObject) {
   if (!THREE || !scene || !ownerObject) return null;
   const group = new THREE.Group();
   ownerObject.add(group);
+  const pullGroup = new THREE.Group();
+  pullGroup.visible = false;
+  scene.add(pullGroup);
+  const ultGroup = new THREE.Group();
+  ultGroup.visible = false;
+  scene.add(ultGroup);
   const timers = { basic: -1, shield: -1, pull: -1, ult: -1 };
   const light = new THREE.PointLight(0xff7718, 0, 22, 1.4);
   light.position.set(0, 1.8, 0.5);
   group.add(light);
+  const ultLight = new THREE.PointLight(0xffc300, 0, 24, 1.4);
+  ultLight.position.set(0, 2.2, 0);
+  ultGroup.add(ultLight);
   const glowTex = (c1, c2, c3) => {
     const S = 128, c = document.createElement('canvas');
     c.width = c.height = S;
@@ -37,12 +46,15 @@ window.createGuerreiraVFX = function (THREE, scene, ownerObject) {
   shield.add(sRing1, sRing2);
   group.add(shield);
   const pullMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
-  const pullRing = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.85, 56), pullMat);
+  const pullRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.9, 56), pullMat);
   pullRing.rotation.x = -Math.PI / 2;
   pullRing.position.y = 0.08;
-  group.add(pullRing);
+  const pullCoreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
+  const pullCore = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.55, 42), pullCoreMat);
+  pullCore.rotation.x = -Math.PI / 2;
+  pullCore.position.y = 0.1;
+  pullGroup.add(pullRing, pullCore);
   const skySword = new THREE.Group();
-  skySword.visible = false;
   const matBlade = new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffb703, emissiveIntensity: 1.9, metalness: 0.85, roughness: 0.18, depthTest: false });
   const blade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 5.4, 4), matBlade); blade.rotation.x = Math.PI; blade.scale.set(1, 1, 0.28); blade.position.y = 2.7;
   const core = new THREE.Mesh(new THREE.ConeGeometry(0.14, 5.1, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); core.rotation.x = Math.PI; core.position.y = 2.75;
@@ -51,27 +63,33 @@ window.createGuerreiraVFX = function (THREE, scene, ownerObject) {
   const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.55, 10), matBlade); hilt.position.y = 6.2;
   const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), matBlade); pommel.position.y = 7.05;
   skySword.add(blade, core, aura, guard, hilt, pommel);
-  group.add(skySword);
+  ultGroup.add(skySword);
   const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe58f, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.65, 22, 24, 1, true), beamMat);
-  beam.position.set(0, 11, 2.4);
-  group.add(beam);
+  beam.position.set(0, 11, 0);
+  ultGroup.add(beam);
   const shockMat = new THREE.MeshBasicMaterial({ map: texGold, color: 0xffd166, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
   const shock = new THREE.Mesh(new THREE.RingGeometry(0.65, 1.45, 56), shockMat);
-  shock.rotation.x = -Math.PI / 2; shock.position.set(0, 0.06, 2.4);
+  shock.rotation.x = -Math.PI / 2; shock.position.set(0, 0.06, 0);
   const shock2Mat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, depthTest: false });
   const shock2 = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.12, 56), shock2Mat);
-  shock2.rotation.x = -Math.PI / 2; shock2.position.set(0, 0.1, 2.4);
-  group.add(shock, shock2);
+  shock2.rotation.x = -Math.PI / 2; shock2.position.set(0, 0.1, 0);
+  ultGroup.add(shock, shock2);
   const spN = 36, spPos = new Float32Array(spN * 3), spVel = [];
   for (let i = 0; i < spN; i++) { const a = Math.random() * Math.PI * 2, r = 0.4 + Math.random() * 1.4; spVel.push({ vx: Math.cos(a) * r * 2.4, vy: 2.8 + Math.random() * 5.2, vz: Math.sin(a) * r * 2.4 }); }
   const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
   const spMat = new THREE.PointsMaterial({ map: texGold, color: 0xffe066, size: 0.45, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
-  const sparks = new THREE.Points(spGeo, spMat); sparks.position.set(0, 0.2, 2.4); sparks.visible = false;
-  group.add(sparks);
+  const sparks = new THREE.Points(spGeo, spMat); sparks.position.set(0, 0.2, 0); sparks.visible = false;
+  ultGroup.add(sparks);
+  [group, pullGroup, ultGroup].forEach((gr) => gr.traverse((o) => { if (o && (o.isMesh || o.isPoints)) { o.frustumCulled = false; o.renderOrder = 40; } }));
   return {
-    group,
-    trigger(skill) { if (skill in timers) timers[skill] = 0; },
+    group, pullGroup, ultGroup,
+    trigger(skill, worldPos) {
+      if (!(skill in timers)) return;
+      timers[skill] = 0;
+      if (skill === 'pull' && worldPos) { pullGroup.position.set(worldPos.wx, 0, worldPos.wz); pullGroup.visible = true; }
+      if (skill === 'ult' && worldPos) { ultGroup.position.set(worldPos.wx, 0, worldPos.wz); ultGroup.visible = true; }
+    },
     update(dt) {
       let maxLight = 0;
       if (timers.basic >= 0) {
@@ -85,28 +103,33 @@ window.createGuerreiraVFX = function (THREE, scene, ownerObject) {
         else { shield.visible = false; timers.shield = -1; }
       }
       if (timers.pull >= 0) {
-        timers.pull += dt; const t = timers.pull, dur = 1.1;
-        if (t < dur) { const k = t / dur; pullRing.scale.setScalar(7.6 * (1 - k * 0.84)); pullMat.opacity = Math.sin(k * Math.PI); light.color.setHex(0xf43f5e); maxLight = Math.max(maxLight, 4.8 * Math.sin(k * Math.PI)); }
-        else { pullMat.opacity = 0; timers.pull = -1; }
+        timers.pull += dt; const t = timers.pull, dur = 3.0;
+        if (t < dur) {
+          const pulse = (t * 1.45) % 1;
+          pullRing.scale.setScalar(7.6 * (1 - pulse * 0.85));
+          pullMat.opacity = Math.sin(pulse * Math.PI) * 0.85 * Math.min(1, (dur - t) / 0.4);
+          pullCore.scale.setScalar(1.3 + Math.sin(t * 7) * 0.25);
+          pullCoreMat.opacity = 0.65 * Math.min(1, (dur - t) / 0.4);
+        } else { pullMat.opacity = 0; pullCoreMat.opacity = 0; pullGroup.visible = false; timers.pull = -1; }
       }
       if (timers.ult >= 0) {
-        timers.ult += dt; const t = timers.ult, dur = 2.4;
+        timers.ult += dt; const t = timers.ult, dur = 2.8;
         if (t < dur) {
-          skySword.visible = true; light.color.setHex(0xffc300);
-          if (t < 0.48) { const k = t / 0.48; skySword.position.set(0, 16.5, 2.4); beamMat.opacity = k * 0.38; maxLight = Math.max(maxLight, k * 5.5); }
-          else if (t < 0.72) { const k = (t - 0.48) / 0.24; skySword.position.set(0, 16.5 * (1 - k * k), 2.4); beamMat.opacity = 0.58; maxLight = Math.max(maxLight, 10.5); }
+          ultGroup.visible = true;
+          if (t < 0.42) { const k = t / 0.42; skySword.position.set(0, 16.5, 0); beamMat.opacity = k * 0.38; ultLight.intensity = k * 5.5; }
+          else if (t < 0.66) { const k = (t - 0.42) / 0.24; skySword.position.set(0, 16.5 * (1 - k * k), 0); beamMat.opacity = 0.6; ultLight.intensity = 11.0; }
           else {
-            const tImp = t - 0.72, k = Math.min(1, tImp / (dur - 0.72));
-            skySword.position.set(0, -0.35, 2.4);
-            beamMat.opacity = Math.max(0, 0.55 * (1 - k * 1.15));
+            const tImp = t - 0.66, k = Math.min(1, tImp / (dur - 0.66));
+            skySword.position.set(0, -0.35, 0);
+            beamMat.opacity = Math.max(0, 0.52 * (1 - k * 1.1));
             shock.scale.setScalar(1 + k * 7.2); shock2.scale.setScalar(1 + k * 9.5);
-            shockMat.opacity = Math.max(0, 0.98 * (1 - k * 1.15)); shock2Mat.opacity = Math.max(0, 0.92 * (1 - k * 1.3));
-            sparks.visible = true; spMat.opacity = Math.max(0, 1 - k * 1.1);
+            shockMat.opacity = Math.max(0, 0.96 * (1 - k * 1.1)); shock2Mat.opacity = Math.max(0, 0.9 * (1 - k * 1.25));
+            sparks.visible = true; spMat.opacity = Math.max(0, 1 - k * 1.05);
             for (let i = 0; i < spN; i++) { const v = spVel[i]; spPos[i * 3] = v.vx * tImp; spPos[i * 3 + 1] = Math.max(0, v.vy * tImp - 3.6 * tImp * tImp); spPos[i * 3 + 2] = v.vz * tImp; }
             spGeo.attributes.position.needsUpdate = true;
-            maxLight = Math.max(maxLight, 11.5 * (1 - k));
+            ultLight.intensity = Math.max(0, 11.5 * (1 - k));
           }
-        } else { skySword.visible = false; beamMat.opacity = 0; shockMat.opacity = 0; shock2Mat.opacity = 0; sparks.visible = false; timers.ult = -1; }
+        } else { ultGroup.visible = false; beamMat.opacity = 0; shockMat.opacity = 0; shock2Mat.opacity = 0; sparks.visible = false; ultLight.intensity = 0; timers.ult = -1; }
       }
       light.intensity = maxLight;
     }
