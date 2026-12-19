@@ -1086,7 +1086,7 @@ function triggerWarriorNewVFX(skill, x2d, y2d, ang = 0, ent = null) {
     archer3d.scene.add(archer3d._wVfxAnchor);
     archer3d._wVfxInst = window.createGuerreiraVFX(THREE, archer3d.scene, archer3d._wVfxAnchor);
     archer3d._wVfxInst?.group?.traverse?.((o) => {
-      if (o && o.isMesh) { o.frustumCulled = false; o.renderOrder = 30; }
+      if (o && (o.isMesh || o.isPoints)) { o.frustumCulled = false; o.renderOrder = 40; if (o.material) o.material.depthTest = false; }
     });
     archer3d._wVfxLast = performance.now();
   }
@@ -4033,7 +4033,7 @@ function getAbilityAimMeta(id){
 }
 function spawn3DWShieldVFX(o){if(!archer3d||!archer3d.scene)return;const g=new THREE.Group(),dg=new THREE.SphereGeometry(1.18,20,14),dm=new THREE.MeshStandardMaterial({color:0xfde047,emissive:0xf59e0b,emissiveIntensity:1.15,transparent:true,opacity:.28,depthWrite:false}),rg=new THREE.TorusGeometry(1.22,.055,10,28),rm=new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false}),d=new THREE.Mesh(dg,dm),r=new THREE.Mesh(rg,rm);d.position.y=.95;r.rotation.x=Math.PI/2;r.position.y=.92;g.add(d,r);archer3d.scene.add(g);const t0=performance.now();(function s(){const e=performance.now()-t0;if(e>=4500||!o||o.hp<=0){archer3d.scene.remove(g);dg.dispose();rg.dispose();dm.dispose();rm.dispose();return;}const p=world2Dto3D(o.x,o.y);if(p)g.position.set(p.wx,0,p.wz);r.rotation.z=e*.004;requestAnimationFrame(s);})();}
 function spawn3DWPullVFX(o){ triggerWarriorNewVFX('pull', o?.x || 0, o?.y || 0, 0, o); }
-function spawn3DWUltSwordVFX(x,y){ triggerWarriorNewVFX('ult', x, y, 0, state.player); }
+function spawn3DWUltSwordVFX(x,y){ const p = state.player; const a = p ? Math.atan2(y - p.y, x - p.x) : 0; triggerWarriorNewVFX('ult', x, y, a, p); }
 /* balanceSyncV1 */
 (function(){if(typeof CLASSES==="undefined"||!CLASSES||!CLASSES.archer)return;const b=Math.round(CLASSES.archer.dmg*1.12);Object.keys(CLASSES).forEach(k=>{if(CLASSES[k]&&typeof CLASSES[k].dmg==="number")CLASSES[k].dmg=b;});})();
 let _wSlashFlip=1;function spawn3DWBasicSlashVFX(o,ang){if(!archer3d||!archer3d.scene||typeof world2Dto3D!=="function")return;const p=world2Dto3D(o.x,o.y);if(!p)return;_wSlashFlip*=-1;const g=new THREE.Group();g.position.set(p.wx,1.02,p.wz);const a=typeof ang==="number"?ang:0;g.rotation.y=-a+Math.PI/2;const ag=new THREE.RingGeometry(1.05,1.82,24,1,-Math.PI*0.42,Math.PI*0.84),am=new THREE.MeshBasicMaterial({color:0xfef08a,side:THREE.DoubleSide,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}),cg=new THREE.RingGeometry(1.58,1.86,24,1,-Math.PI*0.4,Math.PI*0.8),cm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}),arc=new THREE.Mesh(ag,am),edge=new THREE.Mesh(cg,cm);arc.rotation.x=Math.PI/2;edge.rotation.x=Math.PI/2;g.rotation.z=_wSlashFlip*0.28;g.add(arc,edge);archer3d.scene.add(g);const t0=performance.now();(function s(){const t=(performance.now()-t0)/190;if(t>=1){archer3d.scene.remove(g);ag.dispose();cg.dispose();am.dispose();cm.dispose();return;}g.rotation.y+=_wSlashFlip*0.22;g.scale.setScalar(0.85+t*0.35);am.opacity=0.92*(1-t);cm.opacity=0.95*(1-t*t);requestAnimationFrame(s);})();}
@@ -4185,7 +4185,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       });
       spawnSkillVFX3D('wpull', entity.x, entity.y, ang, 0.65, 1.9);
       if(pulled > 0) floatText(entity.x, entity.y - 34, '🧲 ATRAÇÃO!', '#38bdf8');
-      if(use3D)spawn3DWPullVFX(entity);
+      
         break;
     }
     case 'wult': {
