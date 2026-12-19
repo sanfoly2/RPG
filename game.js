@@ -1091,22 +1091,51 @@ function triggerWarriorNewVFX(skill, x2d, y2d, ang = 0, ent = null) {
     archer3d._wVfxLast = performance.now();
   }
   if (archer3d._wVfxAnchor.parent !== archer3d.scene) archer3d.scene.add(archer3d._wVfxAnchor);
+  const isSelfSkill = (skill === 'shield');
   const src = ent || state.player;
   const effAng = (typeof src?.facing === 'number' && !Number.isFinite(ang)) ? src.facing : (ang || 0);
-  if (typeof world2Dto3D === 'function' && src) {
-    const p0 = world2Dto3D(src.x, src.y);
-    const p1 = world2Dto3D(src.x + Math.cos(effAng) * 40, src.y + Math.sin(effAng) * 40);
-    if (p0) archer3d._wVfxAnchor.position.set(p0.wx, 0, p0.wz);
-    if (p0 && p1) {
-      archer3d._wVfxAnchor.rotation.y = Math.atan2(p1.wx - p0.wx, p1.wz - p0.wz);
+  const usePoint = !isSelfSkill && Number.isFinite(x2d) && Number.isFinite(y2d) && (x2d !== 0 || y2d !== 0);
+  const ox = usePoint ? x2d : (src ? src.x : 0);
+  const oy = usePoint ? y2d : (src ? src.y : 0);
+  if (typeof world2Dto3D === 'function') {
+    if (isSelfSkill) {
+      const p0 = world2Dto3D(ox, oy);
+      const p1 = world2Dto3D(ox + Math.cos(effAng) * 40, oy + Math.sin(effAng) * 40);
+      if (p0) archer3d._wVfxAnchor.position.set(p0.wx, 0, p0.wz);
+      if (p0 && p1) {
+        archer3d._wVfxAnchor.rotation.y = Math.atan2(p1.wx - p0.wx, p1.wz - p0.wz);
+      } else {
+        archer3d._wVfxAnchor.rotation.y = Math.atan2(Math.cos(effAng), Math.sin(effAng));
+      }
+      archer3d._wVfxAnchor.visible = true;
+      archer3d._wVfxInst?.trigger(skill);
     } else {
-      archer3d._wVfxAnchor.rotation.y = Math.atan2(Math.cos(effAng), Math.sin(effAng));
+      if (!archer3d._wCastAnchor) {
+        archer3d._wCastAnchor = new THREE.Group();
+        archer3d._wCastAnchor.traverse?.((o) => { if (o) o.frustumCulled = false; });
+        archer3d.scene.add(archer3d._wCastAnchor);
+        archer3d._wCastInst = window.createGuerreiraVFX(THREE, archer3d.scene, archer3d._wCastAnchor);
+        archer3d._wCastInst?.group?.traverse?.((o) => {
+          if (o && (o.isMesh || o.isPoints)) { o.frustumCulled = false; o.renderOrder = 40; if (o.material) o.material.depthTest = false; }
+        });
+      }
+      if (archer3d._wCastAnchor.parent !== archer3d.scene) archer3d.scene.add(archer3d._wCastAnchor);
+      const p0 = world2Dto3D(ox, oy);
+      const p1 = world2Dto3D(ox + Math.cos(effAng) * 40, oy + Math.sin(effAng) * 40);
+      if (p0) archer3d._wCastAnchor.position.set(p0.wx, 0, p0.wz);
+      if (p0 && p1) {
+        archer3d._wCastAnchor.rotation.y = Math.atan2(p1.wx - p0.wx, p1.wz - p0.wz);
+      } else {
+        archer3d._wCastAnchor.rotation.y = Math.atan2(Math.cos(effAng), Math.sin(effAng));
+      }
+      archer3d._wCastAnchor.visible = true;
+      archer3d._wCastInst?.trigger(skill);
     }
   } else {
     archer3d._wVfxAnchor.rotation.y = Math.atan2(Math.cos(effAng), Math.sin(effAng));
+    archer3d._wVfxAnchor.visible = true;
+    archer3d._wVfxInst?.trigger(skill);
   }
-  archer3d._wVfxAnchor.visible = true;
-  archer3d._wVfxInst?.trigger(skill);
 }
 function spawnSkillVFX3D(kind, x2d, y2d, ang = 0, duration = 0.55, scale = 1.0, followEntity = null) {
   if (kind === 'wbasic') { triggerWarriorNewVFX('basic', x2d, y2d, ang, followEntity); return; }
@@ -4168,27 +4197,46 @@ function castAbility(entity, id, targetEnemy, aimOverride){
         break;
     }
     case 'wpull': {
-      let pulled = 0;
-      state.enemies.forEach(e => {
-        if(!isHostileToPlayer(e)) return;
-        if(dist(e, entity) <= 460){
-          const destX = entity.x + Math.cos(ang) * 68 + rand(-22, 22);
-          const destY = entity.y + Math.sin(ang) * 68 + rand(-22, 22);
-          const clampedP = clampToMap(destX, destY, e.r || 18);
-          state.fx.push({type:'dash', from:{x:e.x, y:e.y}, to:{x:clampedP.x, y:clampedP.y}, life:0.26, maxLife:0.26, color:'#38bdf8'});
-          e.x = clampedP.x;
-          e.y = clampedP.y;
-          e.stun = Math.max(e.stun || 0, 0.55);
-          dealDamage(e, entity.dmg * 1.15);
-          pulled++;
-        }
-      });
-      spawnSkillVFX3D('wpull', entity.x, entity.y, ang, 0.65, 1.9);
-      if(pulled > 0) floatText(entity.x, entity.y - 34, '🧲 ATRAÇÃO!', '#38bdf8');
-      
+        const pullDist = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(220, dist(entity, t)) : 140);
+        const cx = t ? t.x : entity.x + Math.cos(ang) * pullDist;
+        const cy = t ? t.y : entity.y + Math.sin(ang) * pullDist;
+        const ringCenter = clampToMap(cx, cy, 24);
+        const rx = ringCenter.x, ry = ringCenter.y;
+        spawnSkillVFX3D('wpull', rx, ry, ang, 3.0, 1.9);
+        state.fx.push({type:'ring', x:rx, y:ry, r:195, life:3.0, maxLife:3.0, color:'#38bdf8'});
+        floatText(rx, ry - 34, '🧲 ATRAÇÃO!', '#38bdf8');
+        let ticks = 0;
+        const maxTicks = 20;
+        const stepMs = 150;
+        const iv = setInterval(() => {
+          ticks++;
+          if (ticks > maxTicks || !state || state.mode === 'menu' || (entity && entity.hp <= 0)) {
+            clearInterval(iv);
+            return;
+          }
+          state.enemies.forEach(e => {
+            if (!isHostileToPlayer(e) || e.hp <= 0) return;
+            const dx = rx - e.x;
+            const dy = ry - e.y;
+            const d = Math.hypot(dx, dy);
+            if (d <= 280) {
+              const kick = Math.min(d, 26);
+              const nx = e.x + (d > 1 ? (dx / d) * kick : 0) + rand(-6, 6);
+              const ny = e.y + (d > 1 ? (dy / d) * kick : 0) + rand(-6, 6);
+              const clampedP = clampToMap(nx, ny, e.r || 18);
+              e.x = clampedP.x;
+              e.y = clampedP.y;
+              if (ticks % 4 === 1) {
+                dealDamage(e, entity.dmg * 0.28);
+                state.fx.push({type:'ring', x:e.x, y:e.y, r:26, life:0.18, maxLife:0.18, color:'#38bdf8'});
+              }
+            }
+          });
+        }, stepMs);
+
         break;
-    }
-    case 'wult': {
+      }
+      case 'wult': {
         const dWU=hasAim?(60+220*aimDistRatio):200;if(use3D)spawn3DWUltSwordVFX(t?t.x:entity.x+Math.cos(ang)*dWU,t?t.y:entity.y+Math.sin(ang)*dWU);
       const dUlt = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(240, dist(entity, t)) : 130);
       const tx = t ? t.x : entity.x + Math.cos(ang) * dUlt;
