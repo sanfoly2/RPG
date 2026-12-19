@@ -1,7 +1,9 @@
-window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt) {
+window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
+  const THREE = deps?.THREE || window.THREE;
+  const GLTFLoader = deps?.GLTFLoader || THREE?.GLTFLoader;
   if (!ctx || !ctx.scene || typeof THREE === 'undefined' || typeof state === 'undefined') return;
   const inTower = state.mode === 'tower';
-  if (inTower && !ctx.towerEnvGroup && !ctx.towerEnvLoading && typeof THREE.GLTFLoader === 'function') {
+  if (inTower && !ctx.towerEnvGroup && !ctx.towerEnvLoading && typeof GLTFLoader === 'function') {
     ctx.towerEnvLoading = true;
     const g = new THREE.Group();
     g.visible = false;
@@ -28,7 +30,7 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt) {
       }
       return null;
     };
-    const loader = new THREE.GLTFLoader();
+    const loader = new GLTFLoader();
     const parse = (b) => new Promise((ok, err) => loader.parse(b, '', ok, err));
     (async () => {
       try {

@@ -940,7 +940,7 @@ function syncCampaignEnemies3D(dt, shakeX = 0, shakeY = 0) {
 
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
-    if (!e || e.hp <= 0 || e.isDuelRival || e.isBrawlHero || e.isDungeonAlly) continue;
+    if (!e || e.hp <= 0 || e.isDuelRival || e.isBrawlHero || e.isDungeonAlly || (state.mode === 'tower' && e.isTowerBoss)) continue;
     const url = getCampaignEnemyGLBUrl(e);
     if (!url) continue;
     if (!e._uid3d) e._uid3d = 'ce_' + Math.random().toString(36).slice(2) + '_' + i;
@@ -1210,8 +1210,9 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
       }
     }
   }
-  if (typeof window.updateTowerColiseu3D === 'function') window.updateTowerColiseu3D(archer3d, shakeX, shakeY, typeof dt === 'number' ? dt : 0.016);
-      if (archer3d.campaignEnvGroup && typeof world2Dto3D === 'function') {
+  if (typeof window.updateTowerColiseu3D === 'function') window.updateTowerColiseu3D(archer3d, shakeX, shakeY, typeof dt === 'number' ? dt : 0.016, { THREE, GLTFLoader });
+      if (archer3d.campaignEnvGroup) archer3d.campaignEnvGroup.visible = (state.mode !== 'tower');
+      if (archer3d.campaignEnvGroup && state.mode !== 'tower' && typeof world2Dto3D === 'function') {
     const origin = world2Dto3D(shakeX, shakeY);
     if (origin) archer3d.campaignEnvGroup.position.set(origin.wx, 0, origin.wz);
     if (archer3d.campaignFlames) {
