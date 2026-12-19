@@ -2170,7 +2170,7 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
   const activeArcher = shouldUseArcher3D(state.player);
   const activeCampaign = shouldRenderCampaign3D();
   const activeBattle3D = !!(state.gameStarted && !state.gameOver && state.mode !== 'sanctuary' && !archer3d.failed);
-  if (!archer3d.ready || (!activeArcher && !activeCampaign && !activeBattle3D && activeSkillVFX3D.length === 0)) {
+  if (!archer3d.ready || (!activeArcher && !activeCampaign && !activeBattle3D && activeSkillVFX3D.length === 0 && !archer3d._wVfxInst)) {
     if (archer3d.canvas) archer3d.canvas.style.display = 'none';
     return;
   }
@@ -4146,7 +4146,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       entity.stun = 0;
       floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
       spawnSkillVFX3D('wshield', entity.x, entity.y, 0, 3.0, 0.95, entity);
-      if(use3D)spawn3DWShieldVFX(entity);
+      
         break;
     }
     case 'wpull': {
