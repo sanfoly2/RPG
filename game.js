@@ -821,8 +821,26 @@ function initCampaign3D() {
     const a = (i / 18) * Math.PI * 2 + 0.14, dist = 30.5 + (i % 4) * 3.8;
     colliders.push({ x: Math.cos(a) * dist, z: Math.sin(a) * dist, r: 1.65 + (i % 3) * 0.55 });
   }
-  archer3d.campaignColliders = colliders;
-  archer3d.campaignArenaRadius = arenaR - 1.35;
+  if (typeof THREE !== 'undefined' && envGrp && Array.isArray(envGrp.children)) {
+        const tmpBox = new THREE.Box3();
+        const tmpSize = new THREE.Vector3();
+        const tmpCenter = new THREE.Vector3();
+        for (const ch of envGrp.children) {
+          if (!ch || !ch.visible || ch.isSprite || ch.isLight || ch.isPoints || ch.isLine) continue;
+          if (typeof flames !== 'undefined' && Array.isArray(flames) && flames.some(f => f && (f.mesh === ch || ch.children?.includes(f.mesh)))) continue;
+          tmpBox.setFromObject(ch);
+          if (tmpBox.isEmpty()) continue;
+          tmpBox.getSize(tmpSize);
+          tmpBox.getCenter(tmpCenter);
+          if (tmpSize.y < 0.65) continue;
+          if (tmpSize.x > arenaR * 1.4 || tmpSize.z > arenaR * 1.4) continue;
+          const rObj = Math.min(3.2, Math.max(0.55, Math.hypot(tmpSize.x, tmpSize.z) * 0.34));
+          const dup = colliders.some(c => Math.hypot(c.x - tmpCenter.x, c.z - tmpCenter.z) < Math.max(0.65, Math.min(c.r, rObj) * 0.65));
+          if (!dup) colliders.push({ x: tmpCenter.x, z: tmpCenter.z, r: rObj });
+        }
+      }
+      archer3d.campaignColliders = colliders;
+      archer3d.campaignArenaRadius = arenaR - 1.35;
 
     grp.add(envGrp);
   archer3d.campaignEnvGroup = envGrp;
@@ -1173,10 +1191,17 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
     if (o0 && pN) {
       let rx = pN.wx - o0.wx, rz = pN.wz - o0.wz, chg = false;
       /* travessia livre na arena */
-      for (const c of archer3d.campaignColliders) {
-        const dx = rx - c.x, dz = rz - c.z, minD = c.r + 0.72, d = Math.hypot(dx, dz);
-        if (d < minD) { rx = c.x + (d > 1e-4 ? dx / d : 1) * minD; rz = c.z + (d > 1e-4 ? dz / d : 0) * minD; chg = true; }
-      }
+      for (let pass = 0; pass < 2; pass++) {
+              for (const c of archer3d.campaignColliders) {
+                const dx = rx - c.x, dz = rz - c.z, minD = c.r + 0.78, d = Math.hypot(dx, dz);
+                if (d < minD) { rx = c.x + (d > 1e-4 ? dx / d : 1) * minD; rz = c.z + (d > 1e-4 ? dz / d : 0) * minD; chg = true; }
+              }
+              if (archer3d.campaignArenaRadius) {
+                const maxR = Math.max(2, archer3d.campaignArenaRadius - 0.78);
+                const dr = Math.hypot(rx, rz);
+                if (dr > maxR) { rx = (rx / dr) * maxR; rz = (rz / dr) * maxR; chg = true; }
+              }
+            }
       if (chg) {
         const sx = world2Dto3D(1, 0), sy = world2Dto3D(0, 1);
         const dxP = sx ? sx.wx - o0.wx : 0, dzP = sy ? sy.wz - o0.wz : 0;
@@ -4784,6 +4809,95 @@ function update(dt){
   updateArcher3D(dt);
 
   state.enemies.forEach(e => updateEnemy(e, dt));
+  if (state.mode === 'campaign' && state.enemies.length > 0) {
+    const alive = state.enemies.filter(e => e && e.hp > 0 && !e.isDailyBoss);
+    for (let i = 0; i < alive.length; i++) {
+      const a = alive[i];
+      const ra = a.r || 18;
+      for (let j = i + 1; j < alive.length; j++) {
+        const b = alive[j];
+        const rb = b.r || 18;
+        const minSep = ra + rb + 14;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d < minSep) {
+          const ang = d > 1e-3 ? Math.atan2(dy, dx) : ((i * 2.39996 + j) % (Math.PI * 2));
+          const push = (minSep - d) * 0.52;
+          const px = Math.cos(ang) * push;
+          const py = Math.sin(ang) * push;
+          a.x -= px; a.y -= py;
+          b.x += px; b.y += py;
+        }
+      }
+    }
+    if (typeof archer3d !== 'undefined' && archer3d.campaignColliders && typeof world2Dto3D === 'function') {
+      const o0 = world2Dto3D(0, 0);
+      const sx = world2Dto3D(1, 0);
+      const sy = world2Dto3D(0, 1);
+      const dxP = (o0 && sx) ? (sx.wx - o0.wx) : 0;
+      const dzP = (o0 && sy) ? (sy.wz - o0.wz) : 0;
+      const p3 = (o0 && state.player) ? world2Dto3D(state.player.x, state.player.y) : null;
+      const prx = p3 ? (p3.wx - o0.wx) : 0;
+      const prz = p3 ? (p3.wz - o0.wz) : 0;
+      if (o0 && Math.abs(dxP) > 1e-6 && Math.abs(dzP) > 1e-6) {
+        const steerStep = Math.min(0.08, Math.max(0.016, dt || 0.016)) * 4.2;
+        for (const e of alive) {
+          const m3 = world2Dto3D(e.x, e.y);
+          if (!m3) continue;
+          let rx = m3.wx - o0.wx;
+          let rz = m3.wz - o0.wz;
+          const mobR3D = 0.72;
+          let moved = false;
+          for (const c of archer3d.campaignColliders) {
+            const dx = rx - c.x;
+            const dz = rz - c.z;
+            const d = Math.hypot(dx, dz);
+            const senseD = c.r + mobR3D + 1.45;
+            if (d < senseD) {
+              const nx = d > 1e-4 ? dx / d : 1;
+              const nz = d > 1e-4 ? dz / d : 0;
+              if (!e._avoidDir) {
+                const toPx = prx - rx;
+                const toPz = prz - rz;
+                const cross = nx * toPz - nz * toPx;
+                e._avoidDir = cross >= 0 ? 1 : -1;
+              }
+              const tx = -nz * e._avoidDir;
+              const tz = nx * e._avoidDir;
+              const weight = 1 - (d / senseD);
+              rx += tx * steerStep * (0.65 + weight);
+              rz += tz * steerStep * (0.65 + weight);
+              moved = true;
+            }
+            const minD = c.r + mobR3D;
+            const ndx = rx - c.x;
+            const ndz = rz - c.z;
+            const nd = Math.hypot(ndx, ndz);
+            if (nd < minD) {
+              rx = c.x + (nd > 1e-4 ? ndx / nd : 1) * minD;
+              rz = c.z + (nd > 1e-4 ? ndz / nd : 0) * minD;
+              moved = true;
+            }
+          }
+          if (!moved) e._avoidDir = 0;
+          if (archer3d.campaignArenaRadius) {
+            const maxR = Math.max(2, archer3d.campaignArenaRadius - mobR3D);
+            const dr = Math.hypot(rx, rz);
+            if (dr > maxR) {
+              rx = (rx / dr) * maxR;
+              rz = (rz / dr) * maxR;
+              moved = true;
+            }
+          }
+          if (moved) {
+            e.x = rx / dxP;
+            e.y = rz / dzP;
+          }
+        }
+      }
+    }
+  }
   state.enemies = state.enemies.filter(e => e.hp > 0);
 
   for(const trap of state.traps){
