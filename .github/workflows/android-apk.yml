@@ -1,1 +1,44 @@
+name: Gerar APK Android (Capacitor)
+
+on: [workflow_dispatch]
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar Capacitor e gerar projeto Android
+        working-directory: mobile-app
+        run: npm install --no-audit --no-fund && npx cap add android && npx cap sync android
+
+      - name: Configurar modo paisagem e icone do app
+        run: |
+          sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' mobile-app/android/app/src/main/AndroidManifest.xml
+          for dir in mobile-app/android/app/src/main/res/mipmap-*; do
+            [ -d "$dir" ] && cp icon-512.png "$dir/ic_launcher.png" && cp icon-512.png "$dir/ic_launcher_round.png" && cp icon-512.png "$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Compilar APK debug
+        working-directory: mobile-app/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: Publicar APK como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Epicos-RPG-APK
+          path: mobile-app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
 
