@@ -1802,18 +1802,7 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
         archer3d.fpCamera.updateProjectionMatrix();
       }
     }
-    const m = archer3d.archer.mesh;
-    const camX = m.position.x + 0.55;
-    const camY = m.position.y + 7.2;
-    const camZ = m.position.z + 6.4;
-    archer3d.fpCamera.position.set(camX, camY, camZ);
-    archer3d.fpCamera.lookAt(
-      m.position.x,
-      m.position.y + 0.85,
-      m.position.z - 0.6
-    );
-    m.visible = true;
-    archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
+    const m = archer3d.archer.mesh; const rawYaw = m.rotation.y || 0; if (typeof archer3d.tpsYaw != "number") archer3d.tpsYaw = rawYaw; let diff = rawYaw - archer3d.tpsYaw; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2; archer3d.tpsYaw += diff * 0.1; const yaw = archer3d.tpsYaw, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw); archer3d.fpCamera.position.set(m.position.x - fx * 3.8 + rx * 0.65, m.position.y + 2.35, m.position.z - fz * 3.8 + rz * 0.65); archer3d.fpCamera.lookAt(m.position.x + fx * 5.0 + rx * 0.35, m.position.y + 1.15, m.position.z + fz * 5.0 + rz * 0.35); m.visible = true; archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
   } else {
     archer3d.renderer.render(archer3d.scene, archer3d.camera);
   }
