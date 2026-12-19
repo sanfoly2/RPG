@@ -1129,7 +1129,7 @@ function triggerWarriorNewVFX(skill, x2d, y2d, ang = 0, ent = null) {
         archer3d._wCastAnchor.rotation.y = Math.atan2(Math.cos(effAng), Math.sin(effAng));
       }
       archer3d._wCastAnchor.visible = true;
-      archer3d._wCastInst?.trigger(skill);
+      archer3d._wCastInst?.trigger(skill, p0 || { wx: archer3d._wCastAnchor.position.x, wz: archer3d._wCastAnchor.position.z });
     }
   } else {
     archer3d._wVfxAnchor.rotation.y = Math.atan2(Math.cos(effAng), Math.sin(effAng));
