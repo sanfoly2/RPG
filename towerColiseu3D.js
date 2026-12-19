@@ -16,6 +16,8 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
     ctx.towerBossCurAnim = '';
     ctx.towerBossAnimLock = 0;
     ctx.towerHiddenFloor = [];
+    ctx.towerSandHalfX = 28;
+    ctx.towerSandHalfZ = 22;
 
     const loadBuf = async (paths) => {
       for (const p of paths) {
@@ -45,34 +47,34 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
         const ab = await loadBuf(['./assets/cenarios/coliseu_arena.glb', './cenarios/coliseu_arena.glb']);
         if (ab) {
           const root = (await parse(ab)).scene;
-          const sc = 0.92;
+          root.updateMatrixWorld(true);
+          const sand0 = root.getObjectByName('ArenaSand') || root;
+          const b0 = new THREE.Box3().setFromObject(sand0);
+          const s0 = new THREE.Vector3();
+          const c0 = new THREE.Vector3();
+          b0.getSize(s0);
+          b0.getCenter(c0);
+          const targetSpan = 36;
+          const sc = Math.max(s0.x, s0.z) > 0.5 ? (targetSpan / Math.max(s0.x, s0.z)) : 1.15;
           root.scale.setScalar(sc);
           root.updateMatrixWorld(true);
-          const sandObj = root.getObjectByName('ArenaSand');
-          const refBox = new THREE.Box3().setFromObject(sandObj || root);
-          root.position.y -= (sandObj ? refBox.max.y : refBox.min.y) + 0.02;
+          const sand1 = root.getObjectByName('ArenaSand') || root;
+          const b1 = new THREE.Box3().setFromObject(sand1);
+          const c1 = new THREE.Vector3();
+          const s1 = new THREE.Vector3();
+          b1.getCenter(c1);
+          b1.getSize(s1);
+          root.position.set(-c1.x, -b1.max.y - 0.015, -c1.z);
+          ctx.towerSandHalfX = Math.max(12, s1.x * 0.46);
+          ctx.towerSandHalfZ = Math.max(10, s1.z * 0.46);
           root.traverse((o) => {
             if (!o || !o.isMesh) return;
             o.frustumCulled = false;
-            if (o.material) {
-              o.material.side = THREE.DoubleSide;
-              if (o.name === 'ArenaSand') {
-                o.receiveShadow = true;
-                if (typeof o.material.roughness === 'number') o.material.roughness = 0.96;
-              }
-            }
+            o.receiveShadow = true;
             if (o.name === 'BrazierEmbers' || o.material?.name === 'GlowingEmbers') ctx.towerEmbers.push(o);
             if (o.name === 'ImperialBanners') ctx.towerBanners.push(o);
           });
           g.add(root);
-
-          const hemi = new THREE.HemisphereLight(0xffcf96, 0x3b2618, 1.05);
-          const torchL = new THREE.PointLight(0xff7b29, 2.2, 38, 1.4);
-          torchL.position.set(-12, 5.5, -6);
-          const torchR = new THREE.PointLight(0xff7b29, 2.2, 38, 1.4);
-          torchR.position.set(12, 5.5, -6);
-          g.add(hemi, torchL, torchR);
-          ctx.towerTorches = [torchL, torchR];
         }
       } catch (e) {}
 
@@ -85,7 +87,7 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
           const bx = new THREE.Box3().setFromObject(br);
           const sz = new THREE.Vector3();
           bx.getSize(sz);
-          const sc = sz.y > 0.05 ? (4.6 / sz.y) : 1.45;
+          const sc = sz.y > 0.05 ? (2.85 / sz.y) : 1.0;
           br.scale.setScalar(sc);
           br.updateMatrixWorld(true);
           const bx2 = new THREE.Box3().setFromObject(br);
@@ -93,23 +95,23 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
           br.traverse((o) => {
             if (!o || !o.isMesh) return;
             o.frustumCulled = false;
-            o.visible = true;
-            if (o.material) {
-              const mats = Array.isArray(o.material) ? o.material : [o.material];
-              for (const m of mats) {
-                if (!m) continue;
-                m.side = THREE.DoubleSide;
-                m.transparent = false;
-                m.opacity = 1;
-              }
-            }
+            o.castShadow = true;
+            o.receiveShadow = true;
           });
-          br.visible = true;
           g.add(br);
           ctx.towerBossObj = br;
           if (bg.animations?.length && typeof THREE.AnimationMixer === 'function') {
-            ctx.towerBossMixer = new THREE.AnimationMixer(br);
-            for (const cl of bg.animations) ctx.towerBossActions[cl.name] = ctx.towerBossMixer.clipAction(cl);
+            const mx = new THREE.AnimationMixer(br);
+            ctx.towerBossMixer = mx;
+            for (const cl of bg.animations) {
+              ctx.towerBossActions[cl.name] = mx.clipAction(cl);
+            }
+            const startClip = ctx.towerBossActions.Roar || ctx.towerBossActions.Idle || Object.values(ctx.towerBossActions)[0];
+            if (startClip) {
+              startClip.reset().play();
+              ctx.towerBossCurAnim = startClip.getClip().name;
+              ctx.towerBossAnimLock = ctx.towerBossCurAnim === 'Roar' ? 1.2 : 0;
+            }
           }
         }
       } catch (e) {}
@@ -123,12 +125,6 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
   grp.visible = inTower;
 
   if (inTower) {
-    if (!ctx.towerPrevFog && ctx.scene.fog !== undefined) ctx.towerPrevFog = ctx.scene.fog || null;
-    if (THREE.FogExp2 && (!ctx.scene.fog || !ctx.scene.fog._isTowerFog)) {
-      const f = new THREE.FogExp2(0x1f130c, 0.014);
-      f._isTowerFog = true;
-      ctx.scene.fog = f;
-    }
     for (const ch of ctx.scene.children) {
       if (!ch || ch === grp || ch === ctx.campaignEnvGroup || ch.isLight || ch.isCamera) continue;
       if (ch.isMesh && ch.visible && ch.position.y <= 0.25 && ch.geometry) {
@@ -145,9 +141,6 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
       for (const fl of ctx.towerHiddenFloor) if (fl) fl.visible = true;
       ctx.towerHiddenFloor = [];
     }
-    if (ctx.scene.fog && ctx.scene.fog._isTowerFog) {
-      ctx.scene.fog = ctx.towerPrevFog || null;
-    }
     return;
   }
 
@@ -158,58 +151,55 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
 
   const t = performance.now() * 0.001;
   for (const e of ctx.towerEmbers) {
-    if (e.material) e.material.emissiveIntensity = 0.9 + Math.sin(t * 7.5) * 0.28 + Math.sin(t * 13.0) * 0.12;
-  }
-  if (ctx.towerTorches) {
-    ctx.towerTorches[0].intensity = 2.0 + Math.sin(t * 8.2) * 0.35;
-    ctx.towerTorches[1].intensity = 2.0 + Math.cos(t * 7.4) * 0.35;
-  }
-  for (const b of ctx.towerBanners) b.rotation.z = Math.sin(t * 2.1) * 0.016;
-
-  const o0 = world2Dto3D(0, 0);
-  const p3 = o0 && state.player ? world2Dto3D(state.player.x, state.player.y) : null;
-  if (o0 && p3 && state.player) {
-    const rx = p3.wx - o0.wx, rz = p3.wz - o0.wz;
-    const n = Math.hypot(rx / 21.0, rz / 16.2);
-    if (n > 1) {
-      const sx = world2Dto3D(1, 0), sy = world2Dto3D(0, 1);
-      if (sx && Math.abs(sx.wx - o0.wx) > 1e-6) state.player.x = (rx / n) / (sx.wx - o0.wx);
-      if (sy && Math.abs(sy.wz - o0.wz) > 1e-6) state.player.y = (rz / n) / (sy.wz - o0.wz);
+    if (e.material && typeof e.material.emissiveIntensity === 'number') {
+      e.material.emissiveIntensity = 0.9 + Math.sin(t * 7.5) * 0.25;
     }
   }
+  for (const b of ctx.towerBanners) b.rotation.z = Math.sin(t * 2.1) * 0.015;
 
   const bo = ctx.towerBossObj;
   if (!bo) return;
   const list = state.enemies || [];
   const tb = list.find((e) => e && e.hp > 0 && e.isTowerBoss) || list.find((e) => e && e.hp > 0);
-  if (!tb || !o0) { bo.visible = false; return; }
+  if (!tb) { bo.visible = false; return; }
   const b3 = world2Dto3D(tb.x, tb.y);
   if (!b3) { bo.visible = false; return; }
 
-  const bx = b3.wx - o0.wx, bz = b3.wz - o0.wz;
-  const mv = Math.hypot(bx - (ctx.towerBossPrevX ?? bx), bz - (ctx.towerBossPrevZ ?? bz));
+  const bx = orig ? (b3.wx - orig.wx) : b3.wx;
+  const bz = orig ? (b3.wz - orig.wz) : b3.wz;
+  const mv = Math.hypot(bx - (ctx.towerBossPrevX ?? bx), bz - (ctx.towerBossPrevZ ?? bz)) / dtS;
   ctx.towerBossPrevX = bx;
   ctx.towerBossPrevZ = bz;
   bo.position.set(bx, ctx.towerBossOffsetY || 0, bz);
-  if (p3) bo.rotation.y = Math.atan2((p3.wx - o0.wx) - bx, (p3.wz - o0.wz) - bz);
+
+  const p3 = state.player ? world2Dto3D(state.player.x, state.player.y) : null;
+  if (p3) {
+    const px = orig ? (p3.wx - orig.wx) : p3.wx;
+    const pz = orig ? (p3.wz - orig.wz) : p3.wz;
+    bo.rotation.y = Math.atan2(px - bx, pz - bz);
+  }
   bo.visible = true;
 
-  const mx = ctx.towerBossMixer, acts = ctx.towerBossActions;
+  const mx = ctx.towerBossMixer;
+  const acts = ctx.towerBossActions;
   if (!mx) return;
   const play = (name, once, dur) => {
     const a = acts[name];
-    if (!a || (ctx.towerBossCurAnim === name && !once)) return;
-    acts[ctx.towerBossCurAnim]?.fadeOut(0.15);
+    if (!a) return;
+    if (ctx.towerBossCurAnim === name && !once) return;
+    acts[ctx.towerBossCurAnim]?.fadeOut(0.14);
     a.reset().fadeIn(0.12).setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
     if (once) { a.clampWhenFinished = true; ctx.towerBossAnimLock = dur; }
     a.play();
     ctx.towerBossCurAnim = name;
   };
   if (ctx.towerBossAnimLock > 0) ctx.towerBossAnimLock -= dtS;
-  const ca = tb.atkAnim || 0, cs = tb.skillCd || 0;
-  if (ctx.towerBossLastSkill > 1 && cs < 0.5) play('GroundSlam', true, 1.45);
-  else if (ca > 0.05 && !(ctx.towerBossLastAtk > 0.05)) play('CleaveAttack', true, 1.15);
-  else if (ctx.towerBossAnimLock <= 0) play(mv > 0.015 ? 'Walk' : 'Idle', false, 0);
+  const ca = tb.atkAnim || tb.attackTimer || 0;
+  const cs = tb.skillCd || 0;
+  const speed2d = Math.hypot(tb.vx || 0, tb.vy || 0);
+  if (ctx.towerBossLastSkill > 1 && cs < 0.5) play('GroundSlam', true, 1.35);
+  else if (ca > 0.04 && !(ctx.towerBossLastAtk > 0.04)) play('CleaveAttack', true, 1.05);
+  else if (ctx.towerBossAnimLock <= 0) play((mv > 0.25 || speed2d > 4) ? 'Walk' : 'Idle', false, 0);
   ctx.towerBossLastAtk = ca;
   ctx.towerBossLastSkill = cs;
   mx.update(dtS);
