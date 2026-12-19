@@ -7193,7 +7193,12 @@ async function checkOAuthReturn(){
         history.replaceState(null, '', window.location.pathname + window.location.search);
       }
       if(token){
-        if(state === 'google'){
+        const inApk = !!(window.Capacitor && (window.Capacitor.isNativePlatform ? window.Capacitor.isNativePlatform() : true));
+        if(state === 'google_apk' && !inApk){
+          window.location.href = 'epicosrpg://oauth?access_token=' + encodeURIComponent(token) + '&state=' + ((window.Capacitor && (window.Capacitor.isNativePlatform ? window.Capacitor.isNativePlatform() : true)) ? 'google_apk' : 'google');
+          return true;
+        }
+        if(state === 'google' || state === 'google_apk'){
           const gbtn = document.getElementById('googleLoginBtn');
           if(gbtn){ gbtn.disabled = true; gbtn.textContent = '⏳ Conectando Google...'; }
           const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
