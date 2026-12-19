@@ -264,9 +264,18 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
     if (el) return el;
     el = document.createElement('div');
     el.id = 'towerBossHpBarWrap';
-    el.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);width:min(340px,54vw);z-index:45;pointer-events:none;display:none;background:rgba(20,12,8,0.82);border:1px solid rgba(255,174,76,0.68);border-radius:10px;padding:5px 9px;box-shadow:0 4px 16px rgba(0,0,0,0.55);font-family:sans-serif;';
+    el.style.cssText = 'position:fixed;top:46px;left:50%;transform:translateX(-50%);width:min(270px,42vw);z-index:45;pointer-events:none;display:none;background:rgba(20,12,8,0.84);border:1px solid rgba(255,174,76,0.72);border-radius:10px;padding:4px 9px;box-shadow:0 4px 14px rgba(0,0,0,0.5);font-family:sans-serif;';
     el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#ffe2b0;margin-bottom:3px;text-shadow:0 1px 2px #000;"><span id="towerBossHpTitle">TITÃ GLADIADOR</span><span id="towerBossHpText">0 / 0</span></div><div style="width:100%;height:9px;background:rgba(0,0,0,0.65);border-radius:6px;overflow:hidden;border:1px solid rgba(255,120,40,0.35);"><div id="towerBossHpFill" style="width:100%;height:100%;background:linear-gradient(90deg,#b82514,#ff5e1a,#ffae34);transition:width 0.1s linear;"></div></div>';
-    document.body.appendChild(el);
+    (document.getElementById('game') || document.body).appendChild(el);
+    if (!window._towerBossHudGuard) {
+      window._towerBossHudGuard = setInterval(() => {
+        const w = document.getElementById('towerBossHpBarWrap');
+        const gm = document.getElementById('game');
+        if (w && (typeof state === 'undefined' || state.mode !== 'tower' || !gm || !gm.classList.contains('in-battle'))) {
+          w.style.display = 'none';
+        }
+      }, 180);
+    }
     return el;
   };
   const hud = ensureBossHud();
@@ -291,36 +300,7 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
   if (txtEl) txtEl.textContent = Math.ceil(bLive.hp).toLocaleString('pt-BR') + ' / ' + Math.ceil(bLive.maxHp || 1).toLocaleString('pt-BR');
   if (fillEl) fillEl.style.width = (ratio * 100).toFixed(1) + '%';
 
-  if (ctx.towerBossObj && ctx.towerBossObj.visible) {
-    if (!ctx.towerBossSprite) {
-      const c = document.createElement('canvas');
-      c.width = 256; c.height = 36;
-      const tex = new THREE.CanvasTexture(c);
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-      sp.scale.set(2.8, 0.39, 1);
-      sp.renderOrder = 20;
-      ctx.towerEnvGroup.add(sp);
-      ctx.towerBossSprite = sp;
-      ctx.towerBossSpriteCanvas = c;
-      ctx.towerBossSpriteTex = tex;
-    }
-    const c2 = ctx.towerBossSpriteCanvas.getContext('2d');
-    c2.clearRect(0, 0, 256, 36);
-    c2.fillStyle = 'rgba(18,10,6,0.88)';
-    c2.fillRect(6, 8, 244, 20);
-    c2.strokeStyle = '#ffae4c';
-    c2.lineWidth = 2;
-    c2.strokeRect(6, 8, 244, 20);
-    const gr = c2.createLinearGradient(8, 0, 248, 0);
-    gr.addColorStop(0, '#b82514');
-    gr.addColorStop(0.55, '#ff5e1a');
-    gr.addColorStop(1, '#ffb838');
-    c2.fillStyle = gr;
-    c2.fillRect(8, 10, Math.round(240 * ratio), 16);
-    ctx.towerBossSpriteTex.needsUpdate = true;
-    ctx.towerBossSprite.position.set(ctx.towerBossObj.position.x, (ctx.towerBossOffsetY || 0) + 3.45, ctx.towerBossObj.position.z);
-    ctx.towerBossSprite.visible = true;
-  }
+  if (ctx.towerBossSprite) ctx.towerBossSprite.visible = false;
 
   const nowMs = performance.now();
   const stepDt = ctx.towerRangedNow ? Math.min(0.05, Math.max(0.001, (nowMs - ctx.towerRangedNow) * 0.001)) : 0.016;
