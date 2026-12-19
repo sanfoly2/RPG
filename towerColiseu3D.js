@@ -1,6 +1,7 @@
 window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
   const THREE = deps?.THREE || window.THREE;
   const GLTFLoader = deps?.GLTFLoader || THREE?.GLTFLoader;
+  const w2d = deps?.world2Dto3D || window.world2Dto3D;
   if (!ctx || !ctx.scene || !THREE || typeof state === 'undefined') return;
   const inTower = state.mode === 'tower';
 
@@ -217,14 +218,15 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
     ctx.towerBraziers[1].intensity = 1.9 + Math.cos(tSec * 6.9) * 0.35;
   }
   if (ctx.towerDust) { ctx.towerDust.rotation.y = tSec * 0.03; ctx.towerDust.position.y = Math.sin(tSec * 0.8) * 0.25; }
-  if (typeof world2Dto3D !== 'function') return;
-  const orig = world2Dto3D(shakeX || 0, shakeY || 0);
+  if (typeof w2d !== 'function') return;
+  if (grp.parent !== ctx.scene) ctx.scene.add(grp);
+  const orig = w2d(shakeX || 0, shakeY || 0);
   if (orig) grp.position.set(orig.wx, 0, orig.wz);
   const bo = ctx.towerBossObj;
   if (!bo) return;
   const list = state.enemies || [];
   const tb = list.find((e) => e && e.hp > 0 && e.isTowerBoss) || list.find((e) => e && e.hp > 0);
-  const b3 = tb ? world2Dto3D(tb.x, tb.y) : null;
+  const b3 = tb ? w2d(tb.x, tb.y) : null;
   if (!tb || !b3) { bo.visible = false; return; }
   const bx = orig ? (b3.wx - orig.wx) : b3.wx;
   const bz = orig ? (b3.wz - orig.wz) : b3.wz;
@@ -233,7 +235,7 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
   ctx.towerBossPrev2DY = tb.y;
   bo.position.set(bx, ctx.towerBossOffsetY || 0, bz);
   let dist3D = 99;
-  const p3 = state.player ? world2Dto3D(state.player.x, state.player.y) : null;
+  const p3 = state.player ? w2d(state.player.x, state.player.y) : null;
   if (p3) {
     const px = orig ? (p3.wx - orig.wx) : p3.wx;
     const pz = orig ? (p3.wz - orig.wz) : p3.wz;
