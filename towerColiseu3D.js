@@ -142,13 +142,21 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
           mixer.timeScale = 1.15;
           ctx.towerBossMixer = mixer;
           bg.animations.forEach((clip) => { ctx.towerBossActions[clip.name] = mixer.clipAction(clip); });
-          ctx.towerBossPlay = function (name, fade = 0.18, once = false) {
+          ctx.towerBossPlay = function (name, fade = 0.16, once = false) {
             const next = ctx.towerBossActions[name];
-            if (!next || (next === ctx.towerBossCurrent && !once)) return;
-            next.reset().setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
-            next.clampWhenFinished = once;
-            next.play();
-            if (ctx.towerBossCurrent && ctx.towerBossCurrent !== next) ctx.towerBossCurrent.crossFadeTo(next, fade, false);
+            if (!next) return;
+            if (next === ctx.towerBossCurrent && !once && next.isRunning()) return;
+            Object.values(ctx.towerBossActions).forEach((a) => {
+              if (a !== next) { a.fadeOut(fade); }
+            });
+            next.enabled = true;
+            next.paused = false;
+            next.setEffectiveTimeScale(1);
+            next.setEffectiveWeight(1);
+            next.reset();
+            next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+            next.clampWhenFinished = false;
+            next.fadeIn(fade).play();
             ctx.towerBossCurrent = next;
             ctx.towerBossCurName = name;
           };
