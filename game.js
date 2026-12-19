@@ -1073,7 +1073,28 @@ const SKILL_GLB_FILES = {
 
 const activeSkillVFX3D = [];
 
+function triggerWarriorNewVFX(skill, x2d, y2d, ang = 0, ent = null) {
+  const isWar = (ent && ent.cls === 'warrior') || (typeof state !== 'undefined' && state.player && state.player.cls === 'warrior') || (typeof save !== 'undefined' && save && save.cls === 'warrior');
+  if (!isWar || typeof archer3d === 'undefined' || !archer3d.scene || typeof window.createGuerreiraVFX !== 'function') return;
+  if (!archer3d._wVfxAnchor) {
+    archer3d._wVfxAnchor = new THREE.Group();
+    archer3d.scene.add(archer3d._wVfxAnchor);
+    archer3d._wVfxInst = window.createGuerreiraVFX(THREE, archer3d.scene, archer3d._wVfxAnchor);
+    archer3d._wVfxLast = performance.now();
+  }
+  const src = ent || state.player;
+  if (typeof world2Dto3D === 'function' && src) {
+    const p3 = world2Dto3D(src.x, src.y);
+    if (p3) archer3d._wVfxAnchor.position.set(p3.wx, 0, p3.wz);
+  }
+  archer3d._wVfxAnchor.rotation.y = Math.PI / 2 - ang;
+  archer3d._wVfxInst?.trigger(skill);
+}
 function spawnSkillVFX3D(kind, x2d, y2d, ang = 0, duration = 0.55, scale = 1.0, followEntity = null) {
+  if (kind === 'wbasic') { triggerWarriorNewVFX('basic', x2d, y2d, ang, followEntity); return; }
+  if (kind === 'wshield') { triggerWarriorNewVFX('shield', x2d, y2d, ang, followEntity); return; }
+  if (kind === 'wpull') { triggerWarriorNewVFX('pull', x2d, y2d, ang, followEntity); return; }
+  if (kind === 'shield' && ((followEntity && followEntity.cls === 'warrior') || (state.player && state.player.cls === 'warrior'))) { triggerWarriorNewVFX('shield', x2d, y2d, ang, followEntity); return; }
   if (!archer3d.ready && !archer3d.failed) initArcher3D();
   if (!archer3d.ready || !archer3d.scene || archer3d.failed) return;
   const url = SKILL_GLB_FILES[kind];
@@ -1087,6 +1108,16 @@ function spawnSkillVFX3D(kind, x2d, y2d, ang = 0, duration = 0.55, scale = 1.0, 
 }
 
 function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
+  if (typeof archer3d !== 'undefined' && archer3d._wVfxInst) {
+    const nw = performance.now();
+    const wdt = Math.min(0.05, Math.max(0.001, (nw - (archer3d._wVfxLast || nw)) * 0.001));
+    archer3d._wVfxLast = nw;
+    if (typeof world2Dto3D === 'function' && state.player) {
+      const p3 = world2Dto3D(state.player.x, state.player.y);
+      if (p3) archer3d._wVfxAnchor.position.set(p3.wx, 0, p3.wz);
+    }
+    archer3d._wVfxInst.update(wdt);
+  }
   if (!archer3d.ready || !archer3d.scene) return;
   for (let i = activeSkillVFX3D.length - 1; i >= 0; i--) {
     const fx = activeSkillVFX3D[i];
@@ -1900,7 +1931,7 @@ function updateArcher3D(dt) {
   const activeArcher = shouldUseArcher3D(p);
   const activeCampaign = shouldRenderCampaign3D();
   const activeBattle3D = !!(state.gameStarted && !state.gameOver && state.mode !== 'sanctuary' && !archer3d.failed);
-  const active = activeArcher || activeCampaign || activeBattle3D || activeSkillVFX3D.length > 0;
+  const active = activeArcher || activeCampaign || activeBattle3D || activeSkillVFX3D.length > 0 || Boolean(archer3d._wVfxInst);
   if (active && !archer3d.ready && !archer3d.failed) initArcher3D();
   if (!archer3d.canvas) return;
   if (!active || !archer3d.ready) {
@@ -2145,7 +2176,7 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
   }
   if (activeArcher) syncArcher3DMeshPos(state.player, shakeX, shakeY);
   if (activeCampaign) try { updateCampaign3D(0, shakeX, shakeY); } catch (e) {}
-  if (activeSkillVFX3D.length > 0) try { updateSkillVFX3D(0, shakeX, shakeY); } catch (e) {}
+  if (activeSkillVFX3D.length > 0 || archer3d._wVfxInst) try { updateSkillVFX3D(0, shakeX, shakeY); } catch (e) {}
   if (activeArcher && archer3d.archer && archer3d.archer.mesh && typeof THREE !== 'undefined' && THREE.PerspectiveCamera) {
     const c = archer3d.canvas;
     const w = (c && (c.clientWidth || c.width)) || window.innerWidth || 1280;
@@ -3983,8 +4014,8 @@ function getAbilityAimMeta(id){
   }
 }
 function spawn3DWShieldVFX(o){if(!archer3d||!archer3d.scene)return;const g=new THREE.Group(),dg=new THREE.SphereGeometry(1.18,20,14),dm=new THREE.MeshStandardMaterial({color:0xfde047,emissive:0xf59e0b,emissiveIntensity:1.15,transparent:true,opacity:.28,depthWrite:false}),rg=new THREE.TorusGeometry(1.22,.055,10,28),rm=new THREE.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false}),d=new THREE.Mesh(dg,dm),r=new THREE.Mesh(rg,rm);d.position.y=.95;r.rotation.x=Math.PI/2;r.position.y=.92;g.add(d,r);archer3d.scene.add(g);const t0=performance.now();(function s(){const e=performance.now()-t0;if(e>=4500||!o||o.hp<=0){archer3d.scene.remove(g);dg.dispose();rg.dispose();dm.dispose();rm.dispose();return;}const p=world2Dto3D(o.x,o.y);if(p)g.position.set(p.wx,0,p.wz);r.rotation.z=e*.004;requestAnimationFrame(s);})();}
-function spawn3DWPullVFX(o){if(!archer3d||!archer3d.scene)return;const g=new THREE.Group(),rg=new THREE.TorusGeometry(3.2,.06,10,36),rm=new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false}),bg=new THREE.BoxGeometry(.14,.04,1.35),bm=new THREE.MeshStandardMaterial({color:0xe0f2fe,emissive:0x0ea5e9,emissiveIntensity:1.35,transparent:true,opacity:.9,depthWrite:false}),ring=new THREE.Mesh(rg,rm);ring.rotation.x=Math.PI/2;ring.position.y=.28;g.add(ring);const bs=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(bg,bm);m.position.y=.75;g.add(m);bs.push({m,a:Math.PI*2*i/6});}archer3d.scene.add(g);const t0=performance.now();(function s(){const t=(performance.now()-t0)/1100;if(t>=1||!o||o.hp<=0){archer3d.scene.remove(g);rg.dispose();bg.dispose();rm.dispose();bm.dispose();return;}const p=world2Dto3D(o.x,o.y);if(p)g.position.set(p.wx,0,p.wz);const rad=3.2*(1-t*.78);ring.scale.setScalar(Math.max(.2,1-t*.78));bs.forEach(b=>{const a=b.a+t*Math.PI*5;b.m.position.set(Math.cos(a)*rad,.75,Math.sin(a)*rad);b.m.rotation.y=-a;});requestAnimationFrame(s);})();}
-function spawn3DWUltSwordVFX(x,y){if(!archer3d||!archer3d.scene)return;const p=world2Dto3D(x,y);if(!p)return;const g=new THREE.Group();g.position.set(p.wx,0,p.wz);const zg=new THREE.RingGeometry(.4,2.5,32),zm=new THREE.MeshBasicMaterial({color:0xf59e0b,side:THREE.DoubleSide,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}),z=new THREE.Mesh(zg,zm);z.rotation.x=-Math.PI/2;z.position.y=.08;const sw=new THREE.Group(),bg=new THREE.BoxGeometry(.42,4.4,.14),tg=new THREE.ConeGeometry(.3,.9,4),gg=new THREE.BoxGeometry(1.5,.22,.28),bm=new THREE.MeshStandardMaterial({color:0xfef3c7,emissive:0xf59e0b,emissiveIntensity:1.5}),bl=new THREE.Mesh(bg,bm),tp=new THREE.Mesh(tg,bm),gd=new THREE.Mesh(gg,bm);bl.position.y=2.6;tp.rotation.x=Math.PI;gd.position.y=4.85;sw.add(bl,tp,gd);sw.position.y=11.5;g.add(z,sw);archer3d.scene.add(g);const t0=performance.now();(function s(){const t=(performance.now()-t0)/1350;if(t>=1){archer3d.scene.remove(g);zg.dispose();bg.dispose();tg.dispose();gg.dispose();zm.dispose();bm.dispose();return;}if(t<.28){const k=t/.28;sw.position.y=11.5*(1-k*k);}else{sw.position.y=0;zm.opacity=.55*(1-(t-.28)/.72);}requestAnimationFrame(s);})();}
+function spawn3DWPullVFX(o){ triggerWarriorNewVFX('pull', o?.x || 0, o?.y || 0, 0, o); }
+function spawn3DWUltSwordVFX(x,y){ triggerWarriorNewVFX('ult', x, y, 0, state.player); }
 /* balanceSyncV1 */
 (function(){if(typeof CLASSES==="undefined"||!CLASSES||!CLASSES.archer)return;const b=Math.round(CLASSES.archer.dmg*1.12);Object.keys(CLASSES).forEach(k=>{if(CLASSES[k]&&typeof CLASSES[k].dmg==="number")CLASSES[k].dmg=b;});})();
 let _wSlashFlip=1;function spawn3DWBasicSlashVFX(o,ang){if(!archer3d||!archer3d.scene||typeof world2Dto3D!=="function")return;const p=world2Dto3D(o.x,o.y);if(!p)return;_wSlashFlip*=-1;const g=new THREE.Group();g.position.set(p.wx,1.02,p.wz);const a=typeof ang==="number"?ang:0;g.rotation.y=-a+Math.PI/2;const ag=new THREE.RingGeometry(1.05,1.82,24,1,-Math.PI*0.42,Math.PI*0.84),am=new THREE.MeshBasicMaterial({color:0xfef08a,side:THREE.DoubleSide,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false}),cg=new THREE.RingGeometry(1.58,1.86,24,1,-Math.PI*0.4,Math.PI*0.8),cm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}),arc=new THREE.Mesh(ag,am),edge=new THREE.Mesh(cg,cm);arc.rotation.x=Math.PI/2;edge.rotation.x=Math.PI/2;g.rotation.z=_wSlashFlip*0.28;g.add(arc,edge);archer3d.scene.add(g);const t0=performance.now();(function s(){const t=(performance.now()-t0)/190;if(t>=1){archer3d.scene.remove(g);ag.dispose();cg.dispose();am.dispose();cm.dispose();return;}g.rotation.y+=_wSlashFlip*0.22;g.scale.setScalar(0.85+t*0.35);am.opacity=0.92*(1-t);cm.opacity=0.95*(1-t*t);requestAnimationFrame(s);})();}
@@ -4146,7 +4177,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       const ty = t ? t.y : entity.y + Math.sin(ang) * dUlt;
       if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
       state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg * 10.88 /* wultBoost */, radius:195, hit:false, owner:entity});
-      if (archer3d.ready && !archer3d.failed) spawn3DFallingSwordVFX(tx, ty);
+      
       break;
     }
     case 'mfire': {
