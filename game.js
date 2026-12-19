@@ -8589,7 +8589,7 @@ function renderForge(){
 function grantStarterKit6(){
   if(!Array.isArray(save.inventory)) save.inventory = [];
   for(const slot of ALL_SLOTS){
-    const tpl = SHOP_CATALOG.find(i => i.bracketId === 'b1' && i.tier === 'white' && i.slot === slot);
+    const tpl = SHOP_CATALOG.find(i => i.bracketId === 'b1' && i.slot === slot) || SHOP_CATALOG.find(i => i.slot === slot);
     if(!tpl) continue;
     const starterStats = {};
     for(const k in tpl.stats){
@@ -8621,7 +8621,7 @@ const CHECKIN_REWARDS = [
   { day:4, desc:`${coinIconSVG(13)} 600 Ouro\n${attrGemSVG('atk',13)} 10 Gemas Ataque Nv.1`, give:()=>{ save.gold += 600; addAttrGem('atk', 1, 10); } },
   { day:5, desc:`${stoneDiamond('yellow',13)} 20 Pedras Amarelas\n${diaIconSVG(13)} 300 Diamantes`, give:()=>{ save.gems.yellow += 20; save.diamonds += 300; } },
   { day:6, desc:`${attrGemSVG('hp',13)} 10 Gemas Vida Nv.1\n${attrGemSVG('spd',13)} 10 Gemas Vel Nv.1\n${diaIconSVG(13)} 500 Diamantes`, give:()=>{ addAttrGem('hp', 1, 10); addAttrGem('spd', 1, 10); save.diamonds += 500; } },
-  { day:7, desc:`👑 GRANDE PRÊMIO DO 7º DIA!\n${diaIconSVG(13)} 1.500 Diamantes • ${stoneDiamond('red',13)} 100 Pedras Vermelhas\n🐕 Montaria: Cão de Três Caudas\n✨ 10 Gemas Nv.2 Aleatórias • ${coinIconSVG(13)} 1.500 Ouro`, give:()=>{ save.diamonds += 1500; save.gems.red += 100; save.gold += 1500; if(!save.ownedMounts) save.ownedMounts=[]; if(!save.ownedMounts.includes('three_tail_dog')) save.ownedMounts.push('three_tail_dog'); const t = ATTR_GEM_ORDER[Math.floor(Math.random()*ATTR_GEM_ORDER.length)]; addAttrGem(t, 2, 10); toast('🐕 Montaria Cão de Três Caudas + 100 Pedras Vermelhas recebidas!', '#fbbf24'); } }
+  { day:7, desc:`👑 GRANDE PRÊMIO DO 7º DIA!\n${diaIconSVG(13)} 1.500 Diamantes • ${stoneDiamond('red',13)} 100 Pedras Vermelhas\n✨ 10 Gemas Nv.2 Aleatórias • ${coinIconSVG(13)} 1.500 Ouro`, give:()=>{ save.diamonds += 1500; save.gems.red += 100; save.gold += 1500; const t = ATTR_GEM_ORDER[Math.floor(Math.random()*ATTR_GEM_ORDER.length)]; addAttrGem(t, 2, 10); toast('100 Pedras Vermelhas recebidas!', '#fbbf24'); } }
 ];
 function getTodayStr(){
   const d = new Date();
