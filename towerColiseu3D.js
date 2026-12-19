@@ -257,7 +257,38 @@ window.updateTowerColiseu3D = function (ctx, shakeX, shakeY, dt, deps) {
       }
     }
   }
-  if (ctx.towerBossMixer) ctx.towerBossMixer.update(realDt);
+  
+  if (ctx.towerBossObj) {
+    if (!ctx.towerBossLegs) {
+      ctx.towerBossLegs = {
+        L: ctx.towerBossObj.getObjectByName('LegL'),
+        R: ctx.towerBossObj.getObjectByName('LegR'),
+        P: ctx.towerBossObj.getObjectByName('Pelvis'),
+        basePy: ctx.towerBossObj.getObjectByName('Pelvis')?.position.y ?? 0,
+        phase: 0,
+      };
+    }
+    const lg = ctx.towerBossLegs;
+    const isMoving = (speed2d > 0.35) || (dist3D > 2.35 && ctx.towerBossAnimLock <= 0);
+    if (isMoving && ctx.towerBossPlay && ctx.towerBossAnimLock <= 0 && ctx.towerBossActions.Walk) {
+      ctx.towerBossPlay('Walk', 0.14, false);
+    }
+    if (ctx.towerBossMixer) ctx.towerBossMixer.update(realDt);
+    if (isMoving && lg.L && lg.R) {
+      lg.phase += realDt * 8.5;
+      const swing = Math.sin(lg.phase) * 0.62;
+      lg.L.rotation.x = swing;
+      lg.R.rotation.x = -swing;
+      if (lg.P) lg.P.position.y = lg.basePy + Math.abs(Math.cos(lg.phase)) * 0.08;
+    } else if (lg.L && lg.R && ctx.towerBossCurName === 'Idle') {
+      lg.L.rotation.x *= 0.85;
+      lg.R.rotation.x *= 0.85;
+      if (lg.P) lg.P.position.y = lg.basePy;
+    }
+  } else if (ctx.towerBossMixer) {
+    ctx.towerBossMixer.update(realDt);
+  }
+
 
   const ensureBossHud = () => {
     let el = document.getElementById('towerBossHpBarWrap');
