@@ -220,7 +220,8 @@ function initArcher3D() {
     });
     renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = false;
+    renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     const hemi = new THREE.HemisphereLight(0xeef6ff, 0x1e291e, 1.35);
@@ -228,7 +229,17 @@ function initArcher3D() {
 
     const keyLight = new THREE.DirectionalLight(0xfff3d6, 1.85);
     keyLight.position.set(7, 15, 9);
-    scene.add(keyLight);
+    keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 1;
+  keyLight.shadow.camera.far = 90;
+  const _sd = 34;
+  keyLight.shadow.camera.left = -_sd;
+  keyLight.shadow.camera.right = _sd;
+  keyLight.shadow.camera.top = _sd;
+  keyLight.shadow.camera.bottom = -_sd;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
 
     const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.75);
     rimLight.position.set(-8, 8, -7);
@@ -737,6 +748,39 @@ function initCampaign3D() {
       envGrp.add(tGrp);
     }
   }
+
+  floor.receiveShadow = true;
+  envGrp.traverse(function(obj) {
+    if (obj.isMesh && obj !== floor && obj !== outerGround && obj !== runeOuter && obj !== runeInner && obj.material !== flameMat) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    }
+  });
+
+  const skyCanvas = document.createElement('canvas');
+  skyCanvas.width = 64;
+  skyCanvas.height = 256;
+  const sg = skyCanvas.getContext('2d');
+  const grad = sg.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, '#070b14');
+  grad.addColorStop(0.45, '#11192c');
+  grad.addColorStop(0.75, '#1d2436');
+  grad.addColorStop(1.0, '#10131a');
+  sg.fillStyle = grad;
+  sg.fillRect(0, 0, 64, 256);
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(128, 24, 16),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(skyCanvas), side: THREE.BackSide, depthWrite: false, fog: false })
+  );
+  skyDome.name = 'campaign_sky_dome';
+  envGrp.add(skyDome);
+
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(4.2, 16, 16),
+    new THREE.MeshBasicMaterial({ color: 0xe2e8f0, fog: false })
+  );
+  moon.position.set(-48, 52, -78);
+  envGrp.add(moon);
 
   grp.add(envGrp);
   archer3d.campaignEnvGroup = envGrp;
@@ -2033,7 +2077,23 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
         archer3d.fpCamera.updateProjectionMatrix();
       }
     }
-    const m = archer3d.archer.mesh; if (archer3d.freeCamInit === undefined) { archer3d.freeCamInit = true; archer3d.camYaw = m.rotation.y || 0; archer3d.camPitch = 0.28; archer3d.lastGyroA = null; let dragId = null, lx = 0, ly = 0; window.addEventListener("touchstart", function(ev){ for (let i = 0; i < ev.changedTouches.length; i++) { const t = ev.changedTouches[i]; if (t.clientX > window.innerWidth * 0.35) { dragId = t.identifier; lx = t.clientX; ly = t.clientY; break; } } }, { passive: true }); window.addEventListener("touchmove", function(ev){ if (dragId === null) return; for (let i = 0; i < ev.changedTouches.length; i++) { const t = ev.changedTouches[i]; if (t.identifier === dragId) { const ddx = t.clientX - lx, ddy = t.clientY - ly; const turnD = Math.abs(ddx) >= Math.abs(ddy) ? ddx : ddy; archer3d.camYaw -= turnD * 0.022; archer3d.camPitch = Math.max(-0.15, Math.min(0.95, archer3d.camPitch + (t.clientY - ly) * 0.0045)); lx = t.clientX; ly = t.clientY; break; } } }, { passive: true }); window.addEventListener("touchend", function(ev){ for (let i = 0; i < ev.changedTouches.length; i++) { if (ev.changedTouches[i].identifier === dragId) dragId = null; } }, { passive: true }); window.addEventListener("deviceorientation", function(ev){ if (typeof ev.alpha !== "number") return; if (archer3d.lastGyroA !== null) { let da = ev.alpha - archer3d.lastGyroA; if (da > 180) da -= 360; if (da < -180) da += 360; if (Math.abs(da) < 45) archer3d.camYaw += da * 4.2 * Math.PI / 180; } archer3d.lastGyroA = ev.alpha; }, { passive: true }); } const yaw = archer3d.camYaw, pitch = archer3d.camPitch, cp = Math.cos(pitch), sp = Math.sin(pitch), fx = Math.sin(yaw) * cp, fz = Math.cos(yaw) * cp, rx = Math.cos(yaw), rz = -Math.sin(yaw); archer3d.fpCamera.position.set(m.position.x - fx * 3.8 + rx * 0.65, m.position.y + 1.55 + sp * 3.2, m.position.z - fz * 3.8 + rz * 0.65); archer3d.fpCamera.lookAt(m.position.x + fx * 5.0 + rx * 0.35, m.position.y + 1.15 - sp * 1.4, m.position.z + fz * 5.0 + rz * 0.35); m.visible = true; archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
+    const m = archer3d.archer.mesh; if (archer3d.freeCamInit === undefined) { archer3d.freeCamInit = true; archer3d.camYaw = m.rotation.y || 0; archer3d.camPitch = 0.28; archer3d.lastGyroA = null; let dragId = null, lx = 0, ly = 0; window.addEventListener("touchstart", function(ev){ for (let i = 0; i < ev.changedTouches.length; i++) { const t = ev.changedTouches[i]; if (t.clientX > window.innerWidth * 0.35) { dragId = t.identifier; lx = t.clientX; ly = t.clientY; break; } } }, { passive: true }); window.addEventListener("touchmove", function(ev){ if (dragId === null) return; for (let i = 0; i < ev.changedTouches.length; i++) { const t = ev.changedTouches[i]; if (t.identifier === dragId) { const ddx = t.clientX - lx, ddy = t.clientY - ly; const turnD = Math.abs(ddx) >= Math.abs(ddy) ? ddx : ddy; archer3d.camYaw -= turnD * 0.022; archer3d.camPitch = Math.max(-0.15, Math.min(0.95, archer3d.camPitch + (t.clientY - ly) * 0.0045)); lx = t.clientX; ly = t.clientY; break; } } }, { passive: true }); window.addEventListener("touchend", function(ev){ for (let i = 0; i < ev.changedTouches.length; i++) { if (ev.changedTouches[i].identifier === dragId) dragId = null; } }, { passive: true }); window.addEventListener("deviceorientation", function(ev){ if (typeof ev.alpha !== "number") return; if (archer3d.lastGyroA !== null) { let da = ev.alpha - archer3d.lastGyroA; if (da > 180) da -= 360; if (da < -180) da += 360; if (Math.abs(da) < 45) archer3d.camYaw += da * 4.2 * Math.PI / 180; } archer3d.lastGyroA = ev.alpha; }, { passive: true }); } const yaw = archer3d.camYaw, pitch = archer3d.camPitch, cp = Math.cos(pitch), sp = Math.sin(pitch), fx = Math.sin(yaw) * cp, fz = Math.cos(yaw) * cp, rx = Math.cos(yaw), rz = -Math.sin(yaw); archer3d.fpCamera.position.set(m.position.x - fx * 3.8 + rx * 0.65, m.position.y + 1.55 + sp * 3.2, m.position.z - fz * 3.8 + rz * 0.65); archer3d.fpCamera.lookAt(m.position.x + fx * 5.0 + rx * 0.35, m.position.y + 1.15 - sp * 1.4, m.position.z + fz * 5.0 + rz * 0.35); m.visible = true; if (typeof state !== 'undefined' && state.mode === 'campaign') {
+    if (!archer3d._campFog) archer3d._campFog = new THREE.FogExp2(0x131824, 0.0145);
+    archer3d.scene.fog = archer3d._campFog;
+    archer3d.scene.background = new THREE.Color(0x0d121d);
+    if (m) m.traverse(function(o) { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    if (archer3d.campaignGroup) {
+      archer3d.campaignGroup.traverse(function(o) {
+        if (o.isMesh && o.parent !== archer3d.campaignEnvGroup && !(o.parent && o.parent.parent === archer3d.campaignEnvGroup)) {
+          o.castShadow = true;
+        }
+      });
+    }
+  } else {
+    archer3d.scene.fog = null;
+  }
+  archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
+  if (typeof updateCampaign3DHud === 'function') updateCampaign3DHud();
   } else {
     archer3d.renderer.render(archer3d.scene, archer3d.camera);
   }
@@ -13790,3 +13850,115 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
 
 window.buyDiamondPack = buyDiamondPack;
 window.buyFirstRecharge = buyFirstRecharge;
+
+
+function updateCampaign3DHud() {
+  let cv = document.getElementById('campaign3DOverlay');
+  const active = typeof state !== 'undefined' && state.gameStarted && state.mode === 'campaign' && typeof archer3d === 'object' && archer3d && archer3d.fpCamera && typeof world2Dto3D === 'function';
+  if (!active) {
+    if (cv) cv.style.display = 'none';
+    return;
+  }
+  if (!cv) {
+    cv = document.createElement('canvas');
+    cv.id = 'campaign3DOverlay';
+    cv.style.position = 'fixed';
+    cv.style.inset = '0';
+    cv.style.width = '100vw';
+    cv.style.height = '100vh';
+    cv.style.pointerEvents = 'none';
+    cv.style.zIndex = '18';
+    document.body.appendChild(cv);
+  }
+  cv.style.display = 'block';
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w;
+    cv.height = h;
+  }
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+
+  const cam = archer3d.fpCamera;
+  const v = new THREE.Vector3();
+  const project = function(wx, wy, wz) {
+    v.set(wx, wy, wz).project(cam);
+    if (v.z < -1 || v.z > 1) return null;
+    return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, z: v.z };
+  };
+
+  if (!archer3d._mobHitTrack) archer3d._mobHitTrack = new WeakMap();
+  const now = performance.now();
+  const enemies = Array.isArray(state.enemies) ? state.enemies : [];
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e || e.hp <= 0) continue;
+    let rec = archer3d._mobHitTrack.get(e);
+    if (!rec) {
+      rec = { lastHp: e.hp, hitAt: 0, dmg: 0 };
+      archer3d._mobHitTrack.set(e, rec);
+    } else if (e.hp < rec.lastHp - 0.5) {
+      rec.dmg = Math.round(rec.lastHp - e.hp);
+      rec.hitAt = now;
+      rec.lastHp = e.hp;
+    } else {
+      rec.lastHp = e.hp;
+    }
+
+    const p3 = world2Dto3D(e.x, e.y);
+    if (!p3) continue;
+    const headY = e.isBoss ? 3.2 : 2.15;
+    const sp = project(p3.wx, headY, p3.wz);
+    if (!sp || sp.x < -60 || sp.x > w + 60 || sp.y < -40 || sp.y > h + 40) continue;
+
+    const hitElapsed = now - rec.hitAt;
+    const isHit = rec.hitAt > 0 && hitElapsed < 220;
+    const bw = e.isBoss ? 92 : 52;
+    const bh = e.isBoss ? 9 : 6;
+    const bx = Math.round(sp.x - bw * 0.5);
+    const by = Math.round(sp.y);
+    const pct = Math.max(0, Math.min(1, e.hp / (e.maxHp || e.hp || 1)));
+
+    ctx.fillStyle = isHit ? 'rgba(255,255,255,0.92)' : 'rgba(9,12,20,0.82)';
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    ctx.fillStyle = isHit ? '#fef08a' : (e.isBoss ? '#f97316' : '#ef4444');
+    ctx.fillRect(bx, by, Math.round(bw * pct), bh);
+
+    if (rec.hitAt > 0 && hitElapsed < 780 && rec.dmg > 0) {
+      const t = hitElapsed / 780;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.font = 'bold ' + (e.isBoss ? 18 : 14) + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      const txt = '-' + rec.dmg;
+      const ty = by - 8 - t * 28;
+      ctx.strokeText(txt, sp.x, ty);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(txt, sp.x, ty);
+      ctx.restore();
+    }
+  }
+
+  const floats = Array.isArray(state.floatingTexts) ? state.floatingTexts : [];
+  for (let i = 0; i < floats.length; i++) {
+    const ft = floats[i];
+    if (!ft || typeof ft.x !== 'number' || typeof ft.y !== 'number') continue;
+    const p3 = world2Dto3D(ft.x, ft.y);
+    if (!p3) continue;
+    const sp = project(p3.wx, 2.35 + (1.2 - (ft.life || 0)) * 0.9, p3.wz);
+    if (!sp) continue;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, (ft.life || 0) / 1.2));
+    ctx.font = 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0,0,0,0.8)';
+    ctx.strokeText(String(ft.text || ''), sp.x, sp.y);
+    ctx.fillStyle = ft.color || '#ffffff';
+    ctx.fillText(String(ft.text || ''), sp.x, sp.y);
+    ctx.restore();
+  }
+}
