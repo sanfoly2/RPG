@@ -1094,7 +1094,7 @@ function spawnSkillVFX3D(kind, x2d, y2d, ang = 0, duration = 0.55, scale = 1.0, 
   if (kind === 'wbasic') { triggerWarriorNewVFX('basic', x2d, y2d, ang, followEntity); return; }
   if (kind === 'wshield') { triggerWarriorNewVFX('shield', x2d, y2d, ang, followEntity); return; }
   if (kind === 'wpull') { triggerWarriorNewVFX('pull', x2d, y2d, ang, followEntity); return; }
-  if (kind === 'shield' && ((followEntity && followEntity.cls === 'warrior') || (state.player && state.player.cls === 'warrior'))) { triggerWarriorNewVFX('shield', x2d, y2d, ang, followEntity); return; }
+  if (kind === 'shield' && ((followEntity && followEntity.cls === 'warrior') || (state.player && state.player.cls === 'warrior'))) return;
   if (!archer3d.ready && !archer3d.failed) initArcher3D();
   if (!archer3d.ready || !archer3d.scene || archer3d.failed) return;
   const url = SKILL_GLB_FILES[kind];
@@ -5748,7 +5748,7 @@ function drawFX(fx){
     ctx2d.strokeStyle = fx.color; ctx2d.globalAlpha = 1 - t; ctx2d.lineWidth = 8 * (1-t);
     ctx2d.beginPath(); ctx2d.arc(0, 0, fx.radius || 48, -0.75, 0.75); ctx2d.stroke();
     ctx2d.restore(); ctx2d.globalAlpha = 1;
-  } else if(fx.type === 'wultSword'){
+  } else if(false && fx.type === 'wultSword'){
     const target = w2s(fx.x, fx.y);
     if(!fx.hit){
       ctx2d.strokeStyle = '#f59e0b'; ctx2d.lineWidth = 2.5;
