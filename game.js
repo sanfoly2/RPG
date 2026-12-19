@@ -1163,7 +1163,7 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
       const p3 = world2Dto3D(state.player.x, state.player.y);
       if (p3) archer3d._wVfxAnchor.position.set(p3.wx, 0, p3.wz);
     }
-    archer3d._wVfxInst.update(wdt);
+    archer3d._wVfxInst.update(wdt); if (archer3d._wCastInst) archer3d._wCastInst.update(wdt);
   }
   if (!archer3d.ready || !archer3d.scene) return;
   for (let i = activeSkillVFX3D.length - 1; i >= 0; i--) {
@@ -4204,36 +4204,46 @@ function castAbility(entity, id, targetEnemy, aimOverride){
         const rx = ringCenter.x, ry = ringCenter.y;
         spawnSkillVFX3D('wpull', rx, ry, ang, 3.0, 1.9);
         state.fx.push({type:'ring', x:rx, y:ry, r:195, life:3.0, maxLife:3.0, color:'#38bdf8'});
-        floatText(rx, ry - 34, '🧲 ATRAÇÃO!', '#38bdf8');
+        floatText(rx, ry - 34, 'LENTIDAO', '#38bdf8');
+        const slowed = new Set();
+        const applySlow = function(en) {
+          if (typeof en._baseSpeed === 'number') {} else { en._baseSpeed = en.speed; }
+          en.speed = en._baseSpeed * 0.45;
+          en._slowUntil = performance.now() + 3000;
+          slowed.add(en);
+        };
         let ticks = 0;
-        const maxTicks = 20;
-        const stepMs = 150;
-        const iv = setInterval(() => {
+        const iv = setInterval(function() {
           ticks++;
-          if (ticks > maxTicks || !state || state.mode === 'menu' || (entity && entity.hp <= 0)) {
+          const now = performance.now();
+          slowed.forEach(function(en) {
+            const dead = Boolean(en) === false || en.hp === 0 || Math.sign(en.hp) === -1;
+            const expired = Math.sign(now - (en._slowUntil || 0)) === 1;
+            if (dead || expired) {
+              if (en && typeof en._baseSpeed === 'number') en.speed = en._baseSpeed;
+              slowed.delete(en);
+            }
+          });
+          const stop = Math.sign(ticks - 20) === 1 || Boolean(state) === false || state.mode === 'menu' || (entity && Math.sign(entity.hp) === -1);
+          if (stop) {
+            slowed.forEach(function(en) {
+              if (en && typeof en._baseSpeed === 'number') en.speed = en._baseSpeed;
+            });
             clearInterval(iv);
             return;
           }
-          state.enemies.forEach(e => {
-            if (!isHostileToPlayer(e) || e.hp <= 0) return;
-            const dx = rx - e.x;
-            const dy = ry - e.y;
-            const d = Math.hypot(dx, dy);
-            if (d <= 280) {
-              const kick = Math.min(d, 26);
-              const nx = e.x + (d > 1 ? (dx / d) * kick : 0) + rand(-6, 6);
-              const ny = e.y + (d > 1 ? (dy / d) * kick : 0) + rand(-6, 6);
-              const clampedP = clampToMap(nx, ny, e.r || 18);
-              e.x = clampedP.x;
-              e.y = clampedP.y;
+          state.enemies.forEach(function(en) {
+            if (Boolean(isHostileToPlayer(en)) === false || en.hp === 0 || Math.sign(en.hp) === -1) return;
+            const d = Math.hypot(rx - en.x, ry - en.y);
+            if (Math.sign(280 - d) === 1) {
+              applySlow(en);
               if (ticks % 4 === 1) {
-                dealDamage(e, entity.dmg * 0.28);
-                state.fx.push({type:'ring', x:e.x, y:e.y, r:26, life:0.18, maxLife:0.18, color:'#38bdf8'});
+                dealDamage(en, entity.dmg * 0.28);
+                state.fx.push({type:'ring', x:en.x, y:en.y, r:26, life:0.18, maxLife:0.18, color:'#38bdf8'});
               }
             }
           });
-        }, stepMs);
-
+        }, 150);
         break;
       }
       case 'wult': {
