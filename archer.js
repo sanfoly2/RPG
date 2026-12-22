@@ -175,9 +175,10 @@ function sanitizeClip(rawClip, name, upperBodyOnly = false) {
     if (/Hips\.position$/i.test(tName)) {
       const values = Float32Array.from(track.values);
       if (values.length >= 3) {
+        const _zH = Math.abs(values[2]) > Math.abs(values[1]) * 3;
         for (let i = 0; i < values.length; i += 3) {
           values[i] = 0;
-          values[i + 2] = 0;
+          if (_zH) values[i + 1] = 0; else values[i + 2] = 0;
         }
       }
       tracks.push(new THREE.VectorKeyframeTrack(tName, track.times, values));
