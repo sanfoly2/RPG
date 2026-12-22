@@ -7896,9 +7896,9 @@ function renderTowerModal(){
   const ft = document.getElementById('towerFloorTitle');
   if(ft) ft.textContent = `🗼 PISO ${floor}`;
   const bi = document.getElementById('towerBossInfo');
-  if(bi) bi.innerHTML = `👹 <b>Guardião do Piso ${floor}</b><br>❤️ Vida: <b>${st.hp.toLocaleString('pt-BR')}</b> • ⚡ Poder Rec.: <b>${st.recPower.toLocaleString('pt-BR')}+</b><br>⚔️ Ataque rápido de perto, de longe e habilidades`;
+  if(bi) bi.innerHTML = `👹 <b>Guardião do Piso ${floor}</b><br>❤️ Vida: <b>${st.hp.toLocaleString('pt-BR')}</b><br>⚔️ Ataque rápido de perto, de longe e habilidades`;
   const rp = document.getElementById('towerRewardsPreview');
-  if(rp) rp.innerHTML = `🎁 Recompensas: <b>${st.yellow}</b>${stoneDiamond('yellow',13)} + <b>${st.red}</b>${stoneDiamond('red',13)} + <b>${bossCoinSVG(13)} ${st.coins} Moedas do Chefão</b> + <b style="color:#93c5fd">✨ ${st.xp.toLocaleString('pt-BR')} XP</b>`;
+  if(rp) rp.innerHTML = `🎁 Recompensas: <b>+3</b>${stoneDiamond('yellow',13)} + <b>+2</b>${stoneDiamond('red',13)} + <b>+${getTowerGoldReward(floor).toLocaleString('pt-BR')}</b> Ouro + <b style="color:#93c5fd">✨ +${st.xp.toLocaleString('pt-BR')} XP</b>`;
   const fb = document.getElementById('towerFightBtn');
   if(fb) fb.textContent = `⚔️ ENTRAR NO PISO ${floor}`;
   renderTowerShop();
