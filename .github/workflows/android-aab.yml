@@ -1,0 +1,89 @@
+name: Gerar AAB Play Store (Capacitor)
+
+on: [workflow_dispatch]
+
+jobs:
+  build-aab:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar Capacitor e gerar projeto Android
+        working-directory: mobile-app
+        run: npm install --no-audit --no-fund && npx cap add android && npx cap sync android
+
+      - name: Configurar paisagem, icone, OAuth e assinatura release
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Erro: configure os secrets ANDROID_KEYSTORE_* no GitHub antes de gerar o AAB."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > mobile-app/android/app/upload-keystore.jks
+
+          node -e '
+            const fs = require("fs");
+            const manifestPath = "mobile-app/android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(manifestPath, "utf8");
+            if (!xml.includes("android:screenOrientation=")) {
+              xml = xml.replace("<activity ", "<activity android:screenOrientation=\"sensorLandscape\" ");
+            }
+            if (!xml.includes("android:scheme=\"epicosrpg\"")) {
+              const filter = "\n            <intent-filter>\n                <action android:name=\"android.intent.action.VIEW\" />\n                <category android:name=\"android.intent.category.DEFAULT\" />\n                <category android:name=\"android.intent.category.BROWSABLE\" />\n                <data android:scheme=\"epicosrpg\" android:host=\"oauth\" />\n            </intent-filter>\n        ";
+              xml = xml.replace("</activity>", filter + "</activity>");
+            }
+            fs.writeFileSync(manifestPath, xml, "utf8");
+
+            const gradlePath = "mobile-app/android/app/build.gradle";
+            let g = fs.readFileSync(gradlePath, "utf8");
+            const signBlock = `
+    signingConfigs {
+        release {
+            storeFile file("upload-keystore.jks")
+            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+`;
+            if (!g.includes("signingConfigs {")) {
+              g = g.replace("buildTypes {", signBlock + "\n    buildTypes {");
+            }
+            g = g.replace(/release\s*\{/, "release {\n            signingConfig signingConfigs.release");
+            fs.writeFileSync(gradlePath, g, "utf8");
+          '
+
+          for dir in mobile-app/android/app/src/main/res/mipmap-*; do
+            case "$dir" in *anydpi*) continue ;; esac
+            [ -d "$dir" ] && cp icon-512.png "$dir/ic_launcher.png" && cp icon-512.png "$dir/ic_launcher_round.png" && cp icon-512.png "$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Compilar AAB Release
+        working-directory: mobile-app/android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: chmod +x gradlew && ./gradlew bundleRelease --no-daemon
+
+      - name: Publicar AAB como artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Epicos-RPG-AAB
+          path: mobile-app/android/app/build/outputs/bundle/release/app-release.aab
