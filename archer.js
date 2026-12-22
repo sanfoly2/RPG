@@ -693,7 +693,7 @@ function fbxHasMesh(obj) {
   return found;
 }
 
-function ensureMageBaseModel() {
+function ensureMageBaseModel() { return Promise.resolve(null);
   if (_shared.mageBasePromise) return _shared.mageBasePromise;
   const idleP = ensureMageClip('idle');
   ensureMageFireballModel();
