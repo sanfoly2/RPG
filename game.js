@@ -7947,6 +7947,12 @@ function startTowerFloor(){ if(typeof state !== 'undefined' && state && state.pl
     flashScreen();
   });
 }
+
+function getTowerGoldReward(floor){
+  const f = Math.max(1, Number(floor) || 1);
+  return Math.round(250 + (f - 1) * 120 + Math.pow(f, 1.35) * 40);
+}
+
 function finishTowerFloor(floor){
   if(state.transitioning) return;
   clearBattle3DScene();
@@ -7954,9 +7960,12 @@ function finishTowerFloor(floor){
   Audio.stopMusic();
   Audio.sfx.phaseComplete();
   const st = getTowerBossStats(floor);
-  save.gems.yellow = (save.gems.yellow || 0) + st.yellow;
-  save.gems.red = (save.gems.red || 0) + st.red;
-  save.bossCoins = (save.bossCoins || 0) + st.coins;
+  const twYellow = 3;
+  const twRed = 2;
+  const twGold = getTowerGoldReward(floor);
+  save.gems.yellow = (save.gems.yellow || 0) + twYellow;
+  save.gems.red = (save.gems.red || 0) + twRed;
+  save.gold = (Number(save.gold) || 0) + twGold;
   save.xp = (save.xp || 0) + Math.round(st.xp * 3);
   processLevelUps();
   save.towerFloor = floor + 1;
@@ -7966,7 +7975,7 @@ function finishTowerFloor(floor){
     if(!state.gameStarted || state.gameOver || state.mode !== 'tower') return;
     state.gameStarted = false;
     const resEl = document.getElementById('twResRewards');
-    if(resEl) resEl.innerHTML = `<div>🏆 Piso ${floor} concluído!</div><div style="margin-top:6px;color:#ffd54f"><b>+${st.yellow}</b>${stoneDiamond('yellow',14)} • <b>+${st.red}</b>${stoneDiamond('red',14)} • <b>${bossCoinSVG(14)} +${st.coins} Moedas do Chefão</b> • <b style="color:#93c5fd">✨ +${st.xp.toLocaleString('pt-BR')} XP</b></div>`;
+    if(resEl) resEl.innerHTML = `<div>🏆 Piso ${floor} concluído!</div><div style="margin-top:6px;color:#ffd54f"><b>+${twYellow}</b>${stoneDiamond('yellow',14)} • <b>+${twRed}</b>${stoneDiamond('red',14)} • <b>+${twGold.toLocaleString('pt-BR')}</b> Ouro • <b style="color:#93c5fd">+${st.xp.toLocaleString('pt-BR')} XP</b></div>`;
     openModal('towerResultModal');
   }, 5000);
 }

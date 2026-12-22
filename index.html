@@ -802,11 +802,6 @@ window._ensurePhaseAssetsReady = function(){
   <div class="modal" id="towerModal">
     <h1>🗼 TORRE DOS CHEFÕES</h1>
     <p>Desafie chefões poderosos de perto e de longe — desvie rápido para sobreviver!</p>
-    <div style="background:rgba(0,0,0,.45);border:1.5px solid #ffd54f;border-radius:12px;padding:6px 14px;font-size:12px;font-weight:900;color:#ffd54f;margin-bottom:10px" id="towerCoinsBadge">Moedas do Chefão: 0</div>
-    <div class="tabs">
-      <div class="tab active" data-ttab="floors" onclick="switchTowerTab('floors')">⚔️ Batalhar no Piso</div>
-      <div class="tab" data-ttab="shop" onclick="switchTowerTab('shop')">🏪 Loja do Chefão</div>
-    </div>
     <div class="tab-pane active" id="ttab-floors" style="width:100%;max-width:440px">
       <div style="background:linear-gradient(160deg,rgba(65,18,32,.95),rgba(20,8,14,.98));border:2px solid #ff5252;border-radius:16px;padding:16px;text-align:center;box-shadow:0 8px 28px rgba(255,40,70,.3)">
         <div style="font-size:20px;font-weight:900;color:#ffd54f" id="towerFloorTitle">🗼 PISO 1</div>
@@ -814,10 +809,6 @@ window._ensurePhaseAssetsReady = function(){
         <div style="background:rgba(0,0,0,.38);border:1px solid rgba(255,213,79,.35);border-radius:10px;padding:8px 10px;font-size:11px;color:#fff;margin-bottom:12px" id="towerRewardsPreview"></div>
         <button class="btn-primary" style="width:100%;padding:12px;font-size:14px;background:linear-gradient(180deg,#ff5252,#b71c1c);border-color:#ff8a80" id="towerFightBtn" onclick="startTowerFloor()">⚔️ ENTRAR NO PISO 1</button>
       </div>
-    </div>
-    <div class="tab-pane" id="ttab-shop" style="width:100%;max-width:560px">
-      <div style="text-align:center;font-size:12px;color:#ffd54f;font-weight:800;margin-bottom:8px" id="towerShopSub">Montarias Exclusivas da Torre • Troque por Moedas do Chefão</div>
-      <div class="shop-grid" id="towerShopList" style="max-height:285px;overflow-y:auto"></div>
     </div>
     <div class="action-row"><button class="btn-secondary" onclick="closeModal('towerModal')">Fechar</button></div>
   </div>
