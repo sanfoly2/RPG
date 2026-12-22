@@ -1649,7 +1649,8 @@ export function createArcher(options = {}) {
           _hellGlbGroup.name = 'hellGlbNode';
           const _clsInit = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
           _hellGlbGroup.position.set(0, _clsInit.includes('warr') ? 0.24 : 0.08, -0.04);
-          _hellGlbGroup.add(m);
+          _hellGlbGroup.rotation.z = Math.PI;
+_hellGlbGroup.add(m);
           wingsGroup.add(_hellGlbGroup);
           if (currentWing && currentWing.key === 'hell_glb') {
             applyWing(currentWing);
