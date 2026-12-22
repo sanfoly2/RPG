@@ -7795,9 +7795,11 @@ function finishDailyBoss(){
   Audio.stopMusic();
   Audio.sfx.phaseComplete();
   const pct = Math.min(100, (state.dailyBossDamage / Math.max(1, state.dailyBossMaxHp)) * 100);
-  const steps = Math.floor(pct / 10);
-  const yellowStones = steps * 2;
-  const redStones = steps * 1;
+  const dbKillsBefore = (save.dailyBoss && save.dailyBoss.kills) || 0;
+  const rewardMult = Math.pow(2, dbKillsBefore);
+  const yellowStones = pct >= 100 ? (2 * rewardMult) : 0;
+  const redStones = pct >= 100 ? (1 * rewardMult) : 0;
+  const steps = yellowStones > 0 ? 1 : 0;
   save.gems.yellow = (save.gems.yellow || 0) + yellowStones;
   save.gems.red = (save.gems.red || 0) + redStones;
   if(!save.dailyBoss) save.dailyBoss = { lastDate:null, bestPct:0, lastPct:0, kills:0 };
@@ -7809,9 +7811,7 @@ function finishDailyBoss(){
   persist();
   document.getElementById('dailyBossHud').style.display = 'none';
   document.getElementById('dbResTitle').textContent = pct >= 100 ? '🏆 100% DE DANO NO CHEFÃO!' : '👹 TEMPO ESGOTADO!';
-  document.getElementById('dbResSub').textContent = pct >= 100
-    ? `🔥 Chefão derrotado 100%! Na próxima vez ele renascerá com o DOBRO de vida (Vida x${nextMult})!`
-    : (steps > 0 ? 'Você garantiu Pedras Amarelas e Vermelhas gratuitas!' : 'Aumente seu Poder e equipamentos para causar mais dano amanhã!');
+  document.getElementById('dbResSub').textContent = pct >= 100 ? `🔥 Chefão derrotado 100%! Na próxima vez renascerá com Vida x${nextMult} e Recompensas x${nextMult}!` : 'Mate o chefão no 100% para ganhar as pedras e dobrar os prêmios!';
   document.getElementById('dbResStats').innerHTML = `
     <div>⚡ Seu Poder: <b>${calcPlayerPower().toLocaleString('pt-BR')}</b></div>
     <div>💥 Dano Causado: <b>${Math.round(state.dailyBossDamage).toLocaleString('pt-BR')}</b> / ${state.dailyBossMaxHp.toLocaleString('pt-BR')} (<b>${pct.toFixed(1)}%</b>)</div>
