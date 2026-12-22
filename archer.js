@@ -663,9 +663,161 @@ function ensureBaseModel() {
     .catch((err) => {
       console.warn('[Archer3D] Erro ao carregar erika_archer.glb:', err);
       _shared.basePromise = null;
-      return Promise.resolve(null);
+      return null;
     });
   return _shared.basePromise;
+}
+
+export function preloadArcherBase() {
+  try { return ensureBaseModel(); } catch (e) { return Promise.resolve(null); }
+}
+
+function ensureMageFireballModel() { return Promise.resolve(null);
+  if (_shared.mageFireballPromise) return _shared.mageFireballPromise;
+  _shared.mageFireballPromise = loadGLBRaw(MAGE_FIREBALL_FILE, MAGE_BASE)
+    .then((glb) => {
+      glb.traverse((o) => {
+        if (o.isMesh && o.material) {
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => {
+            if (o.name === 'FlameShellA' || o.name === 'FlameShellB' || o.name === 'FlameTendrils' || o.name === 'EmberSparks') {
+              m.transparent = true;
+              m.blending = THREE.AdditiveBlending;
+              m.depthWrite = false;
+              m.side = THREE.DoubleSide;
+              m.emissiveIntensity = 1.65;
+            } else if (o.name === 'MagmaShell') {
+              m.transparent = true;
+              m.depthWrite = false;
+              m.emissiveIntensity = 1.45;
+            } else if (o.name === 'PlasmaCore') {
+              m.emissiveIntensity = 1.8;
+            }
+          });
+        }
+      });
+      glb.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(glb);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+      const maxDim = Math.max(size.x, size.y, size.z, 0.01);
+      _shared.mageFireballNormScale = 0.34 / maxDim;
+      const wrapper = new THREE.Group();
+      wrapper.add(glb);
+      _shared.mageFireballScene = wrapper;
+      return wrapper;
+    })
+    .catch((err) => {
+      console.warn('[Mage3D] Erro ao carregar mago_bola_fogo_mao.glb:', err);
+      _shared.mageFireballPromise = null;
+      return null;
+    });
+  return _shared.mageFireballPromise;
+}
+
+function fbxHasMesh(obj) {
+  let found = false;
+  if (!obj) return false;
+  obj.traverse((o) => {
+    if (o.isMesh || o.isSkinnedMesh) found = true;
+  });
+  return found;
+}
+
+function ensureMageBaseModel() { return Promise.resolve(null);
+  if (_shared.mageBasePromise) return _shared.mageBasePromise;
+  const idleP = ensureMageClip('idle');
+  ensureMageFireballModel();
+  _shared.mageBasePromise = loadFBXRaw(MAGE_MODEL_FILE, MAGE_BASE)
+    .then(async (fbx) => {
+      let modelFbx = (fbx && fbxHasMesh(fbx)) ? fbx : null;
+      if (!modelFbx) {
+        const atkFbx = await loadFBXRaw('Standing 1H Magic Attack 01.fbx', MAGE_BASE).catch(() => null);
+        if (atkFbx && fbxHasMesh(atkFbx)) modelFbx = atkFbx;
+      }
+      if (!modelFbx) {
+        console.warn('[Mage3D] FBX em assets/mago/ veio sem malha (Without Skin). Baixe o personagem do Mago com "With Skin" no Mixamo.');
+        return null;
+      }
+      if (fbx && fbx.animations && fbx.animations.length > 0 && !_shared.mageClips.idle) {
+        _shared.mageClips.idle = sanitizeClip(fbx.animations[0], 'idle');
+        _shared.mageClips.aimIdle = _shared.mageClips.idle;
+      }
+      normalizeCharacterFBX(modelFbx, false);
+      _shared.mageBaseScale = modelFbx.scale.x || 1;
+      _shared.mageBaseScene = modelFbx;
+      _shared.skinModelScenes[MAGE_MODEL_FILE] = modelFbx;
+      return idleP.then(() => {
+        ensureMageFireballModel();
+        setTimeout(() => {
+          ['run', 'walk', 'shoot'].forEach((k) => ensureMageClip(k));
+          setTimeout(() => {
+            ['hit', 'death', 'mountIdle'].forEach((k) => ensureMageClip(k));
+          }, 250);
+        }, 80);
+        return modelFbx;
+      }).catch(() => modelFbx);
+    })
+    .catch((err) => {
+      console.warn('[Mage3D] Erro ao carregar Standing Idle 04.fbx:', err);
+      _shared.mageBasePromise = null;
+      return null;
+    });
+  return _shared.mageBasePromise;
+}
+
+export function preloadMageBase() {
+  try { return ensureMageBaseModel(); } catch (e) { return Promise.resolve(null); }
+}
+
+function ensureMageClip(key) {
+  if (_shared.mageClips[key]) return Promise.resolve(_shared.mageClips[key]);
+  if (_shared.mageClipPromises[key]) return _shared.mageClipPromises[key];
+  const filename = MAGE_ANIM_FILES[key];
+  if (!filename) return Promise.resolve(null);
+  const alias = Object.keys(MAGE_ANIM_FILES).find((k) => k !== key && MAGE_ANIM_FILES[k] === filename && (_shared.mageClips[k] || _shared.mageClipPromises[k]));
+  if (alias) {
+    if (_shared.mageClips[alias]) {
+      _shared.mageClips[key] = _shared.mageClips[alias];
+      return Promise.resolve(_shared.mageClips[key]);
+    }
+    return ensureMageClip(alias);
+  }
+  _shared.mageClipPromises[key] = loadFBXRaw(filename, MAGE_BASE)
+    .then((fbx) => {
+      if (fbx && fbx.animations && fbx.animations.length > 0) {
+        if (key === 'mountIdle') {
+          _shared.mageClips[key] = extractSeatedPoseClip(fbx.animations[0], key);
+        } else {
+          _shared.mageClips[key] = sanitizeClip(fbx.animations[0], key);
+          if (key === 'idle') _shared.mageClips.aimIdle = _shared.mageClips[key];
+          if (key === 'run') _shared.mageClips.walk = _shared.mageClips[key];
+          if (key === 'shoot') {
+            _shared.mageClips.shootUpper = sanitizeClip(fbx.animations[0], 'shootUpper', true);
+            _shared.mageClips.draw = _shared.mageClips[key];
+            _shared.mageClips.recoil = _shared.mageClips[key];
+          }
+        }
+      }
+      return _shared.mageClips[key] || null;
+    })
+    .catch((err) => {
+      console.warn(`[Mage3D] Erro ao carregar animacao "${filename}":`, err);
+      _shared.mageClipPromises[key] = null;
+      if (key === 'run' || key === 'walk') {
+        return loadFBXRaw('../arqueira/Running.fbx', MAGE_BASE).then((fbx2) => {
+          if (fbx2 && fbx2.animations && fbx2.animations.length > 0) {
+            const c2 = sanitizeClip(fbx2.animations[0], key);
+            _shared.mageClips.run = c2;
+            _shared.mageClips.walk = c2;
+            return c2;
+          }
+          return null;
+        }).catch(() => null);
+      }
+      return null;
+    });
+  return _shared.mageClipPromises[key];
 }
 
 function ensureWarriorBaseModel() {
@@ -706,9 +858,97 @@ function ensureWarriorBaseModel() {
     .catch((err) => {
       console.warn('[Warrior3D] Erro ao carregar maria_guerreira.glb:', err);
       _shared.warriorBasePromise = null;
-      return Promise.resolve([]);
+      return null;
     });
   return _shared.warriorBasePromise;
+}
+
+export function preloadWarriorBase() {
+  try { return ensureWarriorBaseModel(); } catch (e) { return Promise.resolve(null); }
+}
+
+export function areCore3DModelsReady() {
+  return !!(
+    _shared.baseScene &&
+    _shared.clips.idle &&
+    _shared.warriorBaseScene &&
+    _shared.warriorClips.idle &&
+    _shared.mageBaseScene &&
+    _shared.mageClips.idle
+  );
+}
+
+export function isClassAssetsReady(cls) {
+  if (cls === 'mage') {
+    return !!(_shared.mageBaseScene && _shared.mageClips.idle && _shared.mageClips.run && _shared.mageClips.shoot && _shared.mageClips.hit && _shared.mageClips.death);
+  }
+  if (cls === 'warrior') {
+    return !!(_shared.warriorBaseScene && _shared.warriorClips.idle && _shared.warriorClips.run && _shared.warriorClips.shoot && _shared.warriorClips.hit && _shared.warriorClips.death && _shared.swordScene);
+  }
+  if (cls === 'archer') {
+    return !!(_shared.baseScene && _shared.clips.idle && _shared.clips.run && _shared.clips.shoot && _shared.clips.hit && _shared.clips.death && _shared.arrowScene);
+  }
+  return isClassAssetsReady('archer') && isClassAssetsReady('warrior') && !!(_shared.mountIdleScene && _shared.mountRunScene);
+}
+
+export function preloadClassAssets(cls) {
+  try {
+    if (cls === 'mage') {
+      return Promise.allSettled([
+        ensureMageBaseModel(),
+        ensureMageClip('idle'),
+        ensureMageClip('run'),
+        ensureMageClip('shoot'),
+        ensureMageClip('hit'),
+        ensureMageClip('death'),
+        ensureMageClip('mountIdle'),
+      ]);
+    }
+    if (cls === 'warrior') {
+      return Promise.allSettled([
+        ensureWarriorBaseModel(),
+        ensureWarriorClip('idle'),
+        ensureWarriorClip('run'),
+        ensureWarriorClip('shoot'),
+        ensureWarriorClip('hit'),
+        ensureWarriorClip('death'),
+        ensureWarriorClip('mountIdle'),
+        ensureSwordModel(),
+      ]);
+    }
+    if (cls === 'archer') {
+      return Promise.allSettled([
+        ensureBaseModel(),
+        ensureClip('idle'),
+        ensureClip('run'),
+        ensureClip('shoot'),
+        ensureClip('hit'),
+        ensureClip('death'),
+        ensureClip('mountIdle'),
+        ensureBowModel(),
+        ensureArrowModel(),
+      ]);
+    }
+    return Promise.allSettled([
+      ensureBaseModel(),
+      ensureClip('idle'),
+      ensureBowModel(),
+      ensureWarriorBaseModel(),
+      ensureWarriorClip('idle'),
+      ensureSwordModel(),
+      ensureMageBaseModel(),
+      ensureMageClip('idle'),
+    ]).then((res) => {
+      setTimeout(() => {
+        preloadClassAssets('archer');
+        preloadClassAssets('warrior');
+        preloadClassAssets('mage');
+      }, 150);
+      return res;
+    });
+  } catch (e) {
+    return Promise.resolve([]);
+  }
 }
 
 function ensureWarriorClip(key) {
