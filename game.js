@@ -7950,7 +7950,7 @@ function startTowerFloor(){ if(typeof state !== 'undefined' && state && state.pl
 
 function getTowerGoldReward(floor){
   const f = Math.max(1, Number(floor) || 1);
-  return Math.round(250 + (f - 1) * 120 + Math.pow(f, 1.35) * 40);
+  return Math.round(700 + (f - 1) * 280 + Math.pow(f - 1, 1.35) * 90);
 }
 
 function finishTowerFloor(floor){
