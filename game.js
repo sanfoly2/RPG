@@ -10230,12 +10230,6 @@ async function splashDone(){
   openModal('authModal'); startAuthHeroesAnim();
   } catch(err) {
     console.error('splashDone error:', err);
-    try {
-      var ed = document.createElement('div');
-      ed.style.cssText = 'position:fixed;top:12px;left:12px;right:12px;z-index:9999999;background:#900;color:#fff;font:12px monospace;padding:12px;border-radius:8px;white-space:pre-wrap;';
-      ed.textContent = 'splashDone ERR: ' + (err && err.stack ? err.stack : String(err));
-      document.body.appendChild(ed);
-    } catch(e2){}
     openModal('authModal');
     try { startAuthHeroesAnim(); } catch(e){}
   }

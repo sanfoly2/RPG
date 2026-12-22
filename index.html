@@ -1,39 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script id="tmpErrCap">
-(function(){
-  function box(){
-    var d=document.getElementById('__err');
-    if(!d){
-      d=document.createElement('div');
-      d.id='__err';
-      d.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:2147483647;background:rgba(180,0,0,0.96);color:#fff;font:11px monospace;padding:8px;border-radius:8px;white-space:pre-wrap;max-height:65vh;overflow:auto;';
-      var r=document.body?document.body:document.documentElement;
-      r.appendChild(d);
-    }
-    return d;
-  }
-  function log(m){ box().textContent = box().textContent + m + '\n'; }
-  window.addEventListener('error', function(e){
-    var tgt = (e.target && e.target.src) ? e.target.src : '';
-    if(tgt && tgt.indexOf('data:image/svg') === 0) return; var msg = e.message ? e.message : ('load fail: ' + tgt.slice(0,90));
-    log('ERR: ' + msg);
-  }, true);
-  window.addEventListener('unhandledrejection', function(e){
-    var r = e.reason;
-    log('REJ: ' + (r && r.stack ? r.stack : String(r)));
-  });
-  setTimeout(function(){
-    var a = document.getElementById('authModal');
-    var g = document.getElementById('game');
-    var shown = document.querySelectorAll('.modal.show').length;
-    var sp=document.getElementById('splash');var te=document.elementFromPoint(innerWidth/2,innerHeight/2);log('DIAG v12 top='+(te?(te.tagName+'#'+te.id+'.'+te.className):'NULL')+' auth='+(a?(a.className+'('+getComputedStyle(a).display+')'):'NONE')+' splash='+(sp?getComputedStyle(sp).display+'/'+getComputedStyle(sp).opacity:'NONE')+' game='+(g?getComputedStyle(g).display:'NONE')+' show='+shown);
-  }, 2500);
-  setTimeout(function(){ var a=document.getElementById('authModal'); var g=document.getElementById('game'); var sp=document.getElementById('splash'); var te=document.elementFromPoint(innerWidth/2,innerHeight/2); log('DIAG10s top='+(te?(te.tagName+'#'+te.id+'.'+te.className):'NULL')+' auth='+(a?(a.className+'('+getComputedStyle(a).display+')'):'NONE')+' splash='+(sp?getComputedStyle(sp).display+'/'+getComputedStyle(sp).opacity:'NONE')+' lock='+document.documentElement.classList.contains('boot-splash-lock')+' show='+document.querySelectorAll('.modal.show').length); }, 10000);
-})();
-</script>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1460,6 +1427,6 @@ window._ensurePhaseAssetsReady = function(){
 
 <script src="./SkillVFX.js?v=5"></script>
 <script src="./towerColiseu3D.js?v=12"></script>
-<script type="module" src="./game.js?v=202612221319"></script>
+<script type="module" src="./game.js?v=202612221324"></script>
 <script type="module" src="./modasWings3D.js?v=1797945310"></script>
 </html>
