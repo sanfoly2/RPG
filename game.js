@@ -5019,7 +5019,7 @@ function onPhaseClear(){
   const xpReward = 10 + clearedPhase * 3;
   const isBoss = isBossPhase(clearedPhase);
   const sMult = isBoss ? 2 : 1;
-  const stoneReward = { white: Math.max(1, Math.round(7 * sMult * 0.5)), green: Math.max(1, Math.round(5 * sMult * 0.5)), yellow: Math.max(1, Math.round(2 * sMult * 0.5)), red: Math.max(1, Math.round(2 * sMult * 0.5)) };
+  const stoneReward = { white: Math.max(1, Math.round(7 * sMult * 0.5)), green: Math.max(1, Math.round(5 * sMult * 0.5)), yellow: 2 * sMult, red: Math.max(1, Math.round(2 * sMult * 0.5)) };
   save.gold += goldReward; save.xp += Math.round(xpReward * 3);
   addGems(stoneReward);
   processLevelUps();
