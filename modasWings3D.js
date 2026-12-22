@@ -469,9 +469,9 @@ requestAnimationFrame(tick);
   const btn = document.createElement('button');
   btn.id = 'warriorWingTunerBtn';
   btn.textContent = 'Asa G';
-  btn.style.cssText = 'position:fixed;top:6px;left:6px;z-index:999999;background:#1e293b;color:#fde047;border:1px solid #fde047;border-radius:6px;padding:4px 8px;font:bold 11px sans-serif;';
+  btn.style.cssText = 'position:fixed;bottom:8px;right:8px;z-index:999999;background:#1e293b;color:#fde047;border:1px solid #fde047;border-radius:6px;padding:4px 8px;font:bold 11px sans-serif;';
   const box = document.createElement('div');
-  box.style.cssText = 'display:none;position:fixed;top:34px;left:6px;z-index:999999;background:rgba(15,23,42,0.95);color:#fff;border:1px solid #fde047;border-radius:8px;padding:8px;width:210px;font:11px monospace;';
+  box.style.cssText = 'display:none;position:fixed;bottom:36px;right:8px;z-index:999999;background:rgba(15,23,42,0.90);color:#fff;border:1px solid #fde047;border-radius:8px;padding:6px;width:185px;font:10px monospace;';
   const out = document.createElement('div');
   out.style.cssText = 'font-size:10px;color:#86efac;margin-top:6px;word-break:break-all;user-select:all;';
   function upd(){ out.textContent = (window._wingDbg ? window._wingDbg + ' :: ' : '') + '{ scale:'+W.scale.toFixed(2)+', x:'+W.x.toFixed(2)+', y:'+W.y.toFixed(2)+', z:'+W.z.toFixed(2)+', rotX:'+W.rotX.toFixed(2)+', rotY:'+W.rotY.toFixed(2)+', rotZ:'+W.rotZ.toFixed(2)+' }'; }
