@@ -2320,7 +2320,7 @@ function applyWing(wingObj) {
       const spPos = new THREE.Vector3();
       spineBone.getWorldPosition(spPos);
       mesh.worldToLocal(spPos);
-      if (charClass === 'warrior' && window.WING_FITS && window.WING_FITS.warrior) { const wf = window.WING_FITS.warrior; wingsGroup.position.set(spPos.x + (wf.x ? wf.x : 0), spPos.y + wf.y, spPos.z + wf.z); wingsGroup.scale.setScalar(wf.scale ? wf.scale : 1); wingsGroup.rotation.set(wf.rotX ? wf.rotX : 0, wf.rotY ? wf.rotY : 0, wf.rotZ ? wf.rotZ : 0); } else { wingsGroup.position.set(spPos.x, spPos.y + 0.04, spPos.z - 0.16); wingsGroup.scale.setScalar(1); wingsGroup.rotation.set(0, 0, 0); }
+      if (charClass === 'warrior') { wingsGroup.position.set(spPos.x - 0.11, spPos.y + 0.11, spPos.z - 0.04); wingsGroup.scale.setScalar(1.20); wingsGroup.rotation.set(0.06, 0.82, 0.10); } else { wingsGroup.position.set(spPos.x, spPos.y + 0.04, spPos.z - 0.16); wingsGroup.scale.setScalar(1); wingsGroup.rotation.set(0, 0, 0); }
       backHaloGroup.position.set(spPos.x, spPos.y + 0.06, spPos.z - 0.22);
     }
     if (headBone && modelRoot) {
