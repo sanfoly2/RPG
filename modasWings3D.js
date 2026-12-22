@@ -474,7 +474,7 @@ requestAnimationFrame(tick);
   box.style.cssText = 'display:none;position:fixed;bottom:36px;right:8px;z-index:999999;background:rgba(15,23,42,0.90);color:#fff;border:1px solid #fde047;border-radius:8px;padding:6px;width:185px;font:10px monospace;';
   const out = document.createElement('div');
   out.style.cssText = 'font-size:10px;color:#86efac;margin-top:6px;word-break:break-all;user-select:all;';
-  function upd(){ out.textContent = (window._wingDbg ? window._wingDbg + ' :: ' : '') + '{ scale:'+W.scale.toFixed(2)+', x:'+W.x.toFixed(2)+', y:'+W.y.toFixed(2)+', z:'+W.z.toFixed(2)+', rotX:'+W.rotX.toFixed(2)+', rotY:'+W.rotY.toFixed(2)+', rotZ:'+W.rotZ.toFixed(2)+' }'; }
+  function upd(){ out.textContent = (window._wingDbg ? window._wingDbg + ' :: ' : '') + (window._wingDbg ? window._wingDbg + ' :: ' : '') + '{ scale:'+W.scale.toFixed(2)+', x:'+W.x.toFixed(2)+', y:'+W.y.toFixed(2)+', z:'+W.z.toFixed(2)+', rotX:'+W.rotX.toFixed(2)+', rotY:'+W.rotY.toFixed(2)+', rotZ:'+W.rotZ.toFixed(2)+' }'; }
   const cfg = [['scale',0.5,2.2,0.02],['x',-0.6,0.6,0.01],['y',-0.6,0.8,0.01],['z',-0.8,0.6,0.01],['rotX',-3.14,3.14,0.02],['rotY',-3.14,3.14,0.02],['rotZ',-3.14,3.14,0.02]];
   cfg.forEach(([k,mn,mx,sp])=>{
     const row = document.createElement('label');
