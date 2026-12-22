@@ -250,12 +250,12 @@ function wrapInst(inst) {
   const origApply = inst.applyWing.bind(inst);
   const origCls = typeof inst.setCharacterClass === 'function' ? inst.setCharacterClass.bind(inst) : null;
   if (origCls) {
-    inst.setCharacterClass = (c) => { inst._cls = c; return origCls(c); };
+    inst.setCharacterClass = (c) => { inst._cls = c; const cur = activeRigs.get(inst); if (cur) cur.cls = c; return origCls(c); };
   }
-  inst.applyWing = (wingObj) => {
+  inst.applyWing = (wingObj, cls) => { if (cls) { inst._cls = cls; const cur = activeRigs.get(inst); if (cur) cur.cls = cls; }
     inst._wantButterflyGlb = false;
     mountOnInst(inst, false);
-    return origApply(wingObj);
+    return origApply(wingObj, cls);
   };
 }
 
@@ -432,7 +432,7 @@ function tick(now) {
       r.pivot.add(desiredTpl.clone(true));
       r._mountedKey = desiredKey;
     }
-    const fit = FITS[r.cls] || FITS.archer;
+    const curCls = inst._cls ? inst._cls : r.cls; const fit = FITS[curCls] || FITS.archer;
     r.spine.getWorldScale(sc);
     const inv = 1 / (sc.y || 1);
     r.wrapper.scale.setScalar(fit.scale * inv);
