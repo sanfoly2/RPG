@@ -32,7 +32,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "Erro: configure os secrets ANDROID_KEYSTORE_* no GitHub antes de gerar o AAB."
+            echo "Erro: configure os secrets ANDROID_KEYSTORE_* no GitHub."
             exit 1
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > mobile-app/android/app/upload-keystore.jks
@@ -52,16 +52,7 @@ jobs:
 
             const gradlePath = "mobile-app/android/app/build.gradle";
             let g = fs.readFileSync(gradlePath, "utf8");
-            const signBlock = `
-    signingConfigs {
-        release {
-            storeFile file("upload-keystore.jks")
-            storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-            keyAlias System.getenv("ANDROID_KEY_ALIAS")
-            keyPassword System.getenv("ANDROID_KEY_PASSWORD")
-        }
-    }
-`;
+            const signBlock = "    signingConfigs {\n        release {\n            storeFile file(\"upload-keystore.jks\")\n            storePassword System.getenv(\"ANDROID_KEYSTORE_PASSWORD\")\n            keyAlias System.getenv(\"ANDROID_KEY_ALIAS\")\n            keyPassword System.getenv(\"ANDROID_KEY_PASSWORD\")\n        }\n    }\n";
             if (!g.includes("signingConfigs {")) {
               g = g.replace("buildTypes {", signBlock + "\n    buildTypes {");
             }
