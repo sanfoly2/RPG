@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Épicos RPG</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{
+    width:100%;height:100%;overflow:hidden;
+    background:#050814;
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    color:#fef3c7;
+  }
+  #loading-screen{
+    position:fixed;inset:0;width:100%;height:100%;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse 80% 55% at 50% 42%, rgba(245,158,11,0.16) 0%, rgba(30,58,138,0.18) 38%, rgba(5,8,20,0) 72%),
+      radial-gradient(ellipse 65% 45% at 22% 80%, rgba(99,102,241,0.16) 0%, transparent 65%),
+      radial-gradient(ellipse 65% 45% at 82% 20%, rgba(217,119,6,0.12) 0%, transparent 60%),
+      linear-gradient(180deg, #060916 0%, #0d1328 50%, #050711 100%);
+  }
+  /* Estrelas sutilmente piscando */
+  .stars{
+    position:absolute;inset:0;pointer-events:none;
+    background-image:
+      radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,0.75) 50%, transparent 100%),
+      radial-gradient(1px 1px at 26% 32%, rgba(253,230,138,0.7) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 41% 14%, rgba(255,255,255,0.65) 50%, transparent 100%),
+      radial-gradient(1px 1px at 64% 22%, rgba(253,230,138,0.8) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 78% 12%, rgba(255,255,255,0.7) 50%, transparent 100%),
+      radial-gradient(1px 1px at 88% 36%, rgba(191,219,254,0.75) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 15% 68%, rgba(253,230,138,0.55) 50%, transparent 100%),
+      radial-gradient(1px 1px at 34% 78%, rgba(255,255,255,0.5) 50%, transparent 100%),
+      radial-gradient(1.5px 1.5px at 72% 72%, rgba(253,230,138,0.6) 50%, transparent 100%),
+      radial-gradient(1px 1px at 90% 82%, rgba(255,255,255,0.65) 50%, transparent 100%);
+    animation:twinkle 4.5s ease-in-out infinite alternate;
+  }
+  @keyframes twinkle{from{opacity:.45;}to{opacity:1;}}
+
+  /* Brasas flutuando */
+  #embers{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2;}
+  .ember{
+    position:absolute;bottom:-12px;border-radius:50%;
+    background:radial-gradient(circle, #fef08a 0%, #f59e0b 55%, rgba(245,158,11,0) 100%);
+    box-shadow:0 0 8px rgba(251,191,36,0.9);
+    opacity:0;
+    animation:rise linear infinite;
+  }
+  @keyframes rise{
+    0%{transform:translate3d(0,0,0) scale(0.6);opacity:0;}
+    12%{opacity:0.95;}
+    80%{opacity:0.65;}
+    100%{transform:translate3d(var(--drift, 20px), -105vh, 0) scale(0.2);opacity:0;}
+  }
+
+  /* Vinheta */
+  .vignette{
+    position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:radial-gradient(circle at 50% 45%, transparent 45%, rgba(2,4,10,0.82) 100%);
+  }
+
+  /* Centro */
+  .hero-center{
+    position:relative;z-index:3;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    margin-bottom:24px;
+  }
+  .rune-wrap{
+    position:relative;width:146px;height:146px;
+    display:flex;align-items:center;justify-content:center;
+    margin-bottom:10px;
+  }
+  .rune-svg{position:absolute;inset:0;width:100%;height:100%;}
+  .ring-cw{animation:spinCW 26s linear infinite;transform-origin:50% 50%;}
+  .ring-ccw{animation:spinCCW 18s linear infinite;transform-origin:50% 50%;}
+  @keyframes spinCW{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+  @keyframes spinCCW{from{transform:rotate(360deg);}to{transform:rotate(0deg);}}
+  .emblem-core{
+    position:relative;width:78px;height:78px;
+    filter:drop-shadow(0 0 18px rgba(245,158,11,0.55));
+    animation:floatEmblem 3.4s ease-in-out infinite;
+  }
+  @keyframes floatEmblem{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+
+  .game-title{
+    font-family:Georgia,'Times New Roman',serif;
+    font-size:clamp(30px, 6.4vw, 52px);
+    font-weight:900;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    background:linear-gradient(95deg, #fde68a 0%, #f59e0b 28%, #fffbeb 50%, #f59e0b 72%, #b45309 100%);
+    background-size:220% auto;
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 4px 16px rgba(245,158,11,0.45));
+    animation:shineText 3.8s linear infinite;
+    text-align:center;
+    padding-left:0.14em;
+  }
+  @keyframes shineText{to{background-position:220% center;}}
+
+  .game-sub{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:0.42em;
+    text-transform:uppercase;
+    color:#cbd5e1;
+    opacity:0.82;
+    margin-top:4px;
+    padding-left:0.42em;
+  }
+
+  /* Barra de progresso */
+  .bar-panel{
+    position:relative;z-index:3;
+    width:min(82vw, 520px);
+    display:flex;flex-direction:column;gap:7px;
+  }
+  .bar-meta{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:12.5px;font-weight:700;color:#fde68a;
+    text-shadow:0 2px 6px rgba(0,0,0,0.85);
+    letter-spacing:0.03em;
+  }
+  .bar-track{
+    position:relative;width:100%;height:14px;
+    border-radius:999px;
+    background:rgba(10,14,26,0.9);
+    border:1.5px solid rgba(251,191,36,0.75);
+    box-shadow:0 0 18px rgba(245,158,11,0.28), inset 0 2px 6px rgba(0,0,0,0.85);
+    overflow:hidden;
+  }
+  .bar-fill{
+    position:relative;height:100%;width:0%;
+    border-radius:999px;
+    background:linear-gradient(90deg, #b45309 0%, #f59e0b 45%, #fde047 85%, #fffbeb 100%);
+    box-shadow:0 0 14px rgba(251,191,36,0.85);
+    transition:width 0.16s linear;
+  }
+  .bar-fill::after{
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
+    animation:barShine 1.4s linear infinite;
+  }
+  @keyframes barShine{from{transform:translateX(-100%);}to{transform:translateX(100%);}}
+
+  .tip-text{
+    text-align:center;
+    font-size:11.5px;
+    font-weight:600;
+    color:#e2e8f0;
+    opacity:0.86;
+    margin-top:4px;
+    text-shadow:0 1px 6px rgba(0,0,0,0.9);
+  }
+  @media (max-height:460px){
+    .rune-wrap{width:108px;height:108px;margin-bottom:4px;}
+    .emblem-core{width:58px;height:58px;}
+    .hero-center{margin-bottom:14px;}
+  }
+</style>
+</head>
+<body>
+<div id="loading-screen">
+  <div class="stars"></div>
+  <div class="vignette"></div>
+  <div id="embers"></div>
+
+  <div class="hero-center">
+    <div class="rune-wrap">
+      <svg class="rune-svg" viewBox="0 0 160 160" fill="none">
+        <defs>
+          <linearGradient id="goldRing" x1="0" y1="0" x2="160" y2="160" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fef08a"/>
+            <stop offset="50%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#92400e"/>
+          </linearGradient>
+        </defs>
+        <g class="ring-cw">
+          <circle cx="80" cy="80" r="72" stroke="url(#goldRing)" stroke-width="1.6" stroke-dasharray="10 7" opacity="0.85"/>
+          <circle cx="80" cy="80" r="64" stroke="#f59e0b" stroke-width="0.9" opacity="0.45"/>
+          <polygon points="80,4 84,11 80,14 76,11" fill="#fde047"/>
+          <polygon points="80,156 84,149 80,146 76,149" fill="#fde047"/>
+          <polygon points="4,80 11,76 14,80 11,84" fill="#fde047"/>
+          <polygon points="156,80 149,76 146,80 149,84" fill="#fde047"/>
+        </g>
+        <g class="ring-ccw">
+          <circle cx="80" cy="80" r="54" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="4 8" opacity="0.55"/>
+          <circle cx="80" cy="80" r="46" stroke="url(#goldRing)" stroke-width="1.2" opacity="0.6"/>
+        </g>
+      </svg>
+
+      <!-- Emblema Espada & Arco (Guerreira + Arqueiro) -->
+      <svg class="emblem-core" viewBox="0 0 100 100" fill="none">
+        <defs>
+          <linearGradient id="bladeG" x1="15" y1="15" x2="85" y2="85" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fffbeb"/>
+            <stop offset="45%" stop-color="#fbbf24"/>
+            <stop offset="100%" stop-color="#b45309"/>
+          </linearGradient>
+        </defs>
+        <!-- Arco estilizado -->
+        <path d="M30 16 C64 24, 68 76, 30 84" stroke="url(#bladeG)" stroke-width="4.2" stroke-linecap="round"/>
+        <line x1="30" y1="16" x2="30" y2="84" stroke="#fef08a" stroke-width="1.4" opacity="0.85"/>
+        <!-- Flecha -->
+        <line x1="18" y1="50" x2="80" y2="50" stroke="#fde68a" stroke-width="2.6" stroke-linecap="round"/>
+        <polygon points="86,50 74,44 77,50 74,56" fill="#fef08a"/>
+        <!-- Espada diagonal -->
+        <path d="M26 74 L74 22" stroke="url(#bladeG)" stroke-width="5.2" stroke-linecap="round"/>
+        <polygon points="79,16 68,20 75,27" fill="#fffbeb"/>
+        <line x1="25" y1="62" x2="40" y2="75" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="22" cy="78" r="3.6" fill="#fde047"/>
+      </svg>
+    </div>
+
+    <div class="game-title">Épicos RPG</div>
+    <div class="game-sub">Reino das Lendas</div>
+  </div>
+
+  <div class="bar-panel">
+    <div class="bar-meta">
+      <span id="loading-status">Conectando ao reino...</span>
+      <span id="loading-percent">0%</span>
+    </div>
+    <div class="bar-track">
+      <div class="bar-fill" id="loading-fill"></div>
+    </div>
+    <div class="tip-text" id="loading-tip">Dica: Aprimore seus equipamentos no Ferreiro para aumentar seu Poder!</div>
+  </div>
+</div>
+
+<script>
+    const fillEl = document.getElementById("loading-fill");
+    const statusEl = document.getElementById("loading-status");
+    const percentEl = document.getElementById("loading-percent");
+    const tipEl = document.getElementById("loading-tip");
+    const replayBtn = document.getElementById("replay-btn");
+    const embersEl = document.getElementById("embers");
+
+    const tips = [
+      "Dica: Aprimore seus equipamentos no Ferreiro para aumentar seu Poder!",
+      "Dica: Enfrente o Chefão Diário para ganhar pedras raras!",
+      "Dica: Suba os andares da Torre dos Chefões para desbloquear recompensas.",
+      "Dica: Complete o Check-in todos os dias para juntar mais diamantes."
+    ];
+
+    const stages = [
+      [0,  "Conectando ao reino..."],
+      [18, "Carregando mapas da masmorra..."],
+      [42, "Preparando armas e armaduras..."],
+      [68, "Invocando heróis..."],
+      [88, "Sincronizando dados do jogador..."],
+      [100, "Pronto para a aventura!"]
+    ];
+
+    for (let i = 0; i < 22; i++) {
+      const dot = document.createElement("div");
+      dot.className = "ember";
+      const size = 2 + Math.random() * 4;
+      dot.style.width = size + "px";
+      dot.style.height = size + "px";
+      dot.style.left = Math.random() * 100 + "%";
+      dot.style.animationDuration = (5 + Math.random() * 7) + "s";
+      dot.style.animationDelay = (-Math.random() * 10) + "s";
+      dot.style.setProperty("--drift", (Math.random() * 80 - 40) + "px");
+      embersEl.appendChild(dot);
+    }
+
+    window.setLoadingProgress = function(percent, customText) {
+      const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+      fillEl.style.width = clamped + "%";
+      percentEl.textContent = clamped + "%";
+      if (customText) {
+        statusEl.textContent = customText;
+      } else {
+        for (let i = stages.length - 1; i >= 0; i--) {
+          if (clamped >= stages[i][0]) {
+            statusEl.textContent = stages[i][1];
+            break;
+          }
+        }
+      }
+    };
+
+    let rafId = null;
+  let currentRunId = 0;
+  window.startUniqueLoadingBar = function(durationMs, customLabel, runId) {
+  // Controlado pelo progresso real do jogo (splashBar)
+  if (customLabel && typeof window.setLoadingProgress === 'function') { const cur = parseFloat(fillEl.style.width) || 0; window.setLoadingProgress(cur, customLabel); }
+  return;
+
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    currentRunId = Number(runId) || (currentRunId + 1);
+    const myRun = currentRunId;
+    const dur = Math.max(Number(durationMs) || 2600, 1400);
+    if (typeof replayBtn !== "undefined" && replayBtn) replayBtn.style.display = "none";
+    if (typeof tipEl !== "undefined" && tipEl && Array.isArray(tips) && tips.length) {
+      tipEl.textContent = tips[Math.floor(Math.random() * tips.length)];
+    }
+    window.setLoadingProgress(0, customLabel || stages[0][1]);
+    const t0 = performance.now();
+    function step(now) {
+      if (myRun !== currentRunId) return;
+      const elapsed = Math.max(0, now - t0);
+      const raw = Math.min(1, elapsed / dur);
+      const eased = 1 - Math.pow(1 - raw, 1.35);
+      const pct = Math.min(100, Math.round(eased * 100));
+      window.setLoadingProgress(pct, pct >= 100 ? "Pronto para a aventura!" : (customLabel || undefined));
+      if (raw < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        rafId = null;
+        window.setLoadingProgress(100, "Pronto para a aventura!");
+        setTimeout(function() {
+          if (myRun !== currentRunId) return;
+          try { window.parent.postMessage({ type: "epicos-load-complete", runId: myRun }, "*"); } catch (_) {}
+        }, 220);
+      }
+    }
+    rafId = requestAnimationFrame(step);
+  };
+  window.addEventListener("message", function(ev) {
+    const d = ev && ev.data;
+    if (d && d.type === "epicos-start-bar") {
+      window.startUniqueLoadingBar(d.durationMs, d.label, d.runId);
+    }
+  });
+  window.setLoadingProgress(0);
+</script>
+</body>
+</html>

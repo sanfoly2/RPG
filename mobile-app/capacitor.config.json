@@ -1,0 +1,10 @@
+{
+  "appId": "com.sanfoly.epicosrpg",
+  "appName": "Épicos RPG",
+  "webDir": "www",
+  "backgroundColor": "#0d1a0d",
+  "server": {
+    "url": "https://rpg-5fg.pages.dev",
+    "cleartext": false
+  }
+}

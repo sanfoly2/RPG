@@ -1,0 +1,22 @@
+[1mdiff --git a/game.js b/game.js[m
+[1mindex c4f5b98..5a7ae8f 100644[m
+[1m--- a/game.js[m
+[1m+++ b/game.js[m
+[36m@@ -6294,7 +6294,7 @@[m [mwindow.addEventListener('keyup', (e) => { state.keys[e.key.toLowerCase()] = fals[m
+ [m
+ /* MODAIS */[m
+ function openModal(id){ if(id !== 'quickSkinWingModal' && id !== 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); if(id === 'pixModal'){ const sm = document.getElementById('shopModal'); if(sm) sm.classList.remove('show'); const fm = document.getElementById('firstRechargeModal'); if(fm) fm.classList.remove('show'); } const el = document.getElementById(id); if(el){ if(id === 'pixModal'){ el.style.zIndex = '99999'; el.style.display = 'flex'; } el.classList.add('show'); } }[m
+[31m-function closeModal(id){ if(id === 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); const el = document.getElementById(id); if(el) el.classList.remove('show'); }[m
+[32m+[m[32mfunction closeModal(id){ if(id === 'modePicker' && typeof closeQuickSkinWingModal === 'function') closeQuickSkinWingModal(); const el = document.getElementById(id); if(el){ el.classList.remove('show'); el.style.display = 'none'; } }[m
+ [m
+ /* TECLADO VIRTUAL HORIZONTAL (#vkb) */[m
+ let vkbTarget = null, vkbShift = false;[m
+[36m@@ -8286,7 +8286,7 @@[m [mfunction closeQuickSkinWingModal(){[m
+   window._lobbyPreviewSkin = null;[m
+   window._lobbyPreviewWing = undefined;[m
+   const el = document.getElementById('quickSkinWingModal');[m
+[31m-  if(el) el.classList.remove('show');[m
+[32m+[m[32m  if(el){ el.classList.remove('show'); el.style.display = 'none'; }[m
+ }[m
+ function switchQuickSkinWingTab(tab){[m
+   _qswTab = (tab === 'wings') ? 'wings' : 'skins';[m
