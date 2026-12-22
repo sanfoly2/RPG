@@ -11,7 +11,7 @@ const MAGE_FIREBALL_FILE = 'mago_bola_fogo_mao.glb';
 const MAGE_ANIM_FILES = {
   idle: '../arqueira/Standing Idle 01.fbx',
   aimIdle: '../arqueira/Standing Idle 01.fbx',
-  mountIdle: '../arqueira/Sits_down_on_a_chair.fbx',
+  mountIdle: '../arqueira/Standing Idle 01.fbx',
   walk: '../arqueira/Running.fbx',
   run: '../arqueira/Running.fbx',
   draw: 'Standing 1H Magic Attack 01.fbx',
@@ -26,7 +26,7 @@ const WARRIOR_SWORD_FILE = 'espada_grande_guerreira.glb';
 const WARRIOR_ANIM_FILES = {
   idle: 'Great Sword Idle.fbx',
   aimIdle: 'Great Sword Idle.fbx',
-  mountIdle: '../arqueira/Sits_down_on_a_chair.fbx',
+  mountIdle: '../arqueira/Standing Idle 01.fbx',
   walk: 'Great Sword Run.fbx',
   run: 'Great Sword Run.fbx',
   draw: 'Great Sword Slash.fbx',
@@ -38,8 +38,8 @@ const WARRIOR_ANIM_FILES = {
 const ANIM_FILES = {
   idle: 'Standing Idle 01.fbx',
   aimIdle: 'Standing Idle 01.fbx',
-  mountIdle: 'Sits_down_on_a_chair.fbx',
-  walk: 'Female Start Walking.fbx',
+  mountIdle: 'Standing Idle 01.fbx',
+  walk: 'Running.fbx',
   run: 'Running.fbx',
   draw: 'Standing Draw Arrow.fbx',
   shoot: 'Standing Draw Arrow.fbx',
