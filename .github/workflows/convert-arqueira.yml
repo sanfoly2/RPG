@@ -17,4 +17,4 @@ jobs:
       - name: Run conversion
         run: ./blender-4.2.0-linux-x64/blender --background --python scripts/convert_arqueira.py
       - name: Commit GLB
-        run: git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com" && git add assets/arqueira/erika_archer.glb && git commit -m "feat: add erika_archer.glb convertido" && git push
+        run: git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com" && git add assets/arqueira/erika_archer.glb assets/guerreira/maria_guerreira.glb && git commit -m "chore add erika e maria glb" && git push
