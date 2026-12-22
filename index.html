@@ -3,28 +3,34 @@
 <head>
 <script id="tmpErrCap">
 (function(){
-  function show(m){
+  function box(){
     var d=document.getElementById('__err');
     if(!d){
       d=document.createElement('div');
       d.id='__err';
-      d.style.cssText='position:fixed;top:10px;left:10px;right:10px;z-index:999999;background:#900;color:#fff;font:12px monospace;padding:10px;border-radius:8px;white-space:pre-wrap;max-height:70vh;overflow:auto;';
-      var root=document.body?document.body:document.documentElement;
-      root.appendChild(d);
+      d.style.cssText='position:fixed;top:8px;left:8px;right:8px;z-index:9999999;background:rgba(140,0,0,0.92);color:#fff;font:11px monospace;padding:8px;border-radius:8px;white-space:pre-wrap;max-height:65vh;overflow:auto;';
+      var r=document.body?document.body:document.documentElement;
+      r.appendChild(d);
     }
-    d.textContent=d.textContent+m+'\n---\n';
+    return d;
   }
-  window.addEventListener('error',function(e){
-    var msg=e.message?e.message:String(e);
-    var fn=e.filename?e.filename:'';
-    var ln=e.lineno?e.lineno:0;
-    show('ERR: '+msg+'\n'+fn+':'+ln);
+  function log(m){ box().textContent = box().textContent + m + '
+'; }
+  window.addEventListener('error', function(e){
+    var tgt = (e.target && e.target.src) ? e.target.src : '';
+    var msg = e.message ? e.message : ('load fail: ' + tgt);
+    log('ERR: ' + msg);
+  }, true);
+  window.addEventListener('unhandledrejection', function(e){
+    var r = e.reason;
+    log('REJ: ' + (r && r.stack ? r.stack : String(r)));
   });
-  window.addEventListener('unhandledrejection',function(e){
-    var r=e.reason;
-    var msg=(r&&r.stack)?r.stack:String(r);
-    show('REJ: '+msg);
-  });
+  setTimeout(function(){
+    var a = document.getElementById('authModal');
+    var g = document.getElementById('game');
+    var shown = document.querySelectorAll('.modal.show').length;
+    log('DIAG v11 - auth:' + (a ? a.className : 'NONE') + ' - game:' + (g ? getComputedStyle(g).display : 'NONE') + ' - modaisShow:' + shown + ' - ready:' + document.readyState);
+  }, 2500);
 })();
 </script>
 
