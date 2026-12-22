@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 const ASSET_BASE = './assets/arqueira/';
 const BASE_MODEL_FILE = 'Erika Archer.fbx';
@@ -96,6 +97,24 @@ const _shared = {
   mountThumbPromise: null,
   mountThumbUrl: null,
 };
+
+const _dracoLoader = new DRACOLoader();
+_dracoLoader.setDecoderPath('https://unpkg.com/three@0.170.0/examples/jsm/libs/draco/gltf/');
+_dracoLoader.setDecoderConfig({ type: 'js' });
+_shared.gltfLoader.setDRACOLoader(_dracoLoader);
+function _loadGLB(url) {
+  return new Promise((res, rej) => { _shared.gltfLoader.load(url, res, undefined, rej); });
+}
+function _findClip(anims, name) {
+  const n = name.toLowerCase();
+  for (const a of (anims ? anims : [])) {
+    if (String(a.name ? a.name : '').toLowerCase() === n) return a;
+  }
+  for (const a of (anims ? anims : [])) {
+    if (String(a.name ? a.name : '').toLowerCase().includes(n)) return a;
+  }
+  return null;
+}
 
 const UPPER_BODY_RE = /spine|neck|head|shoulder|arm|hand|thumb|index|middle|ring|pinky/i;
 
@@ -607,307 +626,94 @@ function ensureSkinModel(filename) {
 
 function ensureBaseModel() {
   if (_shared.basePromise) return _shared.basePromise;
-  // Prioriza 100% da banda para o modelo base + idle + arco para aparecer instantaneamente no lobby
-  const idleP = ensureClip('idle');
   ensureBowModel();
-
-  _shared.basePromise = loadFBXRaw(BASE_MODEL_FILE)
-    .catch(() => loadFBXRaw(ANIM_FILES.idle))
-    .then((fbx) => {
+  _shared.basePromise = _loadGLB(encodeURI(ASSET_BASE + 'erika_archer.glb'))
+    .then((gltf) => {
+      const fbx = gltf.scene;
       normalizeCharacterFBX(fbx, true);
       _shared.baseScene = fbx;
       _shared.skinModelScenes[BASE_MODEL_FILE] = fbx;
-      return idleP.catch(() => null).then(() => {
-        // Só após o modelo principal estar pronto no lobby, pré-carrega os demais assets em segundo plano
-        ensureArrowModel();
-        setTimeout(() => {
-          ['run', 'shoot', 'walk'].forEach((k) => ensureClip(k));
-          setTimeout(() => {
-            ['draw', 'recoil', 'hit', 'death'].forEach((k) => ensureClip(k));
-          }, 350);
-        }, 120);
-        return fbx;
-      });
+      const a = gltf.animations;
+      const cIdle = _findClip(a, 'idle');
+      if (cIdle) {
+        _shared.clips.idle = sanitizeClip(cIdle, 'idle');
+        _shared.clips.aimIdle = _shared.clips.idle;
+        _shared.clips.mountIdle = extractSeatedPoseClip(cIdle, 'mountIdle');
+      }
+      const cRun = _findClip(a, 'run');
+      if (cRun) {
+        _shared.clips.run = sanitizeClip(cRun, 'run');
+        _shared.clips.walk = _shared.clips.run;
+      }
+      const cDraw = _findClip(a, 'draw');
+      if (cDraw) {
+        _shared.clips.draw = sanitizeClip(cDraw, 'draw');
+        _shared.clips.shoot = _shared.clips.draw;
+        _shared.clips.shootUpper = sanitizeClip(cDraw, 'shootUpper', true);
+      }
+      const cRec = _findClip(a, 'recoil');
+      if (cRec) _shared.clips.recoil = sanitizeClip(cRec, 'recoil');
+      const cHit = _findClip(a, 'hit');
+      if (cHit) _shared.clips.hit = sanitizeClip(cHit, 'hit');
+      const cDeath = _findClip(a, 'death');
+      if (cDeath) _shared.clips.death = sanitizeClip(cDeath, 'death');
+      ensureArrowModel();
+      return fbx;
     })
     .catch((err) => {
-      console.warn('[Archer3D] Erro ao carregar modelo base FBX:', err);
+      console.warn('[Archer3D] Erro ao carregar erika_archer.glb:', err);
       _shared.basePromise = null;
-      return null;
+      return Promise.resolve(null);
     });
   return _shared.basePromise;
 }
 
-export function preloadArcherBase() {
-  try { return ensureBaseModel(); } catch (e) { return Promise.resolve(null); }
-}
-
-function ensureMageFireballModel() { return Promise.resolve(null);
-  if (_shared.mageFireballPromise) return _shared.mageFireballPromise;
-  _shared.mageFireballPromise = loadGLBRaw(MAGE_FIREBALL_FILE, MAGE_BASE)
-    .then((glb) => {
-      glb.traverse((o) => {
-        if (o.isMesh && o.material) {
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          mats.forEach((m) => {
-            if (o.name === 'FlameShellA' || o.name === 'FlameShellB' || o.name === 'FlameTendrils' || o.name === 'EmberSparks') {
-              m.transparent = true;
-              m.blending = THREE.AdditiveBlending;
-              m.depthWrite = false;
-              m.side = THREE.DoubleSide;
-              m.emissiveIntensity = 1.65;
-            } else if (o.name === 'MagmaShell') {
-              m.transparent = true;
-              m.depthWrite = false;
-              m.emissiveIntensity = 1.45;
-            } else if (o.name === 'PlasmaCore') {
-              m.emissiveIntensity = 1.8;
-            }
-          });
-        }
-      });
-      glb.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(glb);
-      const size = new THREE.Vector3();
-      box.getSize(size);
-      const maxDim = Math.max(size.x, size.y, size.z, 0.01);
-      _shared.mageFireballNormScale = 0.34 / maxDim;
-      const wrapper = new THREE.Group();
-      wrapper.add(glb);
-      _shared.mageFireballScene = wrapper;
-      return wrapper;
-    })
-    .catch((err) => {
-      console.warn('[Mage3D] Erro ao carregar mago_bola_fogo_mao.glb:', err);
-      _shared.mageFireballPromise = null;
-      return null;
-    });
-  return _shared.mageFireballPromise;
-}
-
-function fbxHasMesh(obj) {
-  let found = false;
-  if (!obj) return false;
-  obj.traverse((o) => {
-    if (o.isMesh || o.isSkinnedMesh) found = true;
-  });
-  return found;
-}
-
-function ensureMageBaseModel() { return Promise.resolve(null);
-  if (_shared.mageBasePromise) return _shared.mageBasePromise;
-  const idleP = ensureMageClip('idle');
-  ensureMageFireballModel();
-  _shared.mageBasePromise = loadFBXRaw(MAGE_MODEL_FILE, MAGE_BASE)
-    .then(async (fbx) => {
-      let modelFbx = (fbx && fbxHasMesh(fbx)) ? fbx : null;
-      if (!modelFbx) {
-        const atkFbx = await loadFBXRaw('Standing 1H Magic Attack 01.fbx', MAGE_BASE).catch(() => null);
-        if (atkFbx && fbxHasMesh(atkFbx)) modelFbx = atkFbx;
-      }
-      if (!modelFbx) {
-        console.warn('[Mage3D] FBX em assets/mago/ veio sem malha (Without Skin). Baixe o personagem do Mago com "With Skin" no Mixamo.');
-        return null;
-      }
-      if (fbx && fbx.animations && fbx.animations.length > 0 && !_shared.mageClips.idle) {
-        _shared.mageClips.idle = sanitizeClip(fbx.animations[0], 'idle');
-        _shared.mageClips.aimIdle = _shared.mageClips.idle;
-      }
-      normalizeCharacterFBX(modelFbx, false);
-      _shared.mageBaseScale = modelFbx.scale.x || 1;
-      _shared.mageBaseScene = modelFbx;
-      _shared.skinModelScenes[MAGE_MODEL_FILE] = modelFbx;
-      return idleP.then(() => {
-        ensureMageFireballModel();
-        setTimeout(() => {
-          ['run', 'walk', 'shoot'].forEach((k) => ensureMageClip(k));
-          setTimeout(() => {
-            ['hit', 'death', 'mountIdle'].forEach((k) => ensureMageClip(k));
-          }, 250);
-        }, 80);
-        return modelFbx;
-      }).catch(() => modelFbx);
-    })
-    .catch((err) => {
-      console.warn('[Mage3D] Erro ao carregar Standing Idle 04.fbx:', err);
-      _shared.mageBasePromise = null;
-      return null;
-    });
-  return _shared.mageBasePromise;
-}
-
-export function preloadMageBase() {
-  try { return ensureMageBaseModel(); } catch (e) { return Promise.resolve(null); }
-}
-
-function ensureMageClip(key) {
-  if (_shared.mageClips[key]) return Promise.resolve(_shared.mageClips[key]);
-  if (_shared.mageClipPromises[key]) return _shared.mageClipPromises[key];
-  const filename = MAGE_ANIM_FILES[key];
-  if (!filename) return Promise.resolve(null);
-  const alias = Object.keys(MAGE_ANIM_FILES).find((k) => k !== key && MAGE_ANIM_FILES[k] === filename && (_shared.mageClips[k] || _shared.mageClipPromises[k]));
-  if (alias) {
-    if (_shared.mageClips[alias]) {
-      _shared.mageClips[key] = _shared.mageClips[alias];
-      return Promise.resolve(_shared.mageClips[key]);
-    }
-    return ensureMageClip(alias);
-  }
-  _shared.mageClipPromises[key] = loadFBXRaw(filename, MAGE_BASE)
-    .then((fbx) => {
-      if (fbx && fbx.animations && fbx.animations.length > 0) {
-        if (key === 'mountIdle') {
-          _shared.mageClips[key] = extractSeatedPoseClip(fbx.animations[0], key);
-        } else {
-          _shared.mageClips[key] = sanitizeClip(fbx.animations[0], key);
-          if (key === 'idle') _shared.mageClips.aimIdle = _shared.mageClips[key];
-          if (key === 'run') _shared.mageClips.walk = _shared.mageClips[key];
-          if (key === 'shoot') {
-            _shared.mageClips.shootUpper = sanitizeClip(fbx.animations[0], 'shootUpper', true);
-            _shared.mageClips.draw = _shared.mageClips[key];
-            _shared.mageClips.recoil = _shared.mageClips[key];
-          }
-        }
-      }
-      return _shared.mageClips[key] || null;
-    })
-    .catch((err) => {
-      console.warn(`[Mage3D] Erro ao carregar animacao "${filename}":`, err);
-      _shared.mageClipPromises[key] = null;
-      if (key === 'run' || key === 'walk') {
-        return loadFBXRaw('../arqueira/Running.fbx', MAGE_BASE).then((fbx2) => {
-          if (fbx2 && fbx2.animations && fbx2.animations.length > 0) {
-            const c2 = sanitizeClip(fbx2.animations[0], key);
-            _shared.mageClips.run = c2;
-            _shared.mageClips.walk = c2;
-            return c2;
-          }
-          return null;
-        }).catch(() => null);
-      }
-      return null;
-    });
-  return _shared.mageClipPromises[key];
-}
-
 function ensureWarriorBaseModel() {
   if (_shared.warriorBasePromise) return _shared.warriorBasePromise;
-  const idleP = ensureWarriorClip('idle');
   ensureSwordModel();
-  _shared.warriorBasePromise = loadFBXRaw(WARRIOR_MODEL_FILE, WARRIOR_BASE)
-    .catch(() => loadFBXRaw(WARRIOR_ANIM_FILES.idle, WARRIOR_BASE))
-    .then((fbx) => {
+  _shared.warriorBasePromise = _loadGLB(encodeURI(WARRIOR_BASE + 'maria_guerreira.glb'))
+    .then((gltf) => {
+      const fbx = gltf.scene;
       normalizeCharacterFBX(fbx, false);
-      _shared.warriorBaseScale = fbx.scale.x || 1;
+      _shared.warriorBaseScale = fbx.scale.x ? fbx.scale.x : 1;
       _shared.warriorBaseScene = fbx;
       _shared.skinModelScenes[WARRIOR_MODEL_FILE] = fbx;
-      return idleP.catch(() => null).then(() => {
-        setTimeout(() => {
-          ['run', 'shoot'].forEach((k) => ensureWarriorClip(k));
-          setTimeout(() => {
-            ['hit', 'death', 'mountIdle'].forEach((k) => ensureWarriorClip(k));
-          }, 300);
-        }, 120);
-        return fbx;
-      });
+      const a = gltf.animations;
+      const cIdle = _findClip(a, 'idle');
+      if (cIdle) {
+        _shared.warriorClips.idle = sanitizeClip(cIdle, 'idle');
+        _shared.warriorClips.aimIdle = _shared.warriorClips.idle;
+        _shared.warriorClips.mountIdle = extractSeatedPoseClip(cIdle, 'mountIdle');
+      }
+      const cRun = _findClip(a, 'run');
+      if (cRun) {
+        _shared.warriorClips.run = sanitizeClip(cRun, 'run');
+        _shared.warriorClips.walk = _shared.warriorClips.run;
+      }
+      const cSlash = _findClip(a, 'slash');
+      if (cSlash) {
+        _shared.warriorClips.draw = sanitizeClip(cSlash, 'draw');
+        _shared.warriorClips.shoot = _shared.warriorClips.draw;
+        _shared.warriorClips.recoil = _shared.warriorClips.draw;
+        _shared.warriorClips.shootUpper = sanitizeClip(cSlash, 'shootUpper', true);
+      }
+      const cHit = _findClip(a, 'hit');
+      if (cHit) _shared.warriorClips.hit = sanitizeClip(cHit, 'hit');
+      const cDeath = _findClip(a, 'death');
+      if (cDeath) _shared.warriorClips.death = sanitizeClip(cDeath, 'death');
+      return fbx;
     })
     .catch((err) => {
-      console.warn('[Warrior3D] Erro ao carregar Maria J J Ong.fbx:', err);
+      console.warn('[Warrior3D] Erro ao carregar maria_guerreira.glb:', err);
       _shared.warriorBasePromise = null;
-      return null;
+      return Promise.resolve([]);
     });
   return _shared.warriorBasePromise;
 }
 
-export function preloadWarriorBase() {
-  try { return ensureWarriorBaseModel(); } catch (e) { return Promise.resolve(null); }
-}
-
-export function areCore3DModelsReady() {
-  return !!(
-    _shared.baseScene &&
-    _shared.clips.idle &&
-    _shared.warriorBaseScene &&
-    _shared.warriorClips.idle &&
-    _shared.mageBaseScene &&
-    _shared.mageClips.idle
-  );
-}
-
-export function isClassAssetsReady(cls) {
-  if (cls === 'mage') {
-    return !!(_shared.mageBaseScene && _shared.mageClips.idle && _shared.mageClips.run && _shared.mageClips.shoot && _shared.mageClips.hit && _shared.mageClips.death);
-  }
-  if (cls === 'warrior') {
-    return !!(_shared.warriorBaseScene && _shared.warriorClips.idle && _shared.warriorClips.run && _shared.warriorClips.shoot && _shared.warriorClips.hit && _shared.warriorClips.death && _shared.swordScene);
-  }
-  if (cls === 'archer') {
-    return !!(_shared.baseScene && _shared.clips.idle && _shared.clips.run && _shared.clips.shoot && _shared.clips.hit && _shared.clips.death && _shared.arrowScene);
-  }
-  return isClassAssetsReady('archer') && isClassAssetsReady('warrior') && !!(_shared.mountIdleScene && _shared.mountRunScene);
-}
-
-export function preloadClassAssets(cls) {
-  try {
-    if (cls === 'mage') {
-      return Promise.allSettled([
-        ensureMageBaseModel(),
-        ensureMageClip('idle'),
-        ensureMageClip('run'),
-        ensureMageClip('shoot'),
-        ensureMageClip('hit'),
-        ensureMageClip('death'),
-        ensureMageClip('mountIdle'),
-      ]);
-    }
-    if (cls === 'warrior') {
-      return Promise.allSettled([
-        ensureWarriorBaseModel(),
-        ensureWarriorClip('idle'),
-        ensureWarriorClip('run'),
-        ensureWarriorClip('shoot'),
-        ensureWarriorClip('hit'),
-        ensureWarriorClip('death'),
-        ensureWarriorClip('mountIdle'),
-        ensureSwordModel(),
-      ]);
-    }
-    if (cls === 'archer') {
-      return Promise.allSettled([
-        ensureBaseModel(),
-        ensureClip('idle'),
-        ensureClip('run'),
-        ensureClip('shoot'),
-        ensureClip('hit'),
-        ensureClip('death'),
-        ensureClip('mountIdle'),
-        ensureBowModel(),
-        ensureArrowModel(),
-      ]);
-    }
-    return Promise.allSettled([
-      ensureBaseModel(),
-      ensureClip('idle'),
-      ensureBowModel(),
-      ensureWarriorBaseModel(),
-      ensureWarriorClip('idle'),
-      ensureSwordModel(),
-      ensureMageBaseModel(),
-      ensureMageClip('idle'),
-    ]).then((res) => {
-      setTimeout(() => {
-        preloadClassAssets('archer');
-        preloadClassAssets('warrior');
-        preloadClassAssets('mage');
-      }, 150);
-      return res;
-    });
-  } catch (e) {
-    return Promise.resolve([]);
-  }
-}
-
 function ensureWarriorClip(key) {
   if (_shared.warriorClips[key]) return Promise.resolve(_shared.warriorClips[key]);
+  return ensureWarriorBaseModel().then(() => _shared.warriorClips[key] ? _shared.warriorClips[key] : null);
   if (_shared.warriorClipPromises[key]) return _shared.warriorClipPromises[key];
   const filename = WARRIOR_ANIM_FILES[key];
   if (!filename) return Promise.resolve(null);
@@ -942,6 +748,7 @@ function ensureWarriorClip(key) {
 
 function ensureClip(key) {
   if (_shared.clips[key]) return Promise.resolve(_shared.clips[key]);
+  return ensureBaseModel().then(() => _shared.clips[key] ? _shared.clips[key] : null);
   if (_shared.clipPromises[key]) return _shared.clipPromises[key];
   const filename = ANIM_FILES[key];
   if (!filename) return Promise.resolve(null);
