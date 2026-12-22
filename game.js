@@ -6878,7 +6878,7 @@ function runLoadingScreen(tagline, durationMs, onDone, opts = {}){
     const stats = (typeof get3DDownloadStats === 'function') ? get3DDownloadStats() : { total: 0, done: 0, failed: 0, cached: 0 };
     const ratio3d = stats.total > 0 ? Math.min(1, stats.done / stats.total) : 0;
 
-    if(!assetsReady && !requireCore && elapsed >= maxWaitMs){
+    if(!assetsReady && elapsed >= maxWaitMs){
       assetsReady = true;
     }
 
