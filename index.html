@@ -14,8 +14,7 @@
     }
     return d;
   }
-  function log(m){ box().textContent = box().textContent + m + '
-'; }
+  function log(m){ box().textContent = box().textContent + m + '\n'; }
   window.addEventListener('error', function(e){
     var tgt = (e.target && e.target.src) ? e.target.src : '';
     var msg = e.message ? e.message : ('load fail: ' + tgt);
