@@ -56,7 +56,11 @@ jobs:
             if (!g.includes("signingConfigs {")) {
               g = g.replace("buildTypes {", signBlock + "\n    buildTypes {");
             }
-            g = g.replace(/release\s*\{/, "release {\n            signingConfig signingConfigs.release");
+            const btIdx = g.indexOf("buildTypes {");
+            const relIdx = g.indexOf("release {", btIdx);
+            if (btIdx !== -1 && relIdx !== -1) {
+              g = g.slice(0, relIdx) + "release {\n            signingConfig signingConfigs.release" + g.slice(relIdx + "release {".length);
+            }
             fs.writeFileSync(gradlePath, g, "utf8");
           '
 
