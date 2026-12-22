@@ -8585,7 +8585,7 @@ function renderQuickSkinWing(){
       const _cv = card.querySelector('canvas.skin-thumb-3d'); if(_cv) renderSkinThumbToCanvas(_cv, key);
     }
   } else {
-    const keys = Object.keys(WINGS).filter(k => { const w = WINGS[k]; if (!w) return false; if (k === 'hell_glb' || w.firstRechargeOnly || w.shop === false) return false; return true; }).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
+    const keys = Object.keys(WINGS).filter(k => { const w = WINGS[k]; if (!w) return false; return true; }).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
     for(const key of keys){
       const w = WINGS[key];
       const owned = (save.ownedWings || []).includes(key);
