@@ -2,6 +2,33 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script id="tmpErrCap">
+(function(){
+  function show(m){
+    var d=document.getElementById('__err');
+    if(!d){
+      d=document.createElement('div');
+      d.id='__err';
+      d.style.cssText='position:fixed;top:10px;left:10px;right:10px;z-index:999999;background:#900;color:#fff;font:12px monospace;padding:10px;border-radius:8px;white-space:pre-wrap;max-height:70vh;overflow:auto;';
+      var root=document.body?document.body:document.documentElement;
+      root.appendChild(d);
+    }
+    d.textContent=d.textContent+m+'\n---\n';
+  }
+  window.addEventListener('error',function(e){
+    var msg=e.message?e.message:String(e);
+    var fn=e.filename?e.filename:'';
+    var ln=e.lineno?e.lineno:0;
+    show('ERR: '+msg+'\n'+fn+':'+ln);
+  });
+  window.addEventListener('unhandledrejection',function(e){
+    var r=e.reason;
+    var msg=(r&&r.stack)?r.stack:String(r);
+    show('REJ: '+msg);
+  });
+})();
+</script>
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
