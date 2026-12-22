@@ -1243,6 +1243,7 @@ export function createArcher(options = {}) {
 
       next.enabled = true;
   next.reset();
+  if (key === 'shoot' || key === 'draw' || key === 'recoil') next.clampWhenFinished = true;
   next.setEffectiveTimeScale(timeScale);
   next.setEffectiveWeight(1);
   if (activeAction && activeAction !== next) {
@@ -1977,6 +1978,9 @@ function applyWing(wingObj) {
     // Disparo da flecha sincronizado com o ataque
     if (attackTimer > 0) {
       attackTimer = Math.max(0, attackTimer - safeDt);
+      if (isMoving && activeState === 'shoot' && !isDead) {
+        playState('run', 0.08, 1.15);
+      }
       const elapsed = attackDuration - attackTimer;
       if (!attackReleased && elapsed >= attackReleaseTime) {
         attackReleased = true;
