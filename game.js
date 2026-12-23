@@ -5525,6 +5525,7 @@ function update(dt){
   if(state.mode === 'sanctuary' && Array.isArray(state.sanctuaryOthers)){
       if (window.OnlineSync) {
         const _peers = window.OnlineSync.updatePeers(typeof dt === 'number' ? dt : 0.016);
+    for (let i = state.sanctuaryOthers.length - 1; i >= 0; i--) { if (!_peers.has(state.sanctuaryOthers[i].id)) state.sanctuaryOthers.splice(i, 1); }
         _peers.forEach((p, pid) => {
           let ex = state.sanctuaryOthers.find(o => o.id === pid);
           if (!ex) {
