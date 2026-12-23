@@ -1840,7 +1840,7 @@ function applyWing(wingObj) {
       if (_hellGlbGroup) {
         _hellGlbGroup.visible = true;
         const _c = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
-        if(_c.includes('warr')){_hellGlbGroup.position.set(0,0.26,0);_hellGlbGroup.rotation.set(0,0,0);}else{_hellGlbGroup.position.set(0.08,0.16,0.08);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}
+        if(_c.includes('warr')){_hellGlbGroup.position.set(0,0.26,0);_hellGlbGroup.rotation.set(0,0,Math.PI);}else{_hellGlbGroup.position.set(0.08,0.16,0.08);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}
       }
       return;
     }
