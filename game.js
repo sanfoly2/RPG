@@ -2306,6 +2306,11 @@ const SKINS = {
   arco_tempestade: {cls:'archer', icon:'./assets/weapons/arco_tempestade.png?v=2', name:'Arco Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#22d3ee', body:'#1e2d57', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
   arco_sombrio: {cls:'archer', icon:'./assets/weapons/arco_sombrio.png?v=2', name:'Arco Sombrio', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', body:'#1a0f26', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
   arco_celestial: {cls:'archer', icon:'./assets/weapons/arco_celestial.png?v=2', name:'Arco Celestial', price:2500, currency:'diamond', theme:'#4ade80', accent:'#fde047', body:'#efe9d6', statBonus:{dmg:3400, hp:11200, def:1200, atkSpd:0.26}},
+    espada_flamejante: {cls:'warrior', icon:'./assets/weapons/espada_flamejante.png?v=1', name:'Espada Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:850, atkSpd:0.25}},
+    espada_glacial: {cls:'warrior', icon:'./assets/weapons/espada_glacial.png?v=1', name:'Espada Glacial', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#a5f3fc', body:'#183b66', statBonus:{dmg:3150, hp:10500, def:1150, atkSpd:0.20}},
+    espada_tempestade: {cls:'warrior', icon:'./assets/weapons/espada_tempestade.png?v=1', name:'Espada Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#22d3ee', body:'#1e2d57', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
+    espada_sombria: {cls:'warrior', icon:'./assets/weapons/espada_sombria.png?v=1', name:'Espada Sombria', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', body:'#1a0f26', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
+    espada_celestial: {cls:'warrior', icon:'./assets/weapons/espada_celestial.png?v=1', name:'Espada Celestial', price:2500, currency:'diamond', theme:'#4ade80', accent:'#fde047', body:'#efe9d6', statBonus:{dmg:3400, hp:11200, def:1200, atkSpd:0.26}},
   default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
 };
 function calcSkinPower(s){
