@@ -2160,7 +2160,7 @@ function updateArcher3D(dt) {
     const activeKeys = new Set();
     const thetaR = Math.atan2(archer3d.camY, archer3d.camZ);
     const sinThetaR = Math.sin(thetaR) || 1;
-    const _rList = (state.mode === 'sanctuary' && Array.isArray(state.sanctuaryOthers)) ? state.sanctuaryOthers.map(op => ({ isBrawlHero: true, allyId: 'sanc_' + op.id, name: op.name || 'Heroi', rivalCls: op.cls || 'archer', hp: op.hp || 100, x: (typeof op._sx === 'number' ? op._sx : (op.x || 0)), y: (typeof op._sy === 'number' ? op._sy : (op.y || 0)), r: 22, facing: op.rot || 0 })) : state.enemies;
+    const _rList = (state.mode === 'sanctuary' && Array.isArray(state.sanctuaryOthers)) ? state.sanctuaryOthers.map(op => ({ isBrawlHero: true, allyId: 'sanc_' + op.id, name: op.name || 'Heroi', rivalCls: op.cls || 'archer', hp: op.hp || 100, x: (typeof op._sx === 'number' ? op._sx : (op.x || 0)), y: (typeof op._sy === 'number' ? op._sy : (op.y || 0)), r: 22, facing: (Math.hypot((op._t0X - op._fromX) || 0, (op._t0Y - op._fromY) || 0) > 1 ? Math.atan2(op._t0Y - op._fromY, op._t0X - op._fromX) : (op.rot || 0)) })) : state.enemies;
     _rList.forEach((e, idx) => {
       if (!e || e.hp <= 0) return;
       if (!(e.isDungeonAlly || e.isDuelRival || e.isBrawlHero)) return;
