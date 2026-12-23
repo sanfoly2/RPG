@@ -7670,7 +7670,7 @@ function updateLobbyUI(){
     if(canPlay){
       const multTag = (save.dailyBoss && save.dailyBoss.kills > 0) ? ` • Vida x${Math.pow(2, save.dailyBoss.kills)}` : '';
       const best = save.dailyBoss && save.dailyBoss.bestPct ? ` • Recorde: ${save.dailyBoss.bestPct}%` : '';
-      dbSub.innerHTML = `1 min • 1 ${stoneDiamond('red',12)} a cada 10%${multTag}${best}`;
+      dbSub.innerHTML = `1 min • 2 ${stoneDiamond('yellow',12)} + 1 ${stoneDiamond('red',12)} a cada 10%${multTag}${best}`;
     } else {
       dbSub.textContent = `✅ Concluído hoje (${save.dailyBoss.lastPct || 0}%)`;
     }
@@ -7804,9 +7804,9 @@ function finishDailyBoss(){
   const pct = Math.min(100, (state.dailyBossDamage / Math.max(1, state.dailyBossMaxHp)) * 100);
   const dbKillsBefore = (save.dailyBoss && save.dailyBoss.kills) || 0;
   const rewardMult = Math.pow(2, dbKillsBefore);
-  const yellowStones = pct >= 100 ? (2 * rewardMult) : 0;
-  const redStones = pct >= 100 ? (1 * rewardMult) : 0;
-  const steps = yellowStones > 0 ? 1 : 0;
+  const steps = Math.floor(pct / 10);
+  const yellowStones = steps * 2 * rewardMult;
+  const redStones = steps * 1 * rewardMult;
   save.gems.yellow = (save.gems.yellow || 0) + yellowStones;
   save.gems.red = (save.gems.red || 0) + redStones;
   if(!save.dailyBoss) save.dailyBoss = { lastDate:null, bestPct:0, lastPct:0, kills:0 };
@@ -7818,7 +7818,7 @@ function finishDailyBoss(){
   persist();
   document.getElementById('dailyBossHud').style.display = 'none';
   document.getElementById('dbResTitle').textContent = pct >= 100 ? '🏆 100% DE DANO NO CHEFÃO!' : '👹 TEMPO ESGOTADO!';
-  document.getElementById('dbResSub').textContent = pct >= 100 ? `🔥 Chefão derrotado 100%! Na próxima vez renascerá com Vida x${nextMult} e Recompensas x${nextMult}!` : 'Mate o chefão no 100% para ganhar as pedras e dobrar os prêmios!';
+  document.getElementById('dbResSub').textContent = pct >= 100 ? `🔥 Chefão derrotado 100%! Na próxima vez renascerá com Vida x${nextMult} e Recompensas x${nextMult}!` : 'A cada 10% de dano você ganha 2 amarelas + 1 vermelha!';
   document.getElementById('dbResStats').innerHTML = `
     <div>⚡ Seu Poder: <b>${calcPlayerPower().toLocaleString('pt-BR')}</b></div>
     <div>💥 Dano Causado: <b>${Math.round(state.dailyBossDamage).toLocaleString('pt-BR')}</b> / ${state.dailyBossMaxHp.toLocaleString('pt-BR')} (<b>${pct.toFixed(1)}%</b>)</div>
