@@ -1648,7 +1648,7 @@ export function createArcher(options = {}) {
           _hellGlbGroup = new THREE.Group();
           _hellGlbGroup.name = 'hellGlbNode';
           const _clsInit = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
-          _hellGlbGroup.position.set(0, _clsInit.includes('warr') ? 0.24 : 0.08, -0.04);
+          _hellGlbGroup.position.set(0, _clsInit.includes('warr') ? 0.26 : 0.08, _clsInit.includes('warr') ? 0.28 : -0.04);
           m.scale.z = -Math.abs(m.scale.z);
 m.position.z = -m.position.z;
 _hellGlbGroup.scale.setScalar(1.65);
@@ -1842,7 +1842,7 @@ function applyWing(wingObj) {
       if (_hellGlbGroup) {
         _hellGlbGroup.visible = true;
         const _c = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
-        if(_c.includes('warr')){_hellGlbGroup.position.set(0,0.26,0.42);_hellGlbGroup.rotation.set(0,0,0);}else{_hellGlbGroup.position.set(0.08,0.16,0.08);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}
+        if(_c.includes('warr')){_hellGlbGroup.position.set(0,0.26,0.28);_hellGlbGroup.rotation.set(0,0,0);}else{_hellGlbGroup.position.set(0.08,0.16,0.08);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}
       }
       return;
     }
