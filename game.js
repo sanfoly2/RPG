@@ -2301,7 +2301,8 @@ function tryFullscreen(){
 
 /* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */
 const SKINS = {
-  arco_flamejante: {cls:'archer', icon:'./assets/weapons/arco_flamejante.png?v=2', name:'Arco Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:850, atkSpd:0.25}},
+  arco_elfico: {cls:'archer', icon:'./assets/weapons/arco_celestial.png?v=2', name:'Arco Élfico', price:2500, currency:'diamond', theme:'#34d399', accent:'#a7f3d0', body:'#064e3b', statBonus:{dmg:3300, hp:9500, def:900, atkSpd:0.30}},
+    arco_flamejante: {cls:'archer', icon:'./assets/weapons/arco_flamejante.png?v=2', name:'Arco Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:850, atkSpd:0.25}},
   arco_glacial: {cls:'archer', icon:'./assets/weapons/arco_glacial.png?v=2', name:'Arco Glacial', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#a5f3fc', body:'#183b66', statBonus:{dmg:3150, hp:10500, def:1150, atkSpd:0.20}},
   arco_tempestade: {cls:'archer', icon:'./assets/weapons/arco_tempestade.png?v=2', name:'Arco Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#22d3ee', body:'#1e2d57', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
   arco_sombrio: {cls:'archer', icon:'./assets/weapons/arco_sombrio.png?v=2', name:'Arco Sombrio', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', body:'#1a0f26', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
