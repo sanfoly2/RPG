@@ -1365,7 +1365,7 @@ export function createArcher(options = {}) {
         const swordClone = swordTemplate.clone(true);
         swordClone.scale.setScalar(_shared.swordNormScale);
         swordGroup.add(swordClone);
-        rigWrapper.add(swordGroup);
+        rigWrapper.add(swordGroup); swordGroup._normScale = _shared.swordNormScale; swordGroup._baseClone = swordClone; rigWrapper._swordGroup = swordGroup; window._lastWarriorSwordGroup = swordGroup;
         applySkinToMaterials();
       });
       return;
