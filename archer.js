@@ -1650,6 +1650,8 @@ export function createArcher(options = {}) {
           const _clsInit = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
           _hellGlbGroup.position.set(0, _clsInit.includes('warr') ? 0.24 : 0.08, -0.04);
           m.scale.z = -Math.abs(m.scale.z);
+m.position.z = -m.position.z;
+_hellGlbGroup.scale.setScalar(1.65);
 _hellGlbGroup.add(m);
           wingsGroup.add(_hellGlbGroup);
           if (currentWing && currentWing.key === 'hell_glb') {
