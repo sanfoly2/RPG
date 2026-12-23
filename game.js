@@ -1978,7 +1978,7 @@ function updateArcher3D(dt) {
   const p = state.player;
   const activeArcher = shouldUseArcher3D(p);
   const activeCampaign = shouldRenderCampaign3D();
-  const activeBattle3D = !!(state.gameStarted && !state.gameOver && state.mode !== 'sanctuary' && !archer3d.failed);
+  const activeBattle3D = !!(state.gameStarted && !state.gameOver && !archer3d.failed);
   const active = activeArcher || activeCampaign || activeBattle3D || activeSkillVFX3D.length > 0 || Boolean(archer3d._wVfxInst);
   if (active && !archer3d.ready && !archer3d.failed) initArcher3D();
   if (!archer3d.canvas) return;
@@ -2160,7 +2160,8 @@ function updateArcher3D(dt) {
     const activeKeys = new Set();
     const thetaR = Math.atan2(archer3d.camY, archer3d.camZ);
     const sinThetaR = Math.sin(thetaR) || 1;
-    state.enemies.forEach((e, idx) => {
+    const _rList = (state.mode === 'sanctuary' && Array.isArray(state.sanctuaryOthers)) ? state.sanctuaryOthers.map(op => ({ isBrawlHero: true, allyId: 'sanc_' + op.id, name: op.name || 'Heroi', rivalCls: op.cls || 'archer', hp: op.hp || 100, x: (typeof op._sx === 'number' ? op._sx : (op.x || 0)), y: (typeof op._sy === 'number' ? op._sy : (op.y || 0)), r: 22, facing: op.rot || 0 })) : state.enemies;
+    _rList.forEach((e, idx) => {
       if (!e || e.hp <= 0) return;
       if (!(e.isDungeonAlly || e.isDuelRival || e.isBrawlHero)) return;
       const rCls = (e.rivalCls || 'archer');
@@ -2217,7 +2218,7 @@ function updateArcher3D(dt) {
 function renderArcher3D(shakeX = 0, shakeY = 0) {
   const activeArcher = shouldUseArcher3D(state.player);
   const activeCampaign = shouldRenderCampaign3D();
-  const activeBattle3D = !!(state.gameStarted && !state.gameOver && state.mode !== 'sanctuary' && !archer3d.failed);
+  const activeBattle3D = !!(state.gameStarted && !state.gameOver && !archer3d.failed);
   if (!archer3d.ready || (!activeArcher && !activeCampaign && !activeBattle3D && activeSkillVFX3D.length === 0 && !archer3d._wVfxInst)) {
     if (archer3d.canvas) archer3d.canvas.style.display = 'none';
     return;
