@@ -1852,7 +1852,7 @@ function applyWing(wingObj) {
       if (_butterflyGlbGroup) {
       _butterflyGlbGroup.visible = true;
       const _c = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
-      if(_c.includes('warr')){_butterflyGlbGroup.position.set(0,0.26,0);_butterflyGlbGroup.rotation.set(0,0,0);_butterflyGlbGroup.scale.setScalar(1);}else{_butterflyGlbGroup.position.set(0.08,0.16,0.08);_butterflyGlbGroup.rotation.set(0.50,-1.00,0.40);_butterflyGlbGroup.scale.setScalar(1);}
+      if(_c.includes('warr')){_butterflyGlbGroup.position.set(-0.11,0.11,-0.04);_butterflyGlbGroup.rotation.set(0.06,0.82,0.10);_butterflyGlbGroup.scale.setScalar(1.20);}else{_butterflyGlbGroup.position.set(0.08,0.16,0.08);_butterflyGlbGroup.rotation.set(0.50,-1.00,0.40);_butterflyGlbGroup.scale.setScalar(1);}
     }
       return;
     }
