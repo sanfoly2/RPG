@@ -1647,8 +1647,8 @@ export function createArcher(options = {}) {
           }
           _hellGlbGroup = new THREE.Group();
           _hellGlbGroup.name = 'hellGlbNode';
-          const _clsInit = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
-          _hellGlbGroup.position.set(_clsInit.includes('warr') ? -0.45 : 0, _clsInit.includes('warr') ? 0.26 : 0.08, _clsInit.includes('warr') ? 0.45 : -0.04);
+          const _clsInit = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
+          _hellGlbGroup.position.set(0, _clsInit.includes('warr') ? 0.26 : 0.08, _clsInit.includes('warr') ? 0.22 : -0.04);
           m.scale.z = -Math.abs(m.scale.z);
 m.position.z = -m.position.z;
 _hellGlbGroup.scale.setScalar(1.65);
@@ -1831,7 +1831,7 @@ function applyWing(wingObj) {
     const eg = _extraWingGroups[currentWing.key];
     if (eg) {
       eg.visible = true;
-      const _c = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
+      const _c = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
       if(_c.includes('warr')){eg.position.set(0,0.26,0);eg.rotation.set(0,0,0);}else{eg.position.set(0.08,0.16,0.08);eg.rotation.set(0.50,-1.00,0.40);}
     }
     return;
@@ -1841,8 +1841,8 @@ function applyWing(wingObj) {
       _ensureHellGlb();
       if (_hellGlbGroup) {
         _hellGlbGroup.visible = true;
-        const _c = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
-        if(_c.includes('warr')){_hellGlbGroup.position.set(-0.45,0.26,0.45);_hellGlbGroup.rotation.set(0,0,0);}else{_hellGlbGroup.position.set(0.08,0.16,0.08);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}
+        const _c = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
+        if(_c.includes('warr')){_hellGlbGroup.position.set(0,0.26,0.22);_hellGlbGroup.rotation.set(0,0,0);}else{_hellGlbGroup.position.set(0.08,0.16,0.08);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}
       }
       return;
     }
@@ -1851,7 +1851,7 @@ function applyWing(wingObj) {
       _ensureButterflyGlb();
       if (_butterflyGlbGroup) {
       _butterflyGlbGroup.visible = true;
-      const _c = String(typeof characterClass !== 'undefined' ? characterClass : '').toLowerCase();
+      const _c = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
       if(_c.includes('warr')){_butterflyGlbGroup.position.set(0,0.26,0);_butterflyGlbGroup.rotation.set(0,0,0);_butterflyGlbGroup.scale.setScalar(1);}else{_butterflyGlbGroup.position.set(0.08,0.16,0.08);_butterflyGlbGroup.rotation.set(0.50,-1.00,0.40);_butterflyGlbGroup.scale.setScalar(1);}
     }
       return;
