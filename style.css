@@ -172,7 +172,7 @@ html, body {
   padding: 6px 16px;
   text-align: center;
   border: 2px solid rgba(255, 215, 0, .5);
-  backdrop-filter: blur(8px);
+  backdrop-filter: none;
   box-shadow: 0 4px 16px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .15);
 }
 
@@ -248,7 +248,7 @@ html, body {
   justify-content: center;
   cursor: pointer;
   overflow: hidden;
-  backdrop-filter: blur(6px);
+  backdrop-filter: none;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform .12s cubic-bezier(0.4, 0, 0.2, 1), box-shadow .2s ease, border-color .2s ease;
@@ -547,7 +547,7 @@ html, body {
   border: 1px solid rgba(120, 200, 120, .35);
   border-radius: 10px;
   padding: 4px 9px;
-  backdrop-filter: blur(6px);
+  backdrop-filter: none;
 }
 
 .gem {
@@ -1097,7 +1097,7 @@ html, body {
   border-radius: 10px;
   border: 1.5px solid rgba(56, 189, 248, 0.65);
   background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(6px);
+  backdrop-filter: none;
   color: #fff;
   font-size: 12.5px;
   font-weight: 900;
@@ -1149,7 +1149,7 @@ html, body {
   padding: 4px 9px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.82);
-  backdrop-filter: blur(5px);
+  backdrop-filter: none;
   border: 1px solid rgba(148, 163, 184, 0.4);
   font-size: 11px;
   font-weight: 900;
@@ -1563,7 +1563,7 @@ html, body {
   gap: 6px;
   flex-wrap: nowrap;
   background: linear-gradient(180deg, rgba(14, 28, 20, .78), rgba(8, 16, 12, .84));
-  backdrop-filter: blur(8px);
+  backdrop-filter: none;
   border: 1.5px solid rgba(130, 220, 130, .4);
   border-radius: 12px;
   padding: 4px 10px;
@@ -1706,7 +1706,7 @@ html, body {
   align-items: center;
   justify-content: center;
   background: rgba(14, 28, 20, 0.82);
-  backdrop-filter: blur(6px);
+  backdrop-filter: none;
   border: 1.5px solid rgba(255, 255, 255, 0.24);
   border-radius: 11px;
   cursor: pointer;
@@ -2229,7 +2229,7 @@ html, body {
   justify-content: center;
   cursor: pointer;
   pointer-events: auto;
-  backdrop-filter: blur(6px);
+  backdrop-filter: none;
   touch-action: manipulation;
   margin-top: 4px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, .45);
@@ -3013,7 +3013,7 @@ body.kb-active .modal.show { justify-content: flex-start !important; overflow-y:
   border-radius: 16px;
   padding: 10px 12px;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(8px);
+  backdrop-filter: none;
 }
 
 #quickSkinWingModal.show {
@@ -3134,7 +3134,7 @@ body.kb-active .modal.show { justify-content: flex-start !important; overflow-y:
   border-radius: 16px;
   padding: 12px 14px;
   box-shadow: 0 14px 40px rgba(0, 0, 0, .85);
-  backdrop-filter: blur(8px);
+  backdrop-filter: none;
   animation: profileModalIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
