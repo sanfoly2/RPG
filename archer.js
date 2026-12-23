@@ -1646,7 +1646,7 @@ export function createArcher(options = {}) {
             m.updateMatrixWorld(true);
           }
           _hellGlbGroup = new THREE.Group();
-          _hellGlbGroup.name = 'hellGlbNode';
+          _hellGlbGroup.name = 'hellGlbNode'; window._hellRef = _hellGlbGroup;
           const _clsInit = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
           _hellGlbGroup.position.set(_clsInit.includes('warr') ? 0.00 : 0.08, _clsInit.includes('warr') ? 0.18 : 0.08, _clsInit.includes('warr') ? -0.18 : -0.04);
           m.scale.z = -Math.abs(m.scale.z);
@@ -1842,7 +1842,7 @@ function applyWing(wingObj) {
       if (_hellGlbGroup) {
         _hellGlbGroup.visible = true;
         const _c = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
-        if(_c.includes('warr')){_hellGlbGroup.position.set(0.00,0.18,-0.18);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}else{_hellGlbGroup.position.set(0.08,0.16,0.08);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}
+        if(_c.includes('warr')){if(!window._hDbg){window._hDbg={x:0.00,y:0.18,z:-0.18,rx:0.50,ry:-1.00,rz:0.40,s:1.65};} _hellGlbGroup.position.set(window._hDbg.x,window._hDbg.y,window._hDbg.z);_hellGlbGroup.rotation.set(window._hDbg.rx,window._hDbg.ry,window._hDbg.rz);_hellGlbGroup.scale.setScalar(window._hDbg.s);}else{_hellGlbGroup.position.set(0.08,0.16,0.08);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);}
       }
       return;
     }
@@ -2432,4 +2432,34 @@ function applyWing(wingObj) {
     update,
     dispose,
   };
+}
+
+// TMP_HELL_DBG
+if (typeof document !== 'undefined' && !document.getElementById('hDbgBtn')) {
+  window._hDbg = window._hDbg || {x:0.00,y:0.18,z:-0.18,rx:0.50,ry:-1.00,rz:0.40,s:1.65};
+  const btn = document.createElement('button');
+  btn.id = 'hDbgBtn'; btn.textContent = 'Asa H';
+  btn.style.cssText = 'position:fixed;top:64px;left:10px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #f59e0b;background:rgba(15,23,42,.92);color:#fef08a;font:bold 12px sans-serif;';
+  const box = document.createElement('div');
+  box.style.cssText = 'display:none;position:fixed;top:102px;left:10px;z-index:99999;width:230px;padding:10px;border-radius:10px;border:1px solid #f59e0b;background:rgba(15,23,42,.95);color:#fff;font:11px monospace;';
+  const out = document.createElement('div'); out.style.cssText = 'margin:6px 0;color:#fde047;word-break:break-all;';
+  const upd = () => {
+    const d = window._hDbg;
+    const h = document.querySelectorAll && null;
+    if (window._hellRef) { window._hellRef.position.set(d.x,d.y,d.z); window._hellRef.rotation.set(d.rx,d.ry,d.rz); window._hellRef.scale.setScalar(d.s); }
+    out.textContent = `x:${d.x.toFixed(2)} y:${d.y.toFixed(2)} z:${d.z.toFixed(2)} rx:${d.rx.toFixed(2)} ry:${d.ry.toFixed(2)} rz:${d.rz.toFixed(2)} s:${d.s.toFixed(2)}`;
+  };
+  [['x',-0.8,0.8,0.01],['y',-0.5,0.8,0.01],['z',-0.8,0.8,0.01],['rx',-3.14,3.14,0.02],['ry',-3.14,3.14,0.02],['rz',-3.14,3.14,0.02],['s',0.8,2.6,0.05]].forEach(([k,mn,mx,st2]) => {
+    const row = document.createElement('label'); row.style.cssText = 'display:flex;align-items:center;gap:6px;margin:3px 0;';
+    const sp = document.createElement('span'); sp.textContent = k; sp.style.width = '20px';
+    const inp = document.createElement('input'); inp.type='range'; inp.min=mn; inp.max=mx; inp.step=st2; inp.value=window._hDbg[k]; inp.style.flex='1';
+    inp.oninput = () => { window._hDbg[k] = parseFloat(inp.value); upd(); };
+    row.append(sp, inp); box.appendChild(row);
+  });
+  const cp = document.createElement('button'); cp.textContent = 'Copiar';
+  cp.style.cssText = 'margin-top:4px;padding:4px 8px;border-radius:6px;border:none;background:#f59e0b;color:#111;font-weight:bold;';
+  cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(out.textContent); cp.textContent = 'Copiado'; setTimeout(()=>cp.textContent='Copiar',900); };
+  box.append(out, cp);
+  btn.onclick = () => { box.style.display = box.style.display === 'none' ? 'block' : 'none'; upd(); };
+  document.body.append(btn, box);
 }
