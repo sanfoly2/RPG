@@ -13698,8 +13698,8 @@ let _sanctuaryChatTs = 0;
 function startSanctuarySync(){
   try {
     if (window.OnlineSync && window.EPICOS_WS_URL) {
-      window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.angle || 0, hp: state.player.hp || 100 });
-      window.OnlineSync.connect(window.EPICOS_WS_URL, 'sanctuary', { id: (save && save.userId) || undefined, name: (save && save.name) || 'Herói', cls: (save && save.cls) || 'archer' });
+      window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.angle || 0, hp: state.player.hp || 100, name: save.charName || save.playerName || 'Heroi', cls: save.cls || 'archer' });
+      window.OnlineSync.connect(window.EPICOS_WS_URL, 'sanctuary', { id: getPlayerUniqueId(), name: save.charName || save.playerName || 'Heroi', cls: save.cls || 'archer' });
     }
   } catch(_) {}
   if(sanctuarySyncTimer){ clearTimeout(sanctuarySyncTimer); sanctuarySyncTimer = null; }
