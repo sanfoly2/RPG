@@ -2184,7 +2184,8 @@ function updateArcher3D(dt) {
       const wz = (e.y - state.camera.y + rGroundOffset) / (archer3d.ppu * sinThetaR);
       inst.mesh.position.set(wx, 0, wz);
 
-      const targetRotY = Math.PI * 0.5 - (e.facing || 0);
+      const _mdx = (e.x || 0) - (rec.prevX || 0); const _mdy = (e.y || 0) - (rec.prevY || 0); const _ang = Math.hypot(_mdx, _mdy) > 0.25 ? Math.atan2(_mdy, _mdx) : (e.facing || 0);
+    const targetRotY = Math.PI * 0.5 - _ang;
       let rDiff = (targetRotY - inst.mesh.rotation.y) % (Math.PI * 2);
       if (rDiff > Math.PI) rDiff -= Math.PI * 2;
       if (rDiff < -Math.PI) rDiff += Math.PI * 2;
