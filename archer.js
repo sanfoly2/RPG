@@ -1646,9 +1646,9 @@ export function createArcher(options = {}) {
             m.updateMatrixWorld(true);
           }
           _hellGlbGroup = new THREE.Group();
-          _hellGlbGroup.name = 'hellGlbNode'; window._hellRef = _hellGlbGroup;
+          _hellGlbGroup.name = 'hellGlbNode';
           const _clsInit = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
-          _hellGlbGroup.position.set(_clsInit.includes('warr') ? 0.22 : 0.08, _clsInit.includes('warr') ? 0.36 : 0.16, _clsInit.includes('warr') ? 0.03 : 0.08);
+          _hellGlbGroup.position.set(_clsInit.includes('warr') ? 0.22 : 0.31, _clsInit.includes('warr') ? 0.36 : 0.39, _clsInit.includes('warr') ? 0.03 : 0.01);
           m.scale.z = -Math.abs(m.scale.z);
 m.position.z = -m.position.z;
 _hellGlbGroup.scale.setScalar(1.65);
@@ -1842,7 +1842,7 @@ function applyWing(wingObj) {
       if (_hellGlbGroup) {
         _hellGlbGroup.visible = true;
         const _c = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
-        if(_c.includes('warr')){_hellGlbGroup.position.set(0.22,0.36,0.03);_hellGlbGroup.rotation.set(0.56,-0.94,0.42);_hellGlbGroup.scale.setScalar(1.65);}else{if(!window._hDbg){window._hDbg={x:0.08,y:0.16,z:0.08,rx:0.50,ry:-1.00,rz:0.40,s:1.65};} _hellGlbGroup.position.set(window._hDbg.x,window._hDbg.y,window._hDbg.z);_hellGlbGroup.rotation.set(window._hDbg.rx,window._hDbg.ry,window._hDbg.rz);_hellGlbGroup.scale.setScalar(window._hDbg.s);}
+        if(_c.includes('warr')){_hellGlbGroup.position.set(0.22,0.36,0.03);_hellGlbGroup.rotation.set(0.56,-0.94,0.42);_hellGlbGroup.scale.setScalar(1.65);}else{_hellGlbGroup.position.set(0.31,0.39,0.01);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);_hellGlbGroup.scale.setScalar(1.65);}
       }
       return;
     }
@@ -2432,34 +2432,4 @@ function applyWing(wingObj) {
     update,
     dispose,
   };
-}
-
-
-// TMP_HELL_DBG
-if (typeof document !== 'undefined' && !document.getElementById('hDbgBtn')) {
-  window._hDbg = window._hDbg || {x:0.08,y:0.16,z:0.08,rx:0.50,ry:-1.00,rz:0.40,s:1.65};
-  const btn = document.createElement('button');
-  btn.id = 'hDbgBtn'; btn.textContent = 'Asa A';
-  btn.style.cssText = 'position:fixed;bottom:10px;right:10px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #f59e0b;background:rgba(15,23,42,.92);color:#fef08a;font:bold 12px sans-serif;';
-  const box = document.createElement('div');
-  box.style.cssText = 'display:none;position:fixed;bottom:48px;right:10px;z-index:99999;width:210px;padding:10px;border-radius:10px;border:1px solid #f59e0b;background:rgba(15,23,42,.95);color:#fff;font:11px monospace;';
-  const out = document.createElement('div'); out.style.cssText = 'margin:6px 0;color:#fde047;word-break:break-all;';
-  const upd = () => {
-    const d = window._hDbg;
-    if (window._hellRef) { window._hellRef.position.set(d.x,d.y,d.z); window._hellRef.rotation.set(d.rx,d.ry,d.rz); window._hellRef.scale.setScalar(d.s); }
-    out.textContent = `x:${d.x.toFixed(2)} y:${d.y.toFixed(2)} z:${d.z.toFixed(2)} rx:${d.rx.toFixed(2)} ry:${d.ry.toFixed(2)} rz:${d.rz.toFixed(2)} s:${d.s.toFixed(2)}`;
-  };
-  [['x',-0.8,0.8,0.01],['y',-0.5,0.8,0.01],['z',-0.8,0.8,0.01],['rx',-3.14,3.14,0.02],['ry',-3.14,3.14,0.02],['rz',-3.14,3.14,0.02],['s',0.8,2.6,0.05]].forEach(([k,mn,mx,st2]) => {
-    const row = document.createElement('label'); row.style.cssText = 'display:flex;align-items:center;gap:6px;margin:3px 0;';
-    const sp = document.createElement('span'); sp.textContent = k; sp.style.width = '20px';
-    const inp = document.createElement('input'); inp.type='range'; inp.min=mn; inp.max=mx; inp.step=st2; inp.value=window._hDbg[k]; inp.style.flex='1';
-    inp.oninput = () => { window._hDbg[k] = parseFloat(inp.value); upd(); };
-    row.append(sp, inp); box.appendChild(row);
-  });
-  const cp = document.createElement('button'); cp.textContent = 'Copiar';
-  cp.style.cssText = 'margin-top:4px;padding:4px 8px;border-radius:6px;border:none;background:#f59e0b;color:#111;font-weight:bold;';
-  cp.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(out.textContent); cp.textContent = 'Copiado'; setTimeout(()=>cp.textContent='Copiar',900); };
-  box.append(out, cp);
-  btn.onclick = () => { box.style.display = box.style.display === 'none' ? 'block' : 'none'; upd(); };
-  document.body.append(btn, box);
 }
