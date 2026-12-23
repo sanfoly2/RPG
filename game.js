@@ -5027,7 +5027,7 @@ function onPhaseClear(){
   const stoneReward = { white: Math.max(1, Math.round(7 * sMult * 0.5)), green: Math.max(1, Math.round(5 * sMult * 0.5)), yellow: 2 * sMult, red: Math.max(1, Math.round(2 * sMult * 0.5)) };
   save.gold += goldReward; save.xp += Math.round(xpReward * 3);
   addGems(stoneReward);
-  processLevelUps();
+  setTimeout(() => { try { processLevelUps(); } catch(_){} }, 180);
   if(clearedPhase < CONFIG.maxPhases) save.phase = clearedPhase + 1;
   setTimeout(() => { try { persist(); } catch(_){} }, 650); setTimeout(() => { try { syncCloudSave(true); } catch(_){} }, 1200);
   Audio.sfx.phaseComplete();
