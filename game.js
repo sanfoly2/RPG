@@ -5060,6 +5060,7 @@ if (state && state.player && typeof state.player.maxHp === "number") { state.pla
   startPhase(state.phase);
 }
 function returnToLobby(){
+  try { if (window.OnlineSync) window.OnlineSync.disconnect(); } catch(_) {}
   clearBattle3DScene();
   closeModal('phaseCompleteModal');
   Audio.sfx.click();
@@ -13682,6 +13683,12 @@ function leaveSanctuary(){
 
 let _sanctuaryChatTs = 0;
 function startSanctuarySync(){
+  try {
+    if (window.OnlineSync && window.EPICOS_WS_URL) {
+      window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.angle || 0, hp: state.player.hp || 100 });
+      window.OnlineSync.connect(window.EPICOS_WS_URL, 'sanctuary', { id: (save && save.userId) || undefined, name: (save && save.name) || 'Herói', cls: (save && save.cls) || 'archer' });
+    }
+  } catch(_) {}
   if(sanctuarySyncTimer){ clearTimeout(sanctuarySyncTimer); sanctuarySyncTimer = null; }
   _sanctuaryChatTs = 0;
   const doSync = () => {
