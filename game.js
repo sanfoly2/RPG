@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=110';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=111';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -215,7 +215,7 @@ function initArcher3D() {
     const renderer = new THREE.WebGLRenderer({
       canvas: archer3d.canvas,
       alpha: true,
-      antialias: true,
+      antialias: false,
     powerPreference: 'high-performance',
       powerPreference: 'high-performance',
     });
@@ -1886,7 +1886,7 @@ function initArcherPreview3D() {
     const cv = document.createElement('canvas');
     cv.width = 360;
     cv.height = 360;
-    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, powerPreference: 'high-performance' });
     renderer.setPixelRatio(1);
     renderer.setSize(360, 360, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;

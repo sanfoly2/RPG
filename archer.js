@@ -429,7 +429,7 @@ export function createMountThumbnailDataURL() {
     if (!idleData || !idleData.scene) return null;
     try {
       const size = 160;
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
       renderer.setSize(size, size, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const scene = new THREE.Scene();
