@@ -10,7 +10,7 @@
       send({ t: 'join', name: profile.name || 'Herói', cls: profile.cls || 'archer' });
       sendTimer = setInterval(() => {
         if (window._onlineGetState) send({ t: 'pos', ...window._onlineGetState() });
-      }, 50); // 20 pacotes/seg
+      }, 33); // 30 pacotes/seg
       if (onEvent) onEvent('open', myId);
     };
     ws.onmessage = (ev) => {
@@ -37,7 +37,7 @@
 
   // Chama a cada frame (dt em segundos) para deslizar os outros jogadores liso
   function updatePeers(dt){
-    const k = Math.min(1, dt * 14);
+    const k = Math.min(1, dt * 22);
     peers.forEach(p => {
       p.cur.x += (p.tgt.x - p.cur.x) * k;
       p.cur.z += (p.tgt.z - p.cur.z) * k;

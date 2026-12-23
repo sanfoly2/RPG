@@ -5554,7 +5554,7 @@ function update(dt){
           op._fromX = toX; op._fromY = toY;
           op._sx = toX; op._sy = toY;
         } else if(distRem > 0.25){
-          const alpha = 1 - Math.exp(-8.5 * stepDt);
+          const alpha = 1 - Math.exp(-22 * stepDt);
           op._sx = op._sx + (toX - op._sx) * alpha;
           op._sy = op._sy + (toY - op._sy) * alpha;
         } else {
