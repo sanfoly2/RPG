@@ -5523,6 +5523,19 @@ function update(dt){
   }
 
   if(state.mode === 'sanctuary' && Array.isArray(state.sanctuaryOthers)){
+      if (window.OnlineSync) {
+        const _peers = window.OnlineSync.updatePeers(typeof dt === 'number' ? dt : 0.016);
+        _peers.forEach((p, pid) => {
+          let ex = state.sanctuaryOthers.find(o => o.id === pid);
+          if (!ex) {
+            ex = { id: pid, name: (p.tgt && p.tgt.name) || 'Herói', cls: (p.tgt && p.tgt.cls) || 'archer', x: p.cur.x, y: p.cur.z, _sx: p.cur.x, _sy: p.cur.z, _toX: p.cur.x, _toY: p.cur.z, hp: (p.tgt && p.tgt.hp) || 100 };
+            state.sanctuaryOthers.push(ex);
+          } else {
+            ex._toX = p.cur.x; ex._toY = p.cur.z; ex.x = p.cur.x; ex.y = p.cur.z;
+            if (p.tgt && typeof p.tgt.hp === 'number') ex.hp = p.tgt.hp;
+          }
+        });
+      }
     const nowMs = Date.now();
       for(const op of state.sanctuaryOthers){
         const toX = typeof op._toX === 'number' ? op._toX : (Number(op.x) || 0);
