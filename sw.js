@@ -1,4 +1,4 @@
-const SW_APP_VERSION = 'epicos-core-v59';
+const SW_APP_VERSION = 'epicos-core-v60';
 const MODEL_CACHE = 'epicos-3d-models-v1';
 
 self.addEventListener('install', (event) => {
@@ -48,7 +48,7 @@ self.addEventListener('fetch', (event) => {
           }
           return netRes;
         })
-        .catch(() => caches.match(req))
+        .catch(() => caches.match(req).then((r) => r || caches.match('/index.html').then((r2) => r2 || new Response('Atualizando jogo... recarregue em 2s.', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }))))
     );
   }
 });
