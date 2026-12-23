@@ -1330,7 +1330,7 @@ export function createArcher(options = {}) {
         if (typeof origRoughness === 'number') mat.roughness = typeof sk.roughness === 'number' ? sk.roughness : Math.max(0.18, Math.min(0.42, origRoughness * 0.55));
         if (typeof mat.envMapIntensity === 'number') mat.envMapIntensity = 1.45;
         if (mat.emissive && (sk.accent || sk.hasAura)) {
-          mat.emissive.set(sk.accent || sk.theme);
+          if (sk.pbrTint !== 0) mat.emissive.set(sk.accent || sk.theme);
           mat.emissiveIntensity = typeof sk.emissiveIntensity === 'number' ? sk.emissiveIntensity : (sk.hasAura ? 0.42 : 0.16);
         }
       }
