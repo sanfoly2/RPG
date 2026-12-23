@@ -219,7 +219,7 @@ function initArcher3D() {
     powerPreference: 'high-performance',
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.15));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = false;
 
@@ -286,7 +286,7 @@ function initArcher3D() {
 
 function syncArcher3DRendererSize() {
   if (!archer3d.ready || !archer3d.renderer || !archer3d.camera || !W || !H) return;
-  archer3d.renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  archer3d.renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.15));
   archer3d.renderer.setSize(W, H, false);
   const hw = (W * 0.5) / archer3d.ppu;
   const hh = (H * 0.5) / archer3d.ppu;
