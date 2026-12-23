@@ -2439,9 +2439,9 @@ if (typeof document !== 'undefined' && !document.getElementById('hDbgBtn')) {
   window._hDbg = window._hDbg || {x:0.00,y:0.18,z:-0.18,rx:0.50,ry:-1.00,rz:0.40,s:1.65};
   const btn = document.createElement('button');
   btn.id = 'hDbgBtn'; btn.textContent = 'Asa H';
-  btn.style.cssText = 'position:fixed;top:64px;left:10px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #f59e0b;background:rgba(15,23,42,.92);color:#fef08a;font:bold 12px sans-serif;';
+  btn.style.cssText = 'position:fixed;top:64px;right:10px;z-index:99999;padding:6px 10px;border-radius:8px;border:1px solid #f59e0b;background:rgba(15,23,42,.92);color:#fef08a;font:bold 12px sans-serif;';
   const box = document.createElement('div');
-  box.style.cssText = 'display:none;position:fixed;top:102px;left:10px;z-index:99999;width:230px;padding:10px;border-radius:10px;border:1px solid #f59e0b;background:rgba(15,23,42,.95);color:#fff;font:11px monospace;';
+  box.style.cssText = 'display:none;position:fixed;top:102px;right:10px;z-index:99999;width:210px;padding:10px;border-radius:10px;border:1px solid #f59e0b;background:rgba(15,23,42,.95);color:#fff;font:11px monospace;';
   const out = document.createElement('div'); out.style.cssText = 'margin:6px 0;color:#fde047;word-break:break-all;';
   const upd = () => {
     const d = window._hDbg;
