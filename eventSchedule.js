@@ -18,6 +18,7 @@
   }
 
   function getStatus(){
+    if (window.TEST_UNLOCK_ARENA) return { state:'live', label:'⚔️ AO VIVO!' };
     const { mins } = brNow();
     const wins = [[720, 780], [1260, 1320]];
     for (const [s, e] of wins) {
