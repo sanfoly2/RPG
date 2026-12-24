@@ -1,93 +1,100 @@
 (function(){
-  let grp = null, loading = false, swayMeshes = [], _rc = null, _down = null, _orig = null, _gy = 0;
+  let sScene = null, sCam = null, sMap = null, loading = false;
+  let rc = null, down = null, orig = null;
+  let px = 0, pz = 0, py = 0, yaw = 0, camAng = 0;
 
-  async function loadGLB(THREE){
+  async function initScene(THREE){
     if (loading) return;
     loading = true;
-    const g = new THREE.Group();
-    g.add(new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 1.1));
+    const sc = new THREE.Scene();
+    sc.background = new THREE.Color(0x9bd2f5);
+    sc.fog = new THREE.FogExp2(0xc4e0f4, 0.008);
+
+    const cam = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.2, 500);
+    sc.add(new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 1.15));
     const sun = new THREE.DirectionalLight(0xfff1d6, 1.9);
-    sun.position.set(120, 180, 90);
-    g.add(sun);
+    sun.position.set(60, 100, 45);
+    sc.add(sun);
+
+    rc = new THREE.Raycaster();
+    down = new THREE.Vector3(0, -1, 0);
+    orig = new THREE.Vector3();
 
     try {
       const { GLTFLoader } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js');
-      const loader = new GLTFLoader();
-      const gltf = await loader.loadAsync('./fantasy_landscape_3.glb');
+      const gltf = await new GLTFLoader().loadAsync('./fantasy_landscape_3.glb');
       const model = gltf.scene;
-
-      // Auto-escala e centraliza com o chao em y = 0
       const box = new THREE.Box3().setFromObject(model);
       const size = box.getSize(new THREE.Vector3());
       const center = box.getCenter(new THREE.Vector3());
-      const maxDim = Math.max(size.x, size.z) || 1;
-      const targetSize = 95;
-      const sc = targetSize / maxDim;
-      model.scale.setScalar(sc);
-      model.position.set(-center.x * sc, -box.min.y * sc - 0.15, -center.z * sc);
+      const scVal = 90 / (Math.max(size.x, size.z) || 1);
+      model.scale.setScalar(scVal);
+      model.position.set(-center.x * scVal, -box.min.y * scVal, -center.z * scVal);
+      model.traverse(o => { if (o.isMesh && o.material) o.material.side = THREE.DoubleSide; });
+      sc.add(model);
+      sMap = model;
+    } catch (e) { console.error('Erro GLB:', e); }
 
-      swayMeshes = [];
-      model.traverse(o => {
-        if (!o.isMesh) return;
-        if (o.material) o.material.side = THREE.DoubleSide;
-        const n = (o.name || '').toLowerCase();
-        if (n.includes('grass') || n.includes('bush') || n.includes('leaf') || n.includes('foliage') || n.includes('plant') || n.includes('mato')) {
-          o._baseRotZ = o.rotation.z;
-          o._phase = Math.random() * Math.PI * 2;
-          swayMeshes.push(o);
-        }
-      });
-      g.add(model);
-      console.log('Santuario GLB carregado:', size, 'vento em', swayMeshes.length, 'objetos');
-    } catch (e) {
-      console.error('Erro ao carregar fantasy_landscape_3.glb:', e);
-    }
-    return g;
+    sScene = sc;
+    sCam = cam;
   }
 
-  setInterval(() => {
+  function groundY(x, z){
+    if (!sMap || !rc) return py;
+    orig.set(x, 120, z);
+    rc.set(orig, down);
+    const hits = rc.intersectObject(sMap, true);
+    return (hits && hits.length > 0) ? hits[0].point.y : py;
+  }
+
+  let lastT = performance.now();
+  function loop(){
+    requestAnimationFrame(loop);
+    const now = performance.now();
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
     const a3d = window.archer3d, THREE = window.THREE, st = window.state;
-    if (!a3d || !a3d.scene || !THREE || !st) return;
-    if (!grp && !loading) {
-      loadGLB(THREE).then(g => {
-        if (!g) return;
-        grp = g; grp.visible = false;
-        a3d.scene.add(grp);
-      });
-      return;
+    if (!a3d || !a3d.renderer || !THREE || !st) return;
+    if (st.mode !== 'sanctuary' || !st.gameStarted || st.gameOver) return;
+
+    if (!sScene && !loading) { initScene(THREE); return; }
+    if (!sScene || !sCam || !sMap) return;
+
+    // Move o heroi de verdade usando o joystick
+    const joy = st.input && st.input.joy;
+    if (joy && joy.active && (Math.abs(joy.dx) > 0.05 || Math.abs(joy.dy) > 0.05)) {
+      const spd = 11 * dt;
+      px += joy.dx * spd;
+      pz += joy.dy * spd;
+      px = Math.max(-36, Math.min(36, px));
+      pz = Math.max(-36, Math.min(36, pz));
+      yaw = Math.atan2(joy.dx, joy.dy);
+      if (st.player) { st.player.x = px * 20; st.player.y = pz * 20; st.player.facing = yaw; }
     }
-    if (!grp) return;
-    const inSanc = st.mode === 'sanctuary' && st.gameStarted && !st.gameOver;
-    grp.visible = inSanc;
-    if (inSanc) {
-      a3d.scene.background = new THREE.Color(0x9bd2f5);
-      if (a3d.camera && a3d.camera.far < 1500) { a3d.camera.far = 1500; a3d.camera.updateProjectionMatrix(); }
-      if (a3d.fpCamera && a3d.fpCamera.far < 1500) { a3d.fpCamera.far = 1500; a3d.fpCamera.updateProjectionMatrix(); }
-      if (a3d.campaignEnvGroup) a3d.campaignEnvGroup.visible = false;
-      if (a3d.campaignGroup) a3d.campaignGroup.visible = false;
-      if (Array.isArray(st.enemies) && st.enemies.length > 0) st.enemies.length = 0;
-      if (st.camera && a3d.ppu) {
-        const th = Math.atan2(a3d.camY || 1, a3d.camZ || 1);
-        if (!_rc) { _rc = new THREE.Raycaster(); _down = new THREE.Vector3(0, -1, 0); _orig = new THREE.Vector3(0, 200, 0); }
-        const _lim = 38 * a3d.ppu;
-        if (st.player) { st.player.x = Math.max(-_lim, Math.min(_lim, st.player.x)); st.player.y = Math.max(-_lim, Math.min(_lim, st.player.y)); }
-        st.camera.x = Math.max(-_lim, Math.min(_lim, st.camera.x));
-        st.camera.y = Math.max(-_lim, Math.min(_lim, st.camera.y));
-        grp.position.set(-st.camera.x / a3d.ppu, _gy, -st.camera.y / (a3d.ppu * (Math.sin(th) || 1)));
-        grp.updateMatrixWorld(true);
-        _rc.set(_orig, _down);
-        const hits = _rc.intersectObject(grp, true);
-        if (hits && hits.length > 0) {
-          const dy = hits[0].point.y;
-          _gy = Math.max(-6, Math.min(6, _gy - dy));
-          grp.position.y = _gy;
-        }
-      }
-      // Vento suave nos matos e folhagens
-      const t = performance.now() * 0.0018;
-      for (const m of swayMeshes) {
-        m.rotation.z = m._baseRotZ + Math.sin(t + m._phase) * 0.06;
-      }
+
+    const targetY = groundY(px, pz);
+    py += (targetY - py) * Math.min(1, dt * 14);
+
+    if (a3d.archer && a3d.archer.mesh) {
+      if (a3d.archer.mesh.parent !== sScene) sScene.add(a3d.archer.mesh);
+      a3d.archer.mesh.visible = true;
+      a3d.archer.mesh.position.set(px, py, pz);
+      a3d.archer.mesh.rotation.y = yaw;
+      if (typeof a3d.archer.update === 'function') a3d.archer.update(dt, !!(joy && joy.active), false, 1, 0);
     }
-  }, 40);
+
+    // Camera 3D seguindo atras e acima do heroi (nunca embaixo do chao)
+    const dist = 12, height = 7.5;
+    const cx = px - Math.sin(camAng) * dist;
+    const cz = pz - Math.cos(camAng) * dist;
+    const cy = Math.max(py + height, groundY(cx, cz) + 3.0);
+    sCam.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 6));
+    sCam.lookAt(px, py + 1.8, pz);
+    sCam.aspect = innerWidth / innerHeight;
+    sCam.updateProjectionMatrix();
+
+    a3d.renderer.render(sScene, sCam);
+  }
+  loop();
 })();
