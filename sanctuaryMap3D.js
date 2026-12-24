@@ -21,7 +21,7 @@
       const size = box.getSize(new THREE.Vector3());
       const center = box.getCenter(new THREE.Vector3());
       const maxDim = Math.max(size.x, size.z) || 1;
-      const targetSize = 260;
+      const targetSize = 95;
       const sc = targetSize / maxDim;
       model.scale.setScalar(sc);
       model.position.set(-center.x * sc, -box.min.y * sc - 0.15, -center.z * sc);
@@ -29,6 +29,7 @@
       swayMeshes = [];
       model.traverse(o => {
         if (!o.isMesh) return;
+        if (o.material) o.material.side = THREE.DoubleSide;
         const n = (o.name || '').toLowerCase();
         if (n.includes('grass') || n.includes('bush') || n.includes('leaf') || n.includes('foliage') || n.includes('plant') || n.includes('mato')) {
           o._baseRotZ = o.rotation.z;
@@ -74,7 +75,7 @@
         const hits = _rc.intersectObject(grp, true);
         if (hits && hits.length > 0) {
           const dy = hits[0].point.y;
-          _gy -= dy * 0.35;
+          _gy = Math.max(-12, Math.min(12, _gy - dy));
           grp.position.y = _gy;
         }
       }
