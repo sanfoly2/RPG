@@ -57,38 +57,65 @@
     .cr-right { text-align: right; line-height: 1.25; }
     .cr-stage { font-weight: 900; color: #4ade80; }
     .cr-pow { font-size: 10.5px; color: #fbbf24; }
+    .cr-empty { text-align: center; padding: 20px 10px; color: #94a3b8; font-size: 13px; }
   `;
   document.head.appendChild(css);
-
-  const SEED_PLAYERS = [
-    { name: 'KaelBR',     stage: 82, power: 48200 },
-    { name: 'Valkyria',   stage: 76, power: 41900 },
-    { name: 'Drakon',     stage: 68, power: 36500 },
-    { name: 'Luna_Arrow', stage: 61, power: 32800 },
-    { name: 'RyuSombra',  stage: 55, power: 28400 },
-    { name: 'NyxShadow',  stage: 49, power: 24100 },
-    { name: 'Zorak',      stage: 42, power: 19700 },
-    { name: 'AylaElf',    stage: 35, power: 15600 },
-    { name: 'Thorgar',    stage: 27, power: 11200 }
-  ];
 
   function getMe(){
     const st = window.state || {};
     const sv = window.save || {};
-    const name = (sv.name || sv.nick || (st.player && st.player.name) || 'Você');
-    const stage = Number(sv.maxStage || sv.stage || sv.campaignStage || st.stage || 1);
-    const power = Number((st.player && st.player.power) || sv.power || 0);
-    return { name, stage: Math.max(1, stage), power: Math.round(power), isMe: true };
+    return {
+      name: String(sv.name || sv.nick || (st.player && st.player.name) || 'Você'),
+      stage: Math.max(1, Number(sv.maxStage || sv.stage || sv.campaignStage || st.stage || 1)),
+      power: Math.round(Number((st.player && st.player.power) || sv.power || 0))
+    };
   }
 
-  function renderList(){
-    const me = getMe();
-    const rows = SEED_PLAYERS.slice();
-    rows.push(me);
-    rows.sort((a, b) => (b.stage - a.stage) || (b.power - a.power));
+  function extractPlayers(data){
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.ranking)) return data.ranking;
+    if (data && Array.isArray(data.players)) return data.players;
+    if (data && Array.isArray(data.list)) return data.list;
+    if (data && Array.isArray(data.data)) return data.data;
+    return [];
+  }
 
+  async function renderList(){
     const listEl = document.getElementById('campRankList');
     if (!listEl) return;
+    listEl.innerHTML = '<div class="cr-empty">Carregando ranking em tempo real...</div>';
+
+    const me = getMe();
+    let rows = [];
+    try {
+      const base = (typeof window.PAYMENT_API_URL === 'string' && window.PAYMENT_API_URL) ? window.PAYMENT_API_URL : '';
+      const res = await fetch(base + '/online/ranking?t=' + Date.now(), { cache: 'no-store' });
+      const data = await res.json();
+      rows = extractPlayers(data).map(p => ({
+        name: String(p.name || p.nick || p.playerName || p.username || 'Jogador'),
+        stage: Math.max(1, Number(p.maxStage || p.stage || p.campaignStage || p.phase || p.fase || 1)),
+        power: Math.round(Number(p.power || p.poder || p.cp || 0)),
+        isMe: false
+      }));
+    } catch (e) {
+      listEl.innerHTML = '<div class="cr-empty">Sem conexão com o servidor de ranking no momento.</div>';
+      return;
+    }
+
+    // Marca a propria conta
+    let foundMe = false;
+    rows.forEach(r => {
+      if (r.name.toLowerCase() === me.name.toLowerCase()) {
+        r.isMe = true;
+        if (me.stage > r.stage) r.stage = me.stage;
+        if (me.power > r.power) r.power = me.power;
+        foundMe = true;
+      }
+    });
+    if (!foundMe) rows.push({ name: me.name, stage: me.stage, power: me.power, isMe: true });
+
+    rows.sort((a, b) => (b.stage - a.stage) || (b.power - a.power));
+
     listEl.innerHTML = rows.map((p, idx) => {
       const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : (idx + 1) + 'º';
       return `
@@ -120,7 +147,7 @@
       ov.innerHTML = `
         <div id="campRankModal">
           <div id="campRankHeader">
-            <div id="campRankTitle">🏆 Ranking de Fase — Campanha</div>
+            <div id="campRankTitle">🏆 Ranking de Fase — Tempo Real</div>
             <button id="campRankClose" type="button">✕</button>
           </div>
           <div id="campRankList"></div>
@@ -134,8 +161,8 @@
   window.campaignRank = {
     open(){
       ensureUI();
-      renderList();
       document.getElementById('campRankOverlay').style.display = 'flex';
+      renderList();
     }
   };
 
