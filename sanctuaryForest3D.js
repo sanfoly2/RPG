@@ -135,6 +135,14 @@
     if (forestGroup) {
       forestGroup.visible = inSanctuary;
     }
+    const c2d = document.getElementById('c');
+    const c3d = document.getElementById('c3d');
+    if (inSanctuary) {
+      if (c2d && c2d.style.opacity !== '0') c2d.style.opacity = '0';
+      if (c3d && c3d.style.display !== 'block') c3d.style.display = 'block';
+    } else {
+      if (c2d && c2d.style.opacity === '0') c2d.style.opacity = '1';
+    }
   }
   tick();
 })();
