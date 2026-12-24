@@ -14690,7 +14690,17 @@ window._onEpicosMatched = (m) => {
     startOnlineDuel(rival, m.room);
     if (window.OnlineSync && window.EPICOS_WS_URL) {
       window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.facing || 0, hp: state.player.hp || 100, name: me.name || 'Heroi', cls: save.cls || 'archer' });
-      window.OnlineSync.connect(window.EPICOS_WS_URL, m.room, { id: me.id, name: me.name || 'Heroi', cls: save.cls || 'archer' });
+      window.OnlineSync.connect(window.EPICOS_WS_URL, m.room, { id: me.id, name: me.name || 'Heroi', cls: save.cls || 'archer' }, (evType, msg) => {
+        if (state.mode !== 'duel') return;
+        if (evType === 'leave') {
+          state.gameOver = true;
+          try { window.OnlineSync.disconnect(); } catch(_) {}
+          alert('Oponente saiu da batalha!');
+          if (typeof returnToLobbyFromDeath === 'function') returnToLobbyFromDeath();
+        } else if (evType === 'fx' && msg && Array.isArray(state.enemyProjectiles)) {
+          state.enemyProjectiles.push({ x: msg.x || 0, y: msg.y || 0, vx: Math.cos(msg.ang || 0) * 420, vy: Math.sin(msg.ang || 0) * 420, r: 12, dmg: 0, color: msg.color || '#f43f5e', life: 1.4 });
+        }
+      });
     }
   } catch (e) { console.error(e); }
 };
