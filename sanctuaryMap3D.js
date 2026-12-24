@@ -8,7 +8,7 @@
     loading = true;
     const sc = new THREE.Scene();
     sc.background = new THREE.Color(0x9bd2f5);
-    sc.fog = new THREE.FogExp2(0xc4e0f4, 0.008);
+    sc.fog = new THREE.FogExp2(0xc4e0f4, 0.001);
 
     const cam = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.2, 500);
     sc.add(new THREE.HemisphereLight(0xe0f2fe, 0x3f6212, 1.15));
@@ -33,18 +33,7 @@
       model.traverse(o => { if (o.isMesh && o.material) o.material.side = THREE.DoubleSide; });
       sc.add(model);
       sMap = model;
-      let bestX = 0, bestZ = 0, bestY = -Infinity;
-      for (let gx = -24; gx <= 24; gx += 4) {
-        for (let gz = -24; gz <= 24; gz += 4) {
-          orig.set(gx, 120, gz);
-          rc.set(orig, down);
-          const hs = rc.intersectObject(sMap, true);
-          if (hs && hs.length > 0 && hs[0].point.y > bestY) {
-            bestY = hs[0].point.y; bestX = gx; bestZ = gz;
-          }
-        }
-      }
-      if (bestY > -Infinity) { px = bestX; pz = bestZ; py = bestY; }
+      px = 0; pz = 0; py = groundY(0, 0);
     } catch (e) { console.error('Erro GLB:', e); }
 
     sScene = sc;
@@ -97,7 +86,7 @@
     }
 
     // Camera 3D seguindo atras e acima do heroi (nunca embaixo do chao)
-    const dist = 10, height = 6.0;
+    const dist = 18, height = 10.0;
     const cx = px - Math.sin(camAng) * dist;
     const cz = pz - Math.cos(camAng) * dist;
     const cy = Math.max(py + height, groundY(cx, cz) + 3.0);
