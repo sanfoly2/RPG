@@ -11931,7 +11931,7 @@ function launchArena3v3Match(matchData, silent){
 
     state.arenaRoomId = (currentArenaRoom && currentArenaRoom.id) || state.arenaRoomId || '';
     state.lastArenaMatchData = matchData;
-    state.arenaGathering = true;
+    state.arenaGathering = false;
     state.arenaCountdown = 5.0;
     const totalMembers = Math.max(1, (currentArenaRoom && Array.isArray(currentArenaRoom.members) && currentArenaRoom.members.length) ? currentArenaRoom.members.length : 1);
     state.arenaGatherInfo = { active: 1, total: totalMembers };
