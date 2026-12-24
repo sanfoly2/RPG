@@ -12178,12 +12178,12 @@ function startOnlineDuel(rival, matchId){
     state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
     const isLeft = String(me.id) < String(rival.id);
     state.player = createPlayer(save.cls);
-    state.player.x = isLeft ? -180 : 180;
+    state.player.x = isLeft ? -380 : 380;
     state.player.y = 0;
     state.player.facing = isLeft ? 0 : Math.PI;
     state.camera.x = 0; state.camera.y = 0;
     const pwr = Math.max(5000, rival.power || 20000);
-    const rv = createEnemy('orc', isLeft ? 180 : -180, 0, Math.max(10, rival.level || 10));
+    const rv = createEnemy('orc', isLeft ? 380 : -380, 0, Math.max(10, rival.level || 10));
     rv.hp = Math.round(pwr * 1.4);
     rv.maxHp = rv.hp;
     rv.dmg = Math.round(Math.max(80, pwr * 0.045));
@@ -14673,3 +14673,15 @@ function updateCampaignEnemySkills3D() {
   install();
   setTimeout(install, 400);
 })();
+
+
+window._onEpicosMatched = (m) => {
+  try {
+    if (!m || m.mode !== '1v1') return;
+    const me = getMyOnlineProfile();
+    const other = (m.players || []).find(pl => pl && pl.id !== me.id) || (m.players || [])[0] || {};
+    const rival = { id: other.id || 'rival', name: other.name || 'Oponente', cls: other.cls || 'archer', level: other.level || 10, power: other.power || 20000 };
+    if (typeof closeModal === 'function') closeModal('arenaRoomModal');
+    startOnlineDuel(rival, m.room);
+  } catch (e) { console.error(e); }
+};

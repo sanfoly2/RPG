@@ -3,8 +3,8 @@
   function showBar(text, canCancel){
     if (!bar) {
       bar = document.createElement('div');
-      bar.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(15,23,42,.95);color:#f8fafc;border:1.5px solid #38bdf8;border-radius:14px;padding:10px 16px;font:700 13px system-ui;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.55)';
-      document.body.appendChild(bar);
+      bar.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:99999;background:rgba(15,23,42,.96);color:#f8fafc;border:1.5px solid #38bdf8;border-radius:14px;padding:10px 16px;font:700 13px system-ui;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.55)';
+      (document.getElementById('arenaRoomModal') || document.body).appendChild(bar);
     }
     bar.innerHTML = '';
     const sp = document.createElement('span'); sp.textContent = text; bar.appendChild(sp);
