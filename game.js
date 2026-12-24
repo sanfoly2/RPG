@@ -2161,6 +2161,14 @@ function updateArcher3D(dt) {
     const _dp = window.OnlineSync.updatePeers(typeof dt === 'number' ? dt : 0.016);
     const _rv = state.enemies.find(e => e && e.isDuelRival);
     if (_dp && _dp.size > 0) { window._epicosRivalReady = true; }
+    if (_rv && typeof _rv.hp === 'number') {
+      if (typeof _rv._lastSentHp !== 'number') _rv._lastSentHp = _rv.hp;
+      if (_rv.hp < _rv._lastSentHp) {
+        const _d = Math.round(_rv._lastSentHp - _rv.hp);
+        if (_d > 0) { try { window.OnlineSync.send({ t: 'hit', dmg: _d }); } catch(_) {} }
+        _rv._lastSentHp = _rv.hp;
+      }
+    }
     if (_rv && _dp && _dp.size > 0) {
       const _p = _dp.values().next().value;
       if (_p && _p.cur) {
