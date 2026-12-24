@@ -50,5 +50,49 @@
     };
     qws.onerror = () => showBar('Erro na fila ' + mode, true);
   }
+  
+  let roomMode = '3v3';
+  function applyRoomLabels(){
+    const m = document.getElementById('arenaRoomModal');
+    if (!m) return;
+    m.querySelectorAll('h1,h2,h3,div,span').forEach(el => {
+      if (el.children.length === 0) {
+        const t = (el.textContent || '').trim();
+        if (roomMode === '1v1' && t === 'ARENA 3X3') el.textContent = 'ARENA 1X1';
+        if (roomMode === '3v3' && t === 'ARENA 1X1') el.textContent = 'ARENA 3X3';
+      }
+    });
+    m.querySelectorAll('button').forEach(b => {
+      const t = (b.textContent || '').toUpperCase();
+      if (t.includes('PAREAR 3X3') || t.includes('PAREAR 1X1')) {
+        b.textContent = roomMode === '1v1' ? '⚔️ PAREAR 1X1' : '⚔️ PAREAR 3X3';
+      }
+    });
+  }
+
+  document.addEventListener('click', (ev) => {
+    const c1 = ev.target && ev.target.closest ? ev.target.closest('.om-duel1') : null;
+    if (c1 && typeof window.openArenaRoom === 'function') {
+      roomMode = '1v1';
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      window.openArenaRoom();
+      setTimeout(applyRoomLabels, 80);
+      return;
+    }
+    const c3 = ev.target && ev.target.closest ? ev.target.closest('.om-duel3') : null;
+    if (c3) {
+      roomMode = '3v3';
+      setTimeout(applyRoomLabels, 80);
+      return;
+    }
+    const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    if (!btn) return;
+    const txt = (btn.textContent || '').toUpperCase();
+    if (txt.includes('PAREAR 3X3') || txt.includes('PAREAR 1X1')) {
+      ev.preventDefault(); ev.stopImmediatePropagation();
+      joinQueue(roomMode, { name: 'Heroi', cls: 'archer' });
+    }
+  }, true);
+
   window.EpicosQueue = { join: joinQueue, leave: leaveQueue };
 })();
