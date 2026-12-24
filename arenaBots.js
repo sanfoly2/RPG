@@ -133,3 +133,67 @@
 
   console.log('arenaBots IA Mobile Legends carregada!');
 })();
+
+/* __AUTO_BOT_MATCHMAKING_HOOK__ */
+(function(){
+    if (window.__arenaBotHookInstalled) return;
+    window.__arenaBotHookInstalled = true;
+
+    function launchWithBots(is1v1){
+        try {
+            const me = (typeof window.getMyOnlineProfile === 'function')
+                ? window.getMyOnlineProfile()
+                : { id: 'PLAYER', name: (window.save && window.save.name) || 'Heroi', cls: (window.save && window.save.cls) || 'archer', level: (window.save && window.save.level) || 1, power: (window.state && window.state.player && window.state.player.power) || 10000 };
+            const basePower = me.power || 10000;
+            const pick = (window.arenaBots && typeof window.arenaBots.pickBots === 'function')
+                ? window.arenaBots.pickBots
+                : null;
+            if (!pick || typeof window.launchArena3v3Match !== 'function') {
+                console.warn('[arenaBots] pickBots ou launchArena3v3Match indisponivel');
+                return;
+            }
+            if (typeof window.arenaRoomPollTimer !== 'undefined' && window.arenaRoomPollTimer) {
+                clearInterval(window.arenaRoomPollTimer);
+                window.arenaRoomPollTimer = null;
+            }
+            if (is1v1) {
+                const opp = pick(1, basePower, [me.id]);
+                window.launchArena3v3Match({
+                    blueTeam: [me],
+                    redTeam: opp
+                }, false);
+            } else {
+                const allies = pick(2, basePower, [me.id]);
+                const reds = pick(3, basePower, [me.id].concat(allies.map(b => b.id)));
+                window.launchArena3v3Match({
+                    blueTeam: [me].concat(allies),
+                    redTeam: reds
+                }, false);
+            }
+        } catch(err){
+            console.error('[arenaBots] erro ao iniciar partida:', err);
+        }
+    }
+
+    // Intercepta clique nos botoes PAREAR 1X1 / PAREAR 3X3
+    let pendingTimer = null;
+    document.addEventListener('click', function(ev){
+        const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+        if (!btn) return;
+        const txt = (btn.textContent || '').toUpperCase();
+        if (txt.includes('CANCELAR')) {
+            if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
+            return;
+        }
+        const is1v1 = txt.includes('PAREAR 1X1');
+        const is3v3 = txt.includes('PAREAR 3X3');
+        if (!is1v1 && !is3v3) return;
+        if (pendingTimer) clearTimeout(pendingTimer);
+        pendingTimer = setTimeout(function(){
+            pendingTimer = null;
+            if (typeof window.state !== 'undefined' && window.state && window.state.gameStarted && window.state.mode === 'brawl') return;
+            launchWithBots(is1v1);
+        }, 2200);
+    }, true);
+})();
+
