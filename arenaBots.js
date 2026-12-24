@@ -11,7 +11,13 @@
     { id: 'BOT-1009', name: 'Thorgar',     cls: 'warrior' },
     { id: 'BOT-1010', name: 'SirenX',      cls: 'archer'    },
     { id: 'BOT-1011', name: 'LoboCinza',   cls: 'warrior' },
-    { id: 'BOT-1012', name: 'Mikael_07',   cls: 'archer'  }
+    { id: 'BOT-1012', name: 'Mikael_07',   cls: 'archer'  },
+        { id: 'BOT-1013', name: 'ShadowBR',    cls: 'warrior' },
+        { id: 'BOT-1014', name: 'Kira_Elf',    cls: 'archer'  },
+        { id: 'BOT-1015', name: 'BrenoPVP',    cls: 'warrior' },
+        { id: 'BOT-1016', name: 'Mirela_X',    cls: 'archer'  },
+        { id: 'BOT-1017', name: 'Tormenta',    cls: 'warrior' },
+        { id: 'BOT-1018', name: 'YukiArrow',   cls: 'archer'  },
   ];
 
   function getPlayerPower(){
@@ -151,19 +157,31 @@
         { id: 'BOT-1009', name: 'Thorgar',     cls: 'warrior' },
         { id: 'BOT-1010', name: 'SirenX',      cls: 'archer'    },
         { id: 'BOT-1011', name: 'LoboCinza',   cls: 'warrior' },
-        { id: 'BOT-1012', name: 'Mikael_07',   cls: 'archer'  }
+        { id: 'BOT-1012', name: 'Mikael_07',   cls: 'archer'  },
+        { id: 'BOT-1013', name: 'ShadowBR',    cls: 'warrior' },
+        { id: 'BOT-1014', name: 'Kira_Elf',    cls: 'archer'  },
+        { id: 'BOT-1015', name: 'BrenoPVP',    cls: 'warrior' },
+        { id: 'BOT-1016', name: 'Mirela_X',    cls: 'archer'  },
+        { id: 'BOT-1017', name: 'Tormenta',    cls: 'warrior' },
+        { id: 'BOT-1018', name: 'YukiArrow',   cls: 'archer'  },
     ];
 
     function pickFallback(count, basePower, excludeIds){
         const used = new Set(excludeIds || []);
-        const pool = FALLBACK_NAMES.filter(b => !used.has(b.id));
+        let lastIds = [];
+        try { lastIds = JSON.parse(localStorage.getItem('epicos_last_bots') || '[]'); } catch(e){}
+        const avoid = new Set([...(excludeIds || []), ...lastIds]);
+        let pool = FALLBACK_NAMES.filter(b => !avoid.has(b.id));
+        if (pool.length < count) pool = FALLBACK_NAMES.filter(b => !used.has(b.id));
         for (let i = pool.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [pool[i], pool[j]] = [pool[j], pool[i]];
         }
         const lvl = (window.save && window.save.level) || (window.state && window.state.player && window.state.player.level) || 1;
         const p = (typeof basePower === 'number' && basePower > 0) ? basePower : 10000;
-        return pool.slice(0, count).map(b => ({
+        const picked = pool.slice(0, count);
+        try { localStorage.setItem('epicos_last_bots', JSON.stringify(picked.map(x => x.id))); } catch(e){}
+        return picked.map(b => ({
             id: b.id,
             name: b.name,
             cls: b.cls,
