@@ -12181,7 +12181,7 @@ function startOnlineDuel(rival, matchId){
     state.arenaCountdown = 5.0;
     state.arenaGatherInfo = { active: 1, total: 2 };
     state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
-    const isLeft = String(me.id) < String(rival.id);
+    const isLeft = (window._epicosTeam ? window._epicosTeam === 'blue' : String(me.id) < String(rival.id));
     state.player = createPlayer(save.cls);
     state.player.x = isLeft ? -650 : 650;
     state.player.y = 0;
@@ -14687,11 +14687,14 @@ window._onEpicosMatched = (m) => {
     const other = (m.players || []).find(pl => pl && pl.id !== me.id) || (m.players || [])[0] || {};
     const rival = { id: other.id || 'rival', name: other.name || 'Oponente', cls: other.cls || 'archer', level: other.level || 10, power: other.power || 20000 };
     if (typeof closeModal === 'function') closeModal('arenaRoomModal');
+    window._epicosTeam = m.team || 'blue';
     startOnlineDuel(rival, m.room);
     if (window.OnlineSync && window.EPICOS_WS_URL) {
       window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.facing || 0, hp: state.player.hp || 100, name: me.name || 'Heroi', cls: save.cls || 'archer' });
       window.OnlineSync.connect(window.EPICOS_WS_URL, m.room, { id: me.id, name: me.name || 'Heroi', cls: save.cls || 'archer' }, (evType, msg) => {
         if (state.mode !== 'duel') return;
+        if (evType === 'open') { window.OnlineSync.send({ t: 'ready' }); }
+        if (evType === 'ready') { window._epicosRivalReady = true; }
         if (evType === 'leave') {
           state.gameOver = true;
           try { window.OnlineSync.disconnect(); } catch(_) {}
