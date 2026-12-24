@@ -94,6 +94,7 @@
     sCam.aspect = innerWidth / innerHeight;
     sCam.updateProjectionMatrix();
 
+    if (a3d.canvas && a3d.canvas.style.display !== 'block') a3d.canvas.style.display = 'block';
     a3d.renderer.render(sScene, sCam);
   }
   loop();
