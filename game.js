@@ -270,7 +270,7 @@ function initArcher3D() {
     archer3d.arrowTipMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.8, metalness: 0.7, roughness: 0.2 });
     archer3d.arrowAuraBasic = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
     archer3d.arrowAuraMulti = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
-    archer3d.ready = true; window.archer3d = archer3d;
+    archer3d.ready = true; window.archer3d = archer3d; window.THREE = THREE;
     if (typeof SKILL_GLB_FILES !== 'undefined') Object.values(SKILL_GLB_FILES).forEach((u) => { if (u) requestCampaignGLB(u); });
     if (typeof requestCampaignGLB === 'function') {
       requestCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb');
