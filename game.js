@@ -2156,6 +2156,11 @@ function updateArcher3D(dt) {
   }
 
   // Sincroniza aliados da Masmorra e rivais 3D com suas skins, montarias e asas
+  if (state.mode === 'duel' && window.OnlineSync && Array.isArray(state.enemies)) {
+    const _dp = window.OnlineSync.updatePeers(typeof dt === 'number' ? dt : 0.016);
+    const _rv = state.enemies.find(e => e && e.isDuelRival);
+    if (_rv && _dp && _dp.size > 0) { const _p = _dp.values().next().value; if (_p && _p.cur) { _rv.x = _p.cur.x; _rv.y = _p.cur.z; if (typeof _p.cur.rot === 'number') _rv.facing = _p.cur.rot; } }
+  }
   if (archer3d.remoteActors && archer3d.scene && Array.isArray(state.enemies)) {
     const activeKeys = new Set();
     const thetaR = Math.atan2(archer3d.camY, archer3d.camZ);
@@ -12178,12 +12183,12 @@ function startOnlineDuel(rival, matchId){
     state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
     const isLeft = String(me.id) < String(rival.id);
     state.player = createPlayer(save.cls);
-    state.player.x = isLeft ? -380 : 380;
+    state.player.x = isLeft ? -650 : 650;
     state.player.y = 0;
     state.player.facing = isLeft ? 0 : Math.PI;
     state.camera.x = 0; state.camera.y = 0;
     const pwr = Math.max(5000, rival.power || 20000);
-    const rv = createEnemy('orc', isLeft ? 380 : -380, 0, Math.max(10, rival.level || 10));
+    const rv = createEnemy('orc', isLeft ? 650 : -650, 0, Math.max(10, rival.level || 10));
     rv.hp = Math.round(pwr * 1.4);
     rv.maxHp = rv.hp;
     rv.dmg = Math.round(Math.max(80, pwr * 0.045));
@@ -14683,5 +14688,9 @@ window._onEpicosMatched = (m) => {
     const rival = { id: other.id || 'rival', name: other.name || 'Oponente', cls: other.cls || 'archer', level: other.level || 10, power: other.power || 20000 };
     if (typeof closeModal === 'function') closeModal('arenaRoomModal');
     startOnlineDuel(rival, m.room);
+    if (window.OnlineSync && window.EPICOS_WS_URL) {
+      window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.facing || 0, hp: state.player.hp || 100, name: me.name || 'Heroi', cls: save.cls || 'archer' });
+      window.OnlineSync.connect(window.EPICOS_WS_URL, m.room, { id: me.id, name: me.name || 'Heroi', cls: save.cls || 'archer' });
+    }
   } catch (e) { console.error(e); }
 };
