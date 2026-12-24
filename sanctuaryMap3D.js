@@ -69,13 +69,17 @@
       if (st.camera && a3d.ppu) {
         const th = Math.atan2(a3d.camY || 1, a3d.camZ || 1);
         if (!_rc) { _rc = new THREE.Raycaster(); _down = new THREE.Vector3(0, -1, 0); _orig = new THREE.Vector3(0, 200, 0); }
+        const _lim = 38 * a3d.ppu;
+        if (st.player) { st.player.x = Math.max(-_lim, Math.min(_lim, st.player.x)); st.player.y = Math.max(-_lim, Math.min(_lim, st.player.y)); }
+        st.camera.x = Math.max(-_lim, Math.min(_lim, st.camera.x));
+        st.camera.y = Math.max(-_lim, Math.min(_lim, st.camera.y));
         grp.position.set(-st.camera.x / a3d.ppu, _gy, -st.camera.y / (a3d.ppu * (Math.sin(th) || 1)));
         grp.updateMatrixWorld(true);
         _rc.set(_orig, _down);
         const hits = _rc.intersectObject(grp, true);
         if (hits && hits.length > 0) {
           const dy = hits[0].point.y;
-          _gy = Math.max(-12, Math.min(12, _gy - dy));
+          _gy = Math.max(-6, Math.min(6, _gy - dy));
           grp.position.y = _gy;
         }
       }
