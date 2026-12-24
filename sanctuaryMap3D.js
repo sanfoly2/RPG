@@ -45,7 +45,7 @@
     orig.set(x, 120, z);
     rc.set(orig, down);
     const hits = rc.intersectObject(sMap, true);
-    return (hits && hits.length > 0) ? hits[0].point.y : py;
+    return (hits && hits.length > 0) ? hits[hits.length - 1].point.y : py;
   }
 
   let lastT = performance.now();
@@ -86,7 +86,7 @@
     }
 
     // Camera 3D seguindo atras e acima do heroi (nunca embaixo do chao)
-    const dist = 18, height = 10.0;
+    const dist = 16, height = 8.0;
     const cx = px - Math.sin(camAng) * dist;
     const cz = pz - Math.cos(camAng) * dist;
     const cy = Math.max(py + height, groundY(cx, cz) + 3.0);
