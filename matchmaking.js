@@ -94,5 +94,18 @@
     }
   }, true);
 
+  
+  document.addEventListener('pointerdown', (ev) => {
+    try {
+      if (!window.OnlineSync || !window.state || window.state.mode !== 'duel') return;
+      const btn = ev.target && ev.target.closest ? ev.target.closest('#atkBtn, .skill-btn, [id^="skill"]') : null;
+      if (!btn) return;
+      const p = window.state.player;
+      if (!p) return;
+      const isAtk = btn.id === 'atkBtn';
+      window.OnlineSync.send({ t: 'fx', x: p.x || 0, y: p.y || 0, ang: p.facing || 0, color: isAtk ? '#facc15' : '#f43f5e' });
+    } catch(_) {}
+  }, true);
+
   window.EpicosQueue = { join: joinQueue, leave: leaveQueue };
 })();
