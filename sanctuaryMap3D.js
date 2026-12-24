@@ -62,6 +62,20 @@
       }
       g.add(ag);
     }
+
+    const tMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.95 });
+    const lCols = [0x2f6f2e, 0x3b8234, 0x4f9a3d];
+    for (let i = 0; i < 60; i++) {
+      const x = (Math.random() - 0.5) * 680, z = (Math.random() - 0.5) * 680;
+      if (Math.hypot(x, z) < 42 || Math.abs(x - riverX(z)) < 22) continue;
+      if (arenas.some(ar => Math.hypot(x - ar.x, z - ar.z) < ar.r + 14)) continue;
+      const sc = 1.0 + Math.random() * 0.9, tg = new THREE.Group();
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.4 * sc, 0.7 * sc, 5.5 * sc, 7), tMat);
+      tr.position.y = 2.75 * sc; tg.add(tr);
+      const cr = new THREE.Mesh(new THREE.IcosahedronGeometry(3.0 * sc, 1), new THREE.MeshStandardMaterial({ color: lCols[i % 3], roughness: 0.85 }));
+      cr.position.y = 6.2 * sc; cr.scale.set(1.15, 0.85, 1.15); tg.add(cr);
+      tg.position.set(x, 0, z); g.add(tg);
+    }
     return g;
   }
 
@@ -70,6 +84,7 @@
     if (!a3d || !a3d.scene || !THREE || !st) return;
     if (!grp) {
       grp = build(THREE);
+      grp.position.y = -0.32;
       grp.visible = false;
       a3d.scene.add(grp);
     }
