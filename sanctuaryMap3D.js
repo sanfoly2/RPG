@@ -90,6 +90,15 @@
     }
     const inSanc = st.mode === 'sanctuary' && st.gameStarted && !st.gameOver;
     grp.visible = inSanc;
+    if (a3d.scene && a3d.scene.children) {
+      const keep = new Set([grp]);
+      if (a3d.archer && a3d.archer.mesh) keep.add(a3d.archer.mesh);
+      if (a3d.remoteActors) a3d.remoteActors.forEach(r => { if (r && r.inst && r.inst.mesh) keep.add(r.inst.mesh); });
+      for (const ch of a3d.scene.children) {
+        if (ch && ch.isLight) continue;
+        if (inSanc && !keep.has(ch) && ch.isGroup) ch.visible = false;
+      }
+    }
     if (inSanc) { if (a3d.campaignEnvGroup) a3d.campaignEnvGroup.visible = false; if (a3d.campaignGroup) a3d.campaignGroup.visible = false; }
     if (inSanc && Array.isArray(st.enemies) && st.enemies.length > 0) st.enemies.length = 0;
     if (inSanc && crystal) {
