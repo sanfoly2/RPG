@@ -107,5 +107,22 @@
     } catch(_) {}
   }, true);
 
+  
+  let waitEl = null;
+  setInterval(() => {
+    const waiting = window.state && window.state.mode === 'duel' && window._epicosTeam && !window._epicosRivalReady && !window.state.gameOver;
+    if (waiting) {
+      if (!waitEl) {
+        waitEl = document.createElement('div');
+        waitEl.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;background:rgba(15,23,42,.88);color:#fde047;border:1.5px solid #facc15;border-radius:999px;padding:7px 16px;font:800 12px system-ui;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.45)';
+        waitEl.textContent = '⏳ Aguardando oponente entrar...';
+        document.body.appendChild(waitEl);
+      }
+    } else if (waitEl) {
+      waitEl.remove();
+      waitEl = null;
+    }
+  }, 200);
+
   window.EpicosQueue = { join: joinQueue, leave: leaveQueue };
 })();
