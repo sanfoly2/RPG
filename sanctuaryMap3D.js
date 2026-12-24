@@ -1,5 +1,5 @@
 (function(){
-  let grp = null, loading = false, swayMeshes = [];
+  let grp = null, loading = false, swayMeshes = [], _rc = null, _down = null, _orig = null, _gy = 0;
 
   async function loadGLB(THREE){
     if (loading) return;
@@ -67,7 +67,16 @@
       if (Array.isArray(st.enemies) && st.enemies.length > 0) st.enemies.length = 0;
       if (st.camera && a3d.ppu) {
         const th = Math.atan2(a3d.camY || 1, a3d.camZ || 1);
-        grp.position.set(-st.camera.x / a3d.ppu, 0, -st.camera.y / (a3d.ppu * (Math.sin(th) || 1)));
+        if (!_rc) { _rc = new THREE.Raycaster(); _down = new THREE.Vector3(0, -1, 0); _orig = new THREE.Vector3(0, 200, 0); }
+        grp.position.set(-st.camera.x / a3d.ppu, _gy, -st.camera.y / (a3d.ppu * (Math.sin(th) || 1)));
+        grp.updateMatrixWorld(true);
+        _rc.set(_orig, _down);
+        const hits = _rc.intersectObject(grp, true);
+        if (hits && hits.length > 0) {
+          const dy = hits[0].point.y;
+          _gy -= dy * 0.35;
+          grp.position.y = _gy;
+        }
       }
       // Vento suave nos matos e folhagens
       const t = performance.now() * 0.0018;
