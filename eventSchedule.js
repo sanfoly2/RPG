@@ -46,7 +46,7 @@
           if (cur.state !== 'live') {
             ev.stopImmediatePropagation();
             ev.preventDefault();
-            alert('Evento bloqueado! Horarios de Brasilia: 12h as 13h e 21h as 22h. Proximo: ' + cur.next);
+            if (window.TEST_UNLOCK_ARENA) { /* liberado para teste */ } else { (window.alert || alert)('Evento bloqueado! Horários de Brasília: 12h às 13h e 21h às 22h. Próximo: ' + cur.next); }
           }
         }, true);
       }
