@@ -14719,6 +14719,11 @@ window._onEpicosMatched = (m) => {
           try { window.OnlineSync.disconnect(); } catch(_) {}
           alert('Oponente saiu da batalha!');
           if (typeof returnToLobbyFromDeath === 'function') returnToLobbyFromDeath();
+        } else if (evType === 'hit' && msg && state.player && !state.gameOver) {
+          const d = Math.max(1, Number(msg.dmg) || 0);
+          state.player.hp = Math.max(0, (state.player.hp || 0) - d);
+          state.player.hitFlash = 0.22;
+          if (state.player.hp <= 0) state.gameOver = true;
         } else if (evType === 'fx' && msg && Array.isArray(state.enemyProjectiles)) {
           state.enemyProjectiles.push({ x: msg.x || 0, y: msg.y || 0, vx: Math.cos(msg.ang || 0) * 420, vy: Math.sin(msg.ang || 0) * 420, r: 12, dmg: 0, color: msg.color || '#f43f5e', life: 1.4 });
         }
