@@ -12172,7 +12172,7 @@ function startOnlineDuel(rival, matchId){
     state.mode = 'duel';
     state.phase = 1;
     state.gameOver = false; state.gameStarted = true; state.transitioning = false; state.phaseInProgress = true;
-    state.arenaGathering = true;
+    state.arenaGathering = false;
     state.arenaCountdown = 5.0;
     state.arenaGatherInfo = { active: 1, total: 2 };
     state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
@@ -12943,7 +12943,7 @@ function enterDungeonBattle(room){
 }
 
 function startDungeonReadyFlow(roomId){
-  state.arenaGathering = true;
+  state.arenaGathering = false;
   state.arenaCountdown = 5;
   const ov = document.getElementById('arenaCountdownOverlay');
   const titleEl = document.getElementById('arenaCdTitle');
