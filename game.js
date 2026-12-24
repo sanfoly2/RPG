@@ -2161,7 +2161,23 @@ function updateArcher3D(dt) {
     const _dp = window.OnlineSync.updatePeers(typeof dt === 'number' ? dt : 0.016);
     const _rv = state.enemies.find(e => e && e.isDuelRival);
     if (_dp && _dp.size > 0) { window._epicosRivalReady = true; }
-    if (_rv && _dp && _dp.size > 0) { const _p = _dp.values().next().value; if (_p && _p.cur) { _rv.x = _p.cur.x; _rv.y = _p.cur.z; if (typeof _p.cur.rot === 'number') _rv.facing = _p.cur.rot; } }
+    if (_rv && _dp && _dp.size > 0) {
+      const _p = _dp.values().next().value;
+      if (_p && _p.cur) {
+        _rv.x = _p.cur.x; _rv.y = _p.cur.z;
+        if (typeof _p.cur.rot === 'number') _rv.facing = _p.cur.rot;
+      }
+      if (_p && _p.tgt && typeof _p.tgt.hp === 'number') {
+        if (_p.tgt.hp < _rv.hp) _rv.hitFlash = 0.22;
+        _rv.hp = _p.tgt.hp;
+        if (_rv.hp <= 0 && !_rv._deadFx) {
+          _rv._deadFx = true;
+          if (typeof state.fx !== 'undefined' && Array.isArray(state.fx)) {
+            state.fx.push({ type: 'ring', x: _rv.x, y: _rv.y, life: 0.6, maxLife: 0.6, radius: 95, color: '#ef4444' });
+          }
+        }
+      }
+    }
   }
   if (archer3d.remoteActors && archer3d.scene && Array.isArray(state.enemies)) {
     const activeKeys = new Set();
