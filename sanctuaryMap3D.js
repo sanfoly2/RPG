@@ -76,6 +76,7 @@
     const inSanc = st.mode === 'sanctuary' && st.gameStarted && !st.gameOver;
     grp.visible = inSanc;
     if (inSanc) { if (a3d.campaignEnvGroup) a3d.campaignEnvGroup.visible = false; if (a3d.campaignGroup) a3d.campaignGroup.visible = false; }
+    if (inSanc && Array.isArray(st.enemies) && st.enemies.length > 0) st.enemies.length = 0;
     if (inSanc && crystal) {
       crystal.position.y = 5.5 + Math.sin(performance.now() * 0.002) * 0.5;
       crystal.rotation.y += 0.03;
