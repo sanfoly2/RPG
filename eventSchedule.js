@@ -19,7 +19,7 @@
 
   function getStatus(){
     const { mins } = brNow();
-    const wins = [[720, 780], [1200, 1260]];
+    const wins = [[720, 780], [1260, 1320]];
     for (const [s, e] of wins) {
       if (mins >= s && mins < e) return { state:'live', label:'⚔️ AO VIVO!' };
     }
@@ -46,7 +46,7 @@
           if (cur.state !== 'live') {
             ev.stopImmediatePropagation();
             ev.preventDefault();
-            alert('Evento bloqueado! Horarios de Brasilia: 12h as 13h e 20h as 21h. Proximo: ' + cur.next);
+            alert('Evento bloqueado! Horarios de Brasilia: 12h as 13h e 21h as 22h. Proximo: ' + cur.next);
           }
         }, true);
       }
