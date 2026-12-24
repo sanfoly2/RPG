@@ -2156,6 +2156,7 @@ function updateArcher3D(dt) {
   }
 
   // Sincroniza aliados da Masmorra e rivais 3D com suas skins, montarias e asas
+  if (state.mode === 'duel' && window._epicosTeam && !window._epicosRivalReady) { state.arenaCountdown = 5.0; }
   if (state.mode === 'duel' && window.OnlineSync && Array.isArray(state.enemies)) {
     const _dp = window.OnlineSync.updatePeers(typeof dt === 'number' ? dt : 0.016);
     const _rv = state.enemies.find(e => e && e.isDuelRival);
@@ -14688,6 +14689,7 @@ window._onEpicosMatched = (m) => {
     const rival = { id: other.id || 'rival', name: other.name || 'Oponente', cls: other.cls || 'archer', level: other.level || 10, power: other.power || 20000 };
     if (typeof closeModal === 'function') closeModal('arenaRoomModal');
     window._epicosTeam = m.team || 'blue';
+    window._epicosRivalReady = false;
     startOnlineDuel(rival, m.room);
     if (window.OnlineSync && window.EPICOS_WS_URL) {
       window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.facing || 0, hp: state.player.hp || 100, name: me.name || 'Heroi', cls: save.cls || 'archer' });
