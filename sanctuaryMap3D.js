@@ -1,0 +1,84 @@
+(function(){
+  let grp = null, crystal = null;
+  function build(THREE){
+    const g = new THREE.Group();
+    const SIZE = 800;
+    const riverX = z => Math.sin(z * 0.009) * 58 + 95;
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(SIZE, SIZE, 48, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x4e8438, roughness: 0.95 })
+    );
+    ground.receiveShadow = true;
+    g.add(ground);
+
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.12, metalness: 0.3, transparent: true, opacity: 0.8 })
+    );
+    water.position.y = -0.35;
+    g.add(water);
+
+    const plaza = new THREE.Mesh(
+      new THREE.CylinderGeometry(28, 30, 0.5, 36),
+      new THREE.MeshStandardMaterial({ color: 0xe2ddd2, roughness: 0.8 })
+    );
+    plaza.position.y = 0.05;
+    g.add(plaza);
+
+    crystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(2.2, 0),
+      new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.9 })
+    );
+    crystal.position.y = 5.5;
+    g.add(crystal);
+
+    const bx = riverX(0);
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(36, 1.2, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 }));
+    bridge.position.set(bx, 0.5, 0);
+    g.add(bridge);
+
+    const arenas = [
+      { x: -235, z: -185, r: 30, col: 0x22c55e },
+      { x:  -10, z: -275, r: 30, col: 0x38bdf8 },
+      { x:  260, z: -190, r: 32, col: 0xfacc15 },
+      { x: -245, z:  215, r: 32, col: 0xf97316 },
+      { x:  255, z:  225, r: 36, col: 0xef4444 },
+    ];
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.45 });
+    for (const ar of arenas) {
+      const ag = new THREE.Group();
+      ag.position.set(ar.x, 0, ar.z);
+      const fl = new THREE.Mesh(new THREE.CylinderGeometry(ar.r, ar.r + 1, 0.25, 28), new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.9 }));
+      fl.position.y = 0.1; ag.add(fl);
+      const rg = new THREE.Mesh(new THREE.RingGeometry(ar.r - 1.2, ar.r, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: ar.col, side: THREE.DoubleSide, transparent: true, opacity: 0.8 }));
+      rg.position.y = 0.28; ag.add(rg);
+      const gateAng = Math.atan2(-ar.z, -ar.x);
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2;
+        if (Math.abs(Math.atan2(Math.sin(a - gateAng), Math.cos(a - gateAng))) < 0.28) continue;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.8, 6, 0.8), postMat);
+        post.position.set(Math.cos(a) * ar.r, 3, Math.sin(a) * ar.r);
+        ag.add(post);
+      }
+      g.add(ag);
+    }
+    return g;
+  }
+
+  setInterval(() => {
+    const a3d = window.archer3d, THREE = window.THREE, st = window.state;
+    if (!a3d || !a3d.scene || !THREE || !st) return;
+    if (!grp) {
+      grp = build(THREE);
+      grp.visible = false;
+      a3d.scene.add(grp);
+    }
+    const inSanc = st.mode === 'sanctuary' && st.gameStarted && !st.gameOver;
+    grp.visible = inSanc;
+    if (a3d.campaignEnvGroup && inSanc) a3d.campaignEnvGroup.visible = false;
+    if (inSanc && crystal) {
+      crystal.position.y = 5.5 + Math.sin(performance.now() * 0.002) * 0.5;
+      crystal.rotation.y += 0.03;
+    }
+  }, 120);
+})();
