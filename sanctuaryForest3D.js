@@ -17,7 +17,7 @@
     // 1. Chao plano gigante (320x320) em y = 0 para 100 players
     const groundGeo = new THREE.PlaneGeometry(320, 320, 1, 1);
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x3f6b2f,
+      color: 0x5b8c3e,
       roughness: 0.92,
       metalness: 0.02
     });
@@ -28,10 +28,20 @@
     grp.add(ground);
 
     // 2. Luz natural de sol + ceu (para dar volume realista)
-    const hemi = new THREE.HemisphereLight(0xdff2ff, 0x2f4d20, 0.95);
+    const amb = new THREE.AmbientLight(0xffffff, 0.85);
+    grp.add(amb);
+    const hemi = new THREE.HemisphereLight(0xeef7ff, 0x4f7535, 1.35);
     grp.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff3d1, 1.55);
+    const sun = new THREE.DirectionalLight(0xfff4d6, 2.2);
     sun.position.set(50, 85, 40);
+    sun.castShadow = true;
+    sun.shadow.mapSize.width = 1024;
+    sun.shadow.mapSize.height = 1024;
+    sun.shadow.camera.near = 10;
+    sun.shadow.camera.far = 220;
+    const d = 65;
+    sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+    sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
     grp.add(sun);
 
     try {
@@ -58,7 +68,7 @@
       const tSize = tBox.getSize(new THREE.Vector3());
       const tScaleBase = 9.0 / (tSize.y || 1);
       const tMinY = tBox.min.y;
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 10; i++) {
         const ang = rand() * Math.PI * 2;
         const r = 18 + rand() * 95; // deixa o centro (raio 18) livre pro spawn
         const t = treeProto.clone(true);
@@ -75,9 +85,9 @@
         const rBox = new THREE.Box3().setFromObject(rockMesh);
         const rSize = rBox.getSize(new THREE.Vector3());
         const rScaleBase = 2.2 / (Math.max(rSize.x, rSize.y, rSize.z) || 1);
-        const rInst = new THREE.InstancedMesh(rockMesh.geometry, rockMesh.material, 45);
+        const rInst = new THREE.InstancedMesh(rockMesh.geometry, rockMesh.material, 28);
         const dummy = new THREE.Object3D();
-        for (let i = 0; i < 45; i++) {
+        for (let i = 0; i < 28; i++) {
           const ang = rand() * Math.PI * 2;
           const r = 12 + rand() * 105;
           const s = rScaleBase * (0.65 + rand() * 1.1);
@@ -97,9 +107,9 @@
         const sBox = new THREE.Box3().setFromObject(shrubMesh);
         const sSize = sBox.getSize(new THREE.Vector3());
         const sScaleBase = 1.4 / (sSize.y || 1);
-        const sInst = new THREE.InstancedMesh(shrubMesh.geometry, shrubMesh.material, 90);
+        const sInst = new THREE.InstancedMesh(shrubMesh.geometry, shrubMesh.material, 50);
         const dummy = new THREE.Object3D();
-        for (let i = 0; i < 90; i++) {
+        for (let i = 0; i < 50; i++) {
           const ang = rand() * Math.PI * 2;
           const r = 9 + rand() * 108;
           const s = sScaleBase * (0.7 + rand() * 0.9);
@@ -116,7 +126,7 @@
       a3d.scene.add(grp);
       forestGroup = grp;
       loaded = true;
-      console.log('Santuario 3D carregado: 36 arvores, 45 rochas, 90 arbustos!');
+      console.log('Santuario 3D carregado: 10 arvores, 28 rochas, 50 arbustos!');
     } catch (e) {
       console.error('Erro ao carregar floresta do Santuario:', e);
     }
