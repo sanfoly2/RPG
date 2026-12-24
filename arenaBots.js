@@ -70,3 +70,66 @@
   };
   console.log('arenaBots pronto: ' + BOT_POOL.length + ' bots com ID e poder espelhado!');
 })();
+
+// === IA de Movimento em Tempo Real (Estilo Mobile Legends) ===
+(function(){
+  if (!window.arenaBots) return;
+
+  window.arenaBots.updateBotAI = function(bot, target, dt){
+    if (!bot || !target || bot.hp <= 0) return { vx: 0, vy: 0, shouldAttack: false };
+    const dx = target.x - bot.x;
+    const dy = target.y - bot.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const nx = dx / dist, ny = dy / dist;
+
+    // Alterna direcao do strafe a cada ~1.4s pra desviar de tiros
+    bot._strafeTimer = (bot._strafeTimer || 0) - dt;
+    if (bot._strafeTimer <= 0) {
+      bot._strafeDir = (Math.random() < 0.5 ? -1 : 1);
+      bot._strafeTimer = 1.1 + Math.random() * 0.9;
+    }
+    const sx = -ny * (bot._strafeDir || 1);
+    const sy =  nx * (bot._strafeDir || 1);
+
+    const hpPct = bot.maxHp ? (bot.hp / bot.maxHp) : 1;
+    const isMelee = (bot.cls === 'warrior');
+    const idealMin = isMelee ? 45  : 190;
+    const idealMax = isMelee ? 85  : 330;
+    const speed = bot.moveSpeed || (isMelee ? 210 : 195);
+
+    let mx = 0, my = 0;
+    if (hpPct < 0.28) {
+      // Recua em zigue-zague quando HP ta baixo
+      mx = -nx * 0.85 + sx * 0.5;
+      my = -ny * 0.85 + sy * 0.5;
+    } else if (dist > idealMax) {
+      // Aproxima com leve strafe (nunca linha reta robo)
+      mx = nx * 0.88 + sx * 0.32;
+      my = ny * 0.88 + sy * 0.32;
+    } else if (dist < idealMin) {
+      // Kiting: recua mantendo distancia e atirando
+      mx = -nx * 0.78 + sx * 0.55;
+      my = -ny * 0.78 + sy * 0.55;
+    } else {
+      // Faixa ideal: strafa em volta do alvo desviando
+      mx = sx;
+      my = sy;
+    }
+
+    const mLen = Math.hypot(mx, my) || 1;
+    const vx = (mx / mLen) * speed;
+    const vy = (my / mLen) * speed;
+    bot.x += vx * dt;
+    bot.y += vy * dt;
+    bot.facing = Math.atan2(dy, dx);
+
+    return {
+      vx,
+      vy,
+      dist,
+      shouldAttack: dist <= (isMelee ? 105 : 420)
+    };
+  };
+
+  console.log('arenaBots IA Mobile Legends carregada!');
+})();
