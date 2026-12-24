@@ -33,6 +33,18 @@
       model.traverse(o => { if (o.isMesh && o.material) o.material.side = THREE.DoubleSide; });
       sc.add(model);
       sMap = model;
+      let bestX = 0, bestZ = 0, bestY = -Infinity;
+      for (let gx = -24; gx <= 24; gx += 4) {
+        for (let gz = -24; gz <= 24; gz += 4) {
+          orig.set(gx, 120, gz);
+          rc.set(orig, down);
+          const hs = rc.intersectObject(sMap, true);
+          if (hs && hs.length > 0 && hs[0].point.y > bestY) {
+            bestY = hs[0].point.y; bestX = gx; bestZ = gz;
+          }
+        }
+      }
+      if (bestY > -Infinity) { px = bestX; pz = bestZ; py = bestY; }
     } catch (e) { console.error('Erro GLB:', e); }
 
     sScene = sc;
@@ -85,7 +97,7 @@
     }
 
     // Camera 3D seguindo atras e acima do heroi (nunca embaixo do chao)
-    const dist = 12, height = 7.5;
+    const dist = 10, height = 6.0;
     const cx = px - Math.sin(camAng) * dist;
     const cz = pz - Math.cos(camAng) * dist;
     const cy = Math.max(py + height, groundY(cx, cz) + 3.0);
