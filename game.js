@@ -2283,11 +2283,11 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
   } else {
     archer3d.scene.fog = null;
   }
-  archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
+  if (!(state && state.mode === 'sanctuary')) archer3d.renderer.render(archer3d.scene, archer3d.fpCamera);
   if (typeof updateCampaignEnemySkills3D === 'function') updateCampaignEnemySkills3D();
   if (typeof updateCampaign3DHud === 'function') updateCampaign3DHud();
   } else {
-    archer3d.renderer.render(archer3d.scene, archer3d.camera);
+    if (!(state && state.mode === 'sanctuary')) archer3d.renderer.render(archer3d.scene, archer3d.camera);
   }
 }
 let W = 0, H = 0, isRotated = false, _chatPortraitMode = false;

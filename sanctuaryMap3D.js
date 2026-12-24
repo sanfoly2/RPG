@@ -95,7 +95,7 @@
     sCam.updateProjectionMatrix();
 
     // Esconde o canvas 2D antigo enquanto estiver no Santuario
-    const c2d = document.getElementById('gameCanvas') || document.querySelector('canvas:not([data-3d])');
+    const c2d = document.getElementById('c');
     if (c2d && c2d !== a3d.canvas && c2d.style.opacity !== '0') c2d.style.opacity = '0';
     if (a3d.canvas) {
       a3d.canvas.style.display = 'block';
