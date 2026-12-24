@@ -2172,7 +2172,7 @@ function updateArcher3D(dt) {
     if (_rv && _dp && _dp.size > 0) {
       const _p = _dp.values().next().value;
       if (_p && _p.cur) {
-        _rv.x = _p.cur.x; _rv.y = _p.cur.z;
+        if (Math.hypot(_p.cur.x || 0, _p.cur.z || 0) > 5) { _rv.x = _p.cur.x; _rv.y = _p.cur.z; }
         if (typeof _p.cur.rot === 'number') _rv.facing = _p.cur.rot;
       }
       if (_p && _p.tgt && typeof _p.tgt.hp === 'number') {
