@@ -90,6 +90,7 @@
     }
     const inSanc = st.mode === 'sanctuary' && st.gameStarted && !st.gameOver;
     grp.visible = inSanc;
+    if (inSanc) { a3d.scene.background = new THREE.Color(0x87c5eb); if (!grp._sun) { const hl = new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 1.0); grp.add(hl); grp._sun = hl; } }
     if (a3d.scene && a3d.scene.children) {
       const keep = new Set([grp]);
       if (a3d.archer && a3d.archer.mesh) keep.add(a3d.archer.mesh);
@@ -104,7 +105,7 @@
     if (inSanc && st.camera && a3d.ppu) {
       const th = Math.atan2(a3d.camY || 1, a3d.camZ || 1);
       const stSin = Math.sin(th) || 1;
-      grp.position.set(-st.camera.x / a3d.ppu, -0.08, -st.camera.y / (a3d.ppu * stSin));
+      grp.position.set(-st.camera.x / a3d.ppu, -0.24, -st.camera.y / (a3d.ppu * stSin));
     }
     if (inSanc && crystal) {
       crystal.position.y = 5.5 + Math.sin(performance.now() * 0.002) * 0.5;
