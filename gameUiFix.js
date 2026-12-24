@@ -91,4 +91,19 @@
       });
     } catch (e) {}
   }, 200);
+
+  // Remove definitivamente o botao do Santuario no menu ONLINE
+  setInterval(() => {
+    try {
+      document.querySelectorAll('button, div, a').forEach(el => {
+        if (el.children.length <= 4) {
+          const t = (el.textContent || '');
+          if (/SANTU[ÁA]RIO/i.test(t) && /Zona livre online/i.test(t)) {
+            el.style.display = 'none';
+          }
+        }
+      });
+    } catch (e) {}
+  }, 150);
+
 })();
