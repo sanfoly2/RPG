@@ -6,7 +6,7 @@
     const riverX = z => Math.sin(z * 0.009) * 58 + 95;
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(SIZE, SIZE, 48, 48).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: 0x4e8438, roughness: 0.95 })
+      new THREE.MeshStandardMaterial({ color: 0x4e8438, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     );
     ground.receiveShadow = true;
     g.add(ground);
@@ -20,7 +20,7 @@
 
     const plaza = new THREE.Mesh(
       new THREE.CylinderGeometry(28, 30, 0.5, 36),
-      new THREE.MeshStandardMaterial({ color: 0xe2ddd2, roughness: 0.8 })
+      new THREE.MeshStandardMaterial({ color: 0xe2ddd2, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
     );
     plaza.position.y = 0.05;
     g.add(plaza);
@@ -84,7 +84,7 @@
     if (!a3d || !a3d.scene || !THREE || !st) return;
     if (!grp) {
       grp = build(THREE);
-      grp.position.y = -0.32;
+      grp.position.y = -0.08;
       grp.visible = false;
       a3d.scene.add(grp);
     }
