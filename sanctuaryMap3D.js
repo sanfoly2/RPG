@@ -27,7 +27,7 @@
       const box = new THREE.Box3().setFromObject(model);
       const size = box.getSize(new THREE.Vector3());
       const center = box.getCenter(new THREE.Vector3());
-      const scVal = 90 / (Math.max(size.x, size.z) || 1);
+      const scVal = 55 / (Math.max(size.x, size.z) || 1);
       model.scale.setScalar(scVal);
       model.position.set(-center.x * scVal, -box.min.y * scVal, -center.z * scVal);
       model.traverse(o => { if (o.isMesh && o.material) o.material.side = THREE.DoubleSide; });
@@ -62,16 +62,21 @@
     if (!sScene && !loading) { initScene(THREE); return; }
     if (!sScene || !sCam || !sMap) return;
 
-    // Move o heroi de verdade usando o joystick
-    const joy = st.input && st.input.joy;
-    if (joy && joy.active && (Math.abs(joy.dx) > 0.05 || Math.abs(joy.dy) > 0.05)) {
-      const spd = 11 * dt;
-      px += joy.dx * spd;
-      pz += joy.dy * spd;
-      px = Math.max(-36, Math.min(36, px));
-      pz = Math.max(-36, Math.min(36, pz));
-      yaw = Math.atan2(joy.dx, joy.dy);
-      if (st.player) { st.player.x = px * 20; st.player.y = pz * 20; st.player.facing = yaw; }
+    // Move o heroi sincronizando com state.player do game.js (joystick/teclado)
+    let isMoving = false;
+    if (st.player) {
+      const tx = (st.player.x || 0) / 20;
+      const tz = (st.player.y || 0) / 20;
+      const dx = tx - px, dz = tz - pz;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.02) {
+        px = Math.max(-24, Math.min(24, tx));
+        pz = Math.max(-24, Math.min(24, tz));
+        yaw = Math.atan2(dx, dz);
+        isMoving = true;
+      } else if (typeof st.player.facing === 'number') {
+        yaw = st.player.facing;
+      }
     }
 
     const targetY = groundY(px, pz);
@@ -82,16 +87,16 @@
       a3d.archer.mesh.visible = true;
       a3d.archer.mesh.position.set(px, py, pz);
       a3d.archer.mesh.rotation.y = yaw;
-      if (typeof a3d.archer.update === 'function') a3d.archer.update(dt, !!(joy && joy.active), false, 1, 0);
+      if (typeof a3d.archer.update === 'function') a3d.archer.update(dt, isMoving, false, 1, 0);
     }
 
     // Camera 3D seguindo atras e acima do heroi (nunca embaixo do chao)
-    const dist = 16, height = 8.0;
+    const dist = 7.5, height = 4.2;
     const cx = px - Math.sin(camAng) * dist;
     const cz = pz - Math.cos(camAng) * dist;
     const cy = Math.max(py + height, groundY(cx, cz) + 3.0);
     sCam.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 6));
-    sCam.lookAt(px, py + 1.8, pz);
+    sCam.lookAt(px, py + 1.4, pz);
     sCam.aspect = innerWidth / innerHeight;
     sCam.updateProjectionMatrix();
 
