@@ -3,13 +3,13 @@
     { id: 'BOT-1001', name: 'KaelBR',      cls: 'archer'  },
     { id: 'BOT-1002', name: 'Luna_Arrow',  cls: 'archer'  },
     { id: 'BOT-1003', name: 'Drakon',      cls: 'warrior' },
-    { id: 'BOT-1004', name: 'NyxShadow',   cls: 'mage'    },
+    { id: 'BOT-1004', name: 'NyxShadow',   cls: 'archer'    },
     { id: 'BOT-1005', name: 'Zorak',       cls: 'warrior' },
     { id: 'BOT-1006', name: 'Valkyria',    cls: 'archer'  },
-    { id: 'BOT-1007', name: 'RyuSombra',   cls: 'mage'    },
+    { id: 'BOT-1007', name: 'RyuSombra',   cls: 'archer'    },
     { id: 'BOT-1008', name: 'AylaElf',     cls: 'archer'  },
     { id: 'BOT-1009', name: 'Thorgar',     cls: 'warrior' },
-    { id: 'BOT-1010', name: 'SirenX',      cls: 'mage'    },
+    { id: 'BOT-1010', name: 'SirenX',      cls: 'archer'    },
     { id: 'BOT-1011', name: 'LoboCinza',   cls: 'warrior' },
     { id: 'BOT-1012', name: 'Mikael_07',   cls: 'archer'  }
   ];
@@ -143,13 +143,13 @@
         { id: 'BOT-1001', name: 'KaelBR',      cls: 'archer'  },
         { id: 'BOT-1002', name: 'Luna_Arrow',  cls: 'archer'  },
         { id: 'BOT-1003', name: 'Drakon',      cls: 'warrior' },
-        { id: 'BOT-1004', name: 'NyxShadow',   cls: 'mage'    },
+        { id: 'BOT-1004', name: 'NyxShadow',   cls: 'archer'    },
         { id: 'BOT-1005', name: 'Zorak',       cls: 'warrior' },
         { id: 'BOT-1006', name: 'Valkyria',    cls: 'archer'  },
-        { id: 'BOT-1007', name: 'RyuSombra',   cls: 'mage'    },
+        { id: 'BOT-1007', name: 'RyuSombra',   cls: 'archer'    },
         { id: 'BOT-1008', name: 'AylaElf',     cls: 'archer'  },
         { id: 'BOT-1009', name: 'Thorgar',     cls: 'warrior' },
-        { id: 'BOT-1010', name: 'SirenX',      cls: 'mage'    },
+        { id: 'BOT-1010', name: 'SirenX',      cls: 'archer'    },
         { id: 'BOT-1011', name: 'LoboCinza',   cls: 'warrior' },
         { id: 'BOT-1012', name: 'Mikael_07',   cls: 'archer'  }
     ];
