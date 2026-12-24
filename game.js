@@ -11856,8 +11856,10 @@ function spawnSingleBrawlHero(pick, team){
   const rv = createEnemy('orc', sx, sy, Math.max(1, pick.level || 1));
   rv.hp = Math.round(pwr * 1.15);
   rv.maxHp = rv.hp;
-  rv.dmg = Math.round(Math.max(40, pwr * 0.036));
-  rv.speed = 180;
+  rv.dmg = Math.round(Math.max(90, pwr * 0.085));
+  rv.speed = rCls === 'archer' ? 195 : 210;
+    rv.atkCd = 0.4;
+    rv.shootCd = 0.5;
   rv.r = 23;
   rv.ranged = (rCls === 'archer' || rCls === 'mage');
   rv.isBrawlHero = true;
@@ -11865,7 +11867,7 @@ function spawnSingleBrawlHero(pick, team){
   rv.isAlly = (teamSide === 'blue');
   rv.rivalCls = rCls;
   rv.rivalSkin = rSkin;
-  rv.rivalGender = 'male';
+  rv.rivalGender = (rCls === 'archer' || rCls === 'tank') ? 'female' : 'male';
   rv.playerId = pick.id;
   rv.name = pick.name || 'Herói';
   rv.color = teamSide === 'blue' ? '#38bdf8' : '#ef4444';
