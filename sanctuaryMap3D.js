@@ -101,6 +101,11 @@
     }
     if (inSanc) { if (a3d.campaignEnvGroup) a3d.campaignEnvGroup.visible = false; if (a3d.campaignGroup) a3d.campaignGroup.visible = false; }
     if (inSanc && Array.isArray(st.enemies) && st.enemies.length > 0) st.enemies.length = 0;
+    if (inSanc && st.camera && a3d.ppu) {
+      const th = Math.atan2(a3d.camY || 1, a3d.camZ || 1);
+      const stSin = Math.sin(th) || 1;
+      grp.position.set(-st.camera.x / a3d.ppu, -0.08, -st.camera.y / (a3d.ppu * stSin));
+    }
     if (inSanc && crystal) {
       crystal.position.y = 5.5 + Math.sin(performance.now() * 0.002) * 0.5;
       crystal.rotation.y += 0.03;
