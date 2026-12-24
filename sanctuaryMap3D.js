@@ -76,6 +76,19 @@
       cr.position.y = 6.2 * sc; cr.scale.set(1.15, 0.85, 1.15); tg.add(cr);
       tg.position.set(x, 0, z); g.add(tg);
     }
+
+    // Casas de vila ao redor da praca
+    const wMat = new THREE.MeshStandardMaterial({ color: 0xe7d8c1, roughness: 0.85 });
+    const rMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.78 });
+    const dMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 });
+    const hPos = [[-48,-36],[-64,12],[48,-52],[-42,58],[78,-22]];
+    for (const [hx, hz] of hPos) {
+      const hg = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(10, 6.5, 8), wMat); body.position.y = 3.25; hg.add(body);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(8.2, 4.5, 4), rMat); roof.position.y = 8.7; roof.rotation.y = Math.PI / 4; hg.add(roof);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.6, 0.3), dMat); door.position.set(0, 1.8, 4.05); hg.add(door);
+      hg.position.set(hx, 0, hz); hg.lookAt(0, 0, 0); g.add(hg);
+    }
     return g;
   }
 
