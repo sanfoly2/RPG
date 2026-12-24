@@ -2156,10 +2156,11 @@ function updateArcher3D(dt) {
   }
 
   // Sincroniza aliados da Masmorra e rivais 3D com suas skins, montarias e asas
-  if (state.mode === 'duel' && window._epicosTeam && !window._epicosRivalReady) { state.arenaCountdown = 5.0; }
+  if (state.mode === 'duel' && window._epicosTeam && !window._epicosRivalReady) { state.arenaCountdown = 3.0; } else if (state.mode === 'duel' && window._epicosRivalReady && state.arenaCountdown > 0.1) { state.arenaCountdown = 0; }
   if (state.mode === 'duel' && window.OnlineSync && Array.isArray(state.enemies)) {
     const _dp = window.OnlineSync.updatePeers(typeof dt === 'number' ? dt : 0.016);
     const _rv = state.enemies.find(e => e && e.isDuelRival);
+    if (_dp && _dp.size > 0) { window._epicosRivalReady = true; }
     if (_rv && _dp && _dp.size > 0) { const _p = _dp.values().next().value; if (_p && _p.cur) { _rv.x = _p.cur.x; _rv.y = _p.cur.z; if (typeof _p.cur.rot === 'number') _rv.facing = _p.cur.rot; } }
   }
   if (archer3d.remoteActors && archer3d.scene && Array.isArray(state.enemies)) {
