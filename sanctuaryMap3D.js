@@ -94,7 +94,16 @@
     sCam.aspect = innerWidth / innerHeight;
     sCam.updateProjectionMatrix();
 
-    if (a3d.canvas && a3d.canvas.style.display !== 'block') a3d.canvas.style.display = 'block';
+    // Esconde o canvas 2D antigo enquanto estiver no Santuario
+    const c2d = document.getElementById('gameCanvas') || document.querySelector('canvas:not([data-3d])');
+    if (c2d && c2d !== a3d.canvas && c2d.style.opacity !== '0') c2d.style.opacity = '0';
+    if (a3d.canvas) {
+      a3d.canvas.style.display = 'block';
+      a3d.canvas.style.position = 'fixed';
+      a3d.canvas.style.inset = '0';
+      a3d.canvas.style.zIndex = '1';
+      a3d.canvas.style.pointerEvents = 'none';
+    }
     a3d.renderer.render(sScene, sCam);
   }
   loop();
