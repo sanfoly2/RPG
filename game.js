@@ -11906,16 +11906,40 @@ async function startArena3v3Matchmaking(silent){
     if(res.room) currentArenaRoom = res.room;
     arenaQueueCount = res.queueCount || members.length;
     if(res.matched && res.matchData){
-      launchArena3v3Match(res.matchData, silent);
-    } else {
-      renderArenaRoomUI();
-      if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
-      arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
-      toast(`🔍 Na fila 3v3 (${arenaQueueCount}/6 jogadores reais)...`, '#7ce8ff');
+            launchArena3v3Match(res.matchData, silent);
+        } else {
+            renderArenaRoomUI();
+            if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
+            arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
+            toast(`🔍 Na fila (${arenaQueueCount}/6 jogadores)...`, '#7ce8ff');
+            setTimeout(() => {
+                if (typeof state !== 'undefined' && state && state.gameStarted && state.mode === 'brawl') return;
+                if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+                    const needAllies = Math.max(0, 3 - members.length);
+                    const usedIds = members.map(m => m.id);
+                    const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
+                    const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
+                    launchArena3v3Match({
+                        blueTeam: members.concat(allyBots),
+                        redTeam: redBots
+                    }, silent);
+                }
+            }, 2500);
+        }
+    } catch(e){
+        if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+            const needAllies = Math.max(0, 3 - members.length);
+            const usedIds = members.map(m => m.id);
+            const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
+            const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
+            launchArena3v3Match({
+                blueTeam: members.concat(allyBots),
+                redTeam: redBots
+            }, silent);
+        } else {
+            toast('Sem conexão com o servidor para parear jogadores reais.', '#ff6b6b');
+        }
     }
-  } catch(e){
-    toast('Sem conexão com o servidor para parear jogadores reais.', '#ff6b6b');
-  }
 }
 
 function launchArena3v3Match(matchData, silent){
