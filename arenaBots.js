@@ -139,61 +139,97 @@
     if (window.__arenaBotHookInstalled) return;
     window.__arenaBotHookInstalled = true;
 
+    const FALLBACK_NAMES = [
+        { id: 'BOT-1001', name: 'KaelBR',      cls: 'archer'  },
+        { id: 'BOT-1002', name: 'Luna_Arrow',  cls: 'archer'  },
+        { id: 'BOT-1003', name: 'Drakon',      cls: 'warrior' },
+        { id: 'BOT-1004', name: 'NyxShadow',   cls: 'mage'    },
+        { id: 'BOT-1005', name: 'Zorak',       cls: 'warrior' },
+        { id: 'BOT-1006', name: 'Valkyria',    cls: 'archer'  },
+        { id: 'BOT-1007', name: 'RyuSombra',   cls: 'mage'    },
+        { id: 'BOT-1008', name: 'AylaElf',     cls: 'archer'  },
+        { id: 'BOT-1009', name: 'Thorgar',     cls: 'warrior' },
+        { id: 'BOT-1010', name: 'SirenX',      cls: 'mage'    },
+        { id: 'BOT-1011', name: 'LoboCinza',   cls: 'warrior' },
+        { id: 'BOT-1012', name: 'Mikael_07',   cls: 'archer'  }
+    ];
+
+    function pickFallback(count, basePower, excludeIds){
+        const used = new Set(excludeIds || []);
+        const pool = FALLBACK_NAMES.filter(b => !used.has(b.id));
+        for (let i = pool.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        const lvl = (window.save && window.save.level) || (window.state && window.state.player && window.state.player.level) || 1;
+        const p = (typeof basePower === 'number' && basePower > 0) ? basePower : 10000;
+        return pool.slice(0, count).map(b => ({
+            id: b.id,
+            name: b.name,
+            cls: b.cls,
+            level: Math.max(1, lvl + Math.floor(Math.random() * 3) - 1),
+            power: Math.max(100, Math.round(p * (0.95 + Math.random() * 0.10)))
+        }));
+    }
+
     function launchWithBots(is1v1){
         try {
+            const fnLaunch = window.launchArena3v3Match || (typeof launchArena3v3Match === 'function' ? launchArena3v3Match : null);
+            if (!fnLaunch) {
+                console.error('[arenaBots] launchArena3v3Match nao encontrada');
+                return;
+            }
             const me = (typeof window.getMyOnlineProfile === 'function')
                 ? window.getMyOnlineProfile()
-                : { id: 'PLAYER', name: (window.save && window.save.name) || 'Heroi', cls: (window.save && window.save.cls) || 'archer', level: (window.save && window.save.level) || 1, power: (window.state && window.state.player && window.state.player.power) || 10000 };
+                : {
+                    id: 'PLAYER',
+                    name: (window.save && window.save.name) || 'San',
+                    cls: (window.save && window.save.cls) || 'archer',
+                    level: (window.save && window.save.level) || 1,
+                    power: (window.state && window.state.player && window.state.player.power) || 10000
+                };
             const basePower = me.power || 10000;
             const pick = (window.arenaBots && typeof window.arenaBots.pickBots === 'function')
                 ? window.arenaBots.pickBots
-                : null;
-            if (!pick || typeof window.launchArena3v3Match !== 'function') {
-                console.warn('[arenaBots] pickBots ou launchArena3v3Match indisponivel');
-                return;
-            }
+                : pickFallback;
+
             if (typeof window.arenaRoomPollTimer !== 'undefined' && window.arenaRoomPollTimer) {
                 clearInterval(window.arenaRoomPollTimer);
                 window.arenaRoomPollTimer = null;
             }
-            if (is1v1) {
-                const opp = pick(1, basePower, [me.id]);
-                window.launchArena3v3Match({
-                    blueTeam: [me],
-                    redTeam: opp
-                }, false);
-            } else {
-                const allies = pick(2, basePower, [me.id]);
-                const reds = pick(3, basePower, [me.id].concat(allies.map(b => b.id)));
-                window.launchArena3v3Match({
-                    blueTeam: [me].concat(allies),
-                    redTeam: reds
-                }, false);
-            }
+
+            const allies = is1v1 ? [] : pick(2, basePower, [me.id]);
+            const reds = pick(is1v1 ? 1 : 3, basePower, [me.id].concat(allies.map(b => b.id)));
+
+            fnLaunch({
+                blueTeam: [me].concat(allies),
+                redTeam: reds
+            }, false);
         } catch(err){
             console.error('[arenaBots] erro ao iniciar partida:', err);
         }
     }
 
-    // Intercepta clique nos botoes PAREAR 1X1 / PAREAR 3X3
+    window.__launchArenaWithBots = launchWithBots;
+
     let pendingTimer = null;
     document.addEventListener('click', function(ev){
-        const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
-        if (!btn) return;
-        const txt = (btn.textContent || '').toUpperCase();
+        const el = ev.target && ev.target.closest ? ev.target.closest('button, [role="button"], .btn') : null;
+        if (!el) return;
+        const txt = (el.textContent || '').toUpperCase().replace(/\s+/g, ' ');
         if (txt.includes('CANCELAR')) {
             if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
             return;
         }
-        const is1v1 = txt.includes('PAREAR 1X1');
-        const is3v3 = txt.includes('PAREAR 3X3');
+        const is1v1 = txt.includes('PAREAR 1X1') || txt.includes('PAREAR 1V1');
+        const is3v3 = txt.includes('PAREAR 3X3') || txt.includes('PAREAR 3V3');
         if (!is1v1 && !is3v3) return;
         if (pendingTimer) clearTimeout(pendingTimer);
         pendingTimer = setTimeout(function(){
             pendingTimer = null;
             if (typeof window.state !== 'undefined' && window.state && window.state.gameStarted && window.state.mode === 'brawl') return;
             launchWithBots(is1v1);
-        }, 2200);
+        }, 2000);
     }, true);
 })();
 
