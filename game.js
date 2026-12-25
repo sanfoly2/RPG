@@ -2175,10 +2175,17 @@ function updateArcher3D(dt) {
         if (typeof _p.cur.rot === 'number') _rv.facing = _p.cur.rot;
       }
       if (_p && _p.tgt && typeof _p.tgt.hp === 'number') {
-        if (_p.tgt.hp < _rv.hp) _rv.hitFlash = 0.22;
+        if (_p.tgt.hp < _rv.hp) {
+          _rv.hitFlash = 0.22;
+          if (_rv._netSeen && !(state.arenaCountdown > 0)) damageNum(_rv.x, _rv.y - 30, Math.round(_rv.hp - _p.tgt.hp), '#ffd740');
+        }
+        _rv._netSeen = true;
         _rv.hp = _p.tgt.hp; if (_p.tgt.maxHp) _rv.maxHp = _p.tgt.maxHp;
         if (_rv.hp <= 0 && !_rv._deadFx) {
           _rv._deadFx = true;
+          particle(_rv.x, _rv.y, '#ef4444', 30, 220, 0.8);
+          Audio.sfx.enemyDeath();
+          finishOnlineDuel(_rv.rivalData);
           if (typeof state.fx !== 'undefined' && Array.isArray(state.fx)) {
             state.fx.push({ type: 'ring', x: _rv.x, y: _rv.y, life: 0.6, maxLife: 0.6, radius: 95, color: '#ef4444' });
           }
@@ -14992,11 +14999,12 @@ window._onEpicosMatched = (m) => {
     if (window._epicosNewGate) window._epicosNewGate(m.room, false);
     startOnlineDuel(rival, m.room);
     if (window.OnlineSync && window.EPICOS_WS_URL) {
-      window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.facing || 0, hp: state.player.hp || 100, name: me.name || 'Heroi', cls: save.cls || 'archer' });
+      window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.facing || 0, hp: state.player.hp ?? 100, maxHp: state.player.maxHp, name: me.name || 'Heroi', cls: save.cls || 'archer' });
       window.OnlineSync.connect(window.EPICOS_WS_URL, m.room, { id: me.id, name: me.name || 'Heroi', cls: save.cls || 'archer' }, (evType, msg) => {
         if (window._epicosGateEvent) window._epicosGateEvent(evType, msg);
         if (state.mode !== 'duel') return;
         if (evType === 'leave') {
+          if (state.transitioning) return;
           state.gameOver = true;
           try { window.OnlineSync.disconnect(); } catch(_) {}
           alert('Oponente saiu da batalha!');
