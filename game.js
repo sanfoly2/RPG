@@ -5411,7 +5411,16 @@ function update(dt){
       pr.vy = Math.sin(newAng) * spd;
     }
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-    if(pr.life <= 0){ state.enemyProjectiles.splice(i,1); continue; }
+      if(pr.mesh3d && typeof world2DTo3D === 'function' && typeof archer3d !== 'undefined' && archer3d.ready && typeof THREE !== 'undefined'){
+        const prevMeshPos = pr.mesh3d.position.clone();
+        const pos2d = world2DTo3D(pr.x, pr.y);
+        pr.mesh3d.position.set(pos2d.wx, prevMeshPos.y, pos2d.wz);
+        const delta3d = pr.mesh3d.position.clone().sub(prevMeshPos);
+        if(delta3d.lengthSq() > 0.00001){
+          pr.mesh3d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta3d.normalize());
+        }
+      }
+      if(pr.life <= 0){ if(typeof removeProjectile3DMesh === 'function') removeProjectile3DMesh(pr); state.enemyProjectiles.splice(i,1); continue; }
     if(Math.random() < 0.5) particle(pr.x, pr.y, pr.color, 1, 30, 0.3);
     let projConsumed = false;
     if(pr.isBrawlProj){
@@ -5421,6 +5430,7 @@ function update(dt){
         if(dist(pr, en) < en.r + pr.r){
           dealDamage(en, pr.dmg, pr.owner);
           particle(pr.x, pr.y, pr.color, 10, 140, 0.4);
+          if(typeof removeProjectile3DMesh === "function") removeProjectile3DMesh(pr);
           state.enemyProjectiles.splice(i,1);
           projConsumed = true;
           break;
@@ -5438,6 +5448,7 @@ function update(dt){
       particle(pr.x, pr.y, pr.color, 15, 180, 0.5);
 
       state.camera.shake = Math.max(state.camera.shake, 8);
+      if(typeof removeProjectile3DMesh === "function") removeProjectile3DMesh(pr);
       state.enemyProjectiles.splice(i,1);
       if(p.hp <= 0){ playerDeath(); return; }
     }
