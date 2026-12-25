@@ -4671,7 +4671,7 @@ function updateEnemy(e, dt){
                         x:e.x, y:e.y, vx:Math.cos(a2)*420, vy:Math.sin(a2)*420,
                         r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
                         color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
-                        life:2.0, isFire:true, isBrawlProj:true, owner:e, team:myTeam
+                        life:2.0, maxLife:2.0, isFire:true, isBrawlProj:true, owner:e, team:myTeam
                     };
                     if(typeof attach3DArrowToProjectile === 'function') {
                         attach3DArrowToProjectile(pr, isProSkill);
@@ -5413,7 +5413,7 @@ function update(dt){
       pr.vy = Math.sin(newAng) * spd;
     }
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-      if(pr.mesh3d && typeof world2DTo3D === 'function' && typeof archer3d !== 'undefined' && archer3d.ready && typeof THREE !== 'undefined'){
+      if(pr.mesh3d){
         const { wx, wz } = world2DTo3D(pr.x, pr.y);
         const elapsed = Math.max(0, (pr.maxLife || 2.0) - pr.life);
         const prog = Math.min(1, elapsed / 0.24);
