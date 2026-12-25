@@ -7,7 +7,7 @@
     requestAnimationFrame(tick);
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
-    if (!active.length || typeof archer3d === 'undefined' || !archer3d.scene) return;
+    if (!active.length || !window.__a3d || !window.__a3d.scene) return;
 
     for (let i = active.length - 1; i >= 0; i--) {
       const a = active[i];
@@ -16,39 +16,39 @@
       a.z += a.vz * dt;
       a.mesh.position.set(a.x, 0.72, a.z);
       if (a.life <= 0) {
-        archer3d.scene.remove(a.mesh);
+        window.__a3d.scene.remove(a.mesh);
         active.splice(i, 1);
       }
     }
   }
   requestAnimationFrame(tick);
 
-  window.spawnSmoothArrow3D = function (worldX, worldY, ang, isMulti) {
-    if (typeof archer3d === 'undefined' || !archer3d.ready || !archer3d.scene || typeof THREE === 'undefined') return;
-    if (typeof world2DTo3D !== 'function') return;
+  window.spawnSmoothArrow3D = function (worldX, worldY, ang, isMulti, a3d, w23, T) {
+    if (a3d) window.__a3d = a3d;
+    if (!a3d || !a3d.ready || !a3d.scene || !T || typeof w23 !== 'function') return;
 
-    const p = world2DTo3D(worldX, worldY);
+    const p = w23(worldX, worldY);
     const color = isMulti ? 0x38bdf8 : 0xff5252;
-    const grp = new THREE.Group();
+    const grp = new T.Group();
 
-    const shaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.045, 0.045, isMulti ? 1.7 : 1.35, 6),
-      new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.95 })
+    const shaft = new T.Mesh(
+      new T.CylinderGeometry(0.045, 0.045, isMulti ? 1.7 : 1.35, 6),
+      new T.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.95 })
     );
     grp.add(shaft);
 
-    const tip = new THREE.Mesh(
-      new THREE.ConeGeometry(0.11, 0.35, 6),
-      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    const tip = new T.Mesh(
+      new T.ConeGeometry(0.11, 0.35, 6),
+      new T.MeshBasicMaterial({ color: 0xffffff })
     );
     tip.position.y = (isMulti ? 0.85 : 0.68);
     grp.add(tip);
 
-    const dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang)).normalize();
+    const dir = new T.Vector3(Math.cos(ang), 0, Math.sin(ang)).normalize();
     grp.position.set(p.wx, 0.72, p.wz);
-    grp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    grp.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
 
-    archer3d.scene.add(grp);
+    a3d.scene.add(grp);
     const speed3D = 12.5;
     active.push({
       mesh: grp,
