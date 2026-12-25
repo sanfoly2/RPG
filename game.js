@@ -2282,7 +2282,7 @@ function renderArcher3D(shakeX = 0, shakeY = 0) {
         archer3d.fpCamera.updateProjectionMatrix();
       }
     }
-      const m = archer3d.archer.mesh; if (archer3d.freeCamInit === undefined) { archer3d.freeCamInit = true; archer3d.camYaw = m.rotation.y || 0; archer3d.camPitch = 0.28; let dragId = null, lx = 0, ly = 0; window.addEventListener("touchstart", function(ev){ for (let i = 0; i < ev.changedTouches.length; i++) { const t = ev.changedTouches[i]; if (t.clientX > window.innerWidth * 0.35) { dragId = t.identifier; lx = t.clientX; ly = t.clientY; break; } } }, { passive: true }); window.addEventListener("touchmove", function(ev){ if (dragId === null) return; for (let i = 0; i < ev.changedTouches.length; i++) { const t = ev.changedTouches[i]; if (t.identifier === dragId) { const ddx = t.clientX - lx, ddy = t.clientY - ly; archer3d.camYaw -= ddy * 0.0065; archer3d.camPitch = Math.max(-0.45, Math.min(1.15, archer3d.camPitch - ddx * 0.0055)); lx = t.clientX; ly = t.clientY; break; } } }, { passive: true }); const endDrag = function(ev){ for (let i = 0; i < ev.changedTouches.length; i++) { if (ev.changedTouches[i].identifier === dragId) dragId = null; } }; window.addEventListener("touchend", endDrag, { passive: true }); window.addEventListener("touchcancel", endDrag, { passive: true }); } const yaw = archer3d.camYaw, pitch = archer3d.camPitch; const cp = Math.cos(pitch), sp = Math.sin(pitch); const sy = Math.sin(yaw), cy = Math.cos(yaw); const dist = 4.4; const targetX = m.position.x + cy * 0.35; const targetY = m.position.y + 1.35; const targetZ = m.position.z - sy * 0.35; archer3d.fpCamera.position.set(targetX - sy * cp * dist, Math.max(m.position.y + 0.35, targetY + sp * dist), targetZ - cy * cp * dist); archer3d.fpCamera.lookAt(targetX, targetY, targetZ); m.visible = true; if (typeof state !== 'undefined' && state.mode === 'campaign') {
+      const m = archer3d.archer.mesh; if (archer3d.freeCamInit === undefined) { archer3d.freeCamInit = true; archer3d.camYaw = m.rotation.y || 0; archer3d.camPitch = 0.28; let dragId = null, lx = 0, ly = 0; window.addEventListener("touchstart", function(ev){ for (let i = 0; i < ev.changedTouches.length; i++) { const t = ev.changedTouches[i]; if ((isRotated ? t.clientY > window.innerHeight * 0.35 : t.clientX > window.innerWidth * 0.35)) { dragId = t.identifier; lx = t.clientX; ly = t.clientY; break; } } }, { passive: true }); window.addEventListener("touchmove", function(ev){ if (dragId === null) return; for (let i = 0; i < ev.changedTouches.length; i++) { const t = ev.changedTouches[i]; if (t.identifier === dragId) { const ddx = t.clientX - lx, ddy = t.clientY - ly; archer3d.camYaw -= (isRotated ? ddy : ddx) * 0.0065; archer3d.camPitch = Math.max(-0.45, Math.min(1.15, archer3d.camPitch + (isRotated ? -ddx : ddy) * 0.0055)); lx = t.clientX; ly = t.clientY; break; } } }, { passive: true }); const endDrag = function(ev){ for (let i = 0; i < ev.changedTouches.length; i++) { if (ev.changedTouches[i].identifier === dragId) dragId = null; } }; window.addEventListener("touchend", endDrag, { passive: true }); window.addEventListener("touchcancel", endDrag, { passive: true }); } const yaw = archer3d.camYaw, pitch = archer3d.camPitch; const cp = Math.cos(pitch), sp = Math.sin(pitch); const sy = Math.sin(yaw), cy = Math.cos(yaw); const dist = 4.4; const targetX = m.position.x + cy * 0.35; const targetY = m.position.y + 1.35; const targetZ = m.position.z - sy * 0.35; archer3d.fpCamera.position.set(targetX - sy * cp * dist, Math.max(m.position.y + 0.35, targetY + sp * dist), targetZ - cy * cp * dist); archer3d.fpCamera.lookAt(targetX, targetY, targetZ); m.visible = true; if (typeof state !== 'undefined' && state.mode === 'campaign') {
     if (!archer3d._campFog) archer3d._campFog = new THREE.FogExp2(0x131824, 0.0145);
     archer3d.scene.fog = archer3d._campFog;
     archer3d.scene.background = new THREE.Color(0x0d121d);
@@ -4005,10 +4005,38 @@ function getArena3v3AliveCounts(){
 }
 window.voltarParaSala = async function(){
   closeModal('duelResultModal');
-  try{ await leaveArenaRoom(); }catch(err){ console.warn(err); }
-  try{ await leaveArenaFromResult(); }catch(err){ console.warn(err); }
-  try{ await openArenaRoom(); }catch(err){ console.warn(err); }
+  stopArenaResultPoll();
+  stopArenaReadySync();
+  const roomId = state.arenaRoomId || (currentArenaRoom && currentArenaRoom.id) || '';
+  try{ returnToLobbyFromDeath(); }catch(err){ console.warn(err); }
+  let room = null;
+  if(roomId){
+    try {
+      const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/join', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId, player: getMyOnlineProfile() })
+      }, 3000);
+      if(res && res.ok) room = res.room;
+    } catch(e){}
+  }
+  if(!room){
+    currentArenaRoom = null;
+    toast('A sala anterior expirou. Criei uma nova.', '#fbbf24');
+    await openArenaRoom();
+    return;
+  }
+  currentArenaRoom = room;
+  window.EpicosQueue?.set3v3();
+  openModal('arenaRoomModal');
+  renderArenaRoomUI();
+  if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
+  arenaRoomPollTimer = setInterval(pollArenaRoomState, 800);
 };
+// mantém a sala viva no servidor durante a partida
+setInterval(() => {
+  if(currentArenaRoom && state.gameStarted && state.mode === 'brawl')
+    fetchJsonTimeout(ARENA_API_URL + '/online/arena/room/' + encodeURIComponent(currentArenaRoom.id), {}, 2500).catch(() => {});
+}, 20000);
 
 function finishArena3v3(winnerTeam){
   if(state.transitioning) return;
