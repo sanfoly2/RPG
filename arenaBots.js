@@ -41,7 +41,7 @@
   // Espelha o poder do jogador com variacao justa de +-5%
   function mirrorPower(basePower){
     const p = (typeof basePower === 'number' && basePower > 0) ? basePower : getPlayerPower();
-    const factor = 1.00 + Math.random() * 0.10;
+    const factor = ((window._arenaWinStreak || 0) > 0 ? 1.50 : (1.00 + Math.random() * 0.20));
     return Math.max(100, Math.round(p * factor));
   }
 
@@ -186,7 +186,7 @@
             name: b.name,
             cls: b.cls,
             level: Math.max(1, lvl + Math.floor(Math.random() * 3) - 1),
-            power: Math.max(100, Math.round(p * (1.00 + Math.random() * 0.10)))
+            power: Math.max(100, Math.round(p * (((window._arenaWinStreak || 0) > 0 ? 1.50 : (1.00 + Math.random() * 0.20)))))
         }));
     }
 
