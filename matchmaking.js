@@ -63,6 +63,7 @@
   function applyRoomLabels(){
     const m = document.getElementById('arenaRoomModal');
     if (!m) return;
+    m.classList.toggle('so1v1', roomMode === '1v1');
     m.querySelectorAll('h1,h2,h3,div,span').forEach(el => {
       if (el.children.length === 0) {
         const t = (el.textContent || '').trim();
@@ -116,5 +117,21 @@
   }, true);
 
   
+  const css = document.createElement('style');
+  css.textContent = `
+    #arenaRoomModal.so1v1 .arena-id-bar,
+    #arenaRoomModal.so1v1 #arenaPowerBalanceTxt,
+    #arenaRoomModal.so1v1 button[onclick*="inviteArenaInGlobalChat"],
+    #arenaRoomModal.so1v1 button[onclick*="openFriendsToInvite"],
+    #arenaRoomModal.so1v1 div:has(> #arenaRoomChatMsgs),
+    #arenaRoomModal.so1v1 #arenaGroupSlots > :nth-child(n+2) { display:none !important; }
+    #arenaRoomModal.so1v1 #arenaGroupSlots { grid-template-columns:minmax(0,200px) !important; justify-content:center; }
+  `;
+  document.head.appendChild(css);
+  // Sair tambem cancela a procura
+  document.addEventListener('click', (ev) => {
+    if (ev.target.closest && ev.target.closest('#arenaRoomModal button[onclick*="leaveArenaRoom"]')) leaveQueue();
+  }, true);
+
   window.EpicosQueue = { join: joinQueue, leave: leaveQueue, open1v1(){ roomMode = '1v1'; window.openArenaRoom(); setTimeout(applyRoomLabels, 80); } };
 })();
