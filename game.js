@@ -4661,22 +4661,7 @@ function updateEnemy(e, dt){
     if(e.ranged && bestD < 540 && e.atkCd >= 0.85){
       e.atkCd = 0; e.atkAnim = 0.28;
       const isProSkill = e.skillCd >= 6.5;
-      e._trapCd = (e._trapCd || 0) + dt;
-            e._rainCd = (e._rainCd || 0) + dt;
-            if(e._trapCd >= 7.5 && bestT && bestD < 460){
-                e._trapCd = 0;
-                if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y);
-                state.fx.push({ type:'ring', x:bestT.x, y:bestT.y, life:0.45, maxLife:0.45, radius:95, color:'#22c55e' });
-            }
-            if(e._rainCd >= 11.0 && bestT && bestD < 520){
-                e._rainCd = 0;
-                if(typeof spawn3DRainVFX === 'function') spawn3DRainVFX(bestT.x, bestT.y);
-                state.fx.push({ type:'ring', x:bestT.x, y:bestT.y, life:0.55, maxLife:0.55, radius:115, color:'#f59e0b' });
-            }
-            if(isProSkill){
-                e.skillCd = 0;
-                state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.32, maxLife:0.32, radius:75, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' });
-            }
+      if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(typeof spawn3DTrapVFX === 'function' && bestT) spawn3DTrapVFX(bestT.x, bestT.y); }
       const spread = isProSkill ? [-0.22, -0.09, 0, 0.09, 0.22] : [0];
       for(const off of spread){
         const a2 = ang + off;
