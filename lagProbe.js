@@ -33,22 +33,23 @@
     if(!document.body) return;
     if(!box){
       box = document.createElement('div');
-      box.style.cssText = 'position:fixed;left:8px;top:8px;max-width:92vw;z-index:2147483647;background:#000;color:#0f0;font:11px monospace;padding:8px;border:1px solid #0f0;white-space:pre-wrap';
+      box.style.cssText = 'position:fixed;left:8px;top:8px;max-width:92vw;z-index:2147483647;background:#000;color:#0f0;font:11px monospace;padding:8px;border:1px solid #0f0;white-space:pre-wrap;pointer-events:none;opacity:.75';
       box.onclick = () => { box.remove(); box = null; };
       document.body.appendChild(box);
     }
-    box.textContent = 'TRAVADAS (toque p/ fechar)\n' + linhas.join('\n');
+    box.textContent = 'TRAVADAS \n' + linhas.join('\n');
   }
   document.addEventListener('visibilitychange', () => { last = performance.now(); soma = {}; });
   function tick(){
     const agora = performance.now(), gap = agora - last;
     last = agora;
     const jogo = document.getElementById('game');
-    if(gap > 150 && !document.hidden && jogo && jogo.classList.contains('in-battle')){
+    const fim = !!(window.state && window.state.transitioning);
+    if(gap > (fim ? 50 : 150) && !document.hidden && jogo && jogo.classList.contains('in-battle')){
       const top = Object.entries(soma).sort((a, b) => b[1].ms - a[1].ms).slice(0, 4)
         .map(([k, v]) => k + ' ' + Math.round(v.ms) + 'ms x' + v.n).join(', ');
       const modo = (window.state && window.state.mode) || '?';
-      linhas.push(Math.round(gap) + 'ms [' + modo + '] ' + (top || 'nada medido'));
+      linhas.push(Math.round(gap) + 'ms [' + modo + (fim ? ' FIM' : '') + '] ' + (top || 'nada medido'));
       if(linhas.length > 6) linhas.shift();
       mostrar();
     }

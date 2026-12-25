@@ -256,6 +256,7 @@ function initArcher3D() {
 
     const controller = createArcherMobileController(archer, scene, { moveSpeed: 6, arrowSpeed: 22 });
 
+    renderer.debug.checkShaderErrors = false;
     archer3d.renderer = renderer;
     archer3d.scene = scene;
     archer3d.camera = camera;
@@ -1216,7 +1217,7 @@ function updateSkillVFX3D(dt, shakeX = 0, shakeY = 0) {
           clone.scale.setScalar(normS);
           clone.position.set(-mcenter.x * normS, -mbox.min.y * normS, -mcenter.z * normS);
           wrap.add(clone);
-          wrap.add(new THREE.PointLight(0xffb703, 2.2, 5.5));
+          ;
           mesh = wrap;
           fx.groundY = 0.25;
         } else {
@@ -1767,7 +1768,7 @@ function attach3DFireballToProjectile(pr) {
   const tail = new THREE.Mesh(tailGeo, tailMat);
   group.add(tail);
 
-  group.add(new THREE.PointLight(0xff9e00, 1.8, 2.8));
+  ;
   const pos2d = world2Dto3D(pr.x, pr.y);
   let wy = 1.05;
   if (archer3d.archer && typeof archer3d.archer.getArrowOrigin === 'function') {
