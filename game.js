@@ -8737,11 +8737,7 @@ function renderBuyDiamonds(){
 async function buyDiamondPack(packId, isTest){
   const pk = DIAMOND_PACKS.find(p => p.id === packId);
   if(!pk) return;
-  if(!isTest){
-    await startPixCheckout(pk.id, `${pk.amount.toLocaleString('pt-BR')} Diamantes • R$ ${pk.price.toFixed(2).replace('.', ',')}`);
-    return;
-  }
-  grantPurchasedItem(pk.id);
+  await startPixCheckout(pk.id, `${pk.amount.toLocaleString('pt-BR')} Diamantes • R$ ${pk.price.toFixed(2).replace('.', ',')}`);
 }
 function renderMounts(){
   const mg = document.getElementById('mountGold'); if(mg) mg.textContent = save.gold.toLocaleString('pt-BR');
@@ -10191,11 +10187,7 @@ function openFirstRecharge(){
 }
 async function buyFirstRecharge(isTest){
   if(save.firstRechargeClaimed){ toast('Pacote já resgatado!', '#ffd54f'); return; }
-  if(!isTest){
-    await startPixCheckout('first_recharge_f', '1ª Recarga • R$ 15,99');
-    return;
-  }
-  grantPurchasedItem('first_recharge_f');
+  await startPixCheckout('first_recharge_f', '1ª Recarga • R$ 15,99');
 }
 
 /* EVENTOS DE ABATE DE MONSTROS */
@@ -14626,7 +14618,6 @@ Object.assign(window, {
   getTowerBossStats,
   getWeaponDisplay,
   getWeekKey,
-  grantPurchasedItem,
   grantStarterKit6,
   handleSanctuaryMobKill,
   hasClaimableEvent,
