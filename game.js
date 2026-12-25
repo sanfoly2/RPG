@@ -11966,7 +11966,7 @@ function renderArenaRoomUI(){
   if(cancelBtn) cancelBtn.style.display = isSearching ? '' : 'none';
   if(matchBtn){
     const eu = members.find(m => m.id === getPlayerUniqueId());
-    matchBtn.textContent = (window.EpicosQueue?.mode() === '1v1') ? '⚔️ PAREAR 1X1' : (leaderId === getPlayerUniqueId()) ? '⚔️ Parear 3x3' : (eu && eu.ready ? '✅ Pronto! Aguardando líder' : '👍 Pronto');
+    matchBtn.textContent = (window.EpicosQueue?.mode() === '1v1') ? '⚔️ PAREAR 1X1' : (leaderId === getPlayerUniqueId()) ? (members.some(m => m.id !== leaderId && !m.ready) ? '⏳ Falta Pronto: ' + members.filter(m => m.id !== leaderId && !m.ready).map(m => m.name).join(', ') : '⚔️ Parear 3x3') : (eu && eu.ready ? '✅ Pronto! Aguardando líder' : '👍 Pronto');
   }
   if(balTxt){
     if(isSearching){
@@ -12248,6 +12248,7 @@ function launchArena3v3Match(matchData, silent){
     Audio.startMusic();
     syncOnlineProfile();
     startArenaReadySync();
+    arenaGateStart(matchData);
     
   });
 }
@@ -15036,7 +15037,7 @@ function netBrawlStart(md){
   const isBot = id => String(id).startsWith('BOT-');
   const humans = blue.concat(red).filter(m => !isBot(m.id)).map(m => m.id);
   if(!md.matchId || humans.length < 2) return;
-  const host = (blue.find(m => !isBot(m.id)) || {}).id;
+  const host = humans.map(String).sort()[0];
   const low = t => t.map(m => String(m.id)).sort()[0] || '';
   const n = netB = { me, mirror: red.some(m => !isBot(m.id)) && low(blue) > low(red), ents: new Map(), seen: {}, start: performance.now(), ws: null, timer: null };
   for(const e of state.enemies){
@@ -15104,6 +15105,7 @@ function netBrawlReceive(raw){
     }
     return;
   }
+  if(m.t === 'rdy'){ if(arenaGate) arenaGate.ok.add(String(m.id)); return; }
   if(m.t !== 's') return;
   for(const s of m.e || []){
     const e = n.ents.get(s.id);
@@ -15136,4 +15138,34 @@ function netBrawlAfterUpdate(){
     if(e._tx !== undefined){ e.x += (e._tx - e.x) * 0.3; e.y += (e._ty - e.y) * 0.3; }
     if(!state.enemies.includes(e)) state.enemies.push(e);
   }
+}
+
+let arenaGate = null;
+function arenaGateStart(md){
+  if(arenaGate) arenaGate.end();
+  const me = String(getPlayerUniqueId());
+  const humans = (md.blueTeam || []).concat(md.redTeam || []).map(m => String(m.id)).filter(id => !id.startsWith('BOT-'));
+  if(!humans.includes(me)) humans.push(me);
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:0;right:0;bottom:8%;z-index:2147482000;display:flex;justify-content:center';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'PRONTO';
+  btn.style.cssText = 'padding:12px 44px;font-size:18px;font-weight:900;border-radius:12px;border:2px solid #bbf7d0;background:#22c55e;color:#052e16';
+  box.appendChild(btn);
+  (document.getElementById('game') || document.body).appendChild(box);
+  const a = arenaGate = { ok: new Set(), mine: false, t0: Date.now(), goAt: 0 };
+  state.arenaGathering = true;
+  a.end = () => { clearInterval(a.timer); box.remove(); if(arenaGate === a) arenaGate = null; };
+  btn.onclick = () => { a.mine = true; a.ok.add(me); };
+  a.timer = setInterval(() => {
+    if(!state.gameStarted || state.mode !== 'brawl') return a.end();
+    if(a.mine) netBrawlPost({ t: 'rdy' });
+    if(a.goAt){ if(Date.now() - a.goAt > 5000) a.end(); return; }
+    const n = humans.filter(id => a.ok.has(id)).length;
+    btn.textContent = (a.mine ? 'PRONTO ✔ ' : 'PRONTO ') + n + '/' + humans.length;
+    if(n === humans.length || Date.now() - a.t0 > 20000){
+      a.goAt = Date.now(); state.arenaGathering = false; state.arenaCountdown = 3; box.remove();
+    }
+  }, 200);
 }

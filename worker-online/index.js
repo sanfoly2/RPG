@@ -107,17 +107,27 @@ function tryPairArena(rooms) {
     set(r, id, inA ? a : b, inA ? b : a);
   }
 }
-function fillBots(r) {
-  if (!r || r.status !== 'searching' || Date.now() - (r.searchStartedAt || Date.now()) < 4000) return;
+function fillBots(r, rooms) {
+  const now = Date.now();
+  if (!r || r.status !== 'searching' || now - (r.searchStartedAt || now) < 12000) return;
+  const red = [], used = [];
+  for (const o of rooms.values()) {
+    if (o !== r && o.status === 'searching' && now - o.searchStartedAt < 25000 && red.length + o.members.length <= 3) {
+      red.push(...o.members); used.push(o);
+    }
+  }
+  const blue = [...r.members];
   const power = r.members.reduce((a, m) => a + (m.power || 0), 0) / r.members.length || 5000;
   const level = r.members[0].level || 1;
-  const bot = i => ({ id: 'BOT-' + (1001 + i), name: ['Kael','Lyra','Doran','Nyx','Bram','Sera'][i],
-    cls: ['archer','warrior','mage'][i % 3], level, power: Math.round(power * (0.95 + Math.random() * 0.1)), equippedSkin: 'default' });
-  const bots = [0, 1, 2, 3, 4, 5].map(bot);
-  const allies = bots.splice(0, 3 - r.members.length);
-  r.status = 'matched';
-  r.matchData = { matchId: 'BOTS-' + Date.now(), ts: Date.now(), blueTeam: r.members.concat(allies), redTeam: bots.slice(0, 3) };
-  r.updatedAt = Date.now();
+  let i = 0;
+  const bot = () => { const k = i++; return { id: 'BOT-' + (1001 + k), name: ['Kael','Lyra','Doran','Nyx','Bram','Sera'][k],
+    cls: ['archer','tank','mage'][k % 3], level, power: Math.round(power * (0.95 + Math.random() * 0.1)), equippedSkin: 'default' }; };
+  while (blue.length < 3) blue.push(bot());
+  while (red.length < 3) red.push(bot());
+  const matchId = (used.length ? 'MATCH-' : 'BOTS-') + now + '-' + Math.floor(Math.random() * 900);
+  const set = (room, a, b) => { room.status = 'matched'; room.matchData = { matchId, ts: now, blueTeam: a, redTeam: b }; room.updatedAt = now; };
+  set(r, blue, red);
+  for (const o of used) set(o, red, blue);
 }
 function arenaMember(p) {
   return { id: String(p.id), name: String(p.name || 'Herói').slice(0, 24),
@@ -141,7 +151,7 @@ async function arenaHttp(rooms, req) {
   if (req.method === 'GET' && path.startsWith('room/')) {
     const room = rooms.get(decodeURIComponent(path.slice(5)).trim().toUpperCase());
     if (!room) return fail('Sala não encontrada ou expirada.', 404);
-    if (room.status === 'searching') { tryPairArena(rooms); fillBots(room); }
+    if (room.status === 'searching') { tryPairArena(rooms); fillBots(room, rooms); }
     return json({ ok: true, room, queueCount: arenaQueue(rooms) });
   }
 
@@ -248,7 +258,7 @@ async function arenaHttp(rooms, req) {
       if (!room.searchStartedAt) room.searchStartedAt = Date.now();
       room.updatedAt = Date.now();
       tryPairArena(rooms);
-      fillBots(room);
+      fillBots(room, rooms);
     }
     return json({ ok: true, matched: room.status === 'matched' && !!room.matchData, room, matchData: room.matchData || null, queueCount: arenaQueue(rooms) });
   }
