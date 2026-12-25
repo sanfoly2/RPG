@@ -5414,8 +5414,13 @@ function update(dt){
     }
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
       if(pr.mesh3d && typeof world2DTo3D === 'function' && typeof archer3d !== 'undefined' && archer3d.ready && typeof THREE !== 'undefined'){
-        const pos2d = world2DTo3D(pr.x, pr.y);
-        pr.mesh3d.position.set(pos2d.wx, pr.mesh3d.position.y, pos2d.wz);
+        const { wx, wz } = world2DTo3D(pr.x, pr.y);
+        const elapsed = Math.max(0, (pr.maxLife || 2.0) - pr.life);
+        const prog = Math.min(1, elapsed / 0.24);
+        const startWy = typeof pr.startWy === 'number' ? pr.startWy : 1.12;
+        const targetWy = typeof pr.targetWy === 'number' ? pr.targetWy : 0.58;
+        const wy = startWy + (targetWy - startWy) * prog;
+        pr.mesh3d.position.set(wx, wy, wz);
         const dir3d = new THREE.Vector3(pr.vx, 0, pr.vy);
         if(dir3d.lengthSq() > 0.0001){
           pr.mesh3d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir3d.normalize());
