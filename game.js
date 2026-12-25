@@ -14176,6 +14176,21 @@ function handleSanctuaryMobKill(e){
   }
 }
 
+
+// Ponte para o Mundo Aberto (usa os módulos MAIS RECENTES de Guerreiro/Arqueira, VFX e Online)
+window.EPICOS_WORLD_API = {
+  createArcher: (typeof createArcher === 'function') ? createArcher : null,
+  createArrow3DModel: (typeof createArrow3DModel === 'function') ? createArrow3DModel : null,
+  createGreatSword3DModel: (typeof createGreatSword3DModel === 'function') ? createGreatSword3DModel : null,
+  WFX: (typeof WFX !== 'undefined') ? WFX : null,
+  getSave: () => (typeof save !== 'undefined' ? save : null),
+  getWsUrl: () => window.EPICOS_WS_URL || 'wss://epicos-online.silvasan356.workers.dev',
+  openShop: () => document.getElementById('shopBtn')?.click(),
+  openEvents: () => document.getElementById('eventsBtn')?.click(),
+  openFriends: () => (typeof openFriendsModal === 'function') && openFriendsModal(),
+  openRanking: () => (typeof openClanModal === 'function') && openClanModal('ranking'),
+};
+
 function enterSanctuary(){
   if(window.MundoNovo){ window.MundoNovo.abrir(typeof save!=='undefined'?save:null); return; }
   clearBattle3DScene();
@@ -15402,3 +15417,18 @@ function arenaGateStart(md){
 }
 
 window.getEquippedSkin = () => save.equippedSkin;
+
+// __AUTO_WORLD_OPEN__
+(function(){
+  const go = () => {
+    const mw = document.getElementById('modeWelcome');
+    if (mw) mw.style.display = 'none';
+    if (window.MundoNovo && typeof enterSanctuary === 'function') {
+      enterSanctuary();
+    } else {
+      setTimeout(go, 250);
+    }
+  };
+  if (document.readyState === 'complete') setTimeout(go, 400);
+  else window.addEventListener('load', () => setTimeout(go, 400), { once: true });
+})();
