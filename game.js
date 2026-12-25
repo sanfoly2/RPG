@@ -5629,12 +5629,34 @@ function update(dt){
   }
 
   document.getElementById('phaseNum').textContent = state.mode === 'dailyBoss' ? 'CHEFÃO DIÁRIO' : state.mode === 'tower' ? ('TORRE PISO ' + state.phase) : state.mode === 'sanctuary' ? '⛩️ SANTUÁRIO ONLINE' : state.mode === 'dungeon' ? ('MASMORRA ONDA ' + (state.dungeonWave || 1) + '/20') : state.mode === 'brawl' ? 'ARENA DE BATALHA' : state.mode === 'duel' ? 'ARENA ONLINE' : ('FASE ' + state.phase);
+  updateRivalBar();
   const _b3 = state.mode === 'brawl' ? getArena3v3AliveCounts() : null;
   document.getElementById('phaseInfo').textContent = state.mode === 'dailyBoss' ? 'Dano em 1 min' : state.mode === 'sanctuary' ? ('💀 ' + getSanctuaryKillsToday() + '/50 hoje • 👥 ' + ((state.sanctuaryOthers ? state.sanctuaryOthers.length : 0) + 1) + ' no mapa') : state.mode === 'dungeon' ? ((state.dungeonDiff === 'epic' ? '🔥 ÉPICA' : '🛡️ NORMAL') + ' • 👥 ' + getDungeonAliveCount() + '/' + (state.enemies.filter(e => e.isDungeonAlly).length + 1) + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'brawl' ? ('🔵 ' + _b3.blueAlive + '/3 × ' + _b3.redAlive + '/3 🔴' + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'duel' ? 'Duelo 1v1' : ('Inimigos: ' + state.enemies.length);
   updateHUD();
   updateDashButton();
   updateAttackButton();
   updateAbilityButtons();
+}
+
+function updateRivalBar(){
+  const box = document.getElementById('phaseBox');
+  if(!box) return;
+  let el = document.getElementById('rivalHud');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'rivalHud';
+    el.style.cssText = 'display:none;width:180px;margin:4px auto 0;text-align:center;font:bold 11px system-ui;color:#fff;text-shadow:0 1px 2px #000';
+    el.innerHTML = '<div></div><div style="height:10px;margin-top:2px;background:rgba(0,0,0,.85);border:1px solid #000;border-radius:5px;overflow:hidden"><div style="height:100%;background:#ef4444"></div></div>';
+    box.appendChild(el);
+  }
+  let rivais = [];
+  if(state.mode === 'duel') rivais = state.enemies.filter(e => e && e.isDuelRival && e.hp > 0);
+  else if(state.mode === 'brawl') rivais = state.enemies.filter(e => e && e.isBrawlHero && e.team !== 'blue' && e.hp > 0);
+  if(rivais.length !== 1){ el.style.display = 'none'; return; }
+  const r = rivais[0], max = Math.max(1, r.maxHp);
+  el.style.display = 'block';
+  el.firstChild.textContent = (r.name || 'Adversário') + ' ' + Math.round(r.hp) + '/' + Math.round(max);
+  el.lastChild.firstChild.style.width = Math.min(100, r.hp / max * 100) + '%';
 }
 
 /* RENDERIZAÇÃO 3D ESTILIZADA */
