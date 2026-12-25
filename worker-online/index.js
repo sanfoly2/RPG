@@ -488,6 +488,27 @@ async function socialHttp(storage, req) {
     return { friends: getFriendsListForPlayer(pid, players, new Map([[pid, unread]])), friendRequests };
   };
 
+  if (path === 'login') {
+    const tk = String(b.token || '');
+    const r = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(tk));
+    const info = r.ok ? await r.json() : null;
+    if (!info || !info.sub || info.aud !== '284078753071-vpqp5kf268i6cjg7oql7jkj40v52o4ni.apps.googleusercontent.com') return fail('Login Google inválido.', 401);
+    const id = 'g_' + info.sub, session = crypto.randomUUID() + crypto.randomUUID();
+    await storage.put('s:' + id, session);
+    return json({ ok: true, id, session });
+  }
+  if (path === 'save') {
+    const [id, session] = String(req.headers.get('Authorization') || '').replace('Bearer ', '').split(':');
+    if (!id || !session || (await storage.get('s:' + id)) !== session) return fail('Sessão expirada.', 401);
+    const atual = await storage.get('sv:' + id);
+    if (req.method === 'GET') return json({ ok: true, save: atual || null });
+    const sv = b.save;
+    if (b.id !== id || !sv || !sv.cls || JSON.stringify(sv).length > 500000) return fail('Dados inválidos.');
+    if (atual && atual.createdAt !== sv.createdAt) return fail('Esta conta já tem personagem.', 409);
+    await storage.put('sv:' + id, sv);
+    return json({ ok: true });
+  }
+
   if (path === 'sync') {
     const id = str(b.id);
     if (!id) return fail('id obrigatório');

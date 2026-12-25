@@ -3152,38 +3152,42 @@ function loadUserSave(user){
   return JSON.parse(JSON.stringify(DEFAULT_SAVE));
 }
 let _cloudSaveTimer = null;
+const SESSION_KEY = 'epicos_session';
+function getSession(){ try { return localStorage.getItem(SESSION_KEY) || ''; } catch(e){ return ''; } }
 function syncCloudSave(immediate){
   const key = getSaveStorageKey();
-  if(!key || !save || !save.cls) return;
-  const doSend = () => {
-    try {
-      fetch(PAYMENT_API_URL + '/online/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: key, save: save })
-      }).catch(()=>{});
-      if(typeof scheduleOnlineRankSync === 'function') scheduleOnlineRankSync();
-    } catch(e){}
+  if(!key.startsWith('g_') || !save || !save.cls || !getSession()) return;
+  const snapshot = () => JSON.stringify({ id: key, save: save });
+  const doSend = (body) => {
+    fetch(ARENA_API_URL + '/online/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getSession() },
+      body: body
+    }).then(r => {
+      if(r.status === 401) { try { localStorage.removeItem(SESSION_KEY); } catch(e){} }
+      if(r.status === 401 || r.status === 409) window.location.reload();
+    }).catch(()=>{});
+    if(typeof scheduleOnlineRankSync === 'function') scheduleOnlineRankSync();
   };
   if(immediate){
     if(_cloudSaveTimer){ clearTimeout(_cloudSaveTimer); _cloudSaveTimer = null; }
-    if(typeof requestIdleCallback === 'function'){ requestIdleCallback(() => doSend(), { timeout: 1200 }); } else { setTimeout(doSend, 80); }
+    const body = snapshot();
+    setTimeout(() => doSend(body), 80);
     return;
   }
   if(_cloudSaveTimer) return;
-  _cloudSaveTimer = setTimeout(() => {
-    _cloudSaveTimer = null;
-    doSend();
-  }, 2000);
+  _cloudSaveTimer = setTimeout(() => { _cloudSaveTimer = null; doSend(snapshot()); }, 2000);
 }
 async function loadCloudSave(userKey){
-  try {
-    const data = await fetchJsonTimeout(PAYMENT_API_URL + '/online/save/' + encodeURIComponent(userKey), {}, 3000);
-    if(data && data.ok && data.save && typeof data.save === 'object'){
-      return normalizeSaveData(data.save);
-    }
-  } catch(e){}
-  return null;
+  if(!String(userKey).startsWith('g_')) return null;
+  const session = getSession();
+  if(!session.startsWith(userKey + ':')) throw new Error('sem sessao');
+  const res = await fetch(ARENA_API_URL + '/online/save', {
+    headers: { 'Authorization': 'Bearer ' + session }, signal: AbortSignal.timeout(8000)
+  });
+  const data = await res.json();
+  if(!res.ok || !data.ok) throw new Error('falha ao carregar');
+  return data.save ? normalizeSaveData(data.save) : null;
 }
 function persist(){
   const key = getSaveStorageKey();
@@ -8392,7 +8396,7 @@ function confirmLogout(){
 const GOOGLE_CLIENT_ID = '284078753071-vpqp5kf268i6cjg7oql7jkj40v52o4ni.apps.googleusercontent.com';
 const FB_APP_ID = '1207687671945251';
 
-async function completeSocialSession(provider, rawId, rawName, email){
+async function completeSocialSession(provider, rawId, rawName, email, token){
   const cleanId = String(rawId || '').trim();
   const cleanName = String(rawName || ('Jogador_' + cleanId.slice(-4))).trim();
   const isGoogle = provider === 'google';
@@ -8401,6 +8405,23 @@ async function completeSocialSession(provider, rawId, rawName, email){
     return;
   }
   const u = (isGoogle ? 'g_' : 'fb_') + cleanId;
+  let cloud = null;
+  if(isGoogle){
+    try {
+      const res = await fetch(ARENA_API_URL + '/online/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token }), signal: AbortSignal.timeout(8000)
+      });
+      const data = await res.json();
+      if(!res.ok || data.id !== u) throw new Error('login recusado');
+      localStorage.setItem(SESSION_KEY, u + ':' + data.session);
+      cloud = await loadCloudSave(u);
+    } catch(e) {
+      toast('Não foi possível verificar sua conta. Confira a internet e tente de novo.', '#ff6b6b');
+      openModal('authModal');
+      return;
+    }
+  }
   const accounts = loadAccounts();
   const isNewAccount = !accounts[u];
   if(!accounts[u]){
@@ -8419,12 +8440,7 @@ async function completeSocialSession(provider, rawId, rawName, email){
     const legacy = loadUserSave(cleanName);
     if(legacy && legacy.cls) save = legacy;
   }
-  const cloud = await loadCloudSave(u);
-  if(cloud && cloud.cls){
-    if(!save.cls || (cloud.updatedAt || 0) > (save.updatedAt || 0)){
-      save = cloud;
-    }
-  }
+  if(cloud && cloud.cls) save = cloud;
   save.playerName = cleanName;
   if(isGoogle){
     save.googleId = cleanId;
@@ -8478,7 +8494,7 @@ async function checkOAuthReturn(){
           });
           const profile = await res.json();
           if(profile && profile.sub){
-            await completeSocialSession('google', profile.sub, profile.name || (profile.email ? profile.email.split('@')[0] : ''), profile.email);
+            await completeSocialSession('google', profile.sub, profile.name || (profile.email ? profile.email.split('@')[0] : ''), profile.email, token);
             return true;
           }
         } else {
@@ -10569,9 +10585,7 @@ async function splashDone(){
         if(legacy && legacy.cls) save = legacy;
       }
       const cloud = await loadCloudSave(lastUser);
-      if(cloud && cloud.cls){
-        if(!save.cls || (cloud.updatedAt || 0) > (save.updatedAt || 0)) save = cloud;
-      }
+      if(cloud && cloud.cls) save = cloud;
       if(String(lastUser).startsWith('g_')){
         save.googleId = accounts[lastUser].googleId || lastUser.replace(/^g_/, '');
       } else {
