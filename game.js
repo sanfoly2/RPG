@@ -11854,9 +11854,9 @@ function spawnSingleBrawlHero(pick, team){
   // Poder real do jogador (sem igualar poder artificialmente)
   const pwr = Math.max(1000, Number(pick.power) || 5000);
   const rv = createEnemy('orc', sx, sy, Math.max(1, pick.level || 1));
-  rv.hp = Math.round(pwr * 1.15);
+  rv.hp = Math.round(pwr * 3.8);
   rv.maxHp = rv.hp;
-  rv.dmg = Math.round(Math.max(90, pwr * 0.085));
+  rv.dmg = Math.round(Math.max(120, pwr * 0.12));
   rv.speed = rCls === 'archer' ? 195 : 210;
     rv.atkCd = 0.4;
     rv.shootCd = 0.5;
