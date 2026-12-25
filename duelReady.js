@@ -82,20 +82,64 @@
   window._epicosBotTick = function(e, dt, state){
     if (!gate || !gate.bot || !gate.done || gate.matchId !== state.duelMatchId) return;
     const p = state.player;
-    if (!p || p.hp <= 0 || e.hp <= 0 || !window.arenaBots.updateBotAI) return;
-    const r = window.arenaBots.updateBotAI(e, p, dt);
+    if (!p || p.hp <= 0 || e.hp <= 0) return;
+    if (!e.botInit) {
+      e.botInit = true;
+      e.hp = e.maxHp = Math.round(p.maxHp * 1.2);
+      e.dmg = p.dmg * 1.2;
+      e.def = p.def * 1.2;
+      e.botAtk = 0.3; e.botSkill = 0; e.botDash = 0; e.dashing = 0; e.side = 1; e.sideT = 0;
+    }
+    const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1, nx = dx / d, ny = dy / d;
+    e.facing = Math.atan2(dy, dx);
+    e.botDash -= dt; e.sideT -= dt;
+    if (e.sideT <= 0) { e.side = Math.random() < 0.5 ? -1 : 1; e.sideT = 0.6 + Math.random(); }
+
+    // perigo: minhas flechas e areas no chao
+    let fx = 0, fy = 0, perigo = false;
+    for (const pr of state.projectiles) {
+      const rx = e.x - pr.x, ry = e.y - pr.y, v = Math.hypot(pr.vx, pr.vy) || 1;
+      const frente = (rx * pr.vx + ry * pr.vy) / v, lado = (rx * pr.vy - ry * pr.vx) / v;
+      if (frente > 0 && frente < 230 && Math.abs(lado) < 55) {
+        if (pr.botViu === undefined) pr.botViu = Math.random() < 0.75;
+        if (!pr.botViu) continue;
+        const s = lado >= 0 ? 1 : -1;
+        fx = s * pr.vy / v; fy = -s * pr.vx / v; perigo = true;
+        break;
+      }
+    }
+    for (const z of state.fx) {
+      if (z.type !== 'trap' && z.type !== 'rain') continue;
+      const zx = e.x - z.x, zy = e.y - z.y, zd = Math.hypot(zx, zy) || 1;
+      if (zd < (z.radius || 120) + 30) { fx = zx / zd; fy = zy / zd; perigo = true; break; }
+    }
+    if (perigo && e.botDash <= 0) { e.botDash = 8; e.dashing = 0.22; e.dvx = fx; e.dvy = fy; }
+
+    let mx = -ny * e.side, my = nx * e.side;
+    if (perigo) { mx = fx; my = fy; }
+    else if (d > 320) { mx = nx; my = ny; }
+    else if (d < 180) { mx = mx * 0.7 - nx; my = my * 0.7 - ny; }
+    // perto da parede, puxa para o centro em vez de fugir
+    const longe = Math.hypot(e.x, e.y);
+    if (longe > 450) { mx -= e.x / longe * 1.2; my -= e.y / longe * 1.2; }
+    const m = Math.hypot(mx, my) || 1;
+    let vel = p.speed || 200;
+    if (e.slow > 0) { e.slow -= dt; vel *= 0.55; }
+    if (e.dashing > 0) { e.dashing -= dt; e.x += e.dvx * 860 * dt; e.y += e.dvy * 860 * dt; }
+    else { e.x += mx / m * vel * dt; e.y += my / m * vel * dt; }
     e.walkAnim = (e.walkAnim || 0) + dt * 13;
-    e.botAtk = (e.botAtk || 0) - dt;
-    e.botSkill = (e.botSkill || 0) + dt;
-    e.dmg = p.maxHp * 0.08;
-    if (r.shouldAttack && e.botAtk <= 0) {
-      e.botAtk = Math.max(0.35, Math.min(0.7, p.atkCd || 0.5));
+
+    e.botAtk -= dt; e.botSkill += dt;
+    if (e.botAtk <= 0 && d < 520) {
+      e.botAtk = (p.atkCd || 0.5) * 0.8;
       e.atkAnim = 0.28;
       const skill = e.botSkill >= 4;
       if (skill) e.botSkill = 0;
+      // mira onde eu vou estar
+      const t = d / 650, a0 = Math.atan2(dy + (p.vy || 0) * t * 0.7, dx + (p.vx || 0) * t * 0.7);
       for (const off of (skill ? [-0.3,-0.15,0,0.15,0.3] : [0])) {
-        const a = e.facing + off;
-        state.enemyProjectiles.push({ x:e.x, y:e.y, vx:Math.cos(a)*650, vy:Math.sin(a)*650, r:7, dmg:p.maxHp*0.035,
+        const a = a0 + off;
+        state.enemyProjectiles.push({ x:e.x, y:e.y, vx:Math.cos(a)*650, vy:Math.sin(a)*650, r:7, dmg: e.dmg * (skill ? 0.8 : 1),
           color:'#ff5252', life:1.2, isArrow:true, isBrawlProj:true, foeArrow:true, foeMulti:skill, owner:e, team:'red' });
       }
     }

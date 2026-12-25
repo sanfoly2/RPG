@@ -56,7 +56,7 @@
       const aberto = modal && modal.classList.contains('show');
       leaveQueue();
       if (aberto && window._epicosBotMatch) window._epicosBotMatch();
-    }, 12000);
+    }, 6000);
   }
   
   let roomMode = '3v3';

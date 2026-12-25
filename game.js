@@ -1289,19 +1289,6 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
       }
     }
   }
-  /* _epicosRocks */
-  if ((state.mode === 'duel' || state.mode === 'brawl') && state.player && archer3d.campaignColliders) {
-    const o0 = world2Dto3D(0,0), sx = world2Dto3D(1,0), sy = world2Dto3D(0,1);
-    const kx = o0 && sx ? sx.wx - o0.wx : 0, kz = o0 && sy ? sy.wz - o0.wz : 0;
-    if (Math.abs(kx) > 1e-6 && Math.abs(kz) > 1e-6) for (const u of [state.player, ...state.enemies]) {
-      let rx = u.x * kx, rz = u.y * kz, hit = false;
-      for (const c of archer3d.campaignColliders) {
-        const dx = rx - c.x, dz = rz - c.z, min = c.r + 0.75, d = Math.hypot(dx, dz);
-        if (d < min) { rx = c.x + (d > 1e-4 ? dx/d : 1) * min; rz = c.z + (d > 1e-4 ? dz/d : 0) * min; hit = true; }
-      }
-      if (hit) { u.x = rx / kx; u.y = rz / kz; }
-    }
-  }
   if (typeof window.updateTowerColiseu3D === 'function') window.updateTowerColiseu3D(archer3d, shakeX, shakeY, typeof dt === 'number' ? dt : 0.016, { THREE, GLTFLoader, world2Dto3D });
       if (archer3d.campaignEnvGroup) archer3d.campaignEnvGroup.visible = (state.mode !== 'tower' && state.mode !== 'sanctuary');
       if (archer3d.campaignEnvGroup && state.mode !== 'tower' && typeof world2Dto3D === 'function') {
@@ -5646,6 +5633,7 @@ function update(dt){
 
   document.getElementById('phaseNum').textContent = state.mode === 'dailyBoss' ? 'CHEFÃO DIÁRIO' : state.mode === 'tower' ? ('TORRE PISO ' + state.phase) : state.mode === 'sanctuary' ? '⛩️ SANTUÁRIO ONLINE' : state.mode === 'dungeon' ? ('MASMORRA ONDA ' + (state.dungeonWave || 1) + '/20') : state.mode === 'brawl' ? 'ARENA DE BATALHA' : state.mode === 'duel' ? 'ARENA ONLINE' : ('FASE ' + state.phase);
   updateRivalBar();
+  try{ _epicosWalls(); }catch(err){ console.warn("paredes", err); }
   try{ updateFoeSlow(); updateFoeZones(dt); }catch(err){ console.warn("zonas IA", err); }
   try{ syncEnemyArrows(); }catch(err){ console.warn("flechas IA", err); }
   const _b3 = state.mode === 'brawl' ? getArena3v3AliveCounts() : null;
@@ -5758,6 +5746,22 @@ function castFoeWarrior(e, alvo, d, dt){
   }
 }
 
+function _epicosWalls(){
+  if ((state.mode !== 'duel' && state.mode !== 'brawl') || !state.player) return;
+  const kx = 1 / archer3d.ppu, kz = kx / (Math.sin(Math.atan2(archer3d.camY, archer3d.camZ)) || 1);
+  if (!(kx > 0) || !isFinite(kz)) return;
+  const R = (archer3d.campaignArenaRadius || 24.65) - 2;
+  for (const u of [state.player, ...state.enemies]) {
+    let x = u.x * kx, z = u.y * kz;
+    for (const c of (archer3d.campaignColliders || [])) {
+      const dx = x - c.x, dz = z - c.z, min = c.r + 0.75, d = Math.hypot(dx, dz);
+      if (d < min) { x = c.x + (d > 1e-4 ? dx/d : 1) * min; z = c.z + (d > 1e-4 ? dz/d : 0) * min; }
+    }
+    const dr = Math.hypot(x, z);
+    if (dr > R) { x = x / dr * R; z = z / dr * R; }
+    u.x = x / kx; u.y = z / kz;
+  }
+}
 function updateFoeSlow(){
   const agora = performance.now();
   const p = state.player;
