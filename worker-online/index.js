@@ -318,6 +318,30 @@ async function socialHttp(storage, req) {
       .map(({ friends, friendRequests, ...p }) => p);
     return json({ players });
   }
+  if (path === 'invites' || path === 'invite/send' || path === 'invite/dismiss') {
+    const who = path === 'invites' ? q('playerId') : str(path === 'invite/send' ? b.targetId : b.playerId);
+    if (!who) return fail('ID inválido.');
+    let list = ((await storage.get('i:' + who)) || []).filter(i => Date.now() - i.ts < 120000);
+    if (path === 'invite/send') {
+      const fromId = str(b.fromId), roomId = str(b.roomId).toUpperCase();
+      if (!fromId || !roomId) return fail('Convite inválido.');
+      const type = b.type === 'arena3v3' ? 'arena3v3' : 'dungeon';
+      list = [...list.filter(i => !(i.roomId === roomId && i.type === type)), {
+        id: 'INV-' + Date.now(), type, roomId, difficulty: b.difficulty === 'epic' ? 'epic' : 'normal',
+        fromId, fromName: str(b.fromName).slice(0, 24) || 'Herói', fromPower: Number(b.fromPower) || 0, ts: Date.now() }].slice(-10);
+      await storage.put('i:' + who, list);
+      return json({ ok: true });
+    }
+    if (path === 'invite/dismiss') {
+      await storage.put('i:' + who, list.filter(i => i.id !== b.inviteId));
+      return json({ ok: true });
+    }
+    await touch(who);
+    const unread = (await storage.get('u:' + who)) || {};
+    return json({ ok: true, roomInvites: list, unreadFriendIds: Object.keys(unread),
+      unreadMessageTotal: Object.values(unread).reduce((a, c) => a + c, 0),
+      friendRequestCount: (((await get(who)) || {}).friendRequests || []).length });
+  }
   if (path === 'friends') {
     const pid = q('playerId');
     if (!pid) return json({ ok: true, friends: [], friendRequests: [] });
