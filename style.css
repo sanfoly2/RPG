@@ -3484,3 +3484,8 @@ body:not(.loading) #splash .load-fill {
     transition-duration: 0.01ms !important;
   }
 }
+/* AJUSTE-INICIO: sem barra atrás do perfil, topo e poder mais altos */
+#modePicker { padding-top: 2px !important; }
+#modePicker .lobby-top { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 2px !important; }
+#modePicker .lobby-user-name { text-shadow: 0 2px 5px rgba(0,0,0,.9); }
+#modePicker .lobby-hero-meta { position: relative; bottom: 18px; }
