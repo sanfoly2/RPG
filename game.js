@@ -2327,6 +2327,8 @@ function layout() {
     g.style.width = vw + 'px'; g.style.height = vh + 'px';
     g.style.transform = '';
   }
+  const z = window._zoomMundo || 1;
+  W = Math.round(W / z); H = Math.round(H / z);
   canvas.width = W; canvas.height = H;
   if (typeof syncArcher3DRendererSize === 'function') syncArcher3DRendererSize();
 }
@@ -8035,10 +8037,11 @@ function updateLobbyUI(){
   }
 }
 function showModePicker(){
+  if(state.mode === 'sanctuary' && state.gameStarted) return;
   closeVKB();
   document.getElementById('game').classList.remove('in-battle');
   openModal('modePicker');
-  if(!window._mundoAberto){ window._mundoAberto = true; abrirMundo(); }
+  if(!window._mundoAberto && save.cls){ window._mundoAberto = true; setTimeout(enterSanctuary, 0); }
   updateLobbyUI();
   checkTodayOneMillionDiamondPromo();
   if(save.clanId && save.clanName && typeof navigator !== 'undefined' && navigator.onLine){
@@ -8047,23 +8050,7 @@ function showModePicker(){
   startLobbyHeroAnim();
   if(Audio.ready) Audio.startMusic('lobby');
 }
-function abrirMundo(){
-  let f = document.getElementById('mundoFrame');
-  if(!f){
-    f = document.createElement('iframe');
-    f.id = 'mundoFrame';
-    f.src = './mundo.html?v=2';
-    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9500;background:#0b0f0c';
-    document.body.appendChild(f);
-  }
-  f.style.display = 'block';
-}
-function fecharMundo(){
-  const f = document.getElementById('mundoFrame');
-  if(f) f.style.display = 'none';
-}
-window.abrirMundo = abrirMundo;
-window.fecharMundo = fecharMundo;
+window.irAoMundo = () => enterSanctuary();
 function closeModePicker(){ closeModal('modePicker'); openModal('classPicker'); }
 function openExitBattleModal(){
   if(!state.gameStarted) return;
@@ -14195,6 +14182,8 @@ function enterSanctuary(){
   closeModal('modePicker');
   Audio.stopMusic();
   runLoadingScreen('ENTRANDO NO SANTUÁRIO...', 1000, () => {
+    closeModal('modePicker');
+    window._zoomMundo = 0.72; layout();
     document.getElementById('game').classList.add('in-battle');
     document.getElementById('dailyBossHud').style.display = 'none';
     const chatHud = document.getElementById('sanctuaryChatHud');
@@ -14225,6 +14214,8 @@ function leaveSanctuary(){
   if(chatHud) chatHud.style.display = 'none';
   if(state.mode === 'sanctuary'){
     state.sanctuaryOthers = [];
+    window._zoomMundo = 1; layout();
+    try { if(window.OnlineSync) window.OnlineSync.disconnect(); } catch(_) {}
     fetch('/online/sanctuary/leave', {
       method:'POST', headers:{'Content-Type':'application/json'},
       keepalive: true,
