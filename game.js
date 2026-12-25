@@ -10121,6 +10121,24 @@ function grantPurchasedItem(itemCode){
     renderBuyDiamonds(); updateHUD();
   }
 }
+const PIX_PEND = 'epicos_pix_pendente';
+function lerPix(){ try { return JSON.parse(localStorage.getItem(PIX_PEND)) || []; } catch(e){ return []; } }
+function gravarPix(l){ try { localStorage.setItem(PIX_PEND, JSON.stringify(l.slice(-10))); } catch(e){} }
+const pixResgatando = new Set();
+async function resgatarPix(id){
+  id = String(id);
+  if(!getSession() || !save.cls || pixResgatando.has(id)) return;
+  pixResgatando.add(id);
+  try {
+    const r = await fetch(ARENA_API_URL + '/online/save', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getSession() },
+      body: JSON.stringify({ paymentId: id }) });
+    const d = await r.json();
+    if(d.ok) grantPurchasedItem(d.item);
+    if(d.ok || d.done) gravarPix(lerPix().filter(x => x !== id));
+  } catch(e){} finally { pixResgatando.delete(id); }
+}
+setInterval(() => lerPix().forEach(resgatarPix), 20000);
 async function checkPixNow(){
   if(!activePix.id || activePix.checking) return;
   activePix.checking = true;
@@ -10130,9 +10148,9 @@ async function checkPixNow(){
     const stEl = document.getElementById('pixStatusTxt');
     if(data && data.status === 'approved'){
       if(stEl){ stEl.textContent = '✅ Pagamento aprovado!'; stEl.style.color = '#8bd48b'; }
-      const itemCode = activePix.item;
+      const pid = activePix.id;
       closePixModal();
-      try { grantPurchasedItem(itemCode); } catch(err){ console.error(err); }
+      await resgatarPix(pid);
     } else if(data && data.status){
       if(stEl) stEl.textContent = `⏳ Status: ${data.status} (aguardando PIX...)`;
     }
@@ -10140,6 +10158,7 @@ async function checkPixNow(){
   finally { activePix.checking = false; }
 }
 async function startPixCheckout(itemCode, label){
+  if(!getSession()){ toast('Entre com o Google para comprar.', '#ffd54f'); return; }
   /* PIX via /pix no mesmo domínio */
   document.getElementById('pixModalTitle').textContent = label || 'Escaneie o QR Code ou copie o código PIX';
   document.getElementById('pixQrBox').innerHTML = '<div style="padding:20px;text-align:center">⏳ Conectando ao servidor PIX...<br><span style="font-size:10px;color:#555">(Pode levar até 30s na 1ª vez)</span></div>';
@@ -10151,7 +10170,7 @@ async function startPixCheckout(itemCode, label){
     const res = await fetch('/pix', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item: itemCode, user: save.playerName || 'Jogador' })
+      body: JSON.stringify({ item: itemCode, user: save.playerId })
     });
     const data = await res.json();
     if(!res.ok || !data.qr_code){
@@ -10167,6 +10186,7 @@ async function startPixCheckout(itemCode, label){
     document.getElementById('pixCopyCode').value = data.qr_code;
     document.getElementById('pixStatusTxt').textContent = '⏳ Aguardando pagamento PIX...';
     activePix.id = data.payment_id;
+    gravarPix(lerPix().concat(String(data.payment_id)));
     activePix.item = itemCode;
     if(activePix.timer) clearInterval(activePix.timer);
     activePix.timer = setInterval(checkPixNow, 5000);

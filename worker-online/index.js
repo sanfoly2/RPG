@@ -500,6 +500,17 @@ async function socialHttp(storage, req) {
   if (path === 'save') {
     const [id, session] = String(req.headers.get('Authorization') || '').replace('Bearer ', '').split(':');
     if (!id || !session || (await storage.get('s:' + id)) !== session) return fail('Sessão expirada.', 401);
+    if (b.paymentId) {
+      const pid = String(b.paymentId).replace(/\D/g, '');
+      const r = await fetch('https://rpg-5fg.pages.dev/pix/' + pid);
+      const pg = r.ok ? await r.json().catch(() => null) : null;
+      if (!pg || pg.user !== id) return fail('Pagamento não encontrado nesta conta.');
+      if (['cancelled', 'rejected', 'refunded', 'charged_back'].includes(pg.status)) return json({ ok: false, done: true });
+      if (pg.status !== 'approved') return json({ ok: false });
+      if (await storage.get('pay:' + pid)) return json({ ok: false, done: true });
+      await storage.put('pay:' + pid, { id, item: pg.item, at: Date.now() });
+      return json({ ok: true, item: pg.item });
+    }
     const atual = await storage.get('sv:' + id);
     if (req.method === 'GET') return json({ ok: true, save: atual || null });
     const sv = b.save;

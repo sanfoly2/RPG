@@ -30,7 +30,8 @@ export async function onRequestGet(context) {
     return new Response(JSON.stringify({
       payment_id: data.id,
       status: data.status,
-      item: data.metadata ? data.metadata.item : null
+      item: data.metadata ? data.metadata.item : null,
+      user: data.metadata ? data.metadata.user : null
     }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' }
