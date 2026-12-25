@@ -226,8 +226,9 @@ function outros(D,dt){const agora=performance.now();let n=0;for(const [id,p] of 
   if(!ok)hero(p.x,p.y,'#2f6b4a',d.m?agora/80:0,d.c=='warrior');label(String(d.n||'Herói').slice(0,20)+' · Nv '+(+d.l||1),p.x,p.y-80)}])}}
 function portal(){ligado=false;fecharRede();let p=$('srv');if(!p){p=document.createElement('div');p.id='mw_srv';root.appendChild(p)}
  p.style.cssText='position:absolute;inset:0;z-index:19;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:radial-gradient(ellipse at center,#24351f,#070a08 75%)';
- p.innerHTML='<img src="./assets/mundo/logo.png" style="width:min(240px,45%)"><div style="color:#f0b942;letter-spacing:3px;font-size:12px">ESCOLHA O SERVIDOR</div><div style="width:260px;padding:12px;border:2px solid #c9a25a;border-radius:12px;background:#140e08f2;font-size:18px"><b>Servidor 1</b><div style="font-size:11px;color:#8bd48b">● Vila Aurora</div></div><button style="position:static;width:260px;padding:13px;border-radius:10px;border:2px solid #ffe2a0;background:linear-gradient(#e08a2a,#8a3a0a);font:900 15px Georgia;color:#fff">CONECTAR AO SERVIDOR</button><div style="font-size:12px;color:#ff8a8a;min-height:16px"></div>';
- const bt=p.querySelector('button'),msg=p.lastChild;bt.onclick=()=>{bt.disabled=true;bt.textContent='Conectando...';msg.textContent='';s.map='vila';s.px=CX+Math.round(Math.random()*160-80);s.py=CY+80;moedas=[];fx=[];ir=alvo=null;auto=false;dx=dy=0;build();
+ p.innerHTML='<img src="./assets/mundo/logo.png" style="width:min(240px,45%)"><div style="color:#f0b942;letter-spacing:3px;font-size:12px">ESCOLHA O SERVIDOR</div><div id="mw_s1card" style="width:260px;padding:12px;cursor:pointer;border:2px solid #555;border-radius:12px;background:#140e08f2;font-size:18px"><b>Servidor 1</b> <span id="mw_marca" style="font-size:12px">(toque para escolher)</span><div style="font-size:11px;color:#8bd48b">● Vila Aurora</div></div><button style="position:static;width:260px;padding:13px;border-radius:10px;border:2px solid #ffe2a0;background:linear-gradient(#e08a2a,#8a3a0a);font:900 15px Georgia;color:#fff">CONECTAR AO SERVIDOR</button><div style="font-size:12px;color:#ff8a8a;min-height:16px"></div>';
+ const bt=p.querySelector('button'),msg=p.lastChild,card=p.querySelector('#mw_s1card');bt.disabled=true;bt.style.opacity=.5;
+ card.onclick=()=>{card.style.borderColor='#ffd54f';p.querySelector('#mw_marca').textContent='✓';bt.disabled=false;bt.style.opacity=1};bt.onclick=()=>{bt.disabled=true;bt.textContent='Conectando...';msg.textContent='';s.map='vila';s.px=CX+Math.round(Math.random()*160-80);s.py=CY+80;moedas=[];fx=[];ir=alvo=null;auto=false;dx=dy=0;build();
   ligar(()=>{ligado=true;p.style.display='none'},()=>{bt.disabled=false;bt.textContent='TENTAR DE NOVO';msg.textContent='Não foi possível conectar. Confira a internet.'})}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saiuEm=Date.now();else if(saiuEm&&Date.now()-saiuEm>60000)portal()});
 function loop(t){
@@ -306,7 +307,9 @@ root.addEventListener('pointerup',()=>{if(!document.fullscreenElement&&matchMedi
 const gira=()=>{$('gira').style.display=innerHeight>innerWidth?'flex':'none'};addEventListener('resize',gira);gira();
 $('gira').onclick=async()=>{await tela();setTimeout(gira,500)};
 let visual='';
-const cobre=()=>{const v=document.querySelector('.modal.show:not(#modePicker),#quickSkinWingModal.show')?'hidden':'';if(root.style.visibility!=v){root.style.visibility=v;if(v){ir=alvo=null;auto=false;dx=dy=0}}};
+const aparece=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>40&&r.height>40&&c.display!='none'&&c.visibility!='hidden'&&+c.opacity>.05};
+const cobre=()=>{const v=[...document.querySelectorAll('.modal.show:not(#modePicker),#quickSkinWingModal.show')].some(aparece)?'hidden':'';if(root.style.visibility!=v){root.style.visibility=v;if(v){ir=alvo=null;auto=false;dx=dy=0}}};
+setInterval(()=>{if(ativo)cobre()},400);
 new MutationObserver(cobre).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 setInterval(()=>{if(!ativo)return;const v=api&&api.getSave&&api.getSave();if(!v)return;const k=JSON.stringify([v.equippedSkin,v.equippedWing,v.gender,v.equipment,v.equippedMount,v.level]);if(visual&&k!=visual){criarHeroi();stats()}visual=k;
  const ev=atalhos.querySelector('[data-i=online] span'),vivo=window.eventSchedule&&window.eventSchedule.getStatus().state==='live';ev.textContent=vivo?'AO VIVO':'1x1 Online';ev.style.color=vivo?'#ff6b6b':''},1000);
@@ -384,3 +387,12 @@ setInterval(function(){
     }
   } catch(_) {}
 }, 400);
+
+// DIAGNOSTICO: so aparece se o mapa falhar
+(function(){let erro='',ruim=0,box;
+addEventListener('error',e=>{erro=String(e.message)+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno});
+setInterval(()=>{const r=document.getElementById('mnRoot'),g=document.getElementById('game'),login=[...document.querySelectorAll('.modal.show:not(#modePicker)')].map(e=>e.id);
+ const sumiu=r&&(r.style.display=='none'||r.style.visibility=='hidden')&&!login.length;ruim=sumiu?ruim+1:0;
+ if(ruim<4){if(box){box.remove();box=null}return}
+ if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:8px;top:8px;right:8px;z-index:2147483647;background:#000;color:#0f0;font:12px monospace;padding:8px';document.body.appendChild(box)}
+ box.textContent='MAPA OCULTO display='+r.style.display+' vis='+r.style.visibility+' batalha='+(g&&g.classList.contains('in-battle'))+' erro='+(erro||'-')},1000)})();

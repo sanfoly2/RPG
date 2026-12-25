@@ -21,6 +21,10 @@ const DASH_CD = 20, DASH_DIST = 190, DASH_DUR = 0.22;
 const MAX_GEM_LEVEL = 10;
 const MAX_PLAYER_LEVEL = 80;
 const SAVE_VERSION = 'epicos_save_s1_';
+function limparCacheImagens(){
+  try { for(const k of Object.keys(localStorage)) if(String(localStorage.getItem(k)).startsWith('data:image')) localStorage.removeItem(k); } catch(e){}
+}
+limparCacheImagens();
 const ACCOUNTS_KEY = 'epicos_accounts_v18';
 (function wipeAllLocalAccountsOnce(){
   try {
@@ -3202,7 +3206,7 @@ function persist(){
     save.phase = state.phase;
   }
   save.updatedAt = Date.now();
-  if(window._saveGameTimer) clearTimeout(window._saveGameTimer); window._saveGameTimer = setTimeout(() => { window._saveGameTimer = null; try { localStorage.setItem(SAVE_VERSION + key, JSON.stringify(save)); } catch(e){ toast('Sem espaço pra salvar'); } }, 140);
+  if(window._saveGameTimer) clearTimeout(window._saveGameTimer); window._saveGameTimer = setTimeout(() => { window._saveGameTimer = null; try { localStorage.setItem(SAVE_VERSION + key, JSON.stringify(save)); } catch(e){ limparCacheImagens(); try { localStorage.setItem(SAVE_VERSION + key, JSON.stringify(save)); } catch(_){ toast('Sem espaço pra salvar'); } } }, 140);
   syncCloudSave(false);
 }
 
