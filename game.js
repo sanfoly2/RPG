@@ -6507,8 +6507,6 @@ function render(){
 function drawArenaCountdownOverlay(){
   const cw = canvas.width, ch = canvas.height;
   ctx2d.save();
-  ctx2d.fillStyle = 'rgba(2, 6, 23, 0.55)';
-  ctx2d.fillRect(0, 0, cw, ch);
   ctx2d.textAlign = 'center';
   ctx2d.textBaseline = 'middle';
   if(state.arenaGathering){
