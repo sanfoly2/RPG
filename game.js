@@ -4120,19 +4120,32 @@ function playerDeath(){
   document.getElementById('stun-vignette').classList.remove('show');
   persist();
   if(state.mode === 'duel'){
+    /* _epicosMorte: a arena continua na tela por 5s */
     if (archer3d.ready && archer3d.archer && typeof archer3d.archer.triggerDeath === 'function') archer3d.archer.triggerDeath();
-    state.gameOver = true;
+    state.playerDying = true;
+    state.transitioning = true;
     stopDuelTimers();
     stopDuel1v1RematchPoll();
-    showWave('💀 VOCÊ FOI DERROTADO!');
+    const aviso = document.createElement('div');
+    aviso.style.cssText = 'position:absolute;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;pointer-events:auto;background:radial-gradient(circle,rgba(127,29,29,0.15),rgba(60,0,0,0.75))';
+    aviso.innerHTML = '<div style="font-size:38px;font-weight:900;color:#fecaca;letter-spacing:3px;text-shadow:0 0 18px #ef4444;text-align:center">💀<br>VOCÊ MORREU</div>';
+    document.getElementById('game').appendChild(aviso);
+    aviso.animate([{opacity:0},{opacity:1}], {duration:900, fill:'forwards'});
+    aviso.firstChild.animate([{transform:'scale(2.2)'},{transform:'scale(1)'}], {duration:700, easing:'ease-out'});
     setTimeout(() => {
+      aviso.remove();
+      if(!state.playerDying || state.mode !== 'duel') return;
+      state.playerDying = false;
+      state.gameOver = true;
       state.gameStarted = false;
       Audio.stopMusic();
-      document.getElementById('goText').textContent = 'Você foi derrotado no Duelo 1v1! Volte para a sala de duelos para desafiar novamente.';
+      document.getElementById('goText').textContent = 'Você foi derrotado no Duelo 1v1!';
       const gBox = document.getElementById('goRematchBox');
       if(gBox){ gBox.style.display = 'none'; gBox.innerHTML = ''; gBox.dataset.invId = ''; }
+      const bt = document.querySelector('#gameOverModal .btn-primary');
+      if(bt) bt.textContent = '⚔️ Duelar de novo';
       document.getElementById('gameOverModal').classList.add('show');
-    }, 3000);
+    }, 5000);
     return;
   }
   state.playerDying = true;
@@ -4191,6 +4204,7 @@ function respawnInPhase(){
   toast('De volta à FASE ' + state.phase + '!', '#8bd48b');
 }
 function returnToLobbyFromDeath(){
+  { const bt = document.querySelector('#gameOverModal .btn-primary'); if(bt) bt.textContent = '🔄 Tentar de novo'; }
   if (archer3d.ready && archer3d.archer && typeof archer3d.archer.resetDeath === 'function') archer3d.archer.resetDeath();
   clearBattle3DScene();
   if(typeof leaveSanctuary === 'function') leaveSanctuary(); if(typeof stopDuelTimers==='function') stopDuelTimers(); if(typeof stopDuel1v1RematchPoll==='function') stopDuel1v1RematchPoll();

@@ -131,9 +131,9 @@
 
     e.botAtk -= dt; e.botSkill += dt;
     if (e.botAtk <= 0 && d < 520) {
-      e.botAtk = (p.atkCd || 0.5) * 0.8;
+      e.botAtk = Math.max(0.7, p.atkCd || 0.7);
       e.atkAnim = 0.28;
-      const skill = e.botSkill >= 4;
+      const skill = e.botSkill >= 6;
       if (skill) e.botSkill = 0;
       // mira onde eu vou estar
       const t = d / 650, a0 = Math.atan2(dy + (p.vy || 0) * t * 0.7, dx + (p.vx || 0) * t * 0.7);
