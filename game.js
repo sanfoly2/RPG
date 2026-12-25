@@ -14185,6 +14185,7 @@ window.EPICOS_WORLD_API = {
     if (c === 'mage') { a.setGender?.(g); a.applySkin?.({ ...getEffectiveSkin(c, sk, g), key: sk }); }
     else syncArcher3DAppearance(a, g, sk, save.equippedWing || null, c); },
   ouro: (n) => { save.gold += n; persist(); },
+  stats: () => calcPlayerStats(save.cls),
   createArcher: (typeof createArcher === 'function') ? createArcher : null,
   createArrow3DModel: (typeof createArrow3DModel === 'function') ? createArrow3DModel : null,
   createGreatSword3DModel: (typeof createGreatSword3DModel === 'function') ? createGreatSword3DModel : null,
