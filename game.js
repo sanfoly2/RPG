@@ -3080,9 +3080,12 @@ let _saveAccTimer = null; function saveAccounts(a){ if(_saveAccTimer) clearTimeo
 function normalizeItem(it){
   if(!it) return null;
   if(!it.sockets) it.sockets = { atk:0, def:0, hp:0, spd:0 };
-  if(it.fromShop && it.id && typeof SHOP_CATALOG !== 'undefined'){
-    const cat = SHOP_CATALOG.find(c => c.id === it.id);
-    if(cat) it.stats = Object.assign({}, cat.stats);
+  const kit = String(it.id || '').startsWith('starter_');
+  if((it.fromShop || it.dropped || kit) && it.slot){
+    const br = getBracketById(it.bracketId), t = TIER_STATS.red;
+    const st = slotStats({ dmg:t.dmg*br.mult, def:t.def*br.mult, mp:t.mp*br.mult, hp:t.hp*br.mult, atkSpd:t.atkSpd+br.idx*4 }, it.slot);
+    if(kit) for(const k in st) st[k] = Math.round(st[k] * 0.56);
+    it.stats = st;
   }
   return it;
 }
@@ -3100,6 +3103,7 @@ function normalizeSaveData(raw){
   if(s.cls === 'mage') s.gender = 'male';
   if(!Array.isArray(s.inventory)) s.inventory = [];
   s.inventory = s.inventory.map(normalizeItem).filter(Boolean);
+  if(s.equipment) for(const k in s.equipment) if(s.equipment[k]) normalizeItem(s.equipment[k]);
   if(!Array.isArray(s.ownedSkins)) s.ownedSkins = ['default'];
   if(!Array.isArray(s.ownedMounts)) s.ownedMounts = [];
   if(s.equippedMount === undefined) s.equippedMount = null;
@@ -3323,9 +3327,84 @@ function getEnhanceGoldCost(item, fromLvl){
   return Math.max(5, Math.round((5 + enh * 4 + Math.pow(enh, 1.58) * 1.15) * mult));
 }
 
+function getItemMaxEnhance(item){
+  const base = getItemBaseLevel(item);
+  const lv = (item && item.itemLevel) || (base >= 20 ? base + 10 : 20);
+  return Math.min(MAX_ENHANCE_LEVEL, lv);
+}
+
+/* === ESTRELAS: consome copias iguais === */
+const STAR_COST = [1,2,3,5,8];
+const STAR_BONUS = 0.08;
+function starKey(it){ return it.slot + '|' + (it.bracketId || 'b1') + '|' + (it.tier || 'white'); }
+function starCopies(main){
+  return (save.inventory || []).filter(i => i !== main && starKey(i) === starKey(main) && !i.stars && !i.enhance
+    && !ATTR_GEM_ORDER.some(t => i.sockets && i.sockets[t] > 0));
+}
+function addStar(main){
+  const cur = main.stars || 0;
+  if(cur >= STAR_COST.length) return;
+  const need = STAR_COST[cur], copies = starCopies(main);
+  if(copies.length < need){ toast('Faltam ' + (need - copies.length) + ' cópia(s)', '#ff6b6b'); return; }
+  const used = copies.slice(0, need);
+  main.itemLevel = Math.max(getItemMaxEnhance(main), ...used.map(getItemMaxEnhance));
+  save.inventory = save.inventory.filter(i => !used.includes(i));
+  main.stars = cur + 1;
+  if(state.player) recalcPlayerStats();
+  persist(); Audio.sfx.forge(); updateHUD(); renderForge();
+  toast('⭐ ' + getItemDisplayName(main), '#ffd740');
+}
+function renderForgeStars(){
+  const list = document.getElementById('forgeStarList');
+  if(!list) return;
+  const mains = new Map();
+  for(const sl of ALL_SLOTS){ const it = save.equipment[sl]; if(it) mains.set(starKey(it), it); }
+  const equipped = new Set(mains.keys());
+  for(const it of save.inventory){
+    const k = starKey(it), m = mains.get(k);
+    if(!m || (!equipped.has(k) && (it.stars || 0) > (m.stars || 0))) mains.set(k, it);
+  }
+  list.innerHTML = mains.size ? '' : '<div style="text-align:center;color:#888;padding:24px">Derrote monstros para dropar equipamentos.</div>';
+  for(const it of mains.values()){
+    const st = it.stars || 0, max = st >= STAR_COST.length;
+    const have = starCopies(it).length, need = max ? 0 : STAR_COST[st];
+    const card = document.createElement('div');
+    card.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid rgba(245,158,11,.45);border-radius:11px;background:rgba(15,23,42,.88)';
+    card.innerHTML = `<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:#ffd740">${SLOT_INFO[it.slot].name} • ${getItemDisplayName(it)}</div>
+      <div style="font-size:15px;color:#ffd740">${'★'.repeat(st)}${'☆'.repeat(5 - st)}</div>
+      <div style="font-size:10.5px;color:#cbd5e1">${statsToStr(getItemTotalStats(it))}</div></div>
+      <button type="button" class="fuse-btn" ${max || have < need ? 'disabled' : ''}>${max ? 'MAX' : 'Forjar ' + have + '/' + need}</button>`;
+    card.querySelector('button').onclick = () => addStar(it);
+    list.appendChild(card);
+  }
+}
+
+/* === DROP DE EQUIPAMENTO (so dos monstros) === */
+const EQUIP_DROP = { common:0.02, strong:0.10, boss:0.40 };
+function dropEquip(e){
+  if(e.isDuelRival || ['duel','brawl','arena'].includes(state.mode)) return;
+  const kind = (e.isBoss || e.isTowerBoss || e.type === 'boss') ? 'boss' : (['orc','demon','puller'].includes(e.type) ? 'strong' : 'common');
+  if(Math.random() >= EQUIP_DROP[kind]) return;
+  const slot = ALL_SLOTS[Math.floor(Math.random() * ALL_SLOTS.length)];
+  const bId = getBracketForLevel(save.level || 1).id;
+  const tpl = SHOP_CATALOG.find(i => i.bracketId === bId && i.slot === slot);
+  if(!tpl) return;
+  const item = {
+    id: 'drop_' + slot + '_' + Date.now() + '_' + Math.floor(Math.random()*1e6),
+    name: tpl.name, slot, tier: tpl.tier, bracketId: tpl.bracketId, bracketIdx: tpl.bracketIdx,
+    bracketLabel: tpl.bracketLabel, bracketName: tpl.bracketName,
+    itemLevel: Math.max(1, save.level || 1), stars: 0,
+    price: { white: 1 + tpl.bracketIdx, green:0, yellow:0, red:0 },
+    stats: Object.assign({}, tpl.stats), sockets: {atk:0, def:0, hp:0, spd:0}, dropped: true
+  };
+  save.inventory.push(item);
+  floatText(e.x, e.y - 100, '🎁 ' + SLOT_INFO[slot].name, '#ffd740');
+  toast('Dropou: ' + getItemDisplayName(item), '#ffd740');
+}
+
 function getEnhanceTotalCost(item, count){
   const start = Math.max(0, item && item.enhance ? item.enhance : 0);
-  const end = Math.min(MAX_ENHANCE_LEVEL, start + count);
+  const end = Math.min(getItemMaxEnhance(item), start + count);
   let total = 0;
   for(let i = start; i < end; i++) total += getEnhanceGoldCost(item, i);
   return { total, steps: end - start, target: end };
@@ -3389,8 +3468,8 @@ function enhanceEquipItem(itemRef, count){
   try {
     if(!itemRef || typeof save === 'undefined') return;
     const cur = Math.max(0, itemRef.enhance || 0);
-    if(cur >= MAX_ENHANCE_LEVEL){
-      toast('Máximo (+100)!', '#ffd54f');
+    if(cur >= getItemMaxEnhance(itemRef)){
+      toast('Máximo (+' + getItemMaxEnhance(itemRef) + ')!', '#ffd54f');
       return;
     }
     const { total, steps, target } = getEnhanceTotalCost(itemRef, count || 1);
@@ -3460,7 +3539,7 @@ function renderForgeEnhance(flashItem){
   listEl.innerHTML = entries.map(e => {
     const it = e.item;
     const enh = Math.max(0, it.enhance || 0);
-    const isMax = enh >= MAX_ENHANCE_LEVEL;
+    const isMax = enh >= getItemMaxEnhance(it);
     const isFlash = flashItem && flashItem === it;
     const nm = getItemDisplayName(it);
     const pic = (typeof equipSprite === 'function')
@@ -3518,7 +3597,7 @@ function renderForgeEnhance(flashItem){
 function getItemTotalStats(item){
   const res = { dmg:0, def:0, mp:0, hp:0, atkSpd:0 };
   if(!item) return res;
-  for(const k in res) res[k] = (item.stats && item.stats[k]) ? item.stats[k] : 0;
+  for(const k in res) res[k] = Math.round(((item.stats && item.stats[k]) || 0) * (1 + STAR_BONUS * (item.stars || 0)));
   if(item.sockets){
     for(const t of ATTR_GEM_ORDER){
       const lvl = item.sockets[t] || 0;
@@ -3545,6 +3624,9 @@ function calcPlayerPower(){
 }
 
 function getItemDisplayName(item){
+  return getItemBaseName(item) + (item && item.stars ? ' ' + '★'.repeat(item.stars) : '');
+}
+function getItemBaseName(item){
   if(!item) return '';
   const bTag = item.bracketLabel ? ` (${item.bracketLabel})` : '';
   if(item.slot === 'weapon'){
@@ -3580,18 +3662,31 @@ function buildTierClassEquipSVG(slot, cls, bId, size){
   const _imgPath = (_safeS === "weapon" && _safeC !== "archer") ? ("assets/equip/" + _safeB + "_" + _safeC + "_weapon.webp") : ("assets/equip/" + _safeB + "_" + _safeS + ".webp");
   return "<img src=\"" + _imgPath + "\" alt=\"\" decoding=\"async\" style=\"width:" + _imgSz + "px;height:" + _imgSz + "px;object-fit:contain;display:block;\">";
 }
+const SLOT_SHARE = {
+  weapon:   { dmg:.60, atkSpd:.40 },
+  armor:    { def:.60, hp:.10 },
+  helmet:   { def:.40, hp:.25 },
+  necklace: { hp:.40, mp:.50 },
+  ornament: { dmg:.30, mp:.25, atkSpd:.20 },
+  ring:     { hp:.25, dmg:.10, mp:.25, atkSpd:.40 },
+};
+function slotStats(total, slot){
+  const out = {};
+  for(const k in total) out[k] = Math.round(total[k] * 6 * ((SLOT_SHARE[slot] || {})[k] || 0));
+  return out;
+}
 function makeShopItem(bracket, tier, slot){
   const _vis0 = getBracketVisual(bracket && bracket.id);
   const tierData = { ...TIERS.red, name: _vis0.colorName, color: _vis0.color, colorLight: _vis0.colorLight, colorDark: _vis0.colorDark, badge: _vis0.badge };
   const baseStats = TIER_STATS.red;
   const _bVis = getBracketVisual(bracket && bracket.id);
-  const stats = {
+  const stats = slotStats({
     dmg: Math.round(baseStats.dmg * bracket.mult),
     def: Math.round(baseStats.def * bracket.mult),
     mp: Math.round(baseStats.mp * bracket.mult),
     hp: Math.round(baseStats.hp * bracket.mult),
     atkSpd: Math.round(baseStats.atkSpd + bracket.idx * 4)
-  };
+  }, slot);
   const baseP = GEM_COSTS[tier][slot];
   const yellowMult = bracket.idx >= 4 ? bracket.costMult * (1 + (bracket.idx - 3) * 0.65) : bracket.costMult;
   let redCost = 0;
@@ -4006,6 +4101,8 @@ function killEntity(e, killer){
   const stoneStr = gemSummary(gems);
   if(stoneStr) floatText(e.x, e.y - 50, '🪨 ' + stoneStr, '#fff');
   if(gems.red > 0) toast(stoneDiamond('red',14) + ' Pedra Vermelha Rara!', '#ff4444');
+
+  dropEquip(e);
 
   const attrDrops = rollAttrGemDrop(e.type);
   if(attrDrops.length > 0){
@@ -5183,7 +5280,7 @@ function returnToLobby(){
   document.getElementById('game').classList.remove('in-battle');
   showModePicker();
 }
-function openShopFromLobby(tab){ try{ renderShop(); renderSkins(); renderDiamondSkins(); if(tab) switchShopTab(tab); else switchShopTab('equip'); }catch(e){ console.error(e); } openModal('shopModal'); }
+function openShopFromLobby(tab){ try{ renderShop(); renderSkins(); renderDiamondSkins(); switchShopTab(tab && tab !== 'equip' ? tab : 'diamond'); }catch(e){ console.error(e); } openModal('shopModal'); }
 function openEquipFromLobby(){ try{ renderEquip(); }catch(e){ console.error(e); } openModal('equipModal'); }
 function openForgeFromLobby(){ try{ renderForge(); }catch(e){ console.error(e); } openModal('forgeModal'); }
 function openCheckinFromLobby(){ try{ renderCheckin(); }catch(e){ console.error(e); } openModal('checkinModal'); }
@@ -7888,15 +7985,15 @@ function startLobbyHeroAnim(){
     } else {
       let drewSnap = false;
       try {
-        window._heroSnapImgCache = window._heroSnapImgCache || {};
-        let im = window._heroSnapImgCache[heroSnapSig];
-        if (!im) {
-          const cachedSnap = localStorage.getItem('epicos_hero_snap_v2_' + heroSnapSig);
-          if (cachedSnap) { im = new Image(); im.src = cachedSnap; window._heroSnapImgCache[heroSnapSig] = im; }
-        }
-        if (im && im.complete && im.naturalWidth > 0) {
-          c2.drawImage(im, cx - 139 * FOLGA_ASA, cy - 278 * 0.02 - 139 * FOLGA_ASA, 278 * FOLGA_ASA, 278 * FOLGA_ASA);
-          drewSnap = true;
+        if (typeof archerPreview3d !== 'undefined' && archerPreview3d) {
+          if (typeof archerPreview3d.update === 'function') archerPreview3d.update(0.016);
+          if (archerPreview3d.mixer && typeof archerPreview3d.mixer.update === 'function') {
+            archerPreview3d.mixer.update(0.016);
+          }
+          if (archerPreview3d.canvas && archerPreview3d.canvas.width > 0 && archerPreview3d.canvas.height > 0) {
+            c2.drawImage(archerPreview3d.canvas, cx - 139 * FOLGA_ASA, cy - 278 * 0.02 - 139 * FOLGA_ASA, 278 * FOLGA_ASA, 278 * FOLGA_ASA);
+            drewSnap = true;
+          }
         }
       } catch (e) {}
       if (!drewSnap) {
@@ -9097,6 +9194,7 @@ function unequipMount(){
   toast('Você desmontou', '#ffd54f');
 }
 function renderShop(){
+  if(!document.getElementById('tab-equip')?.dataset.on) return;
   try {
     if (typeof shopTier !== 'undefined') shopTier = 'red';
     if (typeof selectedTier !== 'undefined') selectedTier = 'red';
@@ -9763,6 +9861,7 @@ function removeGemFromItem(refType, refKey, gemType){
   updateHUD();
 }
 function renderForge(){
+  renderForgeStars();
   if(typeof renderForgeEnhance === 'function') renderForgeEnhance();
   setTimeout(() => {
     const forge = document.getElementById('forgeModal');
@@ -9858,7 +9957,7 @@ function renderForge(){
     });
 
     if(allItems.length === 0){
-      sockList.innerHTML = '<div style="text-align:center;color:#888;padding:24px">Compre equipamentos na Loja para poder encaixar gemas!</div>';
+      sockList.innerHTML = '<div style="text-align:center;color:#888;padding:24px">Derrote monstros para dropar equipamentos.</div>';
       return;
     }
 
