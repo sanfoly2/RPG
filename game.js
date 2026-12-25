@@ -11999,7 +11999,7 @@ async function openArenaRoom(){
     }
   } catch(e){}
   if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
-  arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
+  arenaRoomPollTimer = setInterval(pollArenaRoomState, 800);
 }
 
 async function pollArenaRoomState(){
@@ -12165,7 +12165,7 @@ async function startArena3v3Matchmaking(silent){
         } else {
             renderArenaRoomUI();
             if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
-            arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
+            arenaRoomPollTimer = setInterval(pollArenaRoomState, 800);
             toast(`🔍 Na fila (${arenaQueueCount}/6 jogadores)...`, '#7ce8ff');
         }
     } catch(e){
@@ -12185,6 +12185,8 @@ async function startArena3v3Matchmaking(silent){
 }
 
 function launchArena3v3Match(matchData, silent){
+  if(matchData.matchId && window._arenaLaunch === matchData.matchId && Date.now() - window._arenaLaunchAt < 5000) return;
+  window._arenaLaunch = matchData.matchId; window._arenaLaunchAt = Date.now();
   try{ window.EpicosQueue && window.EpicosQueue.leave(); }catch(e){}
   if(arenaRoomPollTimer){ clearInterval(arenaRoomPollTimer); arenaRoomPollTimer = null; }
   const me = getMyOnlineProfile();
@@ -13781,7 +13783,7 @@ async function inviteFriendToMode(friendId, mode){
       openModal('arenaRoomModal');
       if(typeof renderArenaRoomUI === 'function') renderArenaRoomUI();
       if(!arenaRoomPollTimer && typeof pollArenaRoomState === 'function'){
-        arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
+        arenaRoomPollTimer = setInterval(pollArenaRoomState, 800);
       }
     }
   } catch(e){ toast('Erro ao enviar convite.', '#ff6b6b'); }
@@ -15164,7 +15166,7 @@ function arenaGateStart(md){
     if(a.goAt){ if(Date.now() - a.goAt > 5000) a.end(); return; }
     const n = humans.filter(id => a.ok.has(id)).length;
     btn.textContent = (a.mine ? 'PRONTO ✔ ' : 'PRONTO ') + n + '/' + humans.length;
-    if(n === humans.length || Date.now() - a.t0 > 20000){
+    if(n === humans.length || Date.now() - a.t0 > 40000){
       a.goAt = Date.now(); state.arenaGathering = false; state.arenaCountdown = 3; box.remove();
     }
   }, 200);
