@@ -20,7 +20,7 @@ const MAP_SIZE = 4000;
 const DASH_CD = 20, DASH_DIST = 190, DASH_DUR = 0.22;
 const MAX_GEM_LEVEL = 10;
 const MAX_PLAYER_LEVEL = 80;
-const SAVE_VERSION = 'epicos_save_v20_';
+const SAVE_VERSION = 'epicos_save_s1_';
 const ACCOUNTS_KEY = 'epicos_accounts_v18';
 (function wipeAllLocalAccountsOnce(){
   try {
@@ -3021,7 +3021,7 @@ function equipSprite(slot, tier, clsOverride, bracketIdx){
 
 /* AUTH + SAVE */
 const DEFAULT_SAVE = {
-  playerName:'', charName:'', fbId:'', playerId:'', cls: null, gender:'female', level:1, xp:0, gold:0, diamonds:0, phase:1,
+  season:1, playerName:'', charName:'', fbId:'', playerId:'', cls: null, gender:'female', level:1, xp:0, gold:0, diamonds:0, phase:1,
   equipment:{weapon:null,armor:null,ornament:null,helmet:null,necklace:null,ring:null},
   inventory:[], ownedSkins:['default'], equippedSkin:'default',
   ownedMounts:[], equippedMount:null,
@@ -3284,7 +3284,7 @@ const TIER_STATS = {
   white:  { dmg:5,   def:2,   mp:6,   hp:15,   atkSpd:3 },
   yellow: { dmg:11,  def:4,   mp:13,  hp:34,   atkSpd:5 },
   purple: { dmg:23,  def:9,   mp:27,  hp:72,   atkSpd:10 },
-  red:    { dmg:48,  def:19,  mp:56,  hp:150,  atkSpd:18 },
+  red:    { dmg:8,   def:4,   mp:12,  hp:60,   atkSpd:3 },
   green:  { dmg:8,   def:3,   mp:9,   hp:24,   atkSpd:4 },
   orange: { dmg:85,  def:34,  mp:96,  hp:260,  atkSpd:24 },
 };
@@ -3301,8 +3301,8 @@ const ATTR_GEM_ORDER = ['atk','def','hp','spd'];
 function getAttrGemBonus(type, level){
   if(!level || level <= 0) return 0;
   const lvl = Math.min(MAX_GEM_LEVEL, level);
-  const base = { atk: 18, def: 8, hp: 75, spd: 8 }[type] || 10;
-  return Math.round(base * Math.pow(2.15, lvl - 1));
+  const base = { atk: 4, def: 3, hp: 30, spd: 2 }[type] || 10;
+  return Math.round(base * Math.pow(1.6, lvl - 1));
 }
 
 /* === FERREIRO: EVOLUIR EQUIPAMENTOS (+1 A +100 COM OURO) === */
@@ -3386,20 +3386,22 @@ function dropEquip(e){
   const kind = (e.isBoss || e.isTowerBoss || e.type === 'boss') ? 'boss' : (['orc','demon','puller'].includes(e.type) ? 'strong' : 'common');
   if(Math.random() >= EQUIP_DROP[kind]) return;
   const slot = ALL_SLOTS[Math.floor(Math.random() * ALL_SLOTS.length)];
-  const bId = getBracketForLevel(save.level || 1).id;
+  const lvl = e.lvl || save.level || 1;
+  const bId = getBracketForLevel(lvl).id;
   const tpl = SHOP_CATALOG.find(i => i.bracketId === bId && i.slot === slot);
   if(!tpl) return;
   const item = {
     id: 'drop_' + slot + '_' + Date.now() + '_' + Math.floor(Math.random()*1e6),
     name: tpl.name, slot, tier: tpl.tier, bracketId: tpl.bracketId, bracketIdx: tpl.bracketIdx,
     bracketLabel: tpl.bracketLabel, bracketName: tpl.bracketName,
-    itemLevel: Math.max(1, save.level || 1), stars: 0,
+    itemLevel: Math.max(1, lvl), stars: 0,
     price: { white: 1 + tpl.bracketIdx, green:0, yellow:0, red:0 },
     stats: Object.assign({}, tpl.stats), sockets: {atk:0, def:0, hp:0, spd:0}, dropped: true
   };
   save.inventory.push(item);
   floatText(e.x, e.y - 100, '🎁 ' + SLOT_INFO[slot].name, '#ffd740');
   toast('Dropou: ' + getItemDisplayName(item), '#ffd740');
+  return getItemDisplayName(item);
 }
 
 function getEnhanceTotalCost(item, count){
@@ -10033,13 +10035,13 @@ function grantStarterKit6(){
 
 
 const CHECKIN_REWARDS = [
-  { day:1, desc:`🎒 Kit Iniciante (6 Equips)\n${coinIconSVG(13)} 150 Ouro • ${stoneDiamond('white',13)} 20 Pedras`, give:()=>{ grantStarterKit6(); save.gold += 150; save.gems.white += 20; } },
-  { day:2, desc:`${coinIconSVG(13)} 300 Ouro\n${stoneDiamond('white',13)} 40 Pedras Brancas`, give:()=>{ save.gold += 300; save.gems.white += 40; } },
-  { day:3, desc:`${stoneDiamond('green',13)} 20 Pedras Verdes\n${diaIconSVG(13)} 150 Diamantes`, give:()=>{ save.gems.green += 20; save.diamonds += 150; } },
-  { day:4, desc:`${coinIconSVG(13)} 600 Ouro\n${attrGemSVG('atk',13)} 10 Gemas Ataque Nv.1`, give:()=>{ save.gold += 600; addAttrGem('atk', 1, 10); } },
-  { day:5, desc:`${stoneDiamond('yellow',13)} 20 Pedras Amarelas\n${diaIconSVG(13)} 300 Diamantes`, give:()=>{ save.gems.yellow += 20; save.diamonds += 300; } },
-  { day:6, desc:`${attrGemSVG('hp',13)} 10 Gemas Vida Nv.1\n${attrGemSVG('spd',13)} 10 Gemas Vel Nv.1\n${diaIconSVG(13)} 500 Diamantes`, give:()=>{ addAttrGem('hp', 1, 10); addAttrGem('spd', 1, 10); save.diamonds += 500; } },
-  { day:7, desc:`👑 GRANDE PRÊMIO DO 7º DIA!\n${diaIconSVG(13)} 1.500 Diamantes • ${stoneDiamond('red',13)} 100 Pedras Vermelhas\n✨ 10 Gemas Nv.2 Aleatórias • ${coinIconSVG(13)} 1.500 Ouro`, give:()=>{ save.diamonds += 1500; save.gems.red += 100; save.gold += 1500; const t = ATTR_GEM_ORDER[Math.floor(Math.random()*ATTR_GEM_ORDER.length)]; addAttrGem(t, 2, 10); toast('100 Pedras Vermelhas recebidas!', '#fbbf24'); } }
+  { day:1, desc:`200 Ouro • 10 Pedras Brancas`, give:()=>{ save.gold += 200; save.gems.white += 10; } },
+  { day:2, desc:`300 Ouro • 15 Pedras Brancas`, give:()=>{ save.gold += 300; save.gems.white += 15; } },
+  { day:3, desc:`10 Pedras Verdes • 30 Diamantes`, give:()=>{ save.gems.green += 10; save.diamonds += 30; } },
+  { day:4, desc:`500 Ouro • 2 Gemas Ataque Nv.1`, give:()=>{ save.gold += 500; addAttrGem('atk', 1, 2); } },
+  { day:5, desc:`8 Pedras Amarelas • 50 Diamantes`, give:()=>{ save.gems.yellow += 8; save.diamonds += 50; } },
+  { day:6, desc:`2 Gemas Vida • 2 Gemas Vel. • 70 Diamantes`, give:()=>{ addAttrGem('hp', 1, 2); addAttrGem('spd', 1, 2); save.diamonds += 70; } },
+  { day:7, desc:`👑 200 Diamantes • 5 Pedras Vermelhas`, give:()=>{ save.diamonds += 200; save.gems.red += 5; } },
 ];
 function getTodayStr(){
   const d = new Date();
@@ -10057,7 +10059,7 @@ function ensureClaimedStarterKit6(){
     if(!claimed) return;
     const inv = Array.isArray(save.inventory) ? save.inventory : [];
     const hasStarter = inv.some(it => it && String(it.id || '').startsWith('starter_'));
-    if(!hasStarter) grantStarterKit6();
+    /* sem kit: equipamento so dropa */
     save.starterKitCompensated_v1 = true;
     persist();
   } catch(e){}
@@ -14284,6 +14286,8 @@ window.EPICOS_WORLD_API = {
     if (c === 'mage') { a.setGender?.(g); a.applySkin?.({ ...getEffectiveSkin(c, sk, g), key: sk }); }
     else syncArcher3DAppearance(a, g, sk, save.equippedWing || null, c); },
   ouro: (n) => { save.gold += n; persist(); },
+drop: (boss, lvl) => { const n = dropEquip({ isBoss:boss, lvl, x:0, y:0 }); if(n) persist(); return n; },
+vestirDe: (a, p) => { if(p.c !== 'mage') syncArcher3DAppearance(a, p.g || 'female', p.sk || 'default', p.w || null, p.c); },
   stats: () => calcPlayerStats(save.cls),
   createArcher: (typeof createArcher === 'function') ? createArcher : null,
   createArrow3DModel: (typeof createArrow3DModel === 'function') ? createArrow3DModel : null,
