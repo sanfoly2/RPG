@@ -12281,8 +12281,19 @@ function launchArena3v3Match(matchData, silent){
     syncOnlineProfile();
     
     arenaGateStart(matchData);
+    preaquecerArena();
     
   });
+}
+
+// prepara os efeitos 3D enquanto espera o PRONTO, para não travar no meio da luta
+function preaquecerArena(){
+  let n = 0;
+  const t = setInterval(() => {
+    if(++n > 24 || !state.gameStarted || state.mode !== 'brawl') return clearInterval(t);
+    const r = archer3d.renderer, cam = archer3d.fpCamera || archer3d.camera;
+    if(r && r.compileAsync && archer3d.scene && cam) r.compileAsync(archer3d.scene, cam).catch(() => {});
+  }, 250);
 }
 
 let arenaReadyTimer = null;
