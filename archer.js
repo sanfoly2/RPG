@@ -1131,6 +1131,7 @@ export function createArcher(options = {}) {
   wingsGroup.add(leftWing, rightWing);
   wingsGroup.position.set(0, 1.25, -0.18);
   rigWrapper.add(wingsGroup);
+  ajusteAsaG(wingsGroup, () => charClass, () => _hellGlbGroup, () => _butterflyGlbGroup);
 
   // Auréola / Coroa / Halo Traseiro
   const haloGroup = new THREE.Group();
@@ -2406,7 +2407,6 @@ function applyWing(wingObj) {
       const wgPos = rigWrapper.worldToLocal(spPos.clone());
       mesh.worldToLocal(spPos);
       if (charClass === 'warrior') { wingsGroup.position.set(spPos.x - 0.11, spPos.y + 0.11, spPos.z - 0.04); wingsGroup.scale.setScalar(1.20); wingsGroup.rotation.set(0.06, 0.82, 0.10); } else { wingsGroup.position.set(wgPos.x, wgPos.y + 0.04, wgPos.z - 0.16); wingsGroup.scale.setScalar(1); wingsGroup.rotation.set(0, 0, 0); }
-      if (charClass === 'warrior') ajusteAsaG(wingsGroup, _hellGlbGroup, _butterflyGlbGroup);
       backHaloGroup.position.set(spPos.x, spPos.y + 0.06, spPos.z - 0.22);
       if (charClass !== 'warrior') {
         rigWrapper.updateWorldMatrix(true, false);
@@ -2529,28 +2529,42 @@ function applyWing(wingObj) {
   };
 }
 
-function ajusteAsaG(g, infernal, borboleta) {
-  if (infernal && infernal.visible) return;
-  const v = window.ASA_G && window.ASA_G[borboleta && borboleta.visible ? 'borboleta' : 'outras'];
-  if (v) { g.position.x += v.x; g.position.y += v.y; g.position.z += v.z; }
+function ajusteAsaG(g, classe, infernal, borboleta) {
+  const original = g.updateMatrixWorld;
+  g.updateMatrixWorld = function (force) {
+    const h = infernal();
+    if (classe() !== 'warrior' || (h && h.visible)) return original.call(this, force);
+    const b = borboleta();
+    const v = window.ASA_G && window.ASA_G[b && b.visible ? 'borboleta' : 'outras'];
+    if (!v) return original.call(this, force);
+    window.ASA_G_ATIVA = Date.now();
+    const p = this.position.clone(), q = this.quaternion.clone();
+    this.position.x += v.x; this.position.y += v.y; this.position.z += v.z;
+    this.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), v.giro * Math.PI / 180));
+    original.call(this, true);
+    this.position.copy(p); this.quaternion.copy(q);
+  };
 }
 (function painelAsa() {
-  try { window.ASA_G = JSON.parse(localStorage.getItem('asa_g')) || {}; } catch (e) { window.ASA_G = {}; }
-  for (const k of ['borboleta', 'outras']) window.ASA_G[k] = window.ASA_G[k] || { x: 0, y: 0, z: 0 };
+  try { window.ASA_G = JSON.parse(localStorage.getItem('asa_g2')) || {}; } catch (e) { window.ASA_G = {}; }
+  for (const k of ['borboleta', 'outras']) window.ASA_G[k] = window.ASA_G[k] || { giro: 0, x: 0, y: 0, z: 0 };
   if (!/[?&]asa=1/.test(location.search)) return;
   const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;right:6px;bottom:6px;width:220px;background:rgba(0,0,0,.85);color:#fff;font:12px sans-serif;padding:8px;border-radius:8px;z-index:99999';
-  box.innerHTML = '<select style="width:100%"><option>borboleta</option><option>outras</option></select>' +
-    [['y', 'Altura'], ['z', 'Frente/trás'], ['x', 'Lado']].map(([k, n]) => '<div>' + n + ': <b></b><input data-k="' + k + '" type="range" min="-0.8" max="0.8" step="0.02" style="width:100%"></div>').join('');
+  box.style.cssText = 'position:fixed;right:6px;bottom:6px;width:230px;background:rgba(0,0,0,.88);color:#fff;font:12px sans-serif;padding:8px;border-radius:8px;z-index:99999;touch-action:none';
+  box.innerHTML = '<div class="st"></div><select style="width:100%"><option>borboleta</option><option>outras</option></select>' +
+    [['giro', 'Giro', 180, 5], ['x', 'Lado', 0.8, 0.02], ['y', 'Altura', 0.8, 0.02], ['z', 'Frente/trás', 0.8, 0.02]]
+      .map(([k, n, m, s]) => '<div>' + n + ': <b></b><input data-k="' + k + '" type="range" min="-' + m + '" max="' + m + '" step="' + s + '" style="width:100%"></div>').join('');
   document.body.appendChild(box);
   const sel = box.querySelector('select');
   const mostrar = () => box.querySelectorAll('input').forEach(i => { i.value = window.ASA_G[sel.value][i.dataset.k]; i.previousElementSibling.textContent = i.value; });
   box.addEventListener('input', e => {
-    if (e.target.dataset.k) {
-      window.ASA_G[sel.value][e.target.dataset.k] = Number(e.target.value);
-      try { localStorage.setItem('asa_g', JSON.stringify(window.ASA_G)); } catch (err) {}
-    }
-    mostrar();
+    const k = e.target.dataset.k;
+    if (k) {
+      window.ASA_G[sel.value][k] = Number(e.target.value);
+      e.target.previousElementSibling.textContent = e.target.value;
+      try { localStorage.setItem('asa_g2', JSON.stringify(window.ASA_G)); } catch (err) {}
+    } else mostrar();
   });
+  setInterval(() => { box.querySelector('.st').textContent = Date.now() - (window.ASA_G_ATIVA || 0) < 1500 ? 'ASA CONECTADA' : 'sem asa conectada'; }, 700);
   mostrar();
 })();
