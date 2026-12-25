@@ -1,0 +1,161 @@
+=== ESCOLHA DO RIVAL ===
+    }, 2500);
+  } catch(e){}
+  toast('📢 Convite enviado no Chat Global com ID ' + currentArenaRoom.id + '!', '#7ce8ff');
+}
+
+async function leaveArenaRoom(){
+  if(arenaRoomPollTimer){ clearInterval(arenaRoomPollTimer); arenaRoomPollTimer = null; }
+  if(currentArenaRoom){
+    try {
+      await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/leave', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId: currentArenaRoom.id, playerId: getPlayerUniqueId() })
+      }, 2000);
+    } catch(e){}
+    currentArenaRoom = null;
+  }
+  closeModal('arenaRoomModal');
+}
+
+function spawnSingleBrawlHero(pick, team){
+  if(!pick) return;
+  const teamSide = team || 'red';
+  const baseX = teamSide === 'blue' ? -480 : 480;
+  const sx = baseX + rand(-140, 140);
+  const sy = rand(-340, 340);
+  const rCls = ['tank', 'archer'].includes(pick.cls) ? pick.cls : 'tank';
+  const rSkin = pick.equippedSkin || 'default';
+  // Poder real do jogador (sem igualar poder artificialmente)
+  const pwr = Math.max(1000, Number(pick.power) || 5000);
+  const rv = createEnemy('orc', sx, sy, Math.max(1, pick.level || 1));
+  rv.hp = Math.round(pwr * 3.8);
+  rv.maxHp = rv.hp;
+  rv.dmg = Math.round(Math.max(180, pwr * 0.22));
+  rv.speed = rCls === 'archer' ? 195 : 210;
+    rv.atkCd = 0.4;
+    rv.shootCd = 0.5;
+  rv.r = 23;
+  rv.ranged = (rCls === 'archer' || rCls === 'mage');
+  rv.isBrawlHero = true;
+  rv.team = teamSide;
+  rv.isAlly = (teamSide === 'blue');
+  rv.rivalCls = rCls;
+  rv.rivalSkin = rSkin;
+  rv.rivalGender = (rCls === 'archer' || rCls === 'tank') ? 'female' : 'male';
+  rv.playerId = pick.id;
+  rv.name = pick.name || 'Herói';
+  rv.color = teamSide === 'blue' ? '#38bdf8' : '#ef4444';
+  rv._spawnCfg = Object.assign({}, pick);
+  state.enemies.push(rv);
+}
+
+async function cancelArena3v3Search(){
+  if(!currentArenaRoom) return;
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/cancel', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roomId: currentArenaRoom.id })
+    }, 2500);
+    if(res && res.room) currentArenaRoom = res.room;
+    else currentArenaRoom.status = 'waiting';
+  } catch(e){
+=== RECARGAS ===
+id:'multishot', name:'Multi-Tiro', cd:4
+id:'trap', name:'Armadilha', cd:8
+id:'rain', name:'Chuva Flechas', cd:16
+id:'wshield', name:'Escudo Real', cd:9
+id:'wpull', name:'Atração', cd:8
+id:'wult', name:'Espada Celeste', cd:15
+id:'mfire', name:'Explosão Ígnea', cd:5
+id:'mnova', name:'Onda Arcana', cd:8
+id:'mmeteor', name:'Meteoro', cd:14
+=== HABILIDADES DA GUERREIRA ===
+4393:    case 'bash': {
+4394-      const dashDist = hasAim ? Math.round(90 + 150 * aimDistRatio) : (t ? Math.max(0, Math.min(240, dist(entity, t) - 40)) : 160);
+4395-      const rawNx = entity.x + Math.cos(ang) * dashDist, rawNy = entity.y + Math.sin(ang) * dashDist;
+4396-      const clampedB = clampToMap(rawNx, rawNy, entity.r || 20);
+4397-      const nx = clampedB.x, ny = clampedB.y;
+4398-      if(state.ghosts){
+4399-        for(let gi = 1; gi <= 3; gi++){
+4400-          const gf = gi / 4;
+4401-          state.ghosts.push({ x: entity.x + (nx - entity.x)*gf, y: entity.y + (ny - entity.y)*gf, facing: ang, walkAnim: entity.walkAnim, life: 0.24 - gi*0.04, maxLife: 0.24, cls: entity.cls, skinKey: save.equippedSkin });
+4402-        }
+4403-      }
+4404-      state.enemies.forEach(e => { if(!isHostileToPlayer(e)) return; if(pointToSegmentDist(e, entity.x, entity.y, nx, ny) < 55 + e.r){ dealDamage(e, entity.dmg * 2.2); e.stun = 0.9; } });
+4405-      state.fx.push({type:'dash', from:{x:entity.x, y:entity.y}, to:{x:nx, y:ny}, life:0.4, maxLife:0.4, color:'#ffd54f'});
+4406-      entity.x = nx; entity.y = ny; entity.buffs.shield = 3;
+4407-      state.fx.push({type:'slash', x:nx, y:ny, ang, life:0.45, maxLife:0.45, color:'#ffd54f', radius:75});
+4408-      state.fx.push({type:'ring', x:nx, y:ny, life:0.45, maxLife:0.45, radius:95, color:'#ffab40'});
+4409-      particle(entity.x, entity.y, '#ffe082', 28, 240, 0.65);
+--
+4413:    case 'taunt': {
+4414-      state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, entity) < 350) e.slow = 3; });
+4415-      state.fx.push({type:'tauntWave', x:entity.x, y:entity.y, life:0.75, maxLife:0.75, radius:350, color:'#ff5252'});
+4416-      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:1.05, maxLife:1.05, radius:240, color:'#ffd54f'});
+4417-      particle(entity.x, entity.y, '#ff5252', 36, 260, 0.7);
+4418-      break;
+4419-    }
+4420:    case 'quake': {
+4421-      state.fx.push({type:'quake', x:entity.x, y:entity.y, life:0.9, maxLife:0.9, radius:250, color:'#ff9800'});
+4422-      state.fx.push({type:'ring', x:entity.x, y:entity.y, life:1.15, maxLife:1.15, radius:250, color:'#ffd54f'});
+4423-      state.enemies.forEach(e => { if(isHostileToPlayer(e) && dist(e, entity) < 250){ dealDamage(e, entity.dmg * 3.5); e.stun = 1.5; } });
+4424-      entity.buffs.shield = 4;
+4425-      particle(entity.x, entity.y, '#ffb84d', 55, 340, 0.95);
+4426-      particle(entity.x, entity.y, '#ff5722', 25, 220, 0.75);
+4427-      state.camera.shake = 22;
+4428-      break;
+4429-    }
+4430-    case 'multishot': {
+4431-      if (use3D) triggerArcher3DAttack(ang, true);
+4432-      for(let i = -2; i <= 2; i++){
+4433-        const a = ang + i * 0.15;
+4434-        const mPr = {x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a, invisible: use3D};
+4435-        if (use3D) attach3DArrowToProjectile(mPr, true);
+4436-        state.projectiles.push(mPr);
+--
+4478:    case 'wshield': {
+4479-      entity.buffs.warriorShield = 3;
+4480-      entity.buffs.shield = 3;
+4481-      entity.slow = 0;
+4482-      entity.stun = 0;
+4483-      floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
+4484-      spawnSkillVFX3D('wshield', entity.x, entity.y, 0, 3.0, 0.95, entity);
+4485-      
+4486-        break;
+4487-    }
+4488:    case 'wpull': {
+4489-        const pullDist = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(220, dist(entity, t)) : 140);
+4490-        const cx = t ? t.x : entity.x + Math.cos(ang) * pullDist;
+4491-        const cy = t ? t.y : entity.y + Math.sin(ang) * pullDist;
+4492-        const ringCenter = clampToMap(cx, cy, 24);
+4493-        const rx = ringCenter.x, ry = ringCenter.y;
+4494-        spawnSkillVFX3D('wpull', rx, ry, ang, 3.0, 1.9);
+4495-        state.fx.push({type:'ring', x:rx, y:ry, r:195, life:3.0, maxLife:3.0, color:'#38bdf8'});
+4496-        floatText(rx, ry - 34, 'LENTIDAO', '#38bdf8');
+4497-        const slowed = new Set();
+4498-        const applySlow = function(en) {
+4499-          if (typeof en._baseSpeed === 'number') {} else { en._baseSpeed = en.speed; }
+4500-          en.speed = en._baseSpeed * 0.45;
+4501-          en._slowUntil = performance.now() + 3000;
+4502-          slowed.add(en);
+4503-        };
+4504-        let ticks = 0;
+--
+4538:      case 'wult': {
+4539-        const dWU=hasAim?(60+220*aimDistRatio):200;if(use3D)spawn3DWUltSwordVFX(t?t.x:entity.x+Math.cos(ang)*dWU,t?t.y:entity.y+Math.sin(ang)*dWU);
+4540-      const dUlt = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(240, dist(entity, t)) : 130);
+4541-      const tx = t ? t.x : entity.x + Math.cos(ang) * dUlt;
+4542-      const ty = t ? t.y : entity.y + Math.sin(ang) * dUlt;
+4543-      if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
+4544-      state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg * 10.88 /* wultBoost */, radius:195, hit:false, owner:entity});
+4545-      
+4546-      break;
+4547-    }
+4548-    case 'mfire': {
+4549-      if (use3D) triggerArcher3DAttack(ang, true);
+4550-      for(let i = -2; i <= 2; i++){
+4551-        const a = ang + i * 0.15;
+4552-        const mPr = {x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a, invisible: use3D};
+4553-        if (use3D) attach3DArrowToProjectile(mPr, true);
+4554-        state.projectiles.push(mPr);

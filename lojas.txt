@@ -1,0 +1,185 @@
+.:
+'; s=open(p,encoding='utf-8').read()
+SkillVFX.js
+archer.js
+archerMobileController.js
+arenaBots.js
+assets
+barras.txt
+campaignRank.js
+classes.txt
+duelReady.js
+dungeonBoss.js
+eventSchedule.js
+fim.txt
+fix_barras.py
+flecha.txt
+flecha2.txt
+functions
+game.js
+gameKeyboard.js
+gameUiFix.js
+guerreira.txt
+ia.txt
+icon-192.png
+icon-512.png
+index.html
+lagProbe.js
+lojas.txt
+manifest.json
+matchmaking.js
+mobile-app
+modasWings3D.js
+modules
+onlineSync.js
+package.json
+par.txt
+patch_cloudflare.py
+patch_lobby.py
+patch_masmorra.py
+patch_pronto.py
+publicar_worker.py
+readme.md
+sala.txt
+sanctuary_preview.html
+scripts
+server.js
+skins
+src
+style.css
+sw.js
+towerColiseu3D.js
+trecho.txt
+umxum.txt
+worker-online
+
+./assets:
+arqueira
+cenarios
+equip
+guerreira
+intro
+mobs e chefes
+modas
+skills
+ui
+weapons
+
+./assets/arqueira:
+erika_archer.glb
+flecha_realista.glb
+
+./assets/cenarios:
+armadilha_giratoria.glb
+boss_coliseu.glb
+cenario_principal_jogo.glb
+cenario_realista_arvores.glb
+coliseu_arena.glb
+
+./assets/equip:
+b1_armor.webp
+--- MODELOS ---
+game.js:2:import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+game.js:277:      requestCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb');
+game.js:278:      requestCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb');
+game.js:881:const _campaignGltfLoader = new GLTFLoader();
+game.js:929:    return `${base}/${e.bossSpec.slug}.glb`;
+game.js:932:    return `${base}/mob_atirador_arcano.glb`;
+game.js:934:  return `${base}/mob_guerreiro_sombrio.glb`;
+game.js:1194:        if (fx.url && fx.url.indexOf('spell_glyph.glb') !== -1) {
+game.js:1293:  if (typeof window.updateTowerColiseu3D === 'function') window.updateTowerColiseu3D(archer3d, shakeX, shakeY, typeof dt === 'number' ? dt : 0.016, { THREE, GLTFLoader
+game.js:2376:    idleGlb:'./assets/Montarias/cavalo_idle.glb',
+game.js:2377:    runGlb:'./assets/Montarias/cavalo_run.glb'
+game.js:2426:  glbUrl: './assets/modas/wing_extra_1.glb',
+game.js:2442:  glbUrl: './assets/modas/wing_extra_2.glb',
+game.js:2458:  glbUrl: './assets/modas/wing_extra_3.glb',
+game.js:2474:  glbUrl: './assets/modas/wing_extra_4.glb',
+game.js:2490:  glbUrl: './assets/modas/wing_extra_5.glb',
+game.js:7065:        preloadCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb');
+game.js:7066:        preloadCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb');
+game.js:7504:      './assets/cenarios/cenario_principal_jogo.glb',
+game.js:7505:      './cenarios/cenario_principal_jogo.glb',
+game.js:7506:      './assets/cenario_principal_jogo.glb'
+index.html:351:    "./assets/modas/wing_extra_1.glb",
+index.html:352:    "./assets/modas/wing_extra_2.glb",
+index.html:353:    "./assets/modas/wing_extra_3.glb",
+index.html:354:    "./assets/modas/wing_extra_4.glb",
+index.html:355:    "./assets/modas/wing_extra_5.glb"
+--- FUNCOES ---
+212:function initArcher3D() {
+288:function syncArcher3DRendererSize() {
+305:function shouldUseArcher3D(p) {
+1078:function triggerWarriorNewVFX(skill, x2d, y2d, ang = 0, ent = null) {
+1789:function triggerArcher3DAttack(ang, isMulti) {
+1810:function syncArcher3DMeshPos(p, shakeX = 0, shakeY = 0) {
+1821:function spawn3DFallingSwordVFX(x2d, y2d) {
+1855:function syncArcher3DAppearance(inst, gender, skinKey, wingKey, clsOverride) {
+1884:function initArcherPreview3D() {
+1927:function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
+1978:function updateArcher3D(dt) {
+2257:function renderArcher3D(shakeX = 0, shakeY = 0) {
+2356:function calcSkinPower(s){
+2737:function getEffectiveSkin(cls, skinKey, gender){
+2759:function skinSprite(cls, skinKey, gender){
+2865:function getWeaponDisplay(cls, tierName){
+2903:function equipSprite(slot, tier, clsOverride, bracketIdx){
+3053:function hashPassword(s){ let h = 0; for(let i=0; i<s.length; i++){ h = ((h << 5) - h) + s.charCodeAt(i); h |= 0; } return 'h' + Math.abs(h).toString(16); }
+3360:function enhanceEquipItem(itemRef, count){
+3547:function buildTierClassEquipSVG(slot, cls, bId, size){
+3555:function makeShopItem(bracket, tier, slot){
+3611:function buildShopCatalog(){
+3662:function getEquipBonus(){
+3684:function getOwnedSkinsBonus(){
+3839:function isWarriorImmune(ent){
+3842:function floatWarriorImmune(ent){
+4411:function spawn3DWUltSwordVFX(x,y){ const p = state.player; const a = p ? Math.atan2(y - p.y, x - p.x) : 0; triggerWarriorNewVFX('ult', x, y, a, p); }
+5186:function openShopFromLobby(tab){ try{ renderShop(); renderSkins(); renderDiamondSkins(); if(tab) switchShopTab(tab); else switchShopTab('equip'); }catch(e){ console.error(e); 
+5187:function openEquipFromLobby(){ try{ renderEquip(); }catch(e){ console.error(e); } openModal('equipModal'); }
+5787:function castFoeWarrior(e, alvo, d, dt){
+6887:function updateVKBPreview(){
+8166:function renderTowerShop(){
+8509:function switchShopTab(tab){
+8539:function renderStoneGemShop(){
+8770:function equipMount(key){
+8836:function openQuickSkinWingModal(){
+8843:function closeQuickSkinWingModal(){
+8849:function switchQuickSkinWingTab(tab){
+8857:function renderQuickSkinWing(){
+9019:function equipWing(key){
+9029:function unequipWing(){
+9037:function unequipMount(){
+9045:function renderShop(){
+9150:function buyShopItem(item){
+9184:function renderSkinThumbToCanvas(cv, skinKey) {
+9245:function renderSkins(){
+9272:function renderDiamondSkins(){
+9305:function buySkin(key){
+9321:function buyDiamondSkin(key){
+9337:function equipSkin(key){
+9377:function renderEquip(){
+9586:function equipItem(it){
+11890:function startArenaHeroPreviews(){
+13018:function startDungeonHeroPreviews(){
+14805:  function applyForgeAndEquipVisuals(){
+--- MAOS ---
+3997:    handleSanctuaryMobKill(e);
+11239:  fetchAndRenderFriends();
+13592:async function fetchAndRenderFriends(){
+13915:        else fetchAndRenderFriends();
+14056:function handleSanctuaryMobKill(e){
+14501:  fetchAndRenderFriends,
+14549:  handleSanctuaryMobKill,
+--- SERVIDOR ---
+127:    cls: ['archer','tank','mage'][k % 3], level, power: Math.round(power), equippedSkin: 'default' }; };
+139:    equippedSkin: String(p.equippedSkin || 'default') };
+284:    if (!p) return { id: fid, name: fid, cls: 'tank', level: 1, power: 0, equippedSkin: 'default', online: false };
+291:      equippedSkin: p.equippedSkin || 'default',
+292:      equippedMount: p.equippedMount || null,
+293:      equippedWing: p.equippedWing || null,
+324:        equippedSkin: p.equippedSkin || 'default', equippedMount: p.equippedMount || null,
+325:        equippedWing: p.equippedWing || null, gender: p.gender === 'female' ? 'female' : 'male',
+344:      equippedSkin: String(b.equippedSkin || 'default').slice(0, 32),
+345:      equippedMount: b.equippedMount || null, equippedWing: b.equippedWing || null, gender: b.gender,
+476:    equippedSkin: String(p.equippedSkin || 'default'),
+477:    equippedMount: p.equippedMount ? String(p.equippedMount) : null,
+478:    equippedWing: p.equippedWing ? String(p.equippedWing) : null,

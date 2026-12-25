@@ -1,0 +1,20 @@
+name: Convert Arqueira FBX to GLB
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/convert_arqueira.py'
+      - '.github/workflows/convert-arqueira.yml'
+permissions:
+  contents: write
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender 4.2
+        run: curl -sL https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -o b.tar.xz && tar -xf b.tar.xz
+      - name: Run conversion
+        run: ./blender-4.2.0-linux-x64/blender --background --python scripts/convert_arqueira.py
+      - name: Commit GLB
+        run: git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com" && git add assets/arqueira/erika_archer.glb assets/guerreira/maria_guerreira.glb && git commit -m "chore add erika e maria glb" && git push

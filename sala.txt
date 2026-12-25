@@ -1,0 +1,222 @@
+=== voltarParaSala ===
+window.voltarParaSala = async function(){
+  closeModal('duelResultModal');
+  try{ await leaveArenaRoom(); }catch(err){ console.warn(err); }
+  try{ await leaveArenaFromResult(); }catch(err){ console.warn(err); }
+  try{ await openArenaRoom(); }catch(err){ console.warn(err); }
+};
+=== leaveArenaFromResult ===
+async function leaveArenaFromResult(){
+  stopArenaResultPoll();
+  stopArenaReadySync();
+  const roomId = state.arenaRoomId || (currentArenaRoom && currentArenaRoom.id) || '';
+  const me = getMyOnlineProfile();
+  if(roomId){
+    try {
+      await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/rematch', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roomId, playerId: me.id, playerName: me.name, action: 'leave' })
+      }, 2000);
+    } catch(e){}
+  }
+  currentArenaRoom = null;
+  state.arenaRoomId = '';
+  closeModal('duelResultModal');
+  returnToLobbyFromDeath();
+}
+=== openArenaRoom ===
+async function openArenaRoom(){
+  if(!requireInternetConnection()) return;
+  closeModal('onlineModal');
+  openModal('arenaRoomModal');
+  const me = getMyOnlineProfile();
+  currentArenaRoom = { id: 'ARENA-' + Math.floor(1000 + Math.random()*9000), leaderId: me.id, status: 'waiting', members: [me] };
+  arenaQueueCount = 0;
+  renderArenaRoomUI();
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/create', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player: me })
+    }, 3000);
+    if(res && res.ok && res.room){
+      currentArenaRoom = res.room;
+      renderArenaRoomUI();
+    }
+  } catch(e){}
+  if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
+  arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
+}
+=== pollArenaRoomState ===
+async function pollArenaRoomState(){
+  if(!currentArenaRoom || !document.getElementById('arenaRoomModal')?.classList.contains('show')) return;
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/room/' + encodeURIComponent(currentArenaRoom.id), {}, 2500);
+    if(res && res.ok && res.room){
+      currentArenaRoom = res.room;
+      arenaQueueCount = res.queueCount || 0;
+      renderArenaRoomUI();
+      if(res.room.status === 'matched' && res.room.matchData){
+        launchArena3v3Match(res.room.matchData, false);
+      }
+    }
+  } catch(e){}
+}
+=== renderArenaRoomUI ===
+function renderArenaRoomUI(){
+  bindArenaVKBInput();
+  const badge = document.getElementById('arenaRoomIdBadge');
+  const slotsBox = document.getElementById('arenaGroupSlots');
+  const balTxt = document.getElementById('arenaPowerBalanceTxt');
+  const matchBtn = document.getElementById('arenaMatchBtn');
+  const cancelBtn = document.getElementById('arenaCancelSearchBtn');
+  if(!badge || !slotsBox) return;
+
+  const isSearching = currentArenaRoom && currentArenaRoom.status === 'searching';
+  const members = (currentArenaRoom && Array.isArray(currentArenaRoom.members)) ? currentArenaRoom.members : [getMyOnlineProfile()];
+  const leaderId = (currentArenaRoom && currentArenaRoom.leaderId) ? currentArenaRoom.leaderId : members[0]?.id;
+  badge.textContent = 'ID: ' + (currentArenaRoom ? currentArenaRoom.id : 'ARENA-LOCAL') + ` (${members.length}/3)`;
+
+  slotsBox.innerHTML = buildDungeonSlotsHtml(members, leaderId, 'arenaHeroCanvas');
+  startArenaHeroPreviews();
+  renderArenaRoomChat(currentArenaRoom ? (currentArenaRoom.chat || []) : []);
+
+  if(matchBtn) matchBtn.style.display = isSearching ? 'none' : '';
+  if(cancelBtn) cancelBtn.style.display = isSearching ? '' : 'none';
+  if(balTxt){
+    if(isSearching){
+      balTxt.textContent = `🔍 Pareando 3x3 (${arenaQueueCount}/6 jogadores reais na fila)... A batalha começa automaticamente!`;
+      balTxt.style.color = '#7ce8ff';
+    } else {
+      balTxt.textContent = `⚔️ Pareamento aleatório 3x3 — jogue só ou em trio contra 3 oponentes reais`;
+      balTxt.style.color = '#fde047';
+    }
+  }
+}
+=== startArena3v3Matchmaking ===
+async function startArena3v3Matchmaking(silent){
+  if(!requireInternetConnection()) return;
+  const me = getMyOnlineProfile();
+  const members = (currentArenaRoom && Array.isArray(currentArenaRoom.members) && currentArenaRoom.members.length)
+    ? currentArenaRoom.members : [me];
+  try {
+    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/matchmake', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roomId: currentArenaRoom ? currentArenaRoom.id : '', members })
+    }, 3000);
+    if(!res || !res.ok){
+      toast((res && res.error) || 'Erro ao entrar na fila 3v3.', '#ff6b6b');
+      return;
+    }
+    if(res.room) currentArenaRoom = res.room;
+    arenaQueueCount = res.queueCount || members.length;
+    if(res.matched && res.matchData){
+            launchArena3v3Match(res.matchData, silent);
+        } else {
+            renderArenaRoomUI();
+            if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
+            arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
+            toast(`🔍 Na fila (${arenaQueueCount}/6 jogadores)...`, '#7ce8ff');
+            setTimeout(() => {
+                if (typeof state !== 'undefined' && state && state.gameStarted && state.mode === 'brawl') return;
+                if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+                    const needAllies = Math.max(0, 3 - members.length);
+                    const usedIds = members.map(m => m.id);
+                    const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
+                    const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
+                    launchArena3v3Match({
+                        blueTeam: members.concat(allyBots),
+                        redTeam: redBots
+                    }, silent);
+                }
+            }, 2500);
+        }
+    } catch(e){
+        if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+            const needAllies = Math.max(0, 3 - members.length);
+            const usedIds = members.map(m => m.id);
+            const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
+            const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
+            launchArena3v3Match({
+                blueTeam: members.concat(allyBots),
+                redTeam: redBots
+            }, silent);
+        } else {
+            toast('Sem conexão com o servidor para parear jogadores reais.', '#ff6b6b');
+        }
+    }
+}
+=== launchArena3v3Match ===
+function launchArena3v3Match(matchData, silent){
+  if(arenaRoomPollTimer){ clearInterval(arenaRoomPollTimer); arenaRoomPollTimer = null; }
+  const me = getMyOnlineProfile();
+  const blueTeam = Array.isArray(matchData.blueTeam) ? matchData.blueTeam : [];
+  const redTeam = Array.isArray(matchData.redTeam) ? matchData.redTeam : [];
+  const blueAllies = blueTeam.filter(m => m.id !== me.id).slice(0, 2);
+  const redOpponents = redTeam.slice(0, 3);
+
+  closeModal('arenaRoomModal');
+  if(typeof stopDuel1v1RematchPoll === 'function') stopDuel1v1RematchPoll();
+  closeModal('onlineModal');
+  closeModal('modePicker');
+  closeModal('duelResultModal');
+  closeModal('gameOverModal');
+  setOnlineChatKeyboardOpen(false);
+  setOnlineChatPortrait(false);
+  Audio.stopMusic();
+
+  runLoadingScreen('PARTIDA 3V3 ENCONTRADA (PLAYERS REAIS)...', 1800, () => {
+    document.getElementById('game').classList.add('in-battle');
+    document.getElementById('game').classList.remove('spectating');
+    state.arenaSpectating = false;
+    document.getElementById('dailyBossHud').style.display = 'none';
+    state.mode = 'brawl';
+    state.phase = 1;
+    state.brawlStreak = 0;
+    state.brawlMultiKill = 0;
+    state.brawlTotalKills = 0;
+    state.arenaBlueKills = 0;
+    state.arenaRedKills = 0;
+    state.gameOver = false;
+    state.gameStarted = true;
+    state.transitioning = false;
+    state.phaseInProgress = true;
+    state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
+    state.player = createPlayer(save.cls);
+    state.player.x = -500; state.player.y = 0;
+    state.camera.x = -500; state.camera.y = 0;
+
+    for(const ally of blueAllies) spawnSingleBrawlHero(ally, 'blue');
+    for(const opp of redOpponents) spawnSingleBrawlHero(opp, 'red');
+
+    state.arenaRoomId = (currentArenaRoom && currentArenaRoom.id) || state.arenaRoomId || '';
+    state.lastArenaMatchData = matchData;
+    state.arenaGathering = false;
+    state.arenaCountdown = 5.0;
+    const totalMembers = Math.max(1, (currentArenaRoom && Array.isArray(currentArenaRoom.members) && currentArenaRoom.members.length) ? currentArenaRoom.members.length : 1);
+    state.arenaGatherInfo = { active: 1, total: totalMembers };
+
+    buildAbilities();
+    updateHUD();
+    Audio.startMusic();
+    syncOnlineProfile();
+    startArenaReadySync();
+    if(!silent) toast('⏳ Aguardando jogadores na arena...', '#7ce8ff');
+  });
+}
+=== QUEM PAREIA ===
+game.js:6532:    ctx2d.fillText('PREPARE-SE! TODOS COMEÇAM JUNTOS', cw / 2, ch / 2 + 38);
+game.js:12057:async function startArena3v3Matchmaking(silent){
+game.js:12154:    state.arenaGathering = false;
+game.js:12164:    if(!silent) toast('⏳ Aguardando jogadores na arena...', '#7ce8ff');
+game.js:12192:            state.arenaGathering = false;
+game.js:12201:      state.arenaGathering = false;
+game.js:12242:            startArena3v3Matchmaking(false);
+game.js:12263:    else startArena3v3Matchmaking(false);
+game.js:12278:      else startArena3v3Matchmaking(false);
+game.js:12296:      else startArena3v3Matchmaking(false);
+game.js:12323:  startArena3v3Matchmaking(false);
+game.js:12395:    state.arenaGathering = false;
+game.js:12436:            state.arenaGathering = false;
+game.js:13166:  state.arenaGathering = false;
+game.js:13211:          state.arenaGathering = false;
+index.html:1000:        <button type="button" id="arenaMatchBtn" class="btn-primary" style="display:none;" onclick="startArena3v3Matchmaking()" style="padding:9px 15px;font-size:12.5px">⚔️ Parear 3x3</button>

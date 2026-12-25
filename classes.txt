@@ -1,0 +1,41 @@
+=== RECARGAS ===
+3173:  archer: { name:'Arqueira', hp:BASE.hp, mp:BASE.mp, def:BASE.def, dmg:BASE.dmg, range:430, speed:BASE.speed, atkCd:BASE.atkCd, abilities:[{id:'multishot', name:'Multi-Tiro', cd:4, mp:20},{id:'trap', name:'Armadilha', cd:8, mp:30},{id:'rain', na
+3174:  warrior: { name:'Guerreira', hp:Math.round(BASE.hp*1.28), mp:BASE.mp, def:Math.round(BASE.def*1.25), dmg:Math.round(BASE.dmg*1.12), range:145, speed:BASE.speed, atkCd:0.42, abilities:[{id:'wshield', name:'Escudo Real', cd:9, mp:25},{id:'wpull'
+3175:  mage: { name:'Mago', hp:Math.round(BASE.hp*0.92), mp:Math.round(BASE.mp*1.35), def:Math.round(BASE.def*0.88), dmg:Math.round(BASE.dmg*1.20), range:420, speed:BASE.speed, atkCd:0.46, abilities:[{id:'mfire', name:'Explosão Ígnea', cd:5, mp:24},{
+=== ESCOLHA DOS RIVAIS ===
+252:    const initBattleCls = (typeof save !== 'undefined' && save && (save.cls === 'warrior' || save.cls === 'mage')) ? save.cls : 'archer';
+1914:    const initCls = (typeof save !== 'undefined' && save && (save.cls === 'warrior' || save.cls === 'mage')) ? save.cls : 'archer';
+2194:    const _rList = (state.mode === 'sanctuary' && Array.isArray(state.sanctuaryOthers)) ? state.sanctuaryOthers.map(op => ({ isBrawlHero: true, allyId: 'sanc_' + op.id, name: op.name || 'Heroi', rivalCls: op.cls || 'archer', hp: op.hp || 100, x:
+2337:  arco_flamejante: {cls:'archer', icon:'./assets/weapons/arco_flamejante.png?v=2', name:'Arco Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:850, atkSpd:0.25}},
+2338:  arco_glacial: {cls:'archer', icon:'./assets/weapons/arco_glacial.png?v=2', name:'Arco Glacial', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#a5f3fc', body:'#183b66', statBonus:{dmg:3150, hp:10500, def:1150, atkSpd:0.20}},
+2339:  arco_tempestade: {cls:'archer', icon:'./assets/weapons/arco_tempestade.png?v=2', name:'Arco Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#22d3ee', body:'#1e2d57', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
+2340:  arco_sombrio: {cls:'archer', icon:'./assets/weapons/arco_sombrio.png?v=2', name:'Arco Sombrio', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', body:'#1a0f26', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
+2341:  arco_celestial: {cls:'archer', icon:'./assets/weapons/arco_celestial.png?v=2', name:'Arco Celestial', price:2500, currency:'diamond', theme:'#4ade80', accent:'#fde047', body:'#efe9d6', statBonus:{dmg:3400, hp:11200, def:1200, atkSpd:0.26}},
+2342:    espada_flamejante: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_flamejante.png?v=1', name:'Espada Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:8
+2343:    espada_glacial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_glacial.png?v=1', name:'Espada Glacial', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#a5f3fc', body:'#183b66', statBonus:{dmg:3150, hp:10500, def:1150, atk
+2344:    espada_tempestade: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_tempestade.png?v=1', name:'Espada Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#22d3ee', body:'#1e2d57', statBonus:{dmg:3800, hp:8200, def:7
+2345:    espada_sombria: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_sombria.png?v=1', name:'Espada Sombria', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', body:'#1a0f26', statBonus:{dmg:4000, hp:7800, def:700, atkSp
+2346:    espada_celestial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_celestial.png?v=1', name:'Espada Celestial', price:2500, currency:'diamond', theme:'#4ade80', accent:'#fde047', body:'#efe9d6', statBonus:{dmg:3400, hp:11200, def:120
+4662:    if(e.ranged && bestD < 540 && e.atkCd >= (e.rivalCls === 'mage' ? 0.68 : Math.max(0.25, Math.min(0.6, state.player.atkCd || 0.4)))){
+4664:      const mago = e.rivalCls === 'mage';
+7110:    { cls: 'archer', cv: document.getElementById('classPickerCanvas_archer') },
+7111:    { cls: 'warrior', cv: document.getElementById('classPickerCanvas_warrior') },
+7289:      { cls:'archer',  label:'🏹 Arqueira',  gender:'female', skin:'default', wing:null, yaw:  0.30, ox: -98, hy: h * 0.54, sz: 132 },
+7290:      { cls:'warrior', label:'⚔️ Guerreira', gender:'female', skin:'default', wing:null, yaw:  0.0,  ox:   0, hy: h * 0.52, sz: 144 },
+7412:  { id: 'archer_face', name: 'Arqueira', cls: 'archer' },
+7413:  { id: 'warrior_face', name: 'Guerreira', cls: 'warrior' },
+7599:    const cls = (save && save.cls) ? save.cls : 'archer';
+9021:  const cls = (save && save.cls) ? save.cls : 'archer';
+10410:  { id:'bot_1',  name:'KaelenBR',  cls:'tank',   level:30, power:24500, towerFloor:1, equippedSkin:'default', duelWins:0 },
+10411:  { id:'bot_2',  name:'LyraArco',  cls:'archer', level:28, power:22800, towerFloor:1, equippedSkin:'default', duelWins:0 },
+10413:  { id:'bot_4',  name:'Thorek',    cls:'tank',   level:25, power:20500, towerFloor:1, equippedSkin:'default', duelWins:0 },
+10415:  { id:'bot_6',  name:'DravenBR',  cls:'tank',   level:20, power:17800, towerFloor:1, equippedSkin:'default', duelWins:0 },
+10416:  { id:'bot_7',  name:'Sylvi',     cls:'archer', level:18, power:16100, towerFloor:1, equippedSkin:'default', duelWins:0 },
+10418:  { id:'bot_9',  name:'Ronan',     cls:'tank',   level:12, power:12900, towerFloor:1, equippedSkin:'default', duelWins:0 },
+10419:  { id:'bot_10', name:'NyxArrow',  cls:'archer', level:10, power:11200, towerFloor:1, equippedSkin:'default', duelWins:0 }
+10709:  const pl = players.find(p => p.id === playerId) || { id: playerId, name: 'Herói', cls: 'archer', level: 1, power: 0, xp: 0, duelWins: 0, towerFloor: 1 };
+11955:  const rCls = ['tank', 'archer'].includes(pick.cls) ? pick.cls : 'tank';
+11968:  rv.isBrawlHero = true;
+11971:  rv.rivalCls = rCls;
+12355:    rv.rivalCls = rival.cls || 'tank';
+13087:      ally.rivalCls = m.cls || 'tank';

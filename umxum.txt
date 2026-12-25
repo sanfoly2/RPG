@@ -1,0 +1,74 @@
+=== SCRIPTS CARREGADOS ===
+1423:<script src="./SkillVFX.js?v=5"
+1424:<script src="./towerColiseu3D.js?v=12"
+1426:<script src="./onlineSync.js?v=3"
+1427:<script src="./gameUiFix.js?v=4"
+1428:<script src="./arenaBots.js?v=10"
+1429:<script src="./eventSchedule.js?v=102"
+1430:<script src="./matchmaking.js?v=6"
+1431:<script src="./modules/arrows3d.js?v=2"
+1432:<script type="module" src="./game.js?v=202612250080"
+1433:<script type="module" src="./modasWings3D.js?v=202612222052"
+=== ONDE ESTA O 1X1 ===
+./game.js:12082:                if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+./game.js:12085:                    const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
+./game.js:12086:                    const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
+./game.js:12095:        if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+./game.js:12098:            const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
+./game.js:12099:            const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
+./matchmaking.js:33:    showBar('Procurando ' + mode + '... (1/' + need + ')', true);
+./matchmaking.js:42:          showBar('Procurando ' + mode + '... (' + m.count + '/' + m.need + ')', true);
+./matchmaking.js:67:      if (t.includes('PAREAR 3X3') || t.includes('PAREAR 1X1')) {
+./matchmaking.js:68:        b.textContent = roomMode === '1v1' ? '⚔️ PAREAR 1X1' : '⚔️ PAREAR 3X3';
+./matchmaking.js:91:    if (txt.includes('PAREAR 3X3') || txt.includes('PAREAR 1X1')) {
+./arenaBots.js:48:  function pickBots(count, basePower, excludeIds){
+./arenaBots.js:67:  window.arenaBots = {
+./arenaBots.js:71:      return pickBots(1, basePower)[0];
+./arenaBots.js:74:      return pickBots(count, basePower);
+./arenaBots.js:210:            const pick = (window.arenaBots && typeof window.arenaBots.pickBots === 'function')
+./arenaBots.js:211:                ? window.arenaBots.pickBots
+./arenaBots.js:242:        const is1v1 = txt.includes('PAREAR 1X1') || txt.includes('PAREAR 1V1');
+./gameUiFix.js:65:      const is1v1 = /PAREAR\s*1X1|Procurando\s*1v1/i.test(bodyTxt);
+./modules/net.js:1526:                if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+./modules/net.js:1529:                    const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
+./modules/net.js:1530:                    const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
+./modules/net.js:1539:        if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+./modules/net.js:1542:            const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
+./modules/net.js:1543:            const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
+=== TELA DE ESPERA ===
+}
+
+function drawArenaCountdownOverlay(){
+  const cw = canvas.width, ch = canvas.height;
+  ctx2d.save();
+  ctx2d.fillStyle = 'rgba(2, 6, 23, 0.55)';
+  ctx2d.fillRect(0, 0, cw, ch);
+  ctx2d.textAlign = 'center';
+  ctx2d.textBaseline = 'middle';
+  if(state.arenaGathering){
+    const info = state.arenaGatherInfo || { active: 1, total: 1 };
+    ctx2d.font = '900 24px system-ui, sans-serif';
+    ctx2d.fillStyle = '#7ce8ff';
+    ctx2d.fillText('⏳ AGUARDANDO JOGADORES...', cw / 2, ch / 2 - 18);
+    ctx2d.font = '800 15px system-ui, sans-serif';
+    ctx2d.fillStyle = '#e2e8f0';
+    ctx2d.fillText(`Jogadores ativos na arena: ${info.active}/${info.total}`, cw / 2, ch / 2 + 18);
+  } else if(state.arenaCountdown > 0){
+    const sec = Math.max(1, Math.ceil(state.arenaCountdown));
+    ctx2d.font = '900 72px system-ui, sans-serif';
+    ctx2d.fillStyle = '#fbbf24';
+    ctx2d.shadowColor = 'rgba(0,0,0,0.85)';
+    ctx2d.shadowBlur = 16;
+    ctx2d.fillText(String(sec), cw / 2, ch / 2 - 14);
+    ctx2d.shadowBlur = 0;
+    ctx2d.font = '900 16px system-ui, sans-serif';
+    ctx2d.fillStyle = '#ffffff';
+    ctx2d.fillText('PREPARE-SE! TODOS COMEÇAM JUNTOS', cw / 2, ch / 2 + 38);
+  }
+  ctx2d.restore();
+}
+
+/* GAME LOOP */
+let _perfFpsFrames = 0, _perfFpsAcc = 0;
+function gameLoop(t){
+  requestAnimationFrame(gameLoop);

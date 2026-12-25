@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Prévia 3D — Santuário 800×800m com Minimapa e 5 Arenas</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{overflow:hidden;background:#0f172a;font-family:system-ui,-apple-system,sans-serif;color:#f8fafc}
+  #hud{position:fixed;top:12px;left:12px;z-index:10;background:rgba(15,23,42,.82);backdrop-filter:blur(10px);border:1px solid rgba(251,191,36,.45);border-radius:12px;padding:10px 14px;max-width:300px}
+  #hud h1{font-size:14px;color:#fbbf24;margin-bottom:4px}
+  #hud p{font-size:11px;color:#e2e8f0;line-height:1.45}
+  #mm{position:fixed;top:12px;right:12px;z-index:10;border:2px solid #fbbf24;border-radius:12px;background:rgba(15,23,42,.88);box-shadow:0 6px 20px rgba(0,0,0,.5)}
+  #btns{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+  button{background:rgba(15,23,42,.88);color:#f8fafc;border:1px solid #fbbf24;border-radius:999px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(6px)}
+  button:hover{background:#b45309}
+</style>
+</head>
+<body>
+<div id="hud">
+  <h1>Santuário 800×800m (Dobro!)</h1>
+  <p><b>100 jogadores</b> (spawns seguros no centro) e <b>5 Arenas bem afastadas</b> (I–V), abertas em cima com grades e portão.<br>Veja o <b>minimapa</b> no canto superior direito para localizar cada arena.</p>
+</div>
+<canvas id="mm" width="150" height="150"></canvas>
+<div id="btns">
+  <button onclick="setView('top')">Visão Geral</button>
+  <button onclick="setView('hero')">Praça / Spawns</button>
+  <button onclick="setView('a1')">Arena I</button>
+  <button onclick="setView('a3')">Arena III</button>
+  <button onclick="setView('a5')">Arena V</button>
+  <button onclick="setView('bridge')">Ponte / Rio</button>
+</div>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bd2f5);
+scene.fog = new THREE.FogExp2(0xc4e0f4, 0.00085);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 1, 1800);
+camera.position.set(0, 240, 390);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.47;
+controls.minDistance = 16;
+controls.maxDistance = 760;
+
+scene.add(new THREE.HemisphereLight(0xdbeafe, 0x3f6212, 0.95));
+const sun = new THREE.DirectionalLight(0xfff1d6, 1.85);
+sun.position.set(220, 300, 160);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 50; sun.shadow.camera.far = 950;
+const sd = 420;
+sun.shadow.camera.left = -sd; sun.shadow.camera.right = sd; sun.shadow.camera.top = sd; sun.shadow.camera.bottom = -sd;
+scene.add(sun);
+
+const SIZE = 800;
+const HALF = SIZE / 2;
+
+// 5 Arenas BEM longe do respawn central
+const ARENAS = [
+  { name: 'I',   x: -235, z: -185, r: 30, col: 0x22c55e, hex: '#22c55e' },
+  { name: 'II',  x:  -10, z: -275, r: 30, col: 0x38bdf8, hex: '#38bdf8' },
+  { name: 'III', x:  260, z: -190, r: 32, col: 0xfacc15, hex: '#facc15' },
+  { name: 'IV',  x: -245, z:  215, r: 32, col: 0xf97316, hex: '#f97316' },
+  { name: 'V',   x:  255, z:  225, r: 36, col: 0xef4444, hex: '#ef4444' },
+];
+
+function riverX(z) { return Math.sin(z * 0.009) * 58 + 95; }
+function terrainH(x, z) {
+  const dCenter = Math.hypot(x, z);
+  const dRiver = Math.abs(x - riverX(z));
+  let h = (Math.sin(x * 0.011) * Math.cos(z * 0.01) * 4.0) + (Math.sin(x * 0.025 + z * 0.02) * 1.1);
+  if (dCenter < 56) h *= Math.max(0, (dCenter - 40) / 16);
+  for (const ar of ARENAS) {
+    const da = Math.hypot(x - ar.x, z - ar.z);
+    if (da < ar.r + 18) h *= Math.max(0, (da - ar.r) / 18);
+  }
+  if (dRiver < 22) {
+    const t = Math.max(0, (22 - dRiver) / 22);
+    h -= t * t * 5.2;
+  }
+  const edge = Math.max(Math.abs(x), Math.abs(z));
+  if (edge > HALF - 58) {
+    const et = (edge - (HALF - 58)) / 58;
+    h += et * et * 56 + Math.sin(x * 0.05 + z * 0.05) * et * 6;
+  }
+  return h;
+}
+
+const gGeo = new THREE.PlaneGeometry(SIZE, SIZE, 120, 120);
+gGeo.rotateX(-Math.PI / 2);
+const pos = gGeo.attributes.position, colors = [];
+const cG1 = new THREE.Color(0x4e8438), cG2 = new THREE.Color(0x6da142);
+const cSand = new THREE.Color(0xd6c394), cRock = new THREE.Color(0x64748b), tmpC = new THREE.Color();
+for (let i = 0; i < pos.count; i++) {
+  const x = pos.getX(i), z = pos.getZ(i), y = terrainH(x, z);
+  pos.setY(i, y);
+  const dRiver = Math.abs(x - riverX(z));
+  if (y > 18) tmpC.copy(cRock).lerp(new THREE.Color(0x94a3b8), Math.min(1, (y - 18) / 28));
+  else if (dRiver < 20) tmpC.copy(cSand).lerp(cG1, Math.max(0, (dRiver - 13) / 7));
+  else tmpC.copy(cG1).lerp(cG2, (Math.sin(x * 0.04) * Math.cos(z * 0.04) + 1) * 0.5);
+  colors.push(tmpC.r, tmpC.g, tmpC.b);
+}
+gGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+gGeo.computeVertexNormals();
+const ground = new THREE.Mesh(gGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Rio
+const water = new THREE.Mesh(
+  new THREE.PlaneGeometry(SIZE, SIZE),
+  new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.1, metalness: 0.35, transparent: true, opacity: 0.82 })
+);
+water.rotation.x = -Math.PI / 2; water.position.y = -1.2;
+scene.add(water);
+
+// Praça central
+const plaza = new THREE.Mesh(new THREE.CylinderGeometry(28, 30, 0.6, 48), new THREE.MeshStandardMaterial({ color: 0xe2ddd2, roughness: 0.78 }));
+plaza.position.y = 0.05; plaza.receiveShadow = true; scene.add(plaza);
+const fBase = new THREE.Mesh(new THREE.CylinderGeometry(6, 6.8, 1.5, 28), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.55 }));
+fBase.position.y = 0.9; scene.add(fBase);
+const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(2.4, 0), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.95 }));
+crystal.position.y = 6.2; scene.add(crystal);
+
+// Ponte de pedra sobre o rio
+const bx = riverX(0);
+const bDeck = new THREE.Mesh(new THREE.BoxGeometry(38, 1.5, 13), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.78 }));
+bDeck.position.set(bx, 1.0, 0); bDeck.castShadow = true; bDeck.receiveShadow = true; scene.add(bDeck);
+
+// 5 Arenas cercadas
+const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.65, roughness: 0.4 });
+const railMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.35 });
+ARENAS.forEach((ar) => {
+  const grp = new THREE.Group();
+  grp.position.set(ar.x, 0, ar.z);
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(ar.r, ar.r + 1, 0.3, 32), new THREE.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.9 }));
+  floor.position.y = 0.1; floor.receiveShadow = true; grp.add(floor);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(ar.r - 1.2, ar.r, 40), new THREE.MeshBasicMaterial({ color: ar.col, side: THREE.DoubleSide, transparent: true, opacity: 0.78 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3; grp.add(ring);
+
+  const gateAng = Math.atan2(-ar.z, -ar.x);
+  const segCount = 26;
+  for (let i = 0; i < segCount; i++) {
+    const a = (i / segCount) * Math.PI * 2;
+    if (Math.abs(Math.atan2(Math.sin(a - gateAng), Math.cos(a - gateAng))) < 0.25) continue;
+    const px = Math.cos(a) * ar.r, pz = Math.sin(a) * ar.r;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.8, 6.2, 0.8), postMat);
+    post.position.set(px, 3.1, pz); post.castShadow = true; grp.add(post);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.35, (Math.PI * 2 * ar.r) / segCount), railMat);
+    bar.position.set(Math.cos(a + 0.12) * ar.r, 4.4, Math.sin(a + 0.12) * ar.r);
+    bar.rotation.y = -(a + 0.12); grp.add(bar);
+  }
+  const arch = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.8, 15), new THREE.MeshStandardMaterial({ color: ar.col, emissive: ar.col, emissiveIntensity: 0.4 }));
+  arch.position.set(Math.cos(gateAng) * ar.r, 7.2, Math.sin(gateAng) * ar.r);
+  arch.rotation.y = -gateAng; grp.add(arch);
+
+  for (let m = 0; m < 3; m++) {
+    const ma = (m / 3) * Math.PI * 2 + 0.4, isR = m === 2;
+    const mob = new THREE.Mesh(new THREE.CapsuleGeometry(1.4, 3.0, 6, 12), new THREE.MeshStandardMaterial({ color: isR ? 0xa855f7 : 0xef4444, emissive: isR ? 0x581c87 : 0x7f1d1d, emissiveIntensity: 0.55 }));
+    mob.position.set(Math.cos(ma) * 12, 2.7, Math.sin(ma) * 12); mob.castShadow = true; grp.add(mob);
+  }
+  scene.add(grp);
+});
+
+// Árvores espaçadas (90 no mapa gigante)
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.95 });
+const leafColors = [0x2f6f2e, 0x3b8234, 0x4f9a3d, 0x2a5c2a];
+let tCount = 0;
+for (let i = 0; i < 2500 && tCount < 90; i++) {
+  const x = (Math.random() - 0.5) * (SIZE - 120);
+  const z = (Math.random() - 0.5) * (SIZE - 120);
+  if (Math.hypot(x, z) < 58) continue;
+  if (Math.abs(x - riverX(z)) < 26) continue;
+  if (ARENAS.some(a => Math.hypot(x - a.x, z - a.z) < a.r + 16)) continue;
+  const y = terrainH(x, z), sc = 1.1 + Math.random() * 0.9;
+  const t = new THREE.Group();
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.4 * sc, 0.75 * sc, 6 * sc, 8), trunkMat);
+  tr.position.y = 3 * sc; tr.castShadow = true; t.add(tr);
+  const lm = new THREE.MeshStandardMaterial({ color: leafColors[tCount % leafColors.length], roughness: 0.86 });
+  const c1 = new THREE.Mesh(new THREE.IcosahedronGeometry(3.2 * sc, 1), lm);
+  c1.position.y = 6.8 * sc; c1.scale.set(1.15, 0.85, 1.15); c1.castShadow = true;
+  const c2 = new THREE.Mesh(new THREE.IcosahedronGeometry(2.3 * sc, 1), lm);
+  c2.position.set(1.6 * sc, 5.9 * sc, 0.9 * sc); c2.castShadow = true;
+  t.add(c1, c2); t.position.set(x, y, z); scene.add(t);
+  tCount++;
+}
+
+// 100 pontos de renascimento separados na zona segura central
+const spGeo = new THREE.RingGeometry(0.9, 1.25, 16);
+spGeo.rotateX(-Math.PI / 2);
+const spawns = new THREE.InstancedMesh(spGeo, new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.55, side: THREE.DoubleSide }), 100);
+const dummy = new THREE.Object3D();
+let sIdx = 0;
+for (let ring = 0; ring < 3 && sIdx < 100; ring++) {
+  const rad = 36 + ring * 11, cnt = ring === 0 ? 28 : ring === 1 ? 34 : 38;
+  for (let i = 0; i < cnt && sIdx < 100; i++) {
+    const a = (i / cnt) * Math.PI * 2 + ring * 0.25;
+    const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    const y = Math.abs(x - riverX(z)) < 18 ? 0.6 : terrainH(x, z) + 0.18;
+    dummy.position.set(x, y, z); dummy.updateMatrix();
+    spawns.setMatrixAt(sIdx++, dummy.matrix);
+  }
+}
+spawns.count = sIdx; scene.add(spawns);
+
+// Minimapa 2D
+const mmCtx = document.getElementById('mm').getContext('2d');
+function drawMinimap() {
+  const W = 150, toM = v => ((v + HALF) / SIZE) * W;
+  mmCtx.clearRect(0, 0, W, W);
+  mmCtx.fillStyle = '#1e3a2f'; mmCtx.fillRect(0, 0, W, W);
+  // Rio
+  mmCtx.strokeStyle = '#0ea5e9'; mmCtx.lineWidth = 4; mmCtx.beginPath();
+  for (let z = -HALF; z <= HALF; z += 20) {
+    const mx = toM(riverX(z)), my = toM(z);
+    if (z === -HALF) mmCtx.moveTo(mx, my); else mmCtx.lineTo(mx, my);
+  }
+  mmCtx.stroke();
+  // Praça central
+  mmCtx.fillStyle = '#e2ddd2'; mmCtx.beginPath(); mmCtx.arc(toM(0), toM(0), 6, 0, Math.PI * 2); mmCtx.fill();
+  // 5 Arenas
+  mmCtx.font = 'bold 10px system-ui'; mmCtx.textAlign = 'center'; mmCtx.textBaseline = 'middle';
+  for (const ar of ARENAS) {
+    const ax = toM(ar.x), ay = toM(ar.z);
+    mmCtx.fillStyle = ar.hex; mmCtx.beginPath(); mmCtx.arc(ax, ay, 8, 0, Math.PI * 2); mmCtx.fill();
+    mmCtx.fillStyle = '#0f172a'; mmCtx.fillText(ar.name, ax, ay + 0.5);
+  }
+}
+drawMinimap();
+
+window.setView = (v) => {
+  if (v === 'top') { camera.position.set(0, 240, 390); controls.target.set(0, 0, 0); }
+  if (v === 'hero') { camera.position.set(0, 24, 64); controls.target.set(0, 3, 0); }
+  if (v === 'a1') { camera.position.set(-235, 36, -120); controls.target.set(-235, 2, -185); }
+  if (v === 'a3') { camera.position.set(260, 38, -120); controls.target.set(260, 2, -190); }
+  if (v === 'a5') { camera.position.set(255, 42, 305); controls.target.set(255, 2, 225); }
+  if (v === 'bridge') { camera.position.set(bx - 36, 22, 48); controls.target.set(bx, 1, 0); }
+};
+
+function animate() {
+  requestAnimationFrame(animate);
+  const t = performance.now() * 0.001;
+  crystal.position.y = 6.2 + Math.sin(t * 2) * 0.55;
+  crystal.rotation.y = t * 0.9;
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>

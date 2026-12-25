@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Foly Games — Intro</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 48%, #10261e 0%, #070f0c 56%, #020504 100%);
+    font-family: 'Georgia', 'Palatino Linotype', 'Book Antiqua', serif;
+    user-select: none;
+  }
+
+  #intro {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: opacity 0.7s ease;
+  }
+
+  #fx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Anéis suaves girando atrás do logo */
+  .rings {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(64vmin, 480px);
+    height: min(64vmin, 480px);
+    transform: translate(-50%, -50%) scale(0.75);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1.1s ease, transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .rings.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1.5px solid rgba(235, 190, 82, 0.24);
+    animation: spinCW 26s linear infinite;
+  }
+  .ring.r2 {
+    inset: 8%;
+    border-color: rgba(54, 212, 255, 0.22);
+    border-style: dashed;
+    animation: spinCCW 20s linear infinite;
+  }
+
+  @keyframes spinCW { to { transform: rotate(360deg); } }
+  @keyframes spinCCW { to { transform: rotate(-360deg); } }
+
+  /* Halo radial luminoso */
+  .glow {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(74vmin, 560px);
+    height: min(46vmin, 340px);
+    transform: translate(-50%, -50%) scale(0.6);
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(245, 196, 78, 0.22) 0%, rgba(34, 200, 255, 0.11) 42%, transparent 72%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1s ease, transform 1.3s ease;
+  }
+  .glow.show {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+
+  /* Bloco principal do logo (sem moldura quadrada!) */
+  .logo-stage {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    perspective: 900px;
+    padding: 0 24px;
+    animation: none;
+  }
+
+  .logo-stage.idle {
+    animation: floatBreath 4.2s ease-in-out infinite;
+  }
+
+  @keyframes floatBreath {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50%      { transform: translateY(-7px) scale(1.02); }
+  }
+
+  /* "Foly" em ouro metálico natural com reflexo deslizante */
+  .word-foly {
+    position: relative;
+    font-size: clamp(68px, 16vw, 138px);
+    font-weight: 700;
+    line-height: 0.96;
+    letter-spacing: 0.02em;
+    background: linear-gradient(
+      115deg,
+      #a86d16 0%,
+      #f2c54f 22%,
+      #fff5c8 38%,
+      #e6ab32 54%,
+      #fff0b5 70%,
+      #b5791b 100%
+    );
+    background-size: 240% 100%;
+    background-position: 120% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.85))
+            drop-shadow(0 0 24px rgba(242, 193, 78, 0.28));
+    opacity: 0;
+    transform: translateY(22px) scale(0.84) rotateX(18deg);
+    transition:
+      opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 1.15s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .word-foly.in {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateX(0deg);
+    animation: metalSweep 3.8s ease-in-out infinite;
+  }
+
+  @keyframes metalSweep {
+    0%   { background-position: 130% 0; }
+    50%  { background-position: -30% 0; }
+    100% { background-position: 130% 0; }
+  }
+
+  /* Divisória dourada afilada com 3 diamantes ciano */
+  .divider {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: min(76vw, 420px);
+    margin: clamp(8px, 1.8vh, 14px) 0 clamp(6px, 1.4vh, 12px);
+    opacity: 0;
+    transform: scaleX(0.08);
+    transition:
+      opacity 0.6s ease 0.22s,
+      transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
+  }
+  .divider.in {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  .line {
+    flex: 1;
+    height: 2.5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent 0%, #c9922c 30%, #ffdf7c 100%);
+  }
+  .line.right {
+    background: linear-gradient(90deg, #ffdf7c 0%, #c9922c 70%, transparent 100%);
+  }
+
+  .gem {
+    width: 14px;
+    height: 14px;
+    transform: rotate(45deg);
+    margin: 0 12px;
+    background: linear-gradient(135deg, #d8fbff 0%, #31d0ff 48%, #0e7bb5 100%);
+    box-shadow: 0 0 14px rgba(49, 208, 255, 0.9), 0 0 28px rgba(49, 208, 255, 0.45);
+    animation: gemPulse 2.4s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  .gem.side {
+    width: 8px;
+    height: 8px;
+    margin: 0 6px;
+    animation-delay: 0.6s;
+  }
+
+  @keyframes gemPulse {
+    0%, 100% {
+      transform: rotate(45deg) scale(1);
+      box-shadow: 0 0 12px rgba(49, 208, 255, 0.8), 0 0 24px rgba(49, 208, 255, 0.35);
+    }
+    50% {
+      transform: rotate(45deg) scale(1.18);
+      box-shadow: 0 0 20px rgba(120, 235, 255, 1), 0 0 38px rgba(49, 208, 255, 0.65);
+    }
+  }
+
+  /* "Games" em prata/platina escovada */
+  .word-games {
+    font-size: clamp(30px, 6.8vw, 56px);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.24em;
+    padding-left: 0.24em;
+    background: linear-gradient(
+      110deg,
+      #8b9aa8 0%,
+      #dce6f0 28%,
+      #ffffff 46%,
+      #b7c6d4 66%,
+      #eef5fc 85%,
+      #8a99a8 100%
+    );
+    background-size: 220% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 5px 14px rgba(0, 0, 0, 0.9));
+    opacity: 0;
+    transform: translateY(-14px) scale(0.92);
+    transition:
+      opacity 0.85s ease 0.34s,
+      transform 1s cubic-bezier(0.16, 1, 0.3, 1) 0.34s;
+  }
+  .word-games.in {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    animation: silverSweep 4.4s ease-in-out infinite;
+  }
+
+  @keyframes silverSweep {
+    0%   { background-position: 120% 0; }
+    50%  { background-position: -20% 0; }
+    100% { background-position: 120% 0; }
+  }
+
+  /* Flash cinematográfico sutil */
+  #flash {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 240, 195, 0.45) 0%, rgba(45, 210, 255, 0.16) 35%, transparent 70%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 4;
+    transition: opacity 0.65s ease-out;
+  }
+
+  #replay-btn {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    z-index: 5;
+    padding: 8px 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: #f6e3a8;
+    background: rgba(12, 22, 18, 0.78);
+    border: 1px solid rgba(209, 165, 69, 0.6);
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  #replay-btn:hover {
+    background: rgba(26, 44, 36, 0.92);
+    transform: scale(1.04);
+  }
+</style>
+
+<style>button, [id*="retry" i], [id*="repeat" i], [class*="retry" i], [class*="repeat" i] { display: none !important; }</style>
+</head>
+<body>
+  <div id="intro">
+    <canvas id="fx-canvas"></canvas>
+    <div class="glow" id="glow"></div>
+    <div class="rings" id="rings">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+    </div>
+
+    <div class="logo-stage" id="stage">
+      <div class="word-foly" id="foly">Foly</div>
+      <div class="divider" id="divider">
+        <div class="gem side"></div>
+        <div class="line"></div>
+        <div class="gem"></div>
+        <div class="line right"></div>
+        <div class="gem side"></div>
+      </div>
+      <div class="word-games" id="games">Games</div>
+    </div>
+
+    <div id="flash"></div>
+    <button id="replay-btn" type="button">Repetir intro</button>
+  </div>
+
+  <script>
+    // --- Partículas leves em Canvas 2D (douradas e ciano, zero bibliotecas externas) ---
+    const canvas = document.getElementById("fx-canvas");
+    const ctx = canvas.getContext("2d");
+    let W = 0, H = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const particles = [];
+    for (let i = 0; i < 65; i++) {
+      particles.push({
+        x: Math.random() * (W || 1280),
+        y: Math.random() * (H || 720),
+        r: 1 + Math.random() * 2.6,
+        vy: 18 + Math.random() * 38,
+        vx: (Math.random() - 0.5) * 14,
+        phase: Math.random() * Math.PI * 2,
+        cyan: Math.random() < 0.34,
+        alpha: 0.25 + Math.random() * 0.65
+      });
+    }
+
+    let lastT = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      ctx.clearRect(0, 0, W, H);
+
+      for (const p of particles) {
+        p.y -= p.vy * dt;
+        p.x += (p.vx + Math.sin(now * 0.001 + p.phase) * 12) * dt;
+        if (p.y < -10) {
+          p.y = H + 10;
+          p.x = Math.random() * W;
+        }
+        if (p.x < -10) p.x = W + 10;
+        if (p.x > W + 10) p.x = -10;
+
+        const twinkle = 0.65 + 0.35 * Math.sin(now * 0.003 + p.phase);
+        const a = p.alpha * twinkle;
+        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2.8);
+        if (p.cyan) {
+          grad.addColorStop(0, `rgba(180, 245, 255, ${a})`);
+          grad.addColorStop(0.45, `rgba(45, 208, 255, ${a * 0.6})`);
+          grad.addColorStop(1, "rgba(45, 208, 255, 0)");
+        } else {
+          grad.addColorStop(0, `rgba(255, 238, 175, ${a})`);
+          grad.addColorStop(0.45, `rgba(242, 180, 58, ${a * 0.55})`);
+          grad.addColorStop(1, "rgba(242, 180, 58, 0)");
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 2.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // --- Sequência de animação da intro ---
+    const glow = document.getElementById("glow");
+    const rings = document.getElementById("rings");
+    const stage = document.getElementById("stage");
+    const foly = document.getElementById("foly");
+    const divider = document.getElementById("divider");
+    const games = document.getElementById("games");
+    const flash = document.getElementById("flash");
+    const replayBtn = document.getElementById("replay-btn");
+    let timers = [];
+
+    function playIntro() {
+      timers.forEach(clearTimeout);
+      timers = [];
+
+      glow.classList.remove("show");
+      rings.classList.remove("show");
+      stage.classList.remove("idle");
+      foly.classList.remove("in");
+      divider.classList.remove("in");
+      games.classList.remove("in");
+      flash.style.opacity = "0";
+
+      // Força reinício das transições CSS
+      void foly.offsetWidth;
+
+      timers.push(setTimeout(() => {
+        glow.classList.add("show");
+        rings.classList.add("show");
+        foly.classList.add("in");
+        divider.classList.add("in");
+        games.classList.add("in");
+      }, 120));
+
+      timers.push(setTimeout(() => {
+        flash.style.opacity = "0.85";
+        setTimeout(() => { flash.style.opacity = "0"; }, 90);
+      }, 680));
+
+      timers.push(setTimeout(() => {
+        stage.classList.add("idle");
+      }, 1350));
+
+      // Para ligar automaticamente à sua tela de carregamento no jogo real:
+      // timers.push(setTimeout(() => {
+      //   document.getElementById("intro").style.opacity = "0";
+      //   setTimeout(() => document.getElementById("intro").remove(), 700);
+      // }, 3400));
+    }
+
+    replayBtn.addEventListener("click", playIntro);
+    playIntro();
+  </script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+=== FIM DA LUTA ===
+function killEntity(e, killer){
+  particle(e.x, e.y, e.color || '#ffd740', 22, 200, 0.75);
+  if(e.isPlayer){ playerDeath(); return; }
+  if(e.isBrawlHero && state.mode === 'brawl'){
+    const killerIsPlayer = !killer || killer.isPlayer;
+    const deadTeam = e.team || 'red';
+    state.enemies = state.enemies.filter(en => en !== e);
+    if(deadTeam === 'red') state.arenaBlueKills = (state.arenaBlueKills || 0) + 1;
+    else state.arenaRedKills = (state.arenaRedKills || 0) + 1;
+
+    if(killerIsPlayer && deadTeam === 'red'){
+      save.duelWins = (save.duelWins || 0) + 1;
+      save.gold += 35;
+      if(state.player && state.player.hp > 0){
+        state.player.hp = Math.min(state.player.maxHp, state.player.hp + state.player.maxHp * 0.2);
+      }
+      triggerMLKillEffect(e.name || 'Rival');
+      updateHUD();
+      persist();
+      syncOnlineProfile();
+    } else {
+      const kName = killer ? (killer.name || 'Aliado') : 'Aliado';
+      toast(`⚔️ ${kName} eliminou ${e.name || 'Rival'}!`, deadTeam === 'red' ? '#38bdf8' : '#f87171');
+    }
+    const { blueAlive, redAlive } = getArena3v3AliveCounts();
+    if(redAlive <= 0){ finishArena3v3('blue'); }
+    else if(blueAlive <= 0){ finishArena3v3('red'); }
+    return;
+  }
+  Audio.sfx.enemyDeath();
+  ensureWeeklyEvent();
+  save.totalKills = (save.totalKills || 0) + 1;
+  save.weeklyKills = (save.weeklyKills || 0) + 1;
+  if(save.clanId){
+    const _td = getTodayStr();
+    if(save.clanDailyDate !== _td){ save.clanDailyDate = _td; save.clanDailyKills = 0; }
+    save.clanDailyKills = (save.clanDailyKills || 0) + 1;
+    save.clanCoins = (save.clanCoins || 0) + 1;
+    save.clanTotalCoinsEarned = Math.max(save.clanTotalCoinsEarned || 0, (save.clanCoins || 0) - 1) + 1;
+    floatText(e.x, e.y - 84, '+1 🛡️ Moeda do Clã', '#fbbf24');
+  }
+  if(Math.random() < 0.55) save.gold += Math.max(1, Math.round(rand(1, 2) * (1 + (save.level - 1) * 0.06)));
+  save.xp += Math.round(e.xp * 3);
+  damageNum(e.x, e.y - 30, '+'+e.xp+' XP', '#ffd700');
+
+  const gems = rollGemDrop(e.type); addGems(gems);
+  const stoneStr = gemSummary(gems);
+  if(stoneStr) floatText(e.x, e.y - 50, '🪨 ' + stoneStr, '#fff');
+  if(gems.red > 0) toast(stoneDiamond('red',14) + ' Pedra Vermelha Rara!', '#ff4444');
+
+  const attrDrops = rollAttrGemDrop(e.type);
+  if(attrDrops.length > 0){
+    for(const gType of attrDrops){
+      addAttrGem(gType, 1, 1);
+      const info = ATTR_GEMS[gType];
+      floatText(e.x + rand(-15,15), e.y - 68, `✦ Gema ${info.short} Nv.1`, info.color);
+      toast(`Dropou ${info.icon} ${info.name} Nv.1!`, info.color);
+    }
+  }
+
+  if(state.player && state.player.hp > 0){ state.player.hp = Math.min(state.player.maxHp, state.player.hp + state.player.maxHp * 0.015); }
+  processLevelUps();
+  updateHUD();
+  persist();
+  state.enemies = state.enemies.filter(en => en !== e);
+  if(e.isTowerBoss && state.mode === 'tower'){
+    finishTowerFloor(e.towerFloor || (save.towerFloor || 1));
+  }
+  if(e.isDuelRival && state.mode === 'duel'){
+    finishOnlineDuel(e.rivalData);
+  }
+  if(e.isSanctuaryMob && state.mode === 'sanctuary'){
+    handleSanctuaryMobKill(e);
+  }
+}
+function getArena3v3AliveCounts(){
+  const blueAllies = state.enemies.filter(en => en.hp > 0 && en.isBrawlHero && en.team === 'blue').length;
+  const bluePlayer = (state.player && state.player.hp > 0) ? 1 : 0;
+  const redAlive = state.enemies.filter(en => en.hp > 0 && en.isBrawlHero && en.team === 'red').length;
+  return { blueAlive: blueAllies + bluePlayer, redAlive };
+}
+function finishArena3v3(winnerTeam){
+  if(state.transitioning) return;
+  state.transitioning = true;
+  state.arenaSpectating = false;
+  document.getElementById('game').classList.remove('spectating');
+  document.getElementById('stun-vignette').classList.remove('show');
+  if(winnerTeam === 'blue'){
+    Audio.sfx.phaseComplete();
+    save.duelWins = (save.duelWins || 0) + 1;
+    save.gold = (save.gold || 0) + 100;
+    persist();
+    syncOnlineProfile();
+    updateHUD();
+    showWave('🏆 VITÓRIA DO TIME AZUL!');
+  } else {
+    Audio.sfx.gameOver();
+    persist();
+    showWave('💀 DERROTA NA ARENA 3V3!');
+  }
+  setTimeout(() => {
+    state.gameStarted = false;
+    state.gameOver = true;
+    Audio.stopMusic();
+    const title = document.getElementById('duelResultTitle');
+    const body = document.getElementById('duelResultBody');
+    const rBox = document.getElementById('duelResultRematchBox');
+    const acts = document.getElementById('duelResultActions');
+    if(title){
+      title.textContent = winnerTeam === 'blue' ? '🏆 VITÓRIA NA ARENA 3V3!' : '💀 DERROTA NA ARENA 3V3!';
+      title.style.color = winnerTeam === 'blue' ? '#7ce8ff' : '#f87171';
+    }
+    if(body){
+      body.innerHTML = winnerTeam === 'blue'
+        ? `🏆 <b>Time Azul venceu a Arena 3v3!</b><br>Todos os 3 oponentes foram eliminados!<br><br>${coinIconSVG(14)} <b>+100 Ouro</b> • <b>+1 Vitória</b><br>🏆 Troféus / Vitórias no Perfil: <b>${save.duelWins}</b>`
+        : `Todos os 3 heróis do Time Azul foram eliminados!<br>Deseja pedir revanche ou sair da arena?`;
+    }
+    if(rBox){ rBox.style.display = 'none'; rBox.innerHTML = ''; rBox.dataset.invId = ''; }
+    if(acts){
+      acts.innerHTML = `<button type="button" class="btn-primary" onclick="requestArenaRematch()">🔄 Duelar de Novo</button><button type="button" class="btn-secondary" onclick="leaveArenaFromResult()">🚪 Sair</button>`;
+    }
+    openModal('duelResultModal');
+    startArenaResultPoll();
+  }, 3000);
+}
+function playerDeath(){
+  if(state.mode === 'sanctuary'){
+    if(state._sanctuaryRespawning) return;
+    state._sanctuaryRespawning = true;
+    state.playerDying = true;
+    if(state.player){
+      state.player.hp = 0;
+      state.player.stun = 0;
+      state.player.dashing = 0;
+    }
+    state.gameOver = false;
+=== MODAL ===
+  <div class="modal" id="duelResultModal" style="justify-content:center">
+    <div style="background:rgba(15,23,42,.95);border:2px solid #38bdf8;border-radius:18px;padding:18px;text-align:center;max-width:360px;width:92%">
+      <h2 id="duelResultTitle" style="color:#7ce8ff;margin:0 0 8px">⚔️ VITÓRIA NA ARENA!</h2>
+      <div id="duelResultBody" style="font-size:13px;color:#fff;line-height:1.5;margin-bottom:10px"></div>
+      <div id="duelResultRematchBox" style="display:none;background:rgba(30,41,59,0.9);border:1.5px solid #fbbf24;border-radius:12px;padding:9px 10px;margin-bottom:12px;font-size:12px;color:#fde047;font-weight:800"></div>
+      <div class="action-row" id="duelResultActions"><button class="btn-primary" onclick="closeModal('duelResultModal');openArenaRoom();">Novo Duelo ⚔️</button><button class="btn-secondary" onclick="closeModal('duelResultModal');returnToLobbyFromDeath();">Lobby</button></div>
+    </div>
+  </div>
+
+=== REVANCHE E PAREAR ===
+game.js:10850:function updateDuelLobbyUI(){
+game.js:10863:async function toggleDuelLobby(){
+game.js:10869:function renderOnlineDuelLobby(){
+game.js:10936:function renderDuelInviteBanner(){
+game.js:10957:async function respondDuelInvite(inviteId, accept){
+game.js:10976:async function pollOnlineDuel(){
+game.js:11835:function renderArenaRoomChat(chatList){
+game.js:11851:async function sendArenaRoomChat(){
+game.js:11871:function renderArenaRoomUI(){
+game.js:11902:async function openArenaRoom(){
+game.js:11924:async function pollArenaRoomState(){
+game.js:11939:async function joinArenaRoomByCode(code){
+game.js:11964:function joinArenaRoomByInput(){
+game.js:11969:function joinArenaRoomFromChat(roomId){
+game.js:11989:async function leaveArenaRoom(){
+game.js:12052:async function startArena3v3Matchmaking(silent){
+game.js:12105:function launchArena3v3Match(matchData, silent){
+game.js:12250:async function requestArenaRematch(){
+game.js:12280:async function acceptArenaRematch(){
+game.js:12325:function stopDuelTimers(){
+game.js:12331:function flushDuelSync(){
+game.js:12337:function applyRemoteDuelAction(rv, act){
+game.js:12367:function startOnlineDuel(rival, matchId){
+game.js:12494:function stopDuel1v1RematchPoll(){
+game.js:12497:function startDuel1v1RematchPoll(){
+game.js:12533:async function request1v1DuelRematch(boxId){
+game.js:12558:function finishOnlineDuel(rival){
+game.js:12780:        <button type="button" class="btn-primary" style="flex:1.2;padding:10px 12px;font-size:12px" onclick="pairDungeonGroup()">🔍 Parear Grupo (3P)</button>
+game.js:12820:        ${count < 3 ? `<button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px;border-color:#38bdf8;color:#7ce8ff" onclick="pairDungeonGroup()">🔍 Parear</button>` : ''}
+index.html:1000:        <button type="button" id="arenaMatchBtn" class="btn-primary" style="display:none;" onclick="startArena3v3Matchmaking()" style="padding:9px 15px;font-size:12.5px">⚔️ Parear 3x3</button>
+=== QUEM CRIA O RIVAL ===
+12003:function spawnSingleBrawlHero(pick, team){
+12144:    for(const ally of blueAllies) spawnSingleBrawlHero(ally, 'blue');
+12145:    for(const opp of redOpponents) spawnSingleBrawlHero(opp, 'red');
+12396-    state.player.x = isLeft ? -650 : 650;
+12397-    state.player.y = 0;
+12398-    state.player.facing = isLeft ? 0 : Math.PI;
+12399-    state.camera.x = 0; state.camera.y = 0;
+12400-    const pwr = Math.max(5000, rival.power || 20000);
+12401-    const rv = createEnemy('orc', isLeft ? 650 : -650, 0, Math.max(10, rival.level || 10));
+12402-    rv.hp = Math.round(pwr * 1.4);
+12403-    rv.maxHp = rv.hp;
+12404-    rv.dmg = Math.round(Math.max(80, pwr * 0.045));
+12405-    rv.speed = 165;
+12406-    rv.r = 24;
+12407-    rv.facing = isLeft ? Math.PI : 0;
+12408-    rv.ranged = (rival.cls === 'archer' || rival.cls === 'mage');
+12409-    rv.isDuelRival = true;
+12410:    rv.rivalCls = rival.cls || 'tank';
+12411-    rv.rivalSkin = rival.equippedSkin || 'default';
+12412-    rv.rivalData = rival;
+12413-    rv.name = rival.name;
+12414-    state.enemies.push(rv);
+12415-    buildAbilities(); updateHUD(); Audio.startMusic();
+12416-    toast('⏳ Aguardando os 2 jogadores entrarem na partida...', '#7ce8ff');

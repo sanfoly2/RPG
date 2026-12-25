@@ -1,0 +1,225 @@
+=== VISUAL 3D ===
+function spawn3DVisualArrow(origin, dir, speed, isMulti) {
+  if (!archer3d.ready) return;
+  const mesh = build3DArrowGroup(isMulti);
+  mesh.position.copy(origin);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+  archer3d.scene.add(mesh);
+  archer3d.arrows.push({ mesh, dir: dir.clone().normalize(), speed, life: 0.9 });
+}
+
+function world2Dto3D(x2d, y2d) {
+  const theta = Math.atan2(archer3d.camY, archer3d.camZ);
+  const sinTheta = Math.sin(theta) || 1;
+  return {
+    wx: (x2d - state.camera.x) / archer3d.ppu,
+    wz: (y2d - state.camera.y) / (archer3d.ppu * sinTheta)
+  };
+}
+
+function spawn3DMuzzleBurst(origin, isMulti) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  const col = (typeof save !== "undefined" && save && save.cls === "mage") ? (isMulti ? 0x38bdf8 : 0xff6a00) : (isMulti ? 0x34d399 : 0xfbbf24);
+  const flash = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getVfxGlowTex(),
+      color: col,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  flash.position.copy(origin);
+  flash.scale.set(isMulti ? 1.1 : 0.72, isMulti ? 1.1 : 0.72, 1);
+  archer3d.scene.add(flash);
+  archer3d.effects.push({ type: 'burst', mesh: flash, baseScale: flash.scale.x, grow: 1.5, life: 0.16, maxLife: 0.16 });
+  spawn3DSparks(origin.x, origin.y, origin.z, col, isMulti ? 8 : 5, 2.8, 5.0, 0.22);
+}
+
+function spawn3DTrapVFX(x2d, y2d) {
+  if (!archer3d.ready || !archer3d.scene) return;
+  const { wx, wz } = world2Dto3D(x2d, y2d);
+  const grp = new THREE.Group();
+  const rune = new THREE.Mesh(
+    archer3d._trapPlaneGeo || (archer3d._trapPlaneGeo = new THREE.PlaneGeometry(4.2, 4.2)),
+    new THREE.MeshBasicMaterial({
+      map: getVfxRuneTex('trap'),
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  rune.rotation.x = -Math.PI * 0.5;
+  const core = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: getVfxGlowTex(),
+      color: 0xfb923c,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+=== BASICO DO JOGADOR ===
+  if(target){ ang = Math.atan2(target.y - p.y, target.x - p.x); p.facing = ang; }
+  else { ang = p.facing; }
+  const mult = p.buffs.dmg > 0 ? 1.4 : 1;
+  if(p.range > 150){
+    const isArcher = p.cls === 'archer';
+    const isMage = p.cls === 'mage';
+    const use3D = (isArcher || isMage) && shouldUseArcher3D(p);
+    if (use3D) triggerArcher3DAttack(ang, false);
+    const basicPr = {
+      x:p.x, y:p.y, vx:Math.cos(ang)*650, vy:Math.sin(ang)*650,
+      r: isMage ? 10 : 6, dmg:p.dmg*mult, color: isMage ? '#fb923c' : p.color, owner:p, life:1.2,
+      isArrow: isArcher, isFireball: isMage, ang: ang, invisible: isArcher && use3D
+    };
+    if (isArcher && use3D) attach3DArrowToProjectile(basicPr, false);
+    if (isMage && use3D) attach3DFireballToProjectile(basicPr);
+    state.projectiles.push(basicPr);
+    if (isMage) {
+      Audio.sfx.shootMagic();
+    } else {
+      if (!isArcher) spawnSkillVFX3D('basic', p.x + Math.cos(ang)*28, p.y + Math.sin(ang)*28, ang, 0.34, 0.8);
+      if(isArcher) Audio.sfx.shoot(); else Audio.sfx.shootMagic();
+    }
+  } else {
+    const isWarrior = p.cls === 'warrior';
+    const use3D = isWarrior && shouldUseArcher3D(p);
+    if (use3D) triggerArcher3DAttack(ang, false);
+    if (isWarrior) {
+      let hitCount = 0;
+      for (const e of state.enemies) {
+        if (!isHostileToPlayer(e)) continue;
+        const dE = dist(e, p);
+        if (dE <= p.range + (e.r || 18) * 0.55) {
+          const angToE = Math.atan2(e.y - p.y, e.x - p.x);
+          let diffA = angToE - ang;
+          while (diffA > Math.PI) diffA -= Math.PI * 2;
+          while (diffA < -Math.PI) diffA += Math.PI * 2;
+          if (Math.abs(diffA) <= 1.25 || dE <= 60) {
+            dealDamage(e, p.dmg * mult * (hitCount === 0 ? 1 : 0.85));
+            hitCount++;
+            if (hitCount >= 4) break;
+          }
+        }
+      }
+      if (hitCount === 0 && target) dealDamage(target, p.dmg * mult);
+    } else {
+      if(target) dealDamage(target, p.dmg*mult);
+=== MULTI-TIRO DO JOGADOR ===
+    case 'multishot': {
+      if (use3D) triggerArcher3DAttack(ang, true);
+      for(let i = -2; i <= 2; i++){
+        const a = ang + i * 0.15;
+        const mPr = {x:entity.x, y:entity.y, vx:Math.cos(a)*820, vy:Math.sin(a)*820, r:7, dmg:entity.dmg*1.2, color:'#69f0ae', owner:entity, life:1.0, isArrow:true, ang:a, invisible: use3D};
+        if (use3D) attach3DArrowToProjectile(mPr, true);
+        state.projectiles.push(mPr);
+      }
+      if (!use3D) state.fx.push({type:'slash', x:entity.x, y:entity.y, ang, life:0.28, maxLife:0.28, color:'#b9f6ca', radius:52});
+      Audio.sfx.shoot();
+      break;
+    }
+    case 'trap': {
+      const dTrap = hasAim ? (60 + 220 * aimDistRatio) : 200;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dTrap;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dTrap;
+      state.fx.push({type:'trap', x:tx, y:ty, life:8, maxLife:8, radius:100, tickCd:0, dmg:entity.dmg*1.5, owner:entity});
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.45, maxLife:0.45, radius:100, color:'#ff8a65'});
+      if (use3D) spawn3DTrapVFX(tx, ty);
+      break;
+    }
+    case 'rain': {
+      const dRain = hasAim ? (60 + 220 * aimDistRatio) : 200;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dRain;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dRain;
+      state.fx.push({type:'rain', x:tx, y:ty, life:4, maxLife:4, radius:180, tickCd:0, dmg:entity.dmg*0.6, owner:entity});
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.6, maxLife:0.6, radius:180, color:'#69f0ae'});
+      if (use3D) spawn3DRainVFX(tx, ty);
+      break;
+    }
+    case 'fireball': {
+=== MOVIMENTO E DANO ===
+  for(let i = state.enemyProjectiles.length-1; i >= 0; i--){
+    const pr = state.enemyProjectiles[i];
+    if(pr.homingTurnRate && (pr.homingLife || 0) > 0 && p && p.hp > 0 && dist(pr, p) > 75){
+      pr.homingLife -= dt;
+      const curAng = Math.atan2(pr.vy, pr.vx);
+      const spd = Math.hypot(pr.vx, pr.vy) || 240;
+      const targetAng = Math.atan2(p.y - pr.y, p.x - pr.x);
+      let diff = targetAng - curAng;
+      while(diff > Math.PI) diff -= Math.PI * 2;
+      while(diff < -Math.PI) diff += Math.PI * 2;
+      const maxTurn = pr.homingTurnRate * dt;
+      const newAng = curAng + Math.max(-maxTurn, Math.min(maxTurn, diff));
+      pr.vx = Math.cos(newAng) * spd;
+      pr.vy = Math.sin(newAng) * spd;
+    }
+    pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+    if(pr.life <= 0){ state.enemyProjectiles.splice(i,1); continue; }
+    if(Math.random() < 0.5) particle(pr.x, pr.y, pr.color, 1, 30, 0.3);
+    let projConsumed = false;
+    if(pr.isBrawlProj){
+      for(const en of state.enemies){
+        if(en === pr.owner || en.hp <= 0 || !en.isBrawlHero) continue;
+        if((en.team || 'red') === (pr.team || 'red')) continue;
+        if(dist(pr, en) < en.r + pr.r){
+          dealDamage(en, pr.dmg, pr.owner);
+          particle(pr.x, pr.y, pr.color, 10, 140, 0.4);
+          state.enemyProjectiles.splice(i,1);
+          projConsumed = true;
+          break;
+        }
+      }
+      if(projConsumed) continue;
+      if(pr.team === 'blue') continue; // Projéteis do seu time não acertam você!
+    }
+    if(p.hp > 0 && dist(pr, p) < p.r + pr.r && p.dashing <= 0){
+      if(isWarriorImmune(p)){ floatWarriorImmune(p); state.projectiles.splice(i, 1); continue; }
+      const actual = pr.isTowerBossProj ? calcTowerBossHitDmg(pr.dmg, p, pr.towerFloor, pr.hpPct || 0.12) : applyDefense(pr.dmg, p.def);
+      p.hp -= actual; p.hitFlash = 0.15;
+      Audio.sfx.playerHurt();
+      damageNum(p.x, p.y - 30, Math.round(actual), '#ff4444');
+      particle(pr.x, pr.y, pr.color, 15, 180, 0.5);
+
+      state.camera.shake = Math.max(state.camera.shake, 8);
+      state.enemyProjectiles.splice(i,1);
+      if(p.hp <= 0){ playerDeath(); return; }
+    }
+  }
+
+=== DESENHO ===
+6068:function drawProjectile(pr){
+6069-  if(pr.invisible) return;
+6070-  const {x, y} = w2s(pr.x, pr.y);
+6071-  if(x < -60 || x > W+60 || y < -60 || y > H+60) return;
+6072-  if(pr.isArrow){
+6073-    ctx2d.save();
+6074-    ctx2d.translate(x, y);
+6075-    ctx2d.rotate(pr.ang || Math.atan2(pr.vy, pr.vx));
+6076-    ctx2d.strokeStyle = '#69f0ae'; ctx2d.lineWidth = 3;
+6077-    ctx2d.beginPath(); ctx2d.moveTo(-16, 0); ctx2d.lineTo(10, 0); ctx2d.stroke();
+6078-    ctx2d.fillStyle = '#ffd54f';
+6079-    ctx2d.beginPath(); ctx2d.moveTo(14, 0); ctx2d.lineTo(5, -4.5); ctx2d.lineTo(5, 4.5); ctx2d.closePath(); ctx2d.fill();
+6080-    ctx2d.restore();
+6081-    return;
+6082-  }
+6083-  if(pr.isFireball){
+6084-    return;
+6085-  }
+6086-  const grd = ctx2d.createRadialGradient(x, y, 0, x, y, pr.r*2.2);
+6087-  grd.addColorStop(0, '#fff'); grd.addColorStop(0.35, pr.color); grd.addColorStop(1, pr.color + '00');
+6088-  ctx2d.fillStyle = grd;
+6089-  ctx2d.beginPath(); ctx2d.arc(x, y, pr.r*2.2, 0, Math.PI*2); ctx2d.fill();
+6090-}
+6091-function drawFX(fx){
+6092-  const {x, y} = w2s(fx.x !== undefined ? fx.x : (fx.from ? fx.from.x : 0), fx.y !== undefined ? fx.y : (fx.from ? fx.from.y : 0));
+6093-  const t = Math.min(1, Math.max(0, 1 - fx.life / fx.maxLife));
+6094-  if(fx.type === 'ring'){
+6095-    ctx2d.strokeStyle = fx.color; ctx2d.globalAlpha = 1 - t; ctx2d.lineWidth = 4.5 * (1 - t * 0.5);
+6096-    ctx2d.beginPath(); ctx2d.arc(x, y, fx.radius * t, 0, Math.PI*2); ctx2d.stroke();
+6097-    ctx2d.globalAlpha = 1;
+6098-  } else if(fx.type === 'tauntWave'){

@@ -1,0 +1,260 @@
+=== HISTORICO ===
+278356b feat: barra de vida do adversario abaixo do placar (v174)
+6ebebd1 revert: volta camera 3D para camY=14, camZ=11 (v173)
+1f6aac3 fix: passa archer3d, world2DTo3D e THREE do ES module para arrows3d.js (v172)
+b9d0419 feat: modulo arrows3d.js independente para flechas 3D fluidas da IA (v171)
+ee7bc77 chore: separa referencias do game.js em modules/ (engine3d, combat, hud, net)
+916e314 chore: remove HUD HTML torto do rival (v170)
+8c16262 feat: angulo de camera 3D mais baixo e epico (camY 8.5, camZ 14.5) (v169)
+447386f ui: barra do rival só no combate/canto direito e fundo translucido no countdown (v168)
+de8abb9 feat: barra de vida HTML do adversario no topo durante o 1x1 (v167)
+3d5ce6c feat: flecha da IA nítida em tempo real e barra de HP maior no 1x1 (v166)
+edc4f1d revert: restaura game.js limpo da v154 (v165)
+6ab71b6 fix: simplifica update 3D de enemyProjectiles igual ao jogador (v164)
+d08ede6 fix: aplica curva fluida wy e orientacao vx/vy nas flechas da IA via regex (v163)
+a1dcbdb fix: copia curva wy e movimento 3D fluido do jogador para flechas da IA (v162)
+de66280 balance: flecha 420px/s mais legivel e cooldowns da IA 4s/8s/16s (v161)
+=== QUANDO MUDOU O BOT DO DUELO ===
+d1ed287 chore: initial clean release v1
+=== IA ===
+    case 'mnova': {
+      const dTrap = hasAim ? (60 + 220 * aimDistRatio) : 200;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dTrap;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dTrap;
+      state.fx.push({type:'trap', x:tx, y:ty, life:8, maxLife:8, radius:100, tickCd:0, dmg:entity.dmg*1.5, owner:entity});
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.45, maxLife:0.45, radius:100, color:'#ff8a65'});
+      if (use3D) spawn3DTrapVFX(tx, ty);
+      break;
+      }
+    case 'mmeteor': {
+      const dRain = hasAim ? (60 + 220 * aimDistRatio) : 200;
+      const tx = t ? t.x : entity.x + Math.cos(ang) * dRain;
+      const ty = t ? t.y : entity.y + Math.sin(ang) * dRain;
+      state.fx.push({type:'rain', x:tx, y:ty, life:4, maxLife:4, radius:180, tickCd:0, dmg:entity.dmg*0.6, owner:entity});
+      state.fx.push({type:'ring', x:tx, y:ty, life:0.6, maxLife:0.6, radius:180, color:'#69f0ae'});
+      if (use3D) spawn3DRainVFX(tx, ty);
+      break;
+      }
+  }
+  return true;
+}
+function isHostileToPlayer(e){ if(!e || e.hp <= 0) return false; if(state.mode === 'brawl' && (e.isAlly || e.team === 'blue')) return false; if(state.mode === 'dungeon' && e.isDungeonAlly) return false; if(state.mode === 'sanctuary' && e.isSanctuaryMob && e.sancZone && state.player){ return Math.hyp
+function nearestEnemy(from, range){ let best = null, bd = range || Infinity; for(const e of state.enemies){ if(!isHostileToPlayer(e)) continue; const d = dist(from, e); if(d < bd){ bd = d; best = e; } } return best; }
+
+/* IA INIMIGA */
+function updateEnemy(e, dt){
+  if(e.hp <= 0) return;
+  if(e.hitFlash > 0) e.hitFlash -= dt;
+  if(e.isDailyBoss) return;
+  if(e.stun > 0){ e.stun -= dt; return; }
+  const target = state.player;
+  if(!target) return;
+  if(e.isBrawlHero){
+    const myTeam = e.team || 'red';
+    // Alvo profissional: prioriza inimigo de outro time com menor HP ou mais próximo
+    let bestT = null;
+    let bestScore = 9999999;
+    if(myTeam === 'red' && target && target.hp > 0){
+      const dp = dist(e, target);
+      bestT = target;
+      bestScore = dp * (0.65 + (target.hp / Math.max(1, target.maxHp)) * 0.5);
+    }
+    for(const other of state.enemies){
+      if(other === e || other.hp <= 0 || !other.isBrawlHero) continue;
+      if((other.team || 'red') === myTeam) continue;
+      const d2 = dist(e, other);
+      const sc = d2 * (0.65 + (other.hp / Math.max(1, other.maxHp)) * 0.5);
+      if(sc < bestScore){
+        bestScore = sc;
+        bestT = other;
+      }
+    }
+    if(!bestT) return;
+    const bestD = dist(e, bestT);
+    const dx = bestT.x - e.x, dy = bestT.y - e.y, dd = Math.max(1, Math.hypot(dx, dy));
+    const ang = Math.atan2(dy, dx);
+    e.facing = ang;
+
+    // Esquiva profissional de projéteis próximos + caiting (kiting)
+    let dodgeX = 0, dodgeY = 0;
+    const allProjs = [...state.projectiles, ...state.enemyProjectiles];
+    for(const pr of allProjs){
+      const prTeam = (pr.owner && pr.owner.isPlayer) ? 'blue' : (pr.team || (pr.owner && pr.owner.team) || 'red');
+      if(prTeam === myTeam) continue;
+      if(dist(e, pr) < 130){
+        const perp = Math.atan2(pr.vy || 1, pr.vx || 1) + (e._strafeDir || 1) * (Math.PI / 2);
+        dodgeX += Math.cos(perp) * 1.1;
+        dodgeY += Math.sin(perp) * 1.1;
+        break;
+      }
+    }
+
+    e._strafeTimer = (e._strafeTimer || 0) - dt;
+    if(e._strafeTimer <= 0){
+      e._strafeTimer = 1.2 + Math.random() * 1.1;
+      e._strafeDir = Math.random() < 0.5 ? 1 : -1;
+    }
+
+    const prefDist = e.ranged ? 255 : 64;
+    let mvX = 0, mvY = 0;
+    if(bestD > prefDist){
+      mvX = dx / dd; mvY = dy / dd;
+    } else if(e.ranged && bestD < 150){
+      mvX = -dx / dd; mvY = -dy / dd;
+    } else {
+      // Strafe lateral profissional durante trocação
+      const sAng = ang + (e._strafeDir || 1) * (Math.PI / 2);
+      mvX = Math.cos(sAng) * 0.7; mvY = Math.sin(sAng) * 0.7;
+    }
+    mvX += dodgeX; mvY += dodgeY;
+    const mvMag = Math.hypot(mvX, mvY);
+    if(mvMag > 0.05){
+      e.x += (mvX / mvMag) * e.speed * dt;
+      e.y += (mvY / mvMag) * e.speed * dt;
+      e.walkAnim = (e.walkAnim || 0) + dt * 12;
+    }
+    e.x = Math.max(-900, Math.min(900, e.x));
+    e.y = Math.max(-900, Math.min(900, e.y));
+
+    e.atkCd = (e.atkCd || 0) + dt;
+    e.skillCd = (e.skillCd || 0) + dt;
+    if(e.ranged && bestD < 540 && e.atkCd >= 0.68){
+      e.atkCd = 0; e.atkAnim = 0.28;
+      const isProSkill = e.skillCd >= 3.2;
+      if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(bestT){ try{ if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y); }catch(e){} try{ if(typeof spawn3DRainVF
+      const spread = isProSkill ? [-0.22, -0.09, 0, 0.09, 0.22] : [0];
+      for(const off of spread){
+        const a2 = ang + off;
+                try{
+                    if(typeof spawn3DVisualArrow === 'function' && typeof world2DTo3D === 'function' && typeof THREE !== 'undefined'){
+                        const p3 = world2DTo3D(e.x, e.y);
+                        const orig = new THREE.Vector3(p3.wx, 1.35, p3.wz);
+                        const dir = new THREE.Vector3(Math.cos(a2), 0, Math.sin(a2));
+                        spawn3DVisualArrow(orig, dir, 30, isProSkill);
+                    }
+                }catch(err){}
+                if(typeof window.spawnSmoothArrow3D === "function") window.spawnSmoothArrow3D(e.x, e.y, a2, isProSkill, archer3d, world2DTo3D, THREE);
+                    state.enemyProjectiles.push({
+          x:e.x, y:e.y, vx:Math.cos(a2)*620, vy:Math.sin(a2)*620,
+          r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
+          color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
+          life:2.0, isArrow:true, isBrawlProj:true, owner:e, team:myTeam
+        });
+      }
+    } else if(!e.ranged && bestD <= 92 && e.atkCd >= 0.9){
+      e.atkCd = 0; e.atkAnim = 0.28;
+      const isProBash = e.skillCd >= 4.5;
+      if(isProBash){
+        e.skillCd = 0;
+        state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:95, color: myTeam === 'blue' ? '#38bdf8' : '#ef4444' });
+      }
+      const hitDmg = e.dmg * (isProBash ? 1.45 : 1.05);
+      if(bestT.isPlayer){
+        if(bestT.dashing <= 0){
+          const actual = applyDefense(hitDmg, bestT.def);
+          bestT.hp -= actual; bestT.hitFlash = 0.12; Audio.sfx.playerHurt();
+          damageNum(bestT.x, bestT.y - 30, Math.round(actual), '#ff4444');
+          if(bestT.hp <= 0){ playerDeath(); return; }
+        }
+      } else {
+        dealDamage(bestT, hitDmg, e);
+      }
+    }
+    if(e.atkAnim > 0) e.atkAnim = Math.max(0, e.atkAnim - dt);
+    return;
+  }
+  if(e.isDungeonAlly){
+    if(e._remoteState){
+      const rs = e._remoteState;
+      const age = Math.min(0.08, Math.max(0, (Date.now() - (e._remoteRecvAt || Date.now())) / 1000));
+      const predX = rs.x + (rs.vx || 0) * age;
+      const predY = rs.y + (rs.vy || 0) * age;
+      if(Math.hypot(predX - e.x, predY - e.y) > 300){ e.x = predX; e.y = predY; }
+      else {
+        const lerp = 1 - Math.exp(-16 * dt);
+        e.x += (predX - e.x) * lerp;
+        e.y += (predY - e.y) * lerp;
+      }
+      e.facing = rs.facing;
+      if(Math.hypot(rs.vx || 0, rs.vy || 0) > 15){
+        e.walkAnim = (e.walkAnim || 0) + dt * 13;
+      } else {
+        e.walkAnim = rs.walkAnim || 0;
+      }
+      if(rs.atkAnim > (e.atkAnim || 0)) e.atkAnim = rs.atkAnim;
+      if(typeof rs.maxHp === 'number' && rs.maxHp > 0) e.maxHp = rs.maxHp;
+      if(typeof rs.hp === 'number') e.hp = Math.max(0, rs.hp);
+    }
+    const cl = clampToMap(e.x, e.y, e.r); e.x = cl.x; e.y = cl.y;
+    if(e.atkAnim > 0) e.atkAnim = Math.max(0, e.atkAnim - dt);
+    return;
+  }
+  if(e.isDuelRival){
+    // Duelo 1v1 100% manual sem ataque automático de bot: sincronizado pelo servidor
+    if(e._remoteState){
+      const rs = e._remoteState;
+      const age = Math.min(0.08, Math.max(0, (Date.now() - (e._remoteRecvAt || Date.now())) / 1000));
+      const predX = rs.x + (rs.vx || 0) * age;
+      const predY = rs.y + (rs.vy || 0) * age;
+      if(Math.hypot(predX - e.x, predY - e.y) > 300){ e.x = predX; e.y = predY; }
+      else {
+        const lerp = 1 - Math.exp(-16 * dt);
+        e.x += (predX - e.x) * lerp;
+        e.y += (predY - e.y) * lerp;
+      }
+      e.facing = rs.facing;
+      if(Math.hypot(rs.vx || 0, rs.vy || 0) > 15){
+        e.walkAnim = (e.walkAnim || 0) + dt * 13;
+      } else {
+        e.walkAnim = rs.walkAnim || 0;
+      }
+      if(rs.atkAnim > (e.atkAnim || 0)) e.atkAnim = rs.atkAnim;
+      if(typeof rs.maxHp === 'number' && rs.maxHp > 0) e.maxHp = rs.maxHp;
+      if(typeof rs.hp === 'number') e.hp = Math.min(e.hp, rs.hp);
+    }
+    const cl = clampToMap(e.x, e.y, e.r); e.x = cl.x; e.y = cl.y;
+    if(e.atkAnim > 0) e.atkAnim = Math.max(0, e.atkAnim - dt);
+    if(e.hp <= 0 && !state.transitioning){
+      finishOnlineDuel(e.rivalData);
+    }
+    return;
+  }
+  if(e.isTowerBoss){
+    if(e.isDungeonBoss && !state.dungeonIsLeader && e._remoteBossState){
+      const bs = e._remoteBossState;
+      const age = Math.min(0.18, Math.max(0, (Date.now() - (e._remoteBossAt || Date.now())) / 1000));
+      const tx = bs.x + (bs.vx || 0) * age;
+      const ty = bs.y + (bs.vy || 0) * age;
+      const lerp = Math.min(1, dt * 18);
+      e.x += (tx - e.x) * lerp;
+      e.y += (ty - e.y) * lerp;
+      e.facing = bs.facing;
+      e.walkAnim = (e.walkAnim || 0) + dt * 13;
+    }
+    const d = dist(e, target);
+    const speedMult = e.slow > 0 ? 0.55 : 1;
+    if(e.slow > 0) e.slow -= dt;
+    const dx = target.x - e.x, dy = target.y - e.y, dd = Math.max(1, Math.hypot(dx, dy));
+    const angToP = Math.atan2(dy, dx);
+    e.facing = angToP;
+    if(d > 70){
+      e.x += (dx / dd) * e.speed * speedMult * dt;
+      e.y += (dy / dd) * e.speed * speedMult * dt;
+      e.walkAnim = (e.walkAnim || 0) + dt * 13;
+      const c = clampToMap(e.x, e.y, e.r); e.x = c.x; e.y = c.y;
+    }
+    // Ataque corpo a corpo rápido
+    e.atkCd = (e.atkCd || 0) + dt;
+    if(d <= 92 && e.atkCd >= 1.65 && target && target.hp > 0 && !state.playerDying){
+      e.atkCd = 0;
+      if(target.dashing <= 0 && !isWarriorImmune(target)){
+        const actual = calcTowerBossHitDmg(e.dmg, target, e.towerFloor, 0.24);
+        target.hp -= actual; target.hitFlash = 0.12;
+        Audio.sfx.playerHurt();
+        state.camera.shake = Math.min(state.camera.shake + 4, 12);
+        damageNum(target.x + rand(-10,10), target.y - 30, Math.round(actual), '#ff4444');
+        if(target.hp <= 0){ playerDeath(); return; }
+      }
+    }
+    // Ataque à distância rápido quando longe
+    e.rangedCd = (e.rangedCd || 0) + dt;
