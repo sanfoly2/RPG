@@ -4673,7 +4673,8 @@ function updateEnemy(e, dt){
                         spawn3DVisualArrow(orig, dir, 30, isProSkill);
                     }
                 }catch(err){}
-                state.enemyProjectiles.push({
+                if(typeof window.spawnSmoothArrow3D === "function") window.spawnSmoothArrow3D(e.x, e.y, a2, isProSkill);
+                    state.enemyProjectiles.push({
           x:e.x, y:e.y, vx:Math.cos(a2)*620, vy:Math.sin(a2)*620,
           r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
           color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
