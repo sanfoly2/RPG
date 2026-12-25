@@ -2351,6 +2351,16 @@ const SKINS = {
     espada_tempestade: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_tempestade.png?v=1', name:'Espada Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#22d3ee', body:'#1e2d57', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
     espada_sombria: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_sombria.png?v=1', name:'Espada Sombria', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', body:'#1a0f26', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
     espada_celestial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_celestial.png?v=1', name:'Espada Celestial', price:2500, currency:'diamond', theme:'#4ade80', accent:'#fde047', body:'#efe9d6', statBonus:{dmg:3400, hp:11200, def:1200, atkSpd:0.26}},
+  arco_fenix: {cls:'archer', icon:'./assets/weapons/arco_fenix.png?v=1', name:'Arco Fênix', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:850, atkSpd:0.25}},
+  arco_cristal: {cls:'archer', icon:'./assets/weapons/arco_cristal.png?v=1', name:'Arco de Cristal', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#ff6ad5', body:'#183b66', statBonus:{dmg:3150, hp:10500, def:1150, atkSpd:0.2}},
+  arco_abismo: {cls:'archer', icon:'./assets/weapons/arco_abismo.png?v=1', name:'Arco do Abismo', price:2500, currency:'diamond', theme:'#ff1f8f', accent:'#22e0d0', body:'#1a0f26', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
+  arco_solar: {cls:'archer', icon:'./assets/weapons/arco_solar.png?v=1', name:'Arco Solar', price:2500, currency:'diamond', theme:'#ffc328', accent:'#18c9c0', body:'#efe9d6', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
+  arco_dragao: {cls:'archer', icon:'./assets/weapons/arco_dragao.png?v=1', name:'Arco do Dragão', price:2500, currency:'diamond', theme:'#10b83a', accent:'#c6ff5a', body:'#14432f', statBonus:{dmg:3400, hp:11200, def:1200, atkSpd:0.26}},
+  espada_fenix: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_fenix.png?v=1', name:'Espada Fênix', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:850, atkSpd:0.25}},
+  espada_cristal: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_cristal.png?v=1', name:'Espada de Cristal', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#ff6ad5', body:'#183b66', statBonus:{dmg:3150, hp:10500, def:1150, atkSpd:0.2}},
+  espada_abismo: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_abismo.png?v=1', name:'Espada do Abismo', price:2500, currency:'diamond', theme:'#ff1f8f', accent:'#22e0d0', body:'#1a0f26', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
+  espada_solar: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_solar.png?v=1', name:'Espada Solar', price:2500, currency:'diamond', theme:'#ffc328', accent:'#18c9c0', body:'#efe9d6', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
+  espada_dragao: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_dragao.png?v=1', name:'Espada do Dragão', price:2500, currency:'diamond', theme:'#10b83a', accent:'#c6ff5a', body:'#14432f', statBonus:{dmg:3400, hp:11200, def:1200, atkSpd:0.26}},
   default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
 };
 function calcSkinPower(s){
@@ -14940,11 +14950,14 @@ function updateCampaign3DHud() {
   if (!cv) {
     cv = document.createElement('canvas');
     cv.id = 'campaign3DOverlay';
-    cv.style.cssText = 'position:fixed;left:50%;top:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center;pointer-events:none;z-index:18';
+    cv.style.cssText = 'position:fixed;left:50%;top:50%;transform-origin:center center;pointer-events:none;z-index:18';
     document.body.appendChild(cv);
   }
   cv.style.display = 'block';
-  const w = window.innerHeight, h = window.innerWidth;
+  const girar = window.innerHeight > window.innerWidth;
+  const w = girar ? window.innerHeight : window.innerWidth, h = girar ? window.innerWidth : window.innerHeight;
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  cv.style.transform = 'translate(-50%,-50%)' + (girar ? ' rotate(90deg)' : '');
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   const ctx = cv.getContext('2d');
   ctx.clearRect(0, 0, w, h);
