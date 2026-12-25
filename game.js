@@ -9971,6 +9971,7 @@ setTimeout(applyHudOpacity, 0);
 /* BOTÕES DO HUD */
 /* PACOTE DE PRIMEIRA RECARGA (R$ 15,99) + PIX */
 const PAYMENT_API_URL = 'https://rpg-xi0v.onrender.com';
+const ARENA_API_URL = 'https://epicos-online.silvasan356.workers.dev';
 let activePix = { id: null, item: null, timer: null };
 
 function closePixModal(){
@@ -11918,7 +11919,7 @@ async function sendArenaRoomChat(){
   inp.value = '';
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/chat', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ roomId: currentArenaRoom.id, id: me.id, name: me.name, text })
     }, 3000);
@@ -11970,7 +11971,7 @@ async function openArenaRoom(){
   arenaQueueCount = 0;
   renderArenaRoomUI();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/create', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/create', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ player: me })
     }, 3000);
@@ -11986,7 +11987,7 @@ async function openArenaRoom(){
 async function pollArenaRoomState(){
   if(!currentArenaRoom || !document.getElementById('arenaRoomModal')?.classList.contains('show')) return;
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/room/' + encodeURIComponent(currentArenaRoom.id), {}, 2500);
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/room/' + encodeURIComponent(currentArenaRoom.id), {}, 2500);
     if(res && res.ok && res.room){
       currentArenaRoom = res.room;
       arenaQueueCount = res.queueCount || 0;
@@ -12003,7 +12004,7 @@ async function joinArenaRoomByCode(code){
   if(!cleanCode){ toast('Digite o ID da sala (ex: ARENA-1234)', '#ff6b6b'); return; }
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/join', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/join', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ roomId: cleanCode, player: me })
     }, 3000);
@@ -12053,7 +12054,7 @@ async function leaveArenaRoom(){
   if(arenaRoomPollTimer){ clearInterval(arenaRoomPollTimer); arenaRoomPollTimer = null; }
   if(currentArenaRoom){
     try {
-      await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/leave', {
+      await fetchJsonTimeout(ARENA_API_URL + '/online/arena/leave', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomId: currentArenaRoom.id, playerId: getPlayerUniqueId() })
       }, 2000);
@@ -12099,7 +12100,7 @@ function spawnSingleBrawlHero(pick, team){
 async function cancelArena3v3Search(){
   if(!currentArenaRoom) return;
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/cancel', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/cancel', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ roomId: currentArenaRoom.id })
     }, 2500);
@@ -12118,7 +12119,7 @@ async function startArena3v3Matchmaking(silent){
   const members = (currentArenaRoom && Array.isArray(currentArenaRoom.members) && currentArenaRoom.members.length)
     ? currentArenaRoom.members : [me];
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/matchmake', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/matchmake', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ roomId: currentArenaRoom ? currentArenaRoom.id : '', members })
     }, 3000);
@@ -12249,7 +12250,7 @@ function startArenaReadySync(){
     }
     try {
       if(roomId){
-        const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/ready', {
+        const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/ready', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ roomId, playerId: meId })
         }, 1800);
@@ -12288,7 +12289,7 @@ function startArenaResultPoll(){
       return;
     }
     try {
-      const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/room/' + encodeURIComponent(roomId), {}, 2000);
+      const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/room/' + encodeURIComponent(roomId), {}, 2000);
       if(!res || !res.ok || !res.room) return;
       currentArenaRoom = res.room;
       const rBox = document.getElementById('duelResultRematchBox');
@@ -12335,7 +12336,7 @@ async function requestArenaRematch(){
     rBox.innerHTML = '⚔️ Convite de revanche enviado! Aguardando resposta...';
   }
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/rematch', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/rematch', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ roomId, playerId: me.id, playerName: me.name, action: 'invite' })
     }, 2500);
@@ -12353,7 +12354,7 @@ async function acceptArenaRematch(){
   const roomId = state.arenaRoomId || (currentArenaRoom && currentArenaRoom.id) || '';
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/rematch', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/rematch', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ roomId, playerId: me.id, playerName: me.name, action: 'accept' })
     }, 2500);
@@ -12374,7 +12375,7 @@ async function leaveArenaFromResult(){
   const me = getMyOnlineProfile();
   if(roomId){
     try {
-      await fetchJsonTimeout(PAYMENT_API_URL + '/online/arena/rematch', {
+      await fetchJsonTimeout(ARENA_API_URL + '/online/arena/rematch', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roomId, playerId: me.id, playerName: me.name, action: 'leave' })
       }, 2000);

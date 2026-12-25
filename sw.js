@@ -1,5 +1,5 @@
-const SW_APP_VERSION = 'epicos-core-v193';
-const MODEL_CACHE = 'epicos-3d-models-v2';
+const SW_APP_VERSION = 'epicos-core-v194';
+const MODEL_CACHE = 'epicos-3d-models-v3';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
