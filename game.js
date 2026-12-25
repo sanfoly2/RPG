@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=111';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=202612250640';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -1859,7 +1859,7 @@ function syncArcher3DAppearance(inst, gender, skinKey, wingKey, clsOverride) {
   const g = gender === 'female' ? 'female' : 'male';
   if (typeof save !== 'undefined' && save.equippedSkin && !SKINS[save.equippedSkin]) save.equippedSkin = 'default';
   const skKey = (skinKey && typeof SKINS !== 'undefined' && SKINS[skinKey]) ? skinKey : 'default';
-  const wkKey = (wingKey && typeof WINGS !== 'undefined' && WINGS[wingKey]) ? wingKey : '';
+  const wkKey = (wingKey && typeof WINGS !== 'undefined' && WINGS[wingKey] && (!WINGS[wingKey].cls || WINGS[wingKey].cls === cls)) ? wingKey : '';
   const sig = `${cls}|${g}|${skKey}|${wkKey}`;
   if (inst._lastSig === sig) return;
   inst._lastSig = sig;
@@ -2504,6 +2504,13 @@ WINGS['wing_extra_5'] = {
 
 
 
+const ASAS_EPICAS = [['fenix','Asas da Fênix','#ff7a00','#ffd23a'],['dragao','Asas do Dragão','#1fae4a','#b8ff3a'],['cristal','Asas de Cristal','#2b9fe6','#5fe8ff'],['abismo','Asas do Abismo','#a5147f','#ff2fa0'],['solar','Asas Solares','#ffc328','#ffe27a'],['angelical','Asas Angelicais','#dbe4ff','#8fd0ff'],['infernal','Asas do Inferno','#c01a05','#ff6a00'],['tempestade','Asas da Tempestade','#4a6ad0','#fff23a'],['sombria','Asas Sombrias','#6a3aa8','#b45cff'],['glacial','Asas Glaciais','#8fd8f5','#e8fdff']];
+for (const _cls of ['archer','warrior']) for (const [id,name,mid,edge] of ASAS_EPICAS) {
+  const key = 'asa_' + id + (_cls === 'archer' ? '_arq' : '_gue');
+  WINGS[key] = { key, cls:_cls, epic:true, name, cost:5000, price:5000, priceDiamonds:5000, currency:'diamonds', shop:true, rarity:'red', mid, edge,
+    glbUrl:'./assets/modas/asa_' + id + '.glb', iconUrl:'./assets/modas/asa_' + id + '.png', statBonus:{ dmg:11000, hp:30000, def:2332, atkSpd:0.5 } };
+}
+
 window.WINGS = WINGS;
 function calcWingPower(w){
   if(!w || !w.statBonus) return 0;
@@ -2518,6 +2525,7 @@ function getActiveWing(){
 }
 function wingSprite(key){
   const w = WINGS[key]; if(!w) return '';
+  if(w.epic) return '<img src="' + w.iconUrl + '" alt="' + w.name + '" style="width:100%;height:100%;object-fit:contain;display:block">';
   const gid = 'wg_' + key + '_' + Math.floor(Math.random()*9999);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
     <defs>
@@ -8918,7 +8926,7 @@ function renderQuickSkinWing(){
       const _cv = card.querySelector('canvas.skin-thumb-3d'); if(_cv) renderSkinThumbToCanvas(_cv, key);
     }
   } else {
-    const keys = Object.keys(WINGS).filter(k => { const w = WINGS[k]; if (!w) return false; return true; }).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
+    const keys = Object.keys(WINGS).filter(k => { const w = WINGS[k]; if (!w) return false; return !w.cls || w.cls === (save.cls === 'warrior' ? 'warrior' : 'archer'); }).sort((a,b) => ((save.ownedWings||[]).includes(b)?1:0) - ((save.ownedWings||[]).includes(a)?1:0));
     for(const key of keys){
       const w = WINGS[key];
       const owned = (save.ownedWings || []).includes(key);
@@ -8981,6 +8989,7 @@ function renderWings(){
   for(const key in WINGS){
     const w = WINGS[key];
     if(!w || key === 'hell_glb' || w.firstRechargeOnly || w.shop === false) continue;
+    if(w.cls && w.cls !== (save.cls === 'warrior' ? 'warrior' : 'archer')) continue;
     const owned = (save.ownedWings || []).includes(key);
     const equipped = save.equippedWing === key;
     const pwr = calcWingPower(w);

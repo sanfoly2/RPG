@@ -1806,7 +1806,43 @@ function _ensureExtraWingGlb(wKey) {
     }
   })();
 }
+const _epicas = {};
+function _mostrarEpica(wing) {
+  const k = wing.key;
+  if (!_epicas[k]) {
+    const e = _epicas[k] = { g: new THREE.Group(), mixer: null };
+    e.g.userData.epic = true;
+    // mesma posição das asas borboleta extras em cada classe
+    if (wing.cls === 'warrior') { e.g.position.set(0, 0.26, 0); }
+    else { e.g.position.set(0.08, 0.16, 0.08); e.g.rotation.set(0.50, -1.00, 0.40); }
+    wingsGroup.add(e.g);
+    new GLTFLoader().load(wing.glbUrl, (gltf) => {
+      const m = gltf.scene;
+      m.scale.setScalar(0.5);
+      m.traverse((c) => { if (!c.isMesh) return; c.frustumCulled = false; if (c.material.transparent) c.material.depthWrite = false; });
+      e.g.add(m);
+      e.mixer = new THREE.AnimationMixer(m);
+      gltf.animations.forEach((cl) => e.mixer.clipAction(cl).play());
+      let antes = performance.now();
+      (function tick(agora) {
+        requestAnimationFrame(tick);
+        const dt = Math.max(0, Math.min(0.05, ((agora || antes) - antes) * 0.001));
+        antes = agora || antes;
+        if (e.g.visible && wingsGroup.visible) e.mixer.update(dt);
+      })();
+    }, undefined, (err) => { console.error('Erro asa:', k, err); wingsGroup.remove(e.g); delete _epicas[k]; });
+  }
+  _epicas[k].g.visible = true;
+}
 function applyWing(wingObj) {
+    Object.values(_epicas).forEach((e) => { e.g.visible = false; });
+    if (wingObj && wingObj.epic) {
+      currentWing = wingObj;
+      wingsGroup.visible = true;
+      wingsGroup.children.forEach((c) => { c.visible = false; });
+      _mostrarEpica(wingObj);
+      return;
+    }
     currentWing = wingObj || null;
     if (!currentWing) {
       wingsGroup.visible = false;
@@ -1820,7 +1856,7 @@ function applyWing(wingObj) {
   const isGlb = currentWing.key === 'butterfly_glb' || isHell || isExtraWing;
     wingsGroup.visible = true;
     for (const ch of wingsGroup.children) {
-      if (ch === _butterflyGlbGroup || ch === _hellGlbGroup || Object.values(_extraWingGroups).includes(ch)) continue;
+      if (ch.userData.epic || ch === _butterflyGlbGroup || ch === _hellGlbGroup || Object.values(_extraWingGroups).includes(ch)) continue;
       ch.visible = !isGlb;
     }
     Object.entries(_extraWingGroups).forEach(([k, g]) => { if (g && k !== currentWing.key) g.visible = false; });
