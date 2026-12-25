@@ -242,6 +242,7 @@
         const is1v1 = txt.includes('PAREAR 1X1') || txt.includes('PAREAR 1V1');
         const is3v3 = txt.includes('PAREAR 3X3') || txt.includes('PAREAR 3V3');
         if (!is1v1 && !is3v3) return;
+        if (is1v1 && !window.IA_1X1) return; // IA do 1x1 desligada; para religar: window.IA_1X1 = true
         if (pendingTimer) clearTimeout(pendingTimer);
         pendingTimer = setTimeout(function(){
             pendingTimer = null;

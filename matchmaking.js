@@ -90,7 +90,7 @@
     const txt = (btn.textContent || '').toUpperCase();
     if (txt.includes('PAREAR 3X3') || txt.includes('PAREAR 1X1')) {
       ev.preventDefault(); ev.stopImmediatePropagation();
-      joinQueue(roomMode, { name: 'Heroi', cls: 'archer' });
+      joinQueue(roomMode, (window.getMyOnlineProfile && window.getMyOnlineProfile()) || { name: 'Heroi', cls: 'archer' });
     }
   }, true);
 

@@ -14937,7 +14937,7 @@ window._onEpicosMatched = (m) => {
       window.OnlineSync.connect(window.EPICOS_WS_URL, m.room, { id: me.id, name: me.name || 'Heroi', cls: save.cls || 'archer' }, (evType, msg) => {
         if (state.mode !== 'duel') return;
         if (evType === 'open') { window.OnlineSync.send({ t: 'ready' }); }
-        if (evType === 'ready') { window._epicosRivalReady = true; }
+        if (evType === 'ready') { if (!window._epicosRivalReady) window.OnlineSync.send({ t: 'ready' }); window._epicosRivalReady = true; }
         if (evType === 'leave') {
           state.gameOver = true;
           try { window.OnlineSync.disconnect(); } catch(_) {}
