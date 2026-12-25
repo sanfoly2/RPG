@@ -2404,8 +2404,16 @@ function applyWing(wingObj) {
       const spPos = new THREE.Vector3();
       spineBone.getWorldPosition(spPos);
       const wgPos = rigWrapper.worldToLocal(spPos.clone());
+      if (wingsGroup.userData.wingTilt) wingsGroup.quaternion.premultiply(wingsGroup.userData.wingTilt.clone().invert());
       mesh.worldToLocal(spPos);
       if (charClass === 'warrior') { wingsGroup.position.set(wgPos.x - 0.11, wgPos.y + 0.11, wgPos.z - 0.04); wingsGroup.scale.setScalar(1.20); wingsGroup.rotation.set(0.06, 0.82, 0.10); } else { wingsGroup.position.set(wgPos.x, wgPos.y + 0.04, wgPos.z - 0.16); wingsGroup.scale.setScalar(1); wingsGroup.rotation.set(0, 0, 0); }
+      if (headBone) {
+        const up = rigWrapper.worldToLocal(headBone.getWorldPosition(new THREE.Vector3())).sub(wgPos).normalize();
+        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), up);
+        wingsGroup.position.sub(wgPos).applyQuaternion(q).add(wgPos);
+        wingsGroup.quaternion.premultiply(q);
+        wingsGroup.userData.wingTilt = q;
+      }
       backHaloGroup.position.set(spPos.x, spPos.y + 0.06, spPos.z - 0.22);
     }
     if (headBone && modelRoot) {
