@@ -6504,7 +6504,33 @@ function render(){
   }
 }
 
+setInterval(function updateArenaSplash(){
+  const game = document.getElementById('game');
+  if(!game) return;
+  const ativo = (state.mode === 'brawl' || state.mode === 'duel') && state.gameStarted && !state.gameOver && (state.arenaGathering || state.arenaCountdown > 0);
+  let el = document.getElementById('arenaSplash');
+  if(!ativo){ if(el) el.remove(); return; }
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'arenaSplash';
+    el.style.cssText = 'position:absolute;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 40%,#1e293b 0%,#0b1020 55%,#05070f 100%);font-family:system-ui,sans-serif;text-align:center';
+    el.innerHTML = `<svg width="96" height="108" viewBox="0 0 96 108">
+      <path d="M48 4 L90 18 V52 C90 80 72 96 48 105 C24 96 6 80 6 52 V18 Z" fill="#111827" stroke="#fbbf24" stroke-width="4"/>
+      <path d="M26 30 L66 76 M70 30 L30 76" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round"/>
+      <path d="M58 80 L74 66 M38 80 L22 66" stroke="#fbbf24" stroke-width="6" stroke-linecap="round"/>
+    </svg>
+    <div style="font-size:34px;font-weight:900;letter-spacing:8px;color:#fbbf24">ÉPICOS</div>
+    <div style="font-size:12px;letter-spacing:4px;color:#94a3b8">ARENA</div>
+    <div id="arenaSplashTxt" style="margin-top:10px;font-size:13px;font-weight:700;color:#e2e8f0"></div>
+    <div id="arenaSplashNum" style="font-size:36px;font-weight:900;color:#fff;min-height:44px"></div>`;
+    game.appendChild(el);
+  }
+  el.querySelector('#arenaSplashTxt').textContent = state.arenaGathering ? 'Aguardando jogadores...' : 'Prepare-se!';
+  el.querySelector('#arenaSplashNum').textContent = state.arenaGathering ? '' : String(Math.max(1, Math.ceil(state.arenaCountdown)));
+}, 100);
+
 function drawArenaCountdownOverlay(){
+  return;
   const cw = canvas.width, ch = canvas.height;
   ctx2d.save();
   ctx2d.textAlign = 'center';
@@ -12162,7 +12188,7 @@ function launchArena3v3Match(matchData, silent){
     Audio.startMusic();
     syncOnlineProfile();
     startArenaReadySync();
-    if(!silent) toast('⏳ Aguardando jogadores na arena...', '#7ce8ff');
+    
   });
 }
 
