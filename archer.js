@@ -2405,9 +2405,9 @@ function applyWing(wingObj) {
       spineBone.getWorldPosition(spPos);
       const wgPos = rigWrapper.worldToLocal(spPos.clone());
       mesh.worldToLocal(spPos);
-      if (charClass === 'warrior') { wingsGroup.position.set(wgPos.x - 0.11, wgPos.y + 0.11, wgPos.z - 0.04); wingsGroup.scale.setScalar(1.20); wingsGroup.rotation.set(0.06, 0.82, 0.10); } else { wingsGroup.position.set(wgPos.x, wgPos.y + 0.04, wgPos.z - 0.16); wingsGroup.scale.setScalar(1); wingsGroup.rotation.set(0, 0, 0); }
+      if (charClass === 'warrior') { wingsGroup.position.set(spPos.x - 0.11, spPos.y + 0.11, spPos.z - 0.04); wingsGroup.scale.setScalar(1.20); wingsGroup.rotation.set(0.06, 0.82, 0.10); } else { wingsGroup.position.set(wgPos.x, wgPos.y + 0.04, wgPos.z - 0.16); wingsGroup.scale.setScalar(1); wingsGroup.rotation.set(0, 0, 0); }
       backHaloGroup.position.set(spPos.x, spPos.y + 0.06, spPos.z - 0.22);
-      if (charClass !== 'warrior') {
+      if (charClass !== 'warrior' || (wingsGroup.userData.quadros = (wingsGroup.userData.quadros || 0) + 1) > 30) {
         rigWrapper.updateWorldMatrix(true, false);
         spineBone.updateWorldMatrix(true, false);
         const rel = rigWrapper.matrixWorld.clone().invert().multiply(spineBone.matrixWorld);
