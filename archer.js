@@ -573,6 +573,26 @@ function ensureSwordModel() {
   return _shared.swordPromise;
 }
 
+const _cinzas = new WeakMap();
+function emCinza(tex) {
+  if (_cinzas.has(tex)) return _cinzas.get(tex);
+  let nova = tex;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = tex.image.width; cv.height = tex.image.height;
+    const cx = cv.getContext('2d');
+    cx.drawImage(tex.image, 0, 0);
+    const d = cx.getImageData(0, 0, cv.width, cv.height), p = d.data;
+    for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = Math.min(255, (p[i] * 0.3 + p[i + 1] * 0.6 + p[i + 2] * 0.1) * 1.6);
+    cx.putImageData(d, 0, 0);
+    nova = tex.clone();
+    nova.source = new THREE.CanvasTexture(cv).source;
+    nova.needsUpdate = true;
+  } catch (e) { console.warn('espada sem textura cinza', e); }
+  _cinzas.set(tex, nova);
+  return nova;
+}
+
 export function createGreatSword3DModel() {
   if (!_shared.swordScene) {
     ensureSwordModel();
@@ -1339,6 +1359,7 @@ export function createArcher(options = {}) {
       }
       mat.needsUpdate = true;
     });
+    pintarEspada();
     if (bowGroup) {
       bowGroup.traverse((o) => {
         if (o.isMesh && o.material) {
@@ -1350,6 +1371,24 @@ export function createArcher(options = {}) {
         }
       });
     }
+  }
+
+  function pintarEspada() {
+    if (!swordGroup) return;
+    const sk = currentSkin || {}, normal = !sk.key || sk.key === 'default' || !sk.theme;
+    swordGroup.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      if (!o._orig) o._orig = o.material;
+      if (normal) { o.material = o._orig; return; }
+      const pinta = (base) => {
+        const m = base.clone();
+        if (m.map) m.map = emCinza(m.map);
+        if (m.color) m.color.set(sk.theme);
+        if (m.emissive) { m.emissive.set(sk.theme); m.emissiveMap = m.map; m.emissiveIntensity = 0.55; }
+        return m;
+      };
+      o.material = Array.isArray(o._orig) ? o._orig.map(pinta) : pinta(o._orig);
+    });
   }
 
   function attachBowToHand() {

@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261225064324';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261225064325';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -2365,9 +2365,8 @@ const SKINS = {
   default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
 };
 function calcSkinPower(s){
-  if(!s || !s.statBonus) return 0;
-  const b = s.statBonus;
-  return Math.round((b.dmg || 0) * 5 + (b.hp || 0) * 0.6 + (b.def || 0) * 3 + (b.atkSpd || 0) * 8);
+  const b = modaBonus(modaPctArma(s));
+  return Math.round(b.dmg * 5 + b.hp * 0.6 + b.def * 3);
 }
 
 /* MONTARIAS (LIBERADAS NO NÍVEL 40 • +30% VELOCIDADE EM TODAS) */
@@ -2514,8 +2513,8 @@ for (const _cls of ['archer','warrior']) for (const [id,name,mid,edge] of ASAS_E
 
 window.WINGS = WINGS;
 function calcWingPower(w){
-  if(!w || !w.statBonus) return 0;
-  return Math.round((w.statBonus.dmg||0)*5 + (w.statBonus.hp||0)*0.6 + (w.statBonus.def||0)*3 + (w.statBonus.atkSpd||0)*8);
+  const b = modaBonus(modaPctAsa(w));
+  return Math.round(b.dmg * 5 + b.hp * 0.6 + b.def * 3);
 }
 function getActiveWing(){
   if(window._usingLobbyPreview && window._lobbyPreviewWing !== undefined){
@@ -3700,19 +3699,15 @@ const state = {
   mode: 'campaign', dailyBossTimer: 60, dailyBossDamage: 0, dailyBossMaxHp: 100000,
   ghosts: [], aim: null, brawlStreak: 0, brawlMultiKill: 0, brawlLastKillTime: 0, brawlTotalKills: 0, arenaBlueKills: 0, arenaRedKills: 0
 };
+function modaPctArma(s){ return !s || !s.statBonus ? 0 : (s.price >= 3500 ? 0.10 : 0.06); }
+function modaPctAsa(w){ return !w ? 0 : (w.epic ? 0.12 : 0.08); }
+function modaBonus(pct){
+  const c = CLASSES[save.cls] || CLASSES.archer, lvl = save.level || 1, eq = getEquipBonus();
+  return { dmg: Math.round((c.dmg * playerScaleDamage(lvl) + eq.dmg) * pct), hp: Math.round((c.hp * playerScaleFactor(lvl) + eq.hp) * pct), def: Math.round((c.def + (lvl-1) * 0.5 + eq.def) * pct), atkSpd: 0 };
+}
 function getOwnedSkinsBonus(){
-  const tot = { dmg:0, hp:0, def:0, atkSpd:0 };
-  const owned = (typeof save !== 'undefined' && Array.isArray(save.ownedSkins)) ? [...new Set(save.ownedSkins)] : [];
-  for(const k of owned){
-    const sk = SKINS[k];
-    if(sk && sk.statBonus){
-      tot.dmg += sk.statBonus.dmg || 0;
-      tot.hp += sk.statBonus.hp || 0;
-      tot.def += sk.statBonus.def || 0;
-      tot.atkSpd += sk.statBonus.atkSpd || 0;
-    }
-  }
-  return tot;
+  const s = SKINS[save.equippedSkin];
+  return modaBonus(s && (!s.cls || s.cls === save.cls) ? modaPctArma(s) : 0);
 }
 function getOwnedMountsBonus(){
   const tot = { dmg:0, hp:0, def:0 };
@@ -3729,18 +3724,8 @@ function getOwnedMountsBonus(){
   return tot;
 }
 function getOwnedWingsBonus(){
-  const tot = { dmg:0, hp:0, def:0, atkSpd:0 };
-  const owned = (typeof save !== 'undefined' && Array.isArray(save.ownedWings)) ? [...new Set(save.ownedWings)] : [];
-  for(const k of owned){
-    const w = WINGS[k];
-    if(w && w.statBonus){
-      tot.dmg += w.statBonus.dmg || 0;
-      tot.hp += w.statBonus.hp || 0;
-      tot.def += w.statBonus.def || 0;
-      tot.atkSpd += w.statBonus.atkSpd || 0;
-    }
-  }
-  return tot;
+  const w = WINGS[save.equippedWing];
+  return modaBonus(w && (!w.cls || w.cls === save.cls) ? modaPctAsa(w) : 0);
 }
 function calcPlayerStats(cls){
   const base = CLASSES[cls] || CLASSES.archer, lvl = save.level, eq = getEquipBonus();
@@ -4582,7 +4567,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
       if(wfxOk()) WFX.ult(tx, ty, 195, 1);
       wNet('ult', netB && netB.me, tx, ty);
-      state.fx.push({type:'wultSword', x:tx, y:ty, life:1.4, maxLife:1.4, delay:1, dmg:entity.dmg * 10.88 /* wultBoost */, radius:195, hit:false, owner:entity});
+      state.fx.push({type:'wultSword', x:tx, y:ty, life:1.4, maxLife:1.4, delay:1, dmg:entity.dmg * 6.5 /* wultBoost */, radius:195, hit:false, owner:entity});
       break;
     }
     case 'mfire': {
@@ -8169,9 +8154,9 @@ function finishDailyBoss(){
 function getTowerBossStats(floor){
   const f = Math.max(1, floor || 1);
   return {
-    hp: Math.round(500000 * Math.pow(1.48, f - 1)),
-    recPower: Math.round(100000 * Math.pow(1.32, f - 1)),
-    dmg: Math.round(80000 * Math.pow(1.52, f - 1)),
+    hp: Math.round(60000 * Math.pow(1.48, f - 1)),
+    recPower: Math.round(4000 * Math.pow(1.32, f - 1)),
+    dmg: Math.round(900 * Math.pow(1.52, f - 1)),
     speed: Math.round(195 + (f - 1) * 10),
     yellow: 2 + Math.floor((f - 1) / 2),
     red: 2 + Math.floor(f / 2),
@@ -9005,7 +8990,7 @@ function renderWings(){
         <div class="swatch" style="color:${w.mid}">${wingSprite(key)}</div>
         <h4 style="color:${w.edge}">${w.name}</h4>
         <div class="card-power">⚡ +${pwr.toLocaleString('pt-BR')} Poder</div>
-        <div class="card-stats">⚔️ +${w.statBonus.dmg} • ❤️ +${w.statBonus.hp.toLocaleString('pt-BR')} • 🛡️ +${w.statBonus.def}${w.statBonus.atkSpd ? ' • ⚡ +' + w.statBonus.atkSpd + '%' : ''}</div>
+        <div class="card-stats">⚔️ ❤️ 🛡️ +${Math.round(modaPctAsa(w)*100)}% (quando equipada)</div>
         ${isFreeToday ? '<div style="font-size:10px;color:#f0abfc;font-weight:900;margin-top:3px">🎁 Grátis Hoje na aba Eventos!</div>' : ''}
       </div>
       <div>
@@ -9280,7 +9265,7 @@ function renderSkins(){
     card.innerHTML = `
       <div class="swatch" style="color:${s.theme}">${s.icon ? '<img src="' + s.icon + '" alt="' + s.name + '" style="width:100%;height:100%;object-fit:contain;display:block">' : '<canvas class="skin-thumb-3d" width="96" height="96" style="width:100%;height:100%;object-fit:contain;display:block"></canvas>'}</div>
       <h4>${s.name}</h4>
-      ${s.statBonus ? `<div class="card-power">⚡ +${calcSkinPower(s).toLocaleString('pt-BR')} Poder</div><div class="card-stats">⚔️ +${s.statBonus.dmg} • ❤️ +${s.statBonus.hp}<br>🛡️ +${s.statBonus.def} • ⚡ +${s.statBonus.atkSpd}% Vel.Atk</div>` : '<div class="card-stats">Visual Inicial</div>'}
+      ${s.statBonus ? `<div class="card-power">⚡ +${calcSkinPower(s).toLocaleString('pt-BR')} Poder</div><div class="card-stats">⚔️ ❤️ 🛡️ +${Math.round(modaPctArma(s)*100)}% (quando equipada)</div>` : '<div class="card-stats">Visual Inicial</div>'}
       <div class="price">${coinIconSVG(13)} ${s.price.toLocaleString('pt-BR')}</div>
       <button class="${equipped ? 'equipped' : owned ? 'owned' : ''}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipada' : owned ? 'Equipar' : 'Comprar'}</button>`;
     const btn = card.querySelector('button');
@@ -9309,7 +9294,7 @@ function renderDiamondSkins(){
         <div class="swatch" style="color:${s.theme}">${s.icon ? '<img src="' + s.icon + '" alt="' + s.name + '" style="width:100%;height:100%;object-fit:contain;display:block">' : '<canvas class="skin-thumb-3d" width="96" height="96" style="width:100%;height:100%;object-fit:contain;display:block"></canvas>'}</div>
         <h4 style="color:${s.accent}">${s.name}</h4>
         <div class="card-power">⚡ +${calcSkinPower(s).toLocaleString('pt-BR')} Poder</div>
-        <div class="card-stats">${s.statBonus ? `⚔️ +${s.statBonus.dmg} • ❤️ +${s.statBonus.hp}<br>🛡️ +${s.statBonus.def} • ⚡ +${s.statBonus.atkSpd}% Vel.Atk` : '✨ Aura &amp; Chamas Animadas'}</div>
+        <div class="card-stats">${s.statBonus ? `⚔️ ❤️ 🛡️ +${Math.round(modaPctArma(s)*100)}% (quando equipada)` : '✨ Aura &amp; Chamas Animadas'}</div>
       </div>
       <div>
         <div class="price dia">${diaIconSVG(13)} ${s.price.toLocaleString('pt-BR')}</div>
@@ -10405,7 +10390,7 @@ function renderEvents(){
         <div style="width:56px;height:56px;flex-shrink:0">${wingSprite('flame_purple')}</div>
         <div style="flex:1;min-width:190px">
           <div style="font-size:13.5px;font-weight:900;color:${owned?'#8bd48b':'#f0abfc'}">🔥 ${w.name} (Grátis Hoje!)</div>
-          <div style="font-size:11px;color:#e9d5ff;margin-top:2px;font-weight:700">⚡ +${pwr.toLocaleString('pt-BR')} Poder • ⚔️ +${w.statBonus.dmg} • ❤️ +${w.statBonus.hp.toLocaleString('pt-BR')} • 🛡️ +${w.statBonus.def}${w.statBonus.atkSpd ? ' • ⚡ +' + w.statBonus.atkSpd + '%' : ''}</div>
+          <div style="font-size:11px;color:#e9d5ff;margin-top:2px;font-weight:700">⚡ +${pwr.toLocaleString('pt-BR')} Poder • ⚔️ ❤️ 🛡️ +${Math.round(modaPctAsa(w)*100)}% (quando equipada)</div>
           <div style="font-size:10.5px;color:#fde047;margin-top:3px;font-weight:800">⏳ Exclusivo para quem logar hoje (14/12/2026) — sai automaticamente amanhã!</div>
         </div>
         <button class="${owned?'btn-secondary':'btn-primary'}" style="padding:8px 14px;font-size:11.5px" ${owned?'disabled':''} onclick="claimPurpleWingEvent()">${owned ? '✅ Resgatado' : '🎁 Resgatar Grátis'}</button>
@@ -12845,18 +12830,18 @@ function getDungeonBossStats(diff, wave){
   if(diff === 'epic'){
     return {
       hp: Math.round(750000 * Math.pow(1.50, w - 1)),
-      dmg: Math.round(115000 * Math.pow(1.54, w - 1)),
+      dmg: Math.round(1500 * Math.pow(1.54, w - 1)),
       speed: Math.round(235 + (w - 1) * 10),
-      recPower: Math.round(900000 * Math.pow(1.30, w - 1)),
+      recPower: Math.round(20000 * Math.pow(1.30, w - 1)),
       xp: 20000,
       hpPctMelee: 0.28, hpPctProj: 0.24, hpPctDash: 0.48, hpPctBlast: 0.55
     };
   }
   return {
     hp: Math.round(350000 * Math.pow(1.18, w - 1)),
-    dmg: Math.round(12000 * Math.pow(1.14, w - 1)),
+    dmg: Math.round(300 * Math.pow(1.14, w - 1)),
     speed: Math.round(175 + (w - 1) * 4),
-    recPower: Math.round(110000 * Math.pow(1.12, w - 1)),
+    recPower: Math.round(4000 * Math.pow(1.12, w - 1)),
     xp: 10000,
     hpPctMelee: 0.12, hpPctProj: 0.10, hpPctDash: 0.20, hpPctBlast: 0.24
   };
