@@ -4658,14 +4658,22 @@ function updateEnemy(e, dt){
 
     e.atkCd = (e.atkCd || 0) + dt;
     e.skillCd = (e.skillCd || 0) + dt;
-    if(e.ranged && bestD < 540 && e.atkCd >= 0.85){
+    if(e.ranged && bestD < 540 && e.atkCd >= 0.68){
       e.atkCd = 0; e.atkAnim = 0.28;
-      const isProSkill = e.skillCd >= 6.5;
+      const isProSkill = e.skillCd >= 3.2;
       if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(bestT){ try{ if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y); }catch(e){} try{ if(typeof spawn3DRainVFX === 'function') spawn3DRainVFX(bestT.x, bestT.y); }catch(e){} } }
       const spread = isProSkill ? [-0.22, -0.09, 0, 0.09, 0.22] : [0];
       for(const off of spread){
         const a2 = ang + off;
-        state.enemyProjectiles.push({
+                try{
+                    if(typeof spawn3DVisualArrow === 'function' && typeof world2DTo3D === 'function' && typeof THREE !== 'undefined'){
+                        const p3 = world2DTo3D(e.x, e.y);
+                        const orig = new THREE.Vector3(p3.wx, 1.35, p3.wz);
+                        const dir = new THREE.Vector3(Math.cos(a2), 0, Math.sin(a2));
+                        spawn3DVisualArrow(orig, dir, 22, isProSkill);
+                    }
+                }catch(err){}
+                state.enemyProjectiles.push({
           x:e.x, y:e.y, vx:Math.cos(a2)*440, vy:Math.sin(a2)*440,
           r: isProSkill ? 18 : 13, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
           color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
@@ -11856,7 +11864,7 @@ function spawnSingleBrawlHero(pick, team){
   const rv = createEnemy('orc', sx, sy, Math.max(1, pick.level || 1));
   rv.hp = Math.round(pwr * 3.8);
   rv.maxHp = rv.hp;
-  rv.dmg = Math.round(Math.max(140, pwr * 0.16));
+  rv.dmg = Math.round(Math.max(180, pwr * 0.22));
   rv.speed = rCls === 'archer' ? 195 : 210;
     rv.atkCd = 0.4;
     rv.shootCd = 0.5;
