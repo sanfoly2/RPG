@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=202612250640';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261225064313';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -3019,7 +3019,7 @@ const DEFAULT_SAVE = {
   equipment:{weapon:null,armor:null,ornament:null,helmet:null,necklace:null,ring:null},
   inventory:[], ownedSkins:['default'], equippedSkin:'default',
   ownedMounts:[], equippedMount:null,
-  ownedWings:[], equippedWing:null, profileIcon:'archer_face', claimedPurpleWingEvent:false, claimedOneMillionDiamondEvent:false,
+  ownedWings:[], equippedWing:null, profileIcon:'archer_face', claimedPurpleWingEvent:false, claimedNatal2026Diamantes:false,
   gems:{ white:0, green:0, yellow:0, red:0 },
   attrGems:{ atk:{1:0}, def:{1:0}, hp:{1:0}, spd:{1:0} },
   purchasedItems: [],
@@ -3101,7 +3101,7 @@ function normalizeSaveData(raw){
   if(s.equippedWing === undefined) s.equippedWing = null;
   if(!s.profileIcon) s.profileIcon = (s.cls === 'warrior') ? 'warrior_face' : (s.cls === 'mage' ? 'mage_face' : 'archer_face');
   if(typeof s.claimedPurpleWingEvent !== 'boolean') s.claimedPurpleWingEvent = false;
-  if(typeof s.claimedOneMillionDiamondEvent !== 'boolean') s.claimedOneMillionDiamondEvent = false;
+  if(typeof s.claimedNatal2026Diamantes !== 'boolean') s.claimedNatal2026Diamantes = false;
   if(!s.clanSnapshot || typeof s.clanSnapshot !== 'object') s.clanSnapshot = null;
   if(!s.gems) s.gems = { white:0, green:0, yellow:0, red:0 };
   if(!s.attrGems) s.attrGems = { atk:{1:0}, def:{1:0}, hp:{1:0}, spd:{1:0} };
@@ -10283,7 +10283,7 @@ function ensureWeeklyEvent(){
   if(!Array.isArray(save.claimedEvents)) save.claimedEvents = [];
 }
 const PURPLE_WING_EVENT_DATE = '2026-12-14';
-const ONE_MILLION_DIAMOND_EVENT_DATE = '2026-12-14';
+const ONE_MILLION_DIAMOND_EVENT_DATE = '2026-12-25';
 function isPurpleWingEventActive(){
   return getTodayStr() === PURPLE_WING_EVENT_DATE;
 }
@@ -10295,11 +10295,11 @@ function claimOneMillionDiamondEvent(auto){
     if(!auto) toast('Esta promoção expirou!', '#ff6b6b');
     return false;
   }
-  if(save.claimedOneMillionDiamondEvent){
+  if(save.claimedNatal2026Diamantes){
     if(!auto) toast('Você já recebeu 1.000.000 de Diamantes hoje!', '#ffd54f');
     return false;
   }
-  save.claimedOneMillionDiamondEvent = true;
+  save.claimedNatal2026Diamantes = true;
   save.diamonds = (save.diamonds || 0) + 1000000;
   persist();
   updateHUD();
@@ -10310,7 +10310,7 @@ function claimOneMillionDiamondEvent(auto){
   return true;
 }
 function checkTodayOneMillionDiamondPromo(){
-  if(isOneMillionDiamondEventActive() && !save.claimedOneMillionDiamondEvent){
+  if(isOneMillionDiamondEventActive() && !save.claimedNatal2026Diamantes){
     claimOneMillionDiamondEvent(true);
   }
 }
@@ -10345,7 +10345,7 @@ function hasClaimableEvent(){
          RECHARGE_EVENTS.some(ev => rech >= ev.goal && !rClaimed.includes(ev.id)) ||
          CONSUME_EVENTS.some(ev => spent >= ev.goal && !cClaimed.includes(ev.id)) ||
          (isPurpleWingEventActive() && !(save.ownedWings || []).includes('flame_purple')) ||
-         (isOneMillionDiamondEventActive() && !save.claimedOneMillionDiamondEvent);
+         (isOneMillionDiamondEventActive() && !save.claimedNatal2026Diamantes);
 }
 function updateEventsDot(){
   const d = document.getElementById('eventsDot');
@@ -10353,7 +10353,7 @@ function updateEventsDot(){
 }
 function openEventsFromLobby(){
   try{
-    if((isPurpleWingEventActive() && !(save.ownedWings || []).includes('flame_purple')) || (isOneMillionDiamondEventActive() && !save.claimedOneMillionDiamondEvent)) switchEventTab('special');
+    if((isPurpleWingEventActive() && !(save.ownedWings || []).includes('flame_purple')) || (isOneMillionDiamondEventActive() && !save.claimedNatal2026Diamantes)) switchEventTab('special');
     else renderEvents();
   }catch(e){ console.error(e); }
   openModal('eventsModal');
@@ -10386,14 +10386,14 @@ function renderEvents(){
     const w = WINGS.flame_purple;
     const owned = (save.ownedWings || []).includes('flame_purple');
     const pwr = calcWingPower(w);
-    const diaClaimed = Boolean(save.claimedOneMillionDiamondEvent);
+    const diaClaimed = Boolean(save.claimedNatal2026Diamantes);
     const diaCard = isOneMillionDiamondEventActive() ? `
       <div class="event-card ${diaClaimed ? 'claimed' : 'ready'}" style="border-color:#38bdf8;margin-bottom:8px">
         <div style="width:56px;height:56px;flex-shrink:0;display:flex;align-items:center;justify-content:center">${diaIconSVG(42)}</div>
         <div style="flex:1;min-width:190px">
           <div style="font-size:13.5px;font-weight:900;color:${diaClaimed?'#8bd48b':'#7ce8ff'}">💎 1.000.000 Diamantes (Login de Hoje!)</div>
           <div style="font-size:11px;color:#e0f2fe;margin-top:2px;font-weight:700">Todos que logarem hoje recebem 1.000.000 de Diamantes!</div>
-          <div style="font-size:10.5px;color:#fde047;margin-top:3px;font-weight:800">⏳ Só hoje (14/12/2026) — esta promoção sai sozinha amanhã!</div>
+          <div style="font-size:10.5px;color:#fde047;margin-top:3px;font-weight:800">⏳ Só hoje (25/12/2026) — esta promoção sai sozinha amanhã!</div>
         </div>
         <button class="${diaClaimed?'btn-secondary':'btn-primary'}" style="padding:8px 14px;font-size:11.5px" ${diaClaimed?'disabled':''} onclick="claimOneMillionDiamondEvent(false)">${diaClaimed ? '✅ Resgatado' : '💎 Resgatar'}</button>
       </div>` : '';

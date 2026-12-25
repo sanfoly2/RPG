@@ -1807,6 +1807,50 @@ function _ensureExtraWingGlb(wKey) {
   })();
 }
 const _epicas = {};
+function _brilharAsa(m, wing) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+  const tex = new THREE.CanvasTexture(cv), cor = new THREE.Color(wing.edge);
+  const halos = [], luzes = [], faiscas = [], extras = [], pecas = [];
+  m.traverse((c) => { if (c.isMesh) pecas.push(c); });
+  pecas.forEach((c) => {
+    const mat = c.material;
+    mat.toneMapped = false;
+    if (/^(g_|chama_)/.test(c.name)) {
+      mat.emissive.copy(cor); mat.emissiveIntensity = 2.2;
+      const x = new THREE.Mesh(c.geometry, new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+      x.frustumCulled = false; x.scale.set(1.015, 1.03, 1); c.add(x); extras.push(x);
+    } else { mat.emissive.copy(cor); mat.emissiveIntensity = 0.18; }
+  });
+  for (const lado of ['dir', 'esq']) for (let k = 0; k < 2; k++) {
+    const osso = m.getObjectByName('asa_' + lado + '_' + k); if (!osso) continue;
+    const s = lado === 'dir' ? 1 : -1;
+    const pontos = k === 0 ? [[0.3, 0.1], [0.55, -0.15]] : [[0.3, 0.05], [0.8, -0.05]];
+    pontos.forEach(([px, py]) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: cor, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+      sp.position.set(s * px, py, -0.04); sp.scale.setScalar(1.05); osso.add(sp); halos.push(sp);
+    });
+    const n = 28, pos = new Float32Array(n * 3), base = [];
+    for (let j = 0; j < n; j++) base.push([s * Math.random() * 1.15, -0.55 + Math.random() * 0.9, Math.random()]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: tex, color: cor.clone().lerp(new THREE.Color(0xffffff), 0.35), size: 0.09, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    pts.frustumCulled = false; osso.add(pts); faiscas.push({ geo, base });
+    if (k === 0) { const l = new THREE.PointLight(cor, 0.8, 2.2); l.position.set(s * 0.45, 0, 0.25); osso.add(l); luzes.push(l); }
+  }
+  return (t) => {
+    const p = 0.5 + 0.5 * Math.sin(t * 4);
+    halos.forEach((h, j) => { h.material.opacity = 0.24 + 0.2 * (0.5 + 0.5 * Math.sin(t * 4 + j)); });
+    extras.forEach((x) => { x.material.opacity = 0.35 + 0.4 * p; });
+    luzes.forEach((l) => { l.intensity = 0.6 + 0.8 * p; });
+    faiscas.forEach(({ geo, base }) => {
+      const v = geo.attributes.position.array;
+      base.forEach(([x, y, f], j) => { const u = (t * 0.45 + f) % 1; v[j * 3] = x + Math.sin(t * 2 + j) * 0.04; v[j * 3 + 1] = y + u * 0.55; v[j * 3 + 2] = 0.1; });
+      geo.attributes.position.needsUpdate = true;
+    });
+  };
+}
 function _mostrarEpica(wing) {
   const k = wing.key;
   if (!_epicas[k]) {
@@ -1821,6 +1865,7 @@ function _mostrarEpica(wing) {
       m.scale.setScalar(0.5);
       m.traverse((c) => { if (!c.isMesh) return; c.frustumCulled = false; if (c.material.transparent) c.material.depthWrite = false; });
       e.g.add(m);
+      const brilhar = _brilharAsa(m, wing);
       e.mixer = new THREE.AnimationMixer(m);
       gltf.animations.forEach((cl) => e.mixer.clipAction(cl).play());
       let antes = performance.now();
@@ -1828,7 +1873,7 @@ function _mostrarEpica(wing) {
         requestAnimationFrame(tick);
         const dt = Math.max(0, Math.min(0.05, ((agora || antes) - antes) * 0.001));
         antes = agora || antes;
-        if (e.g.visible && wingsGroup.visible) e.mixer.update(dt);
+        if (e.g.visible && wingsGroup.visible) { e.mixer.update(dt); brilhar(antes * 0.001); }
       })();
     }, undefined, (err) => { console.error('Erro asa:', k, err); wingsGroup.remove(e.g); delete _epicas[k]; });
   }
