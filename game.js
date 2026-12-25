@@ -15311,3 +15311,5 @@ function arenaGateStart(md){
     }
   }, 200);
 }
+
+window.getEquippedSkin = () => save.equippedSkin;
