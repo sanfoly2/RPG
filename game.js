@@ -7443,7 +7443,7 @@ document.getElementById('confirmCharBtn').addEventListener('click', async () => 
   persist(); syncCloudSave(true); Audio.sfx.click();
   try {
     await fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
-        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ player: getMyOnlineProfile() })
+        method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+getSession()}, body: JSON.stringify(getMyOnlineProfile())
       }).catch(()=>{});
   } catch(e){}
   closeModal('classPicker');
@@ -10722,7 +10722,7 @@ function syncOnlineProfile(){
     if(!save || !save.cls) return;
     fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+getSession()},
       body: JSON.stringify(getMyOnlineProfile())
     }, 3000).catch(()=>{});
   } catch(e){}
@@ -10748,7 +10748,7 @@ async function refreshOnlineData(){
   let serverOnline = false;
   try {
     await fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
-      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(me)
+      method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+getSession()}, body: JSON.stringify(me)
     });
     const rk = await fetchJsonTimeout(ARENA_API_URL + '/online/ranking');
     if(Array.isArray(rk.players) && rk.players.length > 0){
@@ -11162,7 +11162,7 @@ async function pollOnlineDuel(){
   try {
     if(inDuelLobby){
       await fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
-        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(me)
+        method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+getSession()}, body: JSON.stringify(me)
       }, 2500);
       const dl = await fetchJsonTimeout(ARENA_API_URL + '/online/duel-lobby', {}, 2500);
       if(Array.isArray(dl.players)){
@@ -12808,7 +12808,7 @@ function finishOnlineDuel(rival){
   syncCloudSave(true);
   try {
     fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
-      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(getMyOnlineProfile())
+      method:'POST', headers:{'Content-Type':'application/json', 'Authorization':'Bearer '+getSession()}, body: JSON.stringify(getMyOnlineProfile())
     }).catch(()=>{});
   } catch(e){}
   updateHUD();

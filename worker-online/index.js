@@ -523,6 +523,8 @@ async function socialHttp(storage, req) {
   if (path === 'sync') {
     const id = str(b.id);
     if (!id) return fail('id obrigatório');
+    const [uid, ses] = String(req.headers.get('Authorization') || '').replace('Bearer ', '').split(':');
+    if (uid !== id || !ses || (await storage.get('s:' + id)) !== ses) return fail('Sessão expirada.', 401);
     const old = await get(id);
     let name = String(b.name || 'Herói').replace(/\s+/g, ' ').trim().slice(0, 24);
     const owner = await storage.get('n:' + name.toLowerCase());
