@@ -14782,14 +14782,14 @@ window._onEpicosMatched = (m) => {
   window.__rivalHpHudLoaded = true;
   const barWrap = document.createElement('div');
   barWrap.id = 'rival-hp-hud';
-  barWrap.style.cssText = 'position:fixed;top:52px;left:50%;transform:translateX(-50%);width:220px;background:rgba(10,10,18,0.88);border:1px solid rgba(255,82,82,0.75);border-radius:10px;padding:5px 8px;z-index:9999;pointer-events:none;display:none;font-family:system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,0.6);';
+  barWrap.style.cssText = 'position:fixed;top:14px;right:14px;left:auto;transform:none;width:190px;background:rgba(10,10,18,0.88);border:1px solid rgba(255,82,82,0.75);border-radius:10px;padding:5px 8px;z-index:9999;pointer-events:none;display:none;font-family:system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,0.6);';
   barWrap.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#fca5a5;margin-bottom:3px;"><span id="rival-hp-name">⚔ Rival</span><span id="rival-hp-val">0/0</span></div><div style="width:100%;height:9px;background:rgba(0,0,0,0.85);border-radius:5px;overflow:hidden;"><div id="rival-hp-fill" style="width:100%;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width 0.08s linear;"></div></div>';
   document.body.appendChild(barWrap);
   setInterval(function(){
     try {
       const list = (typeof state !== 'undefined' && Array.isArray(state.enemies)) ? state.enemies : [];
       const rival = list.find(e => e && e.hp > 0 && (e.isDuelRival || (e.isBrawlHero && e.team !== 'blue')));
-      if (!rival || !rival.maxHp) { barWrap.style.display = 'none'; return; }
+      if (!rival || !rival.maxHp || !state.gameStarted) { barWrap.style.display = 'none'; return; }
       barWrap.style.display = 'block';
       const pct = Math.max(0, Math.min(100, (rival.hp / rival.maxHp) * 100));
       document.getElementById('rival-hp-name').textContent = '⚔ ' + (rival.name || 'Adversário');
