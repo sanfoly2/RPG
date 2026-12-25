@@ -3849,6 +3849,12 @@ function darkenColor(hex, amt){ const [r,g,b] = _parseRGB(hex); return `rgb(${Ma
 /* COMBATE */
 function applyDefense(dmg, def){ return dmg * 50 / (50 + def); }
 function calcTowerBossHitDmg(rawDmg, target, floor, hpPct){
+  if(state.mode === 'dungeon'){
+    const base = state.dungeonDiff === 'epic' ? 0.7 : 0.4;
+    const pct = Math.min(0.45, (hpPct || 0.24) * base * (1 + ((state.dungeonWave || 1) - 1) * 0.04));
+    const d = (target.hpMax || target.maxHp || 1000) * pct;
+    return target.buffs && target.buffs.shield > 0 ? d * 0.55 : d;
+  }
   let dmg = rawDmg * 250 / (250 + (target.def || 0) * 0.18);
   const floorScale = 1 + Math.max(0, (floor || 1) - 1) * 0.25;
   const pctFloor = (target.hpMax || 1000) * (hpPct || 0.24) * floorScale;
@@ -3897,7 +3903,8 @@ function dealDamage(target, amount, killer){
   const actual = target.def ? applyDefense(amount, target.def) : amount;
   if(target.isDungeonBoss && state.mode === 'dungeon'){
     const aliados = state.enemies.filter(e => e.isDungeonAlly).length;
-    const div = forcaExtra(getDungeonBossStats(state.dungeonDiff, state.dungeonWave).recPower) * (1 + 0.7 * aliados);
+    const div = forcaExtra(getDungeonBossStats(state.dungeonDiff, state.dungeonWave).recPower) * (1 + 0.7 * aliados)
+      * (state.dungeonDiff === 'epic' ? 1.3 : 1) * (1 + 0.02 * ((state.dungeonWave || 1) - 1));
     target.hp = Math.max(1, target.hp - actual / div);
     target.hitFlash = 0.12;
     if(!killer || killer.isPlayer){
@@ -7355,7 +7362,7 @@ function renderClassCards(){
     warrior:'Espadachim poderosa com escudo imune, atração e espada gigante',
     mage:'Feiticeiro de fogo com ataques e magias devastadoras em área'
   };
-  for(const cls in CLASSES){
+  for(const cls of ['archer', 'warrior']){
     const c = CLASSES[cls];
     const card = document.createElement('div');
     card.className = 'classCard' + (pendingClass === cls ? ' selected' : '');
@@ -7478,8 +7485,8 @@ function startAuthHeroesAnim(){
     c2.fillRect(0, h * 0.50, w, h * 0.50);
 
     const lineup = [
-      { cls:'archer',  label:'🏹 Arqueira',  gender:'female', skin:'default', wing:null, yaw:  0.30, ox: -98, hy: h * 0.54, sz: 132 },
-      { cls:'warrior', label:'⚔️ Guerreira', gender:'female', skin:'default', wing:null, yaw:  0.0,  ox:   0, hy: h * 0.52, sz: 144 },
+      { cls:'archer',  label:'🏹 Arqueira',  gender:'female', skin:'default', wing:null, yaw:  0.30, ox: -60, hy: h * 0.54, sz: 132 },
+      { cls:'warrior', label:'⚔️ Guerreira', gender:'female', skin:'default', wing:null, yaw:  0.0,  ox:  60, hy: h * 0.52, sz: 144 },
     ];
     lineup.forEach((hero, i) => {
       const hx = w * 0.5 + hero.ox;

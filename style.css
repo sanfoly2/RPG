@@ -3515,3 +3515,7 @@ body:not(.loading) #splash .load-fill {
   #dashBtn { width: 40px; height: 40px; right: 186px; bottom: -28px; }
   #aimCancelZone { right: 66px; bottom: 188px; }
 }
+
+/* escolha de personagem: dois cartoes centralizados */
+#classPicker .classes { display: flex !important; justify-content: center; align-items: stretch; gap: 14px; width: 100%; }
+#classPicker .classCard { flex: 0 1 220px; }
