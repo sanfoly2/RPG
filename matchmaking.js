@@ -99,7 +99,7 @@
     const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
     if (!btn) return;
     const txt = (btn.textContent || '').toUpperCase();
-    if (txt.includes('PAREAR 3X3') || txt.includes('PAREAR 1X1')) {
+    if (roomMode === '1v1' && (txt.includes('PAREAR 3X3') || txt.includes('PAREAR 1X1'))) {
       ev.preventDefault(); ev.stopImmediatePropagation();
       joinQueue(roomMode, (window.getMyOnlineProfile && window.getMyOnlineProfile()) || { name: 'Heroi', cls: 'archer' });
     }
@@ -135,5 +135,5 @@
     if (ev.target.closest && ev.target.closest('#arenaRoomModal button[onclick*="leaveArenaRoom"]')) leaveQueue();
   }, true);
 
-  window.EpicosQueue = { join: joinQueue, leave: leaveQueue, open1v1(){ roomMode = '1v1'; window.openArenaRoom(); setTimeout(applyRoomLabels, 80); } };
+  window.EpicosQueue = { join: joinQueue, leave: leaveQueue, mode: () => roomMode, set3v3(){ roomMode = '3v3'; applyRoomLabels(); }, open1v1(){ roomMode = '1v1'; window.openArenaRoom(); setTimeout(applyRoomLabels, 80); } };
 })();

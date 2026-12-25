@@ -11966,7 +11966,7 @@ function renderArenaRoomUI(){
   if(cancelBtn) cancelBtn.style.display = isSearching ? '' : 'none';
   if(matchBtn){
     const eu = members.find(m => m.id === getPlayerUniqueId());
-    matchBtn.textContent = (leaderId === getPlayerUniqueId()) ? '⚔️ Parear 3x3' : (eu && eu.ready ? '✅ Pronto! Aguardando líder' : '👍 Pronto');
+    matchBtn.textContent = (window.EpicosQueue?.mode() === '1v1') ? '⚔️ PAREAR 1X1' : (leaderId === getPlayerUniqueId()) ? '⚔️ Parear 3x3' : (eu && eu.ready ? '✅ Pronto! Aguardando líder' : '👍 Pronto');
   }
   if(balTxt){
     if(isSearching){
@@ -12018,6 +12018,7 @@ async function pollArenaRoomState(){
 }
 
 async function joinArenaRoomByCode(code){
+  window.EpicosQueue?.set3v3();
   const cleanCode = String(code || '').trim().toUpperCase();
   if(!cleanCode){ toast('Digite o ID da sala (ex: ARENA-1234)', '#ff6b6b'); return; }
   const me = getMyOnlineProfile();
@@ -13736,6 +13737,7 @@ function openFriendsToInvite(mode){
 }
 
 async function inviteFriendToMode(friendId, mode){
+  if(mode === 'arena3v3') window.EpicosQueue?.set3v3();
   let roomId = null;
   let difficulty = 'normal';
   if(mode === 'dungeon'){
