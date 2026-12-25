@@ -116,5 +116,5 @@
   }, true);
 
   
-  window.EpicosQueue = { join: joinQueue, leave: leaveQueue };
+  window.EpicosQueue = { join: joinQueue, leave: leaveQueue, open1v1(){ roomMode = '1v1'; window.openArenaRoom(); setTimeout(applyRoomLabels, 80); } };
 })();

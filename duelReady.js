@@ -39,7 +39,7 @@
   function show(){
     if (!btnBox) {
       btnBox = document.createElement('div');
-      btnBox.style.cssText = 'position:fixed;left:0;right:0;bottom:8%;z-index:2147482000;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:800;color:#f8fafc';
+      btnBox.style.cssText = 'position:absolute;left:0;right:0;bottom:8%;z-index:2147482000;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:800;color:#f8fafc';
       btnBox.innerHTML = '<div></div><button type="button" style="padding:12px 44px;font-size:18px;font-weight:900;border-radius:12px;border:2px solid #bbf7d0;background:#22c55e;color:#052e16">PRONTO</button><button type="button" style="background:none;border:0;color:#94a3b8;font-weight:700">Sair</button>';
       const [, ok, sair] = btnBox.children;
       ok.onclick = () => { gate.me = true; if (gate.bot) start(); };
@@ -48,7 +48,7 @@
         try { window.OnlineSync && window.OnlineSync.disconnect(); } catch(_) {}
         window.returnToLobbyFromDeath && window.returnToLobbyFromDeath();
       };
-      document.body.appendChild(btnBox);
+      (document.getElementById('game') || document.body).appendChild(btnBox);
     }
     const [txt, ok] = btnBox.children;
     ok.disabled = gate.me; ok.style.opacity = gate.me ? '.5' : '1';
@@ -86,11 +86,23 @@
     const r = window.arenaBots.updateBotAI(e, p, dt);
     e.walkAnim = (e.walkAnim || 0) + dt * 13;
     e.botAtk = (e.botAtk || 0) - dt;
+    e.botSkill = (e.botSkill || 0) + dt;
+    e.dmg = p.maxHp * 0.08;
     if (r.shouldAttack && e.botAtk <= 0) {
-      e.botAtk = 1.1 + Math.random() * 0.5;
-      e.atkAnim = 0.35;
-      const a = e.facing + (Math.random() - 0.5) * 0.16;
-      state.enemyProjectiles.push({ x:e.x, y:e.y, vx:Math.cos(a)*420, vy:Math.sin(a)*420, r:12, dmg:p.maxHp*0.08, color:'#f43f5e', life:1.4 });
+      e.botAtk = Math.max(0.35, Math.min(0.7, p.atkCd || 0.5));
+      e.atkAnim = 0.28;
+      const skill = e.botSkill >= 4;
+      if (skill) e.botSkill = 0;
+      for (const off of (skill ? [-0.3,-0.15,0,0.15,0.3] : [0])) {
+        const a = e.facing + off;
+        state.enemyProjectiles.push({ x:e.x, y:e.y, vx:Math.cos(a)*650, vy:Math.sin(a)*650, r:7, dmg:p.maxHp*0.035,
+          color:'#ff5252', life:1.2, isArrow:true, isBrawlProj:true, foeArrow:true, foeMulti:skill, owner:e, team:'red' });
+      }
     }
   };
+
+  const mine = (s) => !!(gate && s && gate.matchId === s.duelMatchId);
+  window._epicosBotOn = (s) => mine(s) && gate.bot && gate.done;
+  window._epicosReal = (s) => mine(s) && !gate.bot;
+  window._epicosSendAct = (a) => { if (window._epicosReal(window.state)) send({ t:'act', a }); };
 })();

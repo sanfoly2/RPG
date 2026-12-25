@@ -1289,6 +1289,19 @@ function updateCampaign3D(dt, shakeX = 0, shakeY = 0) {
       }
     }
   }
+  /* _epicosRocks */
+  if ((state.mode === 'duel' || state.mode === 'brawl') && state.player && archer3d.campaignColliders) {
+    const o0 = world2Dto3D(0,0), sx = world2Dto3D(1,0), sy = world2Dto3D(0,1);
+    const kx = o0 && sx ? sx.wx - o0.wx : 0, kz = o0 && sy ? sy.wz - o0.wz : 0;
+    if (Math.abs(kx) > 1e-6 && Math.abs(kz) > 1e-6) for (const u of [state.player, ...state.enemies]) {
+      let rx = u.x * kx, rz = u.y * kz, hit = false;
+      for (const c of archer3d.campaignColliders) {
+        const dx = rx - c.x, dz = rz - c.z, min = c.r + 0.75, d = Math.hypot(dx, dz);
+        if (d < min) { rx = c.x + (d > 1e-4 ? dx/d : 1) * min; rz = c.z + (d > 1e-4 ? dz/d : 0) * min; hit = true; }
+      }
+      if (hit) { u.x = rx / kx; u.y = rz / kz; }
+    }
+  }
   if (typeof window.updateTowerColiseu3D === 'function') window.updateTowerColiseu3D(archer3d, shakeX, shakeY, typeof dt === 'number' ? dt : 0.016, { THREE, GLTFLoader, world2Dto3D });
       if (archer3d.campaignEnvGroup) archer3d.campaignEnvGroup.visible = (state.mode !== 'tower' && state.mode !== 'sanctuary');
       if (archer3d.campaignEnvGroup && state.mode !== 'tower' && typeof world2Dto3D === 'function') {
@@ -2164,7 +2177,7 @@ function updateArcher3D(dt) {
       if (typeof _rv._lastSentHp !== 'number') _rv._lastSentHp = _rv.hp;
       if (_rv.hp < _rv._lastSentHp) {
         const _d = Math.round(_rv._lastSentHp - _rv.hp);
-        if (_d > 0) { try { window.OnlineSync.send({ t: 'hit', dmg: _d }); } catch(_) {} }
+        if (_d > 0) {  }
         _rv._lastSentHp = _rv.hp;
       }
     }
@@ -2176,7 +2189,7 @@ function updateArcher3D(dt) {
       }
       if (_p && _p.tgt && typeof _p.tgt.hp === 'number') {
         if (_p.tgt.hp < _rv.hp) _rv.hitFlash = 0.22;
-        _rv.hp = _p.tgt.hp;
+        _rv.hp = _p.tgt.hp; if (_p.tgt.maxHp) _rv.maxHp = _p.tgt.maxHp;
         if (_rv.hp <= 0 && !_rv._deadFx) {
           _rv._deadFx = true;
           if (typeof state.fx !== 'undefined' && Array.isArray(state.fx)) {
@@ -3843,6 +3856,7 @@ function dealDamage(target, amount, killer){
   if(target && target._escudoAte > performance.now()) return;
   if(target.hp <= 0) return;
   if(target.dashing > 0) return;
+  if(target.isDuelRival && window._epicosReal && window._epicosReal(state)) return; // vida vem do aparelho dele
   if(target.buffs && target.buffs.warriorShield > 0){
     const nowMs = performance.now();
     if(!target._lastImmuneFloat || nowMs - target._lastImmuneFloat > 450){
@@ -4174,8 +4188,7 @@ function respawnInPhase(){
     stopDuelTimers();
     stopDuel1v1RematchPoll();
     returnToLobbyFromDeath();
-    openOnlineModal();
-    switchOnlineTab('duel');
+    window.EpicosQueue.open1v1();
     return;
   }
   state.gameOver = false;
@@ -4319,7 +4332,7 @@ function tryBasicAttack(){ if(typeof state !== 'undefined' && state && (state.pl
     Audio.sfx.shoot();
   }
   if(state.mode === 'duel' && state.duelOutActions){
-    state.duelOutActions.push({ type: 'basic', ang, ranged: p.range > 150, dmg: p.dmg * mult, color: p.color });
+    state.duelOutActions.push({ type: 'basic', ang, ranged: p.range > 150, dmg: p.dmg * mult, color: p.color }); if(window._epicosSendAct) window._epicosSendAct(state.duelOutActions[state.duelOutActions.length-1]);
     if(typeof flushDuelSync === 'function') flushDuelSync(); if(state.mode === 'dungeon' && typeof flushDungeonSync === 'function') flushDungeonSync();
   }
   state.camera.shake = Math.min(state.camera.shake + 1, 5);
@@ -4376,7 +4389,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
   const t = hasAim ? null : (targetEnemy || nearestEnemy(entity, Math.max(entity.range * 2.2, 520)));
   const ang = hasAim ? aimOverride.ang : (t ? Math.atan2(t.y - entity.y, t.x - entity.x) : entity.facing);
   if(entity.isPlayer && state.mode === 'duel' && state.duelOutActions){
-    state.duelOutActions.push({ type: 'skill', id, ang, dmg: entity.dmg });
+    state.duelOutActions.push({ type: 'skill', id, ang, dmg: entity.dmg }); if(window._epicosSendAct) window._epicosSendAct(state.duelOutActions[state.duelOutActions.length-1]);
     if(typeof flushDuelSync === 'function') flushDuelSync(); if(state.mode === 'dungeon' && typeof flushDungeonSync === 'function') flushDungeonSync();
   }
   if(hasAim || t) entity.facing = ang;
@@ -4732,6 +4745,7 @@ function updateEnemy(e, dt){
   }
   if(e.isDuelRival){
     if(window._epicosBotTick) window._epicosBotTick(e, dt, state);
+    if(window._epicosBotOn && window._epicosBotOn(state) && state.player.hp > 0) castFoeZones(e, state.player, dist(e, state.player), dt);
     // Duelo 1v1 100% manual sem ataque automático de bot: sincronizado pelo servidor
     if(e._remoteState){
       const rs = e._remoteState;
@@ -5682,7 +5696,7 @@ function updateFoeZones(dt){
   if(!zonas || !zonas.length) return;
   for(let i = zonas.length - 1; i >= 0; i--){
     const z = zonas[i], dono = z.owner;
-    if(state.mode !== 'brawl' || !state.enemies.includes(dono)){ zonas.splice(i, 1); continue; }
+    if((state.mode !== 'brawl' && state.mode !== 'duel') || !state.enemies.includes(dono)){ zonas.splice(i, 1); continue; }
     z.life -= dt; z.wait -= dt;
     if(z.life <= 0){ zonas.splice(i, 1); continue; }
     if(z.wait > 0) continue;
@@ -12376,7 +12390,7 @@ function applyRemoteDuelAction(rv, act){
     if(act.ranged){
       state.enemyProjectiles.push({
         x: rv.x, y: rv.y, vx: Math.cos(ang) * 620, vy: Math.sin(ang) * 620,
-        r: 7, dmg, color: act.color || '#38bdf8', life: 1.3, isFire: true
+        r: 7, dmg, color: act.color || '#38bdf8', life: 1.3, foeArrow: true
       });
       Audio.sfx.shootMagic();
     } else {
@@ -12386,6 +12400,12 @@ function applyRemoteDuelAction(rv, act){
         dealDamage(state.player, dmg, rv);
       }
     }
+  } else if(act.type === 'skill' && /trap|rain|meteor|wult|mfire/.test(act.id || '')){
+    const d = Math.min(280, dist(rv, state.player));
+    const x = rv.x + Math.cos(ang)*d, y = rv.y + Math.sin(ang)*d, r = /trap/.test(act.id) ? 100 : 180;
+    (state.foeZones || (state.foeZones = [])).push({ tipo:'sword', x, y, r, life:1.1, wait:0.8, dmg:dmg*1.45, owner:rv, cor:'#ff5252' });
+    state.fx.push({ type:'ring', x, y, life:0.8, maxLife:0.8, radius:r, color:'#ff5252' });
+    try{ if(act.id === 'trap') spawn3DTrapVFX(x, y); else if(act.id === 'wult') spawn3DWUltSwordVFX(x, y); else spawn3DRainVFX(x, y); }catch(err){}
   } else if(act.type === 'skill'){
     state.enemyProjectiles.push({
       x: rv.x, y: rv.y, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520,
@@ -12472,7 +12492,7 @@ function startOnlineDuel(rival, matchId){
 
     duelSyncActive = true;
     const runDuelSyncTick = async () => {
-      if(!duelSyncActive || !state.gameStarted || state.mode !== 'duel' || state.gameOver || (window._epicosGate && window._epicosGate.bot && window._epicosGate.matchId === state.duelMatchId)){
+      if(!duelSyncActive || !state.gameStarted || state.mode !== 'duel' || state.gameOver || (window._epicosGate && window._epicosGate.matchId === state.duelMatchId)){
         stopDuelTimers();
         return;
       }
@@ -12617,7 +12637,7 @@ function finishOnlineDuel(rival){
     }
     if(rBox){ rBox.style.display = 'none'; rBox.innerHTML = ''; rBox.dataset.invId = ''; }
     if(acts){
-      acts.innerHTML = `<button type="button" class="btn-primary" onclick="closeModal('duelResultModal');returnToLobbyFromDeath();openOnlineModal();switchOnlineTab('duel');">Novo Duelo ⚔️</button><button type="button" class="btn-secondary" onclick="closeModal('duelResultModal');returnToLobbyFromDeath();">Lobby</button>`;
+      acts.innerHTML = `<button type="button" class="btn-primary" onclick="closeModal('duelResultModal');returnToLobbyFromDeath();window.EpicosQueue.open1v1();">Novo Duelo ⚔️</button><button type="button" class="btn-secondary" onclick="closeModal('duelResultModal');returnToLobbyFromDeath();">Lobby</button>`;
     }
     openModal('duelResultModal');
   }, 3000);
@@ -13948,7 +13968,7 @@ let _sanctuaryChatTs = 0;
 function startSanctuarySync(){
   try {
     if (window.OnlineSync && window.EPICOS_WS_URL) {
-      window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.angle || 0, hp: state.player.hp || 100, name: save.charName || save.playerName || 'Heroi', cls: save.cls || 'archer' });
+      window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.angle || 0, hp: state.player.hp ?? 100, maxHp: state.player.maxHp, name: save.charName || save.playerName || 'Heroi', cls: save.cls || 'archer' });
       window.OnlineSync.connect(window.EPICOS_WS_URL, 'sanctuary', { id: getPlayerUniqueId(), name: save.charName || save.playerName || 'Heroi', cls: save.cls || 'archer' });
     }
   } catch(_) {}
@@ -14948,7 +14968,7 @@ window._onEpicosMatched = (m) => {
           state.player.hp = Math.max(0, (state.player.hp || 0) - d);
           state.player.hitFlash = 0.22;
           if (state.player.hp <= 0) state.gameOver = true;
-        } else if (evType === 'fx' && msg && Array.isArray(state.enemyProjectiles)) {
+        } else if (evType === 'act' && msg && msg.a) { const rv = state.enemies.find(e => e && e.isDuelRival); if (rv && !(state.arenaCountdown > 0)) applyRemoteDuelAction(rv, msg.a); } else if (false && msg && Array.isArray(state.enemyProjectiles)) {
           state.enemyProjectiles.push({ x: msg.x || 0, y: msg.y || 0, vx: Math.cos(msg.ang || 0) * 420, vy: Math.sin(msg.ang || 0) * 420, r: 12, dmg: 0, color: msg.color || '#f43f5e', life: 1.4 });
         }
       });
