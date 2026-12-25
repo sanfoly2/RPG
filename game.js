@@ -4665,20 +4665,16 @@ function updateEnemy(e, dt){
       const spread = isProSkill ? [-0.22, -0.09, 0, 0.09, 0.22] : [0];
       for(const off of spread){
         const a2 = ang + off;
-                try{
-                    if(typeof spawn3DVisualArrow === 'function' && typeof world2DTo3D === 'function' && typeof THREE !== 'undefined'){
-                        const p3 = world2DTo3D(e.x, e.y);
-                        const orig = new THREE.Vector3(p3.wx, 1.35, p3.wz);
-                        const dir = new THREE.Vector3(Math.cos(a2), 0, Math.sin(a2));
-                        spawn3DVisualArrow(orig, dir, 30, isProSkill);
+                const pr = {
+                        x:e.x, y:e.y, vx:Math.cos(a2)*620, vy:Math.sin(a2)*620,
+                        r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
+                        color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
+                        life:2.0, isFire:true, isBrawlProj:true, owner:e, team:myTeam
+                    };
+                    if(typeof attach3DArrowToProjectile === 'function') {
+                        attach3DArrowToProjectile(pr, isProSkill);
                     }
-                }catch(err){}
-                state.enemyProjectiles.push({
-          x:e.x, y:e.y, vx:Math.cos(a2)*620, vy:Math.sin(a2)*620,
-          r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
-          color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
-          life:2.0, isFire:true, isBrawlProj:true, owner:e, team:myTeam
-        });
+                    state.enemyProjectiles.push(pr);
       }
     } else if(!e.ranged && bestD <= 92 && e.atkCd >= 0.9){
       e.atkCd = 0; e.atkAnim = 0.28;
