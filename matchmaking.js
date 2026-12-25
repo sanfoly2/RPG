@@ -51,12 +51,14 @@
       } catch(_) {}
     };
     qws.onerror = () => showBar('Erro na fila ' + mode, true);
-    if (mode === '1v1') botTimer = setTimeout(() => {
+    botTimer = setTimeout(() => {
       const modal = document.getElementById('arenaRoomModal');
       const aberto = modal && modal.classList.contains('show');
       leaveQueue();
-      if (aberto && window._epicosBotMatch) window._epicosBotMatch();
-    }, 6000);
+      if (!aberto) return;
+      if (mode === '1v1') { if (window._epicosBotMatch) window._epicosBotMatch(); }
+      else if (window.__launchArenaWithBots) window.__launchArenaWithBots(false);
+    }, mode === '1v1' ? 6000 : 12000);
   }
   
   let roomMode = '3v3';

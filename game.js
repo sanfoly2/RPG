@@ -12173,6 +12173,14 @@ function launchArena3v3Match(matchData, silent){
   const redTeam = Array.isArray(matchData.redTeam) ? matchData.redTeam : [];
   const blueAllies = blueTeam.filter(m => m.id !== me.id).slice(0, 2);
   const redOpponents = redTeam.slice(0, 3);
+  if(window.arenaBots && window.arenaBots.pickBots){
+    const completa = (time, total) => {
+      const falta = total - time.length;
+      if(falta > 0) time.push(...window.arenaBots.pickBots(falta, me.power || 10000, [me.id].concat(blueAllies, redOpponents).map(x => x && x.id || x)));
+    };
+    completa(blueAllies, 2);
+    completa(redOpponents, 3);
+  }
 
   closeModal('arenaRoomModal');
   if(typeof stopDuel1v1RematchPoll === 'function') stopDuel1v1RematchPoll();
