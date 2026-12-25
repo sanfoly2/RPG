@@ -3489,3 +3489,7 @@ body:not(.loading) #splash .load-fill {
 #modePicker .lobby-top { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 2px !important; }
 #modePicker .lobby-user-name { text-shadow: 0 2px 5px rgba(0,0,0,.9); }
 #modePicker .lobby-hero-meta { position: relative; bottom: 18px; }
+
+/* AJUSTE-CONVITE: convite e avisos por cima das telas (que usam z-index 9000) */
+#globalRoomInviteBanner { z-index: 9500 !important; }
+#toast { z-index: 9600 !important; }
