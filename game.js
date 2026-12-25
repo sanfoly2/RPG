@@ -4677,7 +4677,7 @@ function updateEnemy(e, dt){
           x:e.x, y:e.y, vx:Math.cos(a2)*620, vy:Math.sin(a2)*620,
           r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
           color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
-          life:2.0, isFire:true, isBrawlProj:true, owner:e, team:myTeam
+          life:2.0, isArrow:true, isBrawlProj:true, owner:e, team:myTeam
         });
       }
     } else if(!e.ranged && bestD <= 92 && e.atkCd >= 0.9){
@@ -5950,10 +5950,12 @@ function drawEnemy(e){
     ctx2d.font = 'bold 11px system-ui'; ctx2d.textAlign = 'center';
     const isBlue = (e.isBrawlHero && e.team === 'blue') || e.isDungeonAlly;
     ctx2d.fillStyle = (e.isBrawlHero || e.isDungeonAlly) ? (isBlue ? '#38bdf8' : '#f87171') : '#7ce8ff';
-    ctx2d.fillText((isBlue ? '🛡️ ' : '⚔️ ') + (e.name || 'Jogador'), s.x, s.y - 38);
-    const bw = 64, pct = Math.max(0, Math.min(1, e.hp / e.maxHp));
-    ctx2d.fillStyle = 'rgba(0,0,0,0.7)'; ctx2d.fillRect(s.x - bw/2, s.y - 33, bw, 6);
-    ctx2d.fillStyle = isBlue ? '#38bdf8' : '#ef4444'; ctx2d.fillRect(s.x - bw/2, s.y - 33, bw * pct, 6);
+    const hpLabel = Math.max(0, Math.round(e.hp)) + '/' + Math.max(1, Math.round(e.maxHp));
+      ctx2d.fillText((isBlue ? '● ' : '⚔ ') + (e.name || 'Jogador') + ' (' + hpLabel + ')', s.x, s.y - 76);
+      const bw = 96, bh = 10, bx = s.x - bw/2, by = s.y - 70;
+      const pct = Math.max(0, Math.min(1, e.hp / e.maxHp));
+      ctx2d.fillStyle = 'rgba(0,0,0,0.85)'; ctx2d.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx2d.fillStyle = isBlue ? '#38bdf8' : '#ef4444'; ctx2d.fillRect(bx, by, bw * pct, bh);
     ctx2d.restore();
     return;
   }
