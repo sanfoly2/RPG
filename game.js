@@ -4562,13 +4562,14 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       break;
     }
     case 'wshield': {
-      entity.buffs.warriorShield = 3;
-      entity.buffs.shield = 3;
+      const dur = state.mode === 'duel' ? 5 : 3;
+      entity.buffs.warriorShield = dur;
+      entity.buffs.shield = dur;
       entity.slow = 0;
       entity.stun = 0;
-      floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
+      floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (' + dur + 's)', '#fde047');
       entity._foeLentoAte = 0;
-      if(wfxOk()) WFX.escudo(entity, 3);
+      if(wfxOk()) WFX.escudo(entity, dur);
       if(entity.isPlayer) wNet('shield', netB && netB.me, entity.x, entity.y);
       
         break;
@@ -5246,7 +5247,7 @@ function update(dt){
       p.slow = 0;
       p.stun = 0;
     }
-    const _wShieldSpd = (p.buffs && p.buffs.warriorShield > 0) ? 1.28 : 1;
+    const _wShieldSpd = (p.buffs && p.buffs.warriorShield > 0) ? (state.mode === 'duel' ? 1.45 : 1.28) : 1;
     if(_wShieldSpd > 1) p.slow = 0;
     let jx = state.input.joy.x, jy = state.input.joy.y; if (typeof archer3d === "object" && archer3d && archer3d.freeCamInit && typeof archer3d.camYaw === "number") { const cy = archer3d.camYaw, fwd = -jy, str = jx; jx = Math.sin(cy) * fwd - Math.cos(cy) * str; jy = Math.cos(cy) * fwd + Math.sin(cy) * str; }
     const joyMag = Math.hypot(jx, jy);
@@ -12550,8 +12551,8 @@ function applyRemoteDuelAction(rv, act){
       }
     }
   } else if(act.type === 'skill' && act.id === 'wshield'){
-    rv._escudoAte = performance.now() + 3000;
-    if(wfxOk()) WFX.escudo(rv, 3);
+    rv._escudoAte = performance.now() + 5000;
+    if(wfxOk()) WFX.escudo(rv, 5);
   } else if(act.type === 'skill' && act.id === 'wpull'){
     const p = state.player;
     const pega = dist(rv, p) <= 270 && p.dashing <= 0 && !isWarriorImmune(p);
