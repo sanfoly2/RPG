@@ -2336,7 +2336,7 @@ function tryFullscreen(){
   const el = document.documentElement;
   const rq = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
   if(rq){ try { rq.call(el, {navigationUI:'hide'}).catch(()=>{}); } catch(e){} }
-  try { if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); } catch(e){}
+  try { if(screen.orientation && screen.orientation.lock) screen.orientation.lock('portrait').catch(()=>{}); } catch(e){}
 }
 
 /* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */

@@ -576,7 +576,6 @@ window._ensurePhaseAssetsReady = function(){
 </head>
 <body class="loading">
 <div id="pingHudBadge">📶 -- ms</div>
-<div id="globalRoomInviteBanner"></div>
 <div id="sanctuaryChatHud" style="display:none;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:85;width:min(92vw,370px);background:rgba(15,23,42,0.84);backdrop-filter:blur(6px);border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:6px 9px;flex-direction:column;gap:5px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
     <span style="font-size:10.5px;font-weight:900;color:#7ce8ff">💬 Chat Global</span>
@@ -591,6 +590,7 @@ window._ensurePhaseAssetsReady = function(){
   </div>
 </div>
 <div id="game">
+<div id="globalRoomInviteBanner"></div>
   <canvas id="c"></canvas>
   <canvas id="c3d"></canvas>
   <div id="hud">
@@ -1432,6 +1432,7 @@ window._ensurePhaseAssetsReady = function(){
 <script src="./matchmaking.js?v=14"></script>
 <script src="./duelReady.js?v=5"></script>
 <script src="./modules/arrows3d.js?v=2"></script>
-<script type="module" src="./game.js?v=202"></script>
+<script src="./gameKeyboard.js?v=1"></script>
+<script type="module" src="./game.js?v=203"></script>
 <script type="module" src="./modasWings3D.js?v=202612222052"></script>
 </html>
