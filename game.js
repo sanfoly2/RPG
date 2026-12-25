@@ -13741,7 +13741,7 @@ async function inviteFriendToMode(friendId, mode){
   }
   try {
     const me = getMyOnlineProfile();
-    await fetchJsonTimeout(PAYMENT_API_URL + '/online/invite/send', {
+    await fetchJsonTimeout(ARENA_API_URL + '/online/invite/send', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
         fromId: me.id,
@@ -13775,7 +13775,7 @@ let _dismissedInviteIds = new Set();
 async function pollGlobalInvites(){
   if(!save || !save.cls || state.gameStarted) return;
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/invites?playerId=' + encodeURIComponent(getPlayerUniqueId()), {}, 2800);
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/invites?playerId=' + encodeURIComponent(getPlayerUniqueId()), {}, 2800);
     if(!res || !res.ok) return;
     _unreadFriendIds = Array.isArray(res.unreadFriendIds) ? res.unreadFriendIds : [];
     const totalUnread = Number(res.unreadMessageTotal || 0);
@@ -13821,7 +13821,7 @@ async function dismissGlobalRoomInvite(inviteId){
   _dismissedInviteIds.add(inviteId);
   const banner = document.getElementById('globalRoomInviteBanner');
   if(banner) banner.classList.remove('show');
-  fetch(PAYMENT_API_URL + '/online/invite/dismiss', {
+  fetch(ARENA_API_URL + '/online/invite/dismiss', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({ playerId: getPlayerUniqueId(), inviteId })
   }).catch(()=>{});
