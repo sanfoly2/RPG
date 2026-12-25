@@ -4658,25 +4658,27 @@ function updateEnemy(e, dt){
 
     e.atkCd = (e.atkCd || 0) + dt;
     e.skillCd = (e.skillCd || 0) + dt;
-    e.trapCd = (e.trapCd || 0) + dt;
-    e.rainCd = (e.rainCd || 0) + dt;
     if(e.ranged && bestD < 540 && e.atkCd >= 0.68){
       e.atkCd = 0; e.atkAnim = 0.28;
-      const isProSkill = e.skillCd >= 4.0;
-      if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(bestT && e.trapCd >= 8.0){ e.trapCd = 0; try{ if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y); }catch(e){} } if(bestT && e.rainCd >= 16.0){ e.rainCd = 0; try{ if(typeof spawn3DRainVFX === 'function') spawn3DRainVFX(bestT.x, bestT.y); }catch(e){} } }
+      const isProSkill = e.skillCd >= 3.2;
+      if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(bestT){ try{ if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y); }catch(e){} try{ if(typeof spawn3DRainVFX === 'function') spawn3DRainVFX(bestT.x, bestT.y); }catch(e){} } }
       const spread = isProSkill ? [-0.22, -0.09, 0, 0.09, 0.22] : [0];
       for(const off of spread){
         const a2 = ang + off;
-                const pr = {
-                        x:e.x, y:e.y, vx:Math.cos(a2)*420, vy:Math.sin(a2)*420,
-                        r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
-                        color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
-                        life:2.0, maxLife:2.0, isFire:true, isBrawlProj:true, owner:e, team:myTeam
-                    };
-                    if(typeof attach3DArrowToProjectile === 'function') {
-                        attach3DArrowToProjectile(pr, isProSkill);
+                try{
+                    if(typeof spawn3DVisualArrow === 'function' && typeof world2DTo3D === 'function' && typeof THREE !== 'undefined'){
+                        const p3 = world2DTo3D(e.x, e.y);
+                        const orig = new THREE.Vector3(p3.wx, 1.35, p3.wz);
+                        const dir = new THREE.Vector3(Math.cos(a2), 0, Math.sin(a2));
+                        spawn3DVisualArrow(orig, dir, 30, isProSkill);
                     }
-                    state.enemyProjectiles.push(pr);
+                }catch(err){}
+                state.enemyProjectiles.push({
+          x:e.x, y:e.y, vx:Math.cos(a2)*620, vy:Math.sin(a2)*620,
+          r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
+          color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
+          life:2.0, isFire:true, isBrawlProj:true, owner:e, team:myTeam
+        });
       }
     } else if(!e.ranged && bestD <= 92 && e.atkCd >= 0.9){
       e.atkCd = 0; e.atkAnim = 0.28;
@@ -5413,20 +5415,7 @@ function update(dt){
       pr.vy = Math.sin(newAng) * spd;
     }
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-      if(pr.mesh3d){
-        const { wx, wz } = world2DTo3D(pr.x, pr.y);
-        const elapsed = Math.max(0, (pr.maxLife || 2.0) - pr.life);
-        const prog = Math.min(1, elapsed / 0.24);
-        const startWy = typeof pr.startWy === 'number' ? pr.startWy : 1.12;
-        const targetWy = typeof pr.targetWy === 'number' ? pr.targetWy : 0.58;
-        const wy = startWy + (targetWy - startWy) * prog;
-        pr.mesh3d.position.set(wx, wy, wz);
-        const dir3d = new THREE.Vector3(pr.vx, 0, pr.vy);
-        if(dir3d.lengthSq() > 0.0001){
-          pr.mesh3d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir3d.normalize());
-        }
-      }
-      if(pr.life <= 0){ if(typeof removeProjectile3DMesh === 'function') removeProjectile3DMesh(pr); state.enemyProjectiles.splice(i,1); continue; }
+    if(pr.life <= 0){ state.enemyProjectiles.splice(i,1); continue; }
     if(Math.random() < 0.5) particle(pr.x, pr.y, pr.color, 1, 30, 0.3);
     let projConsumed = false;
     if(pr.isBrawlProj){
@@ -5436,7 +5425,6 @@ function update(dt){
         if(dist(pr, en) < en.r + pr.r){
           dealDamage(en, pr.dmg, pr.owner);
           particle(pr.x, pr.y, pr.color, 10, 140, 0.4);
-          if(typeof removeProjectile3DMesh === "function") removeProjectile3DMesh(pr);
           state.enemyProjectiles.splice(i,1);
           projConsumed = true;
           break;
@@ -5454,7 +5442,6 @@ function update(dt){
       particle(pr.x, pr.y, pr.color, 15, 180, 0.5);
 
       state.camera.shake = Math.max(state.camera.shake, 8);
-      if(typeof removeProjectile3DMesh === "function") removeProjectile3DMesh(pr);
       state.enemyProjectiles.splice(i,1);
       if(p.hp <= 0){ playerDeath(); return; }
     }
