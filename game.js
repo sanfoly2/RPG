@@ -12034,7 +12034,7 @@ async function joinArenaRoomByCode(code){
       openModal('arenaRoomModal');
       renderArenaRoomUI();
       if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
-      arenaRoomPollTimer = setInterval(pollArenaRoomState, 2500);
+      arenaRoomPollTimer = setInterval(pollArenaRoomState, 800);
       toast('Entrou na sala ' + res.room.id + '!', '#8bd48b');
     } else {
       toast((res && res.error) || 'Não foi possível entrar na sala.', '#ff6b6b');
@@ -12250,7 +12250,7 @@ function launchArena3v3Match(matchData, silent){
     updateHUD();
     Audio.startMusic();
     syncOnlineProfile();
-    startArenaReadySync();
+    
     arenaGateStart(matchData);
     
   });
