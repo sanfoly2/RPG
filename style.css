@@ -3519,3 +3519,12 @@ body:not(.loading) #splash .load-fill {
 /* escolha de personagem: dois cartoes centralizados */
 #classPicker .classes { display: flex !important; justify-content: center; align-items: stretch; gap: 14px; width: 100%; }
 #classPicker .classCard { flex: 0 1 220px; }
+
+/* Patch: balanco da primeira recarga */
+@keyframes rechargeBob {
+  0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+  50% { transform: translateY(-5px) rotate(1.5deg); }
+}
+.first-recharge-badge.is-bobbing {
+  animation: rechargeBob 2.2s ease-in-out infinite;
+}

@@ -1026,16 +1026,16 @@ window._ensurePhaseAssetsReady = function(){
 
   <div class="modal" id="shopModal">
     <h1 class="shop-title">MERCADO REAL</h1>
-    <p class="shop-subtitle">Armaduras, modas exclusivas e asas lendárias</p>
+    <p class="shop-subtitle">Modas exclusivas e asas lendárias</p>
     <div class="tabs shop-tabs-bar">
-      <div class="tab active" data-tab="equip" onclick="switchShopTab('equip')">Equipamentos</div>
-      <div class="tab" data-tab="diamond" onclick="switchShopTab('diamond')">Armas</div>
+      
+      <div class="tab active" data-tab="diamond" onclick="switchShopTab('diamond')">Armas</div>
       <div class="tab" data-tab="mounts" onclick="switchShopTab('mounts')" style="display:none">Montarias</div>
       <div class="tab" data-tab="wings" onclick="switchShopTab('wings')">Asas</div>
       <div class="tab" data-tab="stones" onclick="switchShopTab('stones')">Pedras &amp; Gemas</div>
       <div class="tab" data-tab="buydia" onclick="switchShopTab('buydia')">Diamantes</div>
     </div>
-    <div class="tab-pane active" id="tab-equip">
+    <div class="tab-pane" id="tab-equip">
       <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:12px" id="gemBalance"></div>
       <div class="bracket-tabs" id="bracketTabs"></div>
       <div class="tier-tabs" id="tierTabs"></div>
@@ -1045,7 +1045,7 @@ window._ensurePhaseAssetsReady = function(){
       <div style="font-size:13px;color:#ffd700;margin-bottom:12px"><span id="shopGoldIco"></span> <span id="shopGold">0</span></div>
       <div class="shop-grid" id="shopList"></div>
     </div>
-    <div class="tab-pane" id="tab-diamond">
+    <div class="tab-pane active" id="tab-diamond">
       <div style="font-size:13px;color:#7ce8ff;margin-bottom:12px;font-weight:800"><span id="shopDiaIco"></span> <span id="shopDiamonds">0</span> Diamantes</div>
       <div class="shop-grid" id="diamondShopList"></div>
     </div>
@@ -1099,7 +1099,7 @@ window._ensurePhaseAssetsReady = function(){
       <div class="slot-col" id="equipRight"></div>
     </div>
     <div class="bag-items-col">
-      <h3 style="font-size:12px;margin:0 0 8px;color:#cbd5e1">🎒 EQUIPAMENTOS (<span id="invCount">0</span>)</h3>
+      <h3 data-shop-equip-hidden="1" style="display:none;font-size:12px;margin:0 0 8px;color:#cbd5e1">🎒 EQUIPAMENTOS (<span id="invCount">0</span>)</h3>
       <div class="inv-grid" id="invList"></div>
       <div id="bagItemDetail" style="display:none;margin-top:6px;padding:6px;border-radius:7px;background:rgba(2,6,23,0.92);border:1px solid rgba(124,232,255,0.35);font-size:9.5px;color:#e2e8f0"></div>
     </div>
@@ -1116,7 +1116,8 @@ window._ensurePhaseAssetsReady = function(){
     <div class="tabs">
       <div class="tab active" data-ftab="synth" onclick="switchForgeTab('synth')">⚗️ Síntese de Gemas</div>
       <div class="tab" data-ftab="socket" onclick="switchForgeTab('socket')">Encaixar Gemas</div>
-    <div class="tab" data-ftab="enhance" onclick="switchForgeTab('enhance')">🔥 Evoluir (+100)</div>
+    <div class="tab" data-ftab="enhance" onclick="switchForgeTab('enhance')">🔥 Evoluir</div>
+      <div class="tab" data-ftab="stars" onclick="switchForgeTab('stars')">⭐ Estrelas</div>
     </div>
     <div class="tab-pane active" id="ftab-synth">
       <div style="font-size:12px;font-weight:800;color:#ffd700;margin-bottom:10px;text-align:center"><span id="forgeGoldIco"></span> Seu Ouro: <span id="forgeGold">0</span> • Cada síntese consome 4 gemas + Ouro</div>
@@ -1125,6 +1126,9 @@ window._ensurePhaseAssetsReady = function(){
     <div class="tab-pane" id="ftab-socket">
       <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="forgeGemBag"></div>
       <div id="forgeSocketList"></div>
+    </div>
+    <div class="tab-pane" id="ftab-stars">
+      <div id="forgeStarList" style="display:flex;flex-direction:column;gap:7px"></div>
     </div>
     <div class="tab-pane" id="ftab-enhance">
     <div style="font-size:12px;font-weight:800;color:#ffd700;margin-bottom:10px;text-align:center"><span id="forgeEnhGoldIco"></span> <span id="forgeEnhGold">0</span></div>
@@ -1433,10 +1437,11 @@ window._ensurePhaseAssetsReady = function(){
 <script src="./duelReady.js?v=9"></script>
 <script src="./modules/arrows3d.js?v=6"></script>
 <script src="./gameKeyboard.js?v=7"></script>
-<script type="module" src="./game.js?v=242-mundo"></script>
+<script type="module">import "./src/systems/rpgGateBridge.js";</script>
+<script type="module" src="./game.js?v=233-srv"></script>
 <script type="module" src="./modasWings3D.js?v=202612250634"></script>
 </html>
-<script src="mundoNovo.js?v=11"></script>
+<script src="mundoNovo.js?v=12-srv"></script>
 
 <style id="epicos-hud-clean">
 /* EPICOS_HUD_CLEAN_V1 */

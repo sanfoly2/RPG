@@ -478,7 +478,7 @@ function loadGLBRaw(file, baseDir = ASSET_BASE) {
 
 
 function ensureBowModel() {
-  return Promise.resolve(null);
+  if (_shared.bowPromise) return _shared.bowPromise;
   _shared.bowPromise = loadGLBRaw('arco_realista.glb')
     .then((glb) => {
       glb.updateMatrixWorld(true);
