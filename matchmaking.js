@@ -58,7 +58,7 @@
       if (!aberto) return;
       if (mode === '1v1') { if (window._epicosBotMatch) window._epicosBotMatch(); }
       else if (window.__launchArenaWithBots) window.__launchArenaWithBots(false);
-    }, mode === '1v1' ? 6000 : 12000);
+    }, mode === '1v1' ? 20000 : 12000);
   }
   
   let roomMode = '3v3';
