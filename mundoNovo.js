@@ -336,3 +336,21 @@ window.MundoNovo={abrir(salvo){
     } catch (_) {}
   }, 600);
 })();
+
+// FIX_ARMAS_MUNDONOVO_V2
+setInterval(function(){
+  try {
+    const roots = [window.scene, window._scene, window.player, window.hero, window.jogador, window.world3D && window.world3D.scene].filter(Boolean);
+    for (const r of roots) {
+      if (typeof r.traverse !== "function") continue;
+      r.traverse(function(o){
+        const nm = String((o && o.name) || "").toLowerCase();
+        if (/arco|espada|arma|weapon|bow|sword|hand_r|mao_r/.test(nm) || (o.userData && (o.userData.isWeapon || o.userData.slot === "weapon"))) {
+          o.visible = true;
+          o.frustumCulled = false;
+          if (o.scale && (o.scale.x < 0.01 || o.scale.y < 0.01 || o.scale.z < 0.01)) o.scale.set(1,1,1);
+        }
+      });
+    }
+  } catch(_) {}
+}, 400);

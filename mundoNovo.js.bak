@@ -302,3 +302,37 @@ window.MundoNovo={abrir(salvo){
  criarHeroi();if(novo)iniciar();retomar();
 }};
 })();
+
+// FIX_ARMAS_MUNDONOVO
+(function(){
+  if (typeof window === "undefined") return;
+  function fixWeaponTree(root){
+    if (!root || typeof root.traverse !== "function") return;
+    root.traverse(function(obj){
+      const n = String((obj && obj.name) || "").toLowerCase();
+      const isW = /arma|weapon|arco|espada|bow|sword|hand_r|mao_r/.test(n);
+      if (isW || obj.userData && obj.userData.isWeapon){
+        obj.visible = true;
+        obj.frustumCulled = false;
+        if (obj.scale && (obj.scale.x === 0 || obj.scale.y === 0 || obj.scale.z === 0)){
+          obj.scale.set(1,1,1);
+        }
+        const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+        for (const m of mats){
+          if (!m) continue;
+          if (typeof m.opacity === "number" && m.opacity < 0.15) m.opacity = 1;
+          m.depthWrite = true;
+          m.needsUpdate = true;
+        }
+      }
+    });
+  }
+  setInterval(function(){
+    try {
+      const sc = window.scene || window._scene || (window.world3D && window.world3D.scene);
+      if (sc) fixWeaponTree(sc);
+      const pl = window.player || window.hero || window.jogador;
+      if (pl) fixWeaponTree(pl);
+    } catch (_) {}
+  }, 600);
+})();
