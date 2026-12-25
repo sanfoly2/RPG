@@ -8038,6 +8038,7 @@ function showModePicker(){
   closeVKB();
   document.getElementById('game').classList.remove('in-battle');
   openModal('modePicker');
+  if(!window._mundoAberto){ window._mundoAberto = true; abrirMundo(); }
   updateLobbyUI();
   checkTodayOneMillionDiamondPromo();
   if(save.clanId && save.clanName && typeof navigator !== 'undefined' && navigator.onLine){
@@ -8046,6 +8047,23 @@ function showModePicker(){
   startLobbyHeroAnim();
   if(Audio.ready) Audio.startMusic('lobby');
 }
+function abrirMundo(){
+  let f = document.getElementById('mundoFrame');
+  if(!f){
+    f = document.createElement('iframe');
+    f.id = 'mundoFrame';
+    f.src = './mundo.html?v=2';
+    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9500;background:#0b0f0c';
+    document.body.appendChild(f);
+  }
+  f.style.display = 'block';
+}
+function fecharMundo(){
+  const f = document.getElementById('mundoFrame');
+  if(f) f.style.display = 'none';
+}
+window.abrirMundo = abrirMundo;
+window.fecharMundo = fecharMundo;
 function closeModePicker(){ closeModal('modePicker'); openModal('classPicker'); }
 function openExitBattleModal(){
   if(!state.gameStarted) return;

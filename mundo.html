@@ -16,7 +16,7 @@ canvas{display:block}
 </style>
 </head>
 <body>
-<canvas id="c"></canvas><div id="q" class="p"></div><button id="tp">🌀 Vila</button><div id="j"></div><button id="a">⚔️</button><div id="d" class="p"></div>
+<canvas id="c"></canvas><div id="q" class="p"></div><button id="tp">🌀 Vila</button><div id="j"></div><button id="mn" style="top:56px;right:8px">🏰 Menu</button><button id="a">⚔️</button><div id="d" class="p"></div>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d'),$=i=>document.getElementById(i);
 const W=2200,H=1600,CX=W/2,CY=H/2;
@@ -129,6 +129,7 @@ function act(){hit=12;const q=Q[s.q];
  if(s.map=='vila')for(const id in npc){const n=npc[id];if(Math.hypot(n.x-s.px,n.y-s.py)<90)return q&&q[1]==id?next():say(n.n+': '+{anciao:'Paciência, herói. Termine sua tarefa.',mira:'Alguma notícia da minha irmã?',bram:'Fique de olho na estrada.'}[id])}
  mobs.forEach((a,i)=>{if(Math.hypot(a.x-s.px,a.y-s.py)<90&&--a.hp<=0){if(a.boss){mobs.splice(i,1);next();return}mobs[i]=spawn();gain(XP[M[s.map].mob]);hud();save();if(q&&q[0]==M[s.map].mob){if(++s.k>=q[1])next();else{hud();save()}}}})}
 $('a').onpointerdown=act;
+$('mn').onclick=()=>parent!==window&&parent.fecharMundo?parent.fecharMundo():location.href='./';
 $('tp').onclick=()=>{s.map='vila';s.px=CX;s.py=CY+80;build()};
 const j=$('j'),mv=e=>{const r=j.getBoundingClientRect();dx=(e.clientX-r.x-55)/45;dy=(e.clientY-r.y-55)/45;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}};
 j.onpointerdown=e=>{j.setPointerCapture(e.pointerId);mv(e)};j.onpointermove=e=>{if(j.hasPointerCapture(e.pointerId))mv(e)};j.onpointerup=j.onpointercancel=()=>{dx=dy=0};
