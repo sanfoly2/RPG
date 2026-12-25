@@ -3841,6 +3841,7 @@ function floatWarriorImmune(ent){
   }
 }
 function dealDamage(target, amount, killer){
+  if(target && target._escudoAte > performance.now()) return;
   if(target.hp <= 0) return;
   if(target.dashing > 0) return;
   if(target.buffs && target.buffs.warriorShield > 0){
@@ -4659,6 +4660,7 @@ function updateEnemy(e, dt){
     e.atkCd = (e.atkCd || 0) + dt;
     e.skillCd = (e.skillCd || 0) + dt;
     if(e.ranged && e.rivalCls !== 'mage') castFoeZones(e, bestT, bestD, dt);
+    if(e.rivalCls === 'warrior') castFoeWarrior(e, bestT, bestD, dt);
     if(e.ranged && bestD < 540 && e.atkCd >= (e.rivalCls === 'mage' ? 0.68 : Math.max(0.25, Math.min(0.6, state.player.atkCd || 0.4)))){
       e.atkCd = 0; e.atkAnim = 0.28;
       const mago = e.rivalCls === 'mage';
@@ -4676,9 +4678,9 @@ function updateEnemy(e, dt){
           foeArrow: !mago, foeMulti: isProSkill
         });
       }
-    } else if(!e.ranged && bestD <= 92 && e.atkCd >= 0.9){
+    } else if(!e.ranged && bestD <= 92 && e.atkCd >= 0.42){
       e.atkCd = 0; e.atkAnim = 0.28;
-      const isProBash = e.skillCd >= 4.5;
+      const isProBash = false;
       if(isProBash){
         e.skillCd = 0;
         state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:95, color: myTeam === 'blue' ? '#38bdf8' : '#ef4444' });
@@ -5705,6 +5707,25 @@ function updateFoeZones(dt){
         state.fx.push({ type:'ring', x:z.x, y:z.y, life:0.7, maxLife:0.7, radius:z.r, color:z.cor });
       }
     }
+  }
+}
+
+function castFoeWarrior(e, alvo, d, dt){
+  e.shieldCd = (e.shieldCd || 0) + dt;
+  e.ultCd = (e.ultCd || 0) + dt;
+  if(!alvo) return;
+  if(e.shieldCd >= 9 && d < 300){
+    e.shieldCd = 0;
+    e._escudoAte = performance.now() + 3000;
+    floatText(e.x, e.y - 34, 'ESCUDO REAL (3s)', '#fde047');
+    try{ spawnSkillVFX3D('wshield', e.x, e.y, 0, 3.0, 0.95, e); }catch(err){}
+  }
+  if(e.ultCd >= 15 && d < 240){
+    e.ultCd = 0;
+    const cor = (e.team || 'red') === 'blue' ? '#38bdf8' : '#ff5252';
+    (state.foeZones || (state.foeZones = [])).push({ tipo:'sword', x:alvo.x, y:alvo.y, r:195, life:1.15, wait:0.95, dmg:e.dmg*3, owner:e, cor });
+    state.fx.push({ type:'ring', x:alvo.x, y:alvo.y, life:0.95, maxLife:0.95, radius:195, color:cor });
+    try{ spawn3DWUltSwordVFX(alvo.x, alvo.y); }catch(err){}
   }
 }
 
@@ -11952,7 +11973,8 @@ function spawnSingleBrawlHero(pick, team){
   const baseX = teamSide === 'blue' ? -480 : 480;
   const sx = baseX + rand(-140, 140);
   const sy = rand(-340, 340);
-  const rCls = ['tank', 'archer'].includes(pick.cls) ? pick.cls : 'tank';
+  let rCls = pick.cls === 'archer' ? 'archer' : 'warrior';
+  if(teamSide === 'red' && save.cls === 'warrior' && !state.enemies.some(o => o.isBrawlHero && o.team === 'red' && o.rivalCls === 'warrior')) rCls = 'warrior';
   const rSkin = pick.equippedSkin || 'default';
   // Poder real do jogador (sem igualar poder artificialmente)
   const pwr = Math.max(1000, Number(pick.power) || 5000);
@@ -11970,7 +11992,7 @@ function spawnSingleBrawlHero(pick, team){
   rv.isAlly = (teamSide === 'blue');
   rv.rivalCls = rCls;
   rv.rivalSkin = rSkin;
-  rv.rivalGender = (rCls === 'archer' || rCls === 'tank') ? 'female' : 'male';
+  rv.rivalGender = (rCls === 'archer' || rCls === 'warrior') ? 'female' : 'male';
   rv.playerId = pick.id;
   rv.name = pick.name || 'Herói';
   rv.color = teamSide === 'blue' ? '#38bdf8' : '#ef4444';
