@@ -5627,7 +5627,7 @@ function update(dt){
 
   document.getElementById('phaseNum').textContent = state.mode === 'dailyBoss' ? 'CHEFÃO DIÁRIO' : state.mode === 'tower' ? ('TORRE PISO ' + state.phase) : state.mode === 'sanctuary' ? '⛩️ SANTUÁRIO ONLINE' : state.mode === 'dungeon' ? ('MASMORRA ONDA ' + (state.dungeonWave || 1) + '/20') : state.mode === 'brawl' ? 'ARENA DE BATALHA' : state.mode === 'duel' ? 'ARENA ONLINE' : ('FASE ' + state.phase);
   updateRivalBar();
-  try{ updateFoeZones(dt); }catch(err){ console.warn("zonas IA", err); }
+  try{ updateFoeSlow(); updateFoeZones(dt); }catch(err){ console.warn("zonas IA", err); }
   try{ syncEnemyArrows(); }catch(err){ console.warn("flechas IA", err); }
   const _b3 = state.mode === 'brawl' ? getArena3v3AliveCounts() : null;
   document.getElementById('phaseInfo').textContent = state.mode === 'dailyBoss' ? 'Dano em 1 min' : state.mode === 'sanctuary' ? ('💀 ' + getSanctuaryKillsToday() + '/50 hoje • 👥 ' + ((state.sanctuaryOthers ? state.sanctuaryOthers.length : 0) + 1) + ' no mapa') : state.mode === 'dungeon' ? ((state.dungeonDiff === 'epic' ? '🔥 ÉPICA' : '🛡️ NORMAL') + ' • 👥 ' + getDungeonAliveCount() + '/' + (state.enemies.filter(e => e.isDungeonAlly).length + 1) + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'brawl' ? ('🔵 ' + _b3.blueAlive + '/3 × ' + _b3.redAlive + '/3 🔴' + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'duel' ? 'Duelo 1v1' : ('Inimigos: ' + state.enemies.length);
@@ -5695,7 +5695,9 @@ function updateFoeZones(dt){
       if(o === dono || o.hp <= 0 || !o.isBrawlHero || (o.team || 'red') === time) continue;
       if(dist(z, o) < z.r + o.r){ dealDamage(o, z.dmg, dono); acertou = true; }
     }
-    if(z.tipo === 'rain'){
+    if(z.tipo === 'pull'){
+      z.wait = 0.6;
+    } else if(z.tipo === 'rain'){
       z.wait = 0.5;
       state.fx.push({ type:'ring', x:z.x, y:z.y, life:0.45, maxLife:0.45, radius:z.r, color:z.cor });
     } else if(acertou){
@@ -5713,6 +5715,7 @@ function updateFoeZones(dt){
 function castFoeWarrior(e, alvo, d, dt){
   e.shieldCd = (e.shieldCd || 0) + dt;
   e.ultCd = (e.ultCd || 0) + dt;
+  e.pullCd = (e.pullCd || 0) + dt;
   if(!alvo) return;
   if(e.shieldCd >= 9 && d < 300){
     e.shieldCd = 0;
@@ -5720,12 +5723,42 @@ function castFoeWarrior(e, alvo, d, dt){
     floatText(e.x, e.y - 34, 'ESCUDO REAL (3s)', '#fde047');
     try{ spawnSkillVFX3D('wshield', e.x, e.y, 0, 3.0, 0.95, e); }catch(err){}
   }
+  if(e.pullCd >= 8 && d < 220){
+    e.pullCd = 0;
+    (state.foeZones || (state.foeZones = [])).push({ tipo:'pull', x:alvo.x, y:alvo.y, r:280, life:3, wait:0, dmg:e.dmg*0.28, owner:e, cor:'#38bdf8' });
+    state.fx.push({ type:'ring', x:alvo.x, y:alvo.y, life:3, maxLife:3, radius:195, color:'#38bdf8' });
+    floatText(alvo.x, alvo.y - 34, 'LENTIDAO', '#38bdf8');
+    try{ spawnSkillVFX3D('wpull', alvo.x, alvo.y, e.facing || 0, 3.0, 1.9); }catch(err){}
+  }
   if(e.ultCd >= 15 && d < 240){
     e.ultCd = 0;
     const cor = (e.team || 'red') === 'blue' ? '#38bdf8' : '#ff5252';
     (state.foeZones || (state.foeZones = [])).push({ tipo:'sword', x:alvo.x, y:alvo.y, r:195, life:1.15, wait:0.95, dmg:e.dmg*3, owner:e, cor });
     state.fx.push({ type:'ring', x:alvo.x, y:alvo.y, life:0.95, maxLife:0.95, radius:195, color:cor });
     try{ spawn3DWUltSwordVFX(alvo.x, alvo.y); }catch(err){}
+  }
+}
+
+function updateFoeSlow(){
+  const agora = performance.now();
+  const p = state.player;
+  const todos = state.enemies.filter(o => o && o.isBrawlHero);
+  if(p) todos.push(p);
+  for(const z of (state.foeZones || [])){
+    if(z.tipo !== 'pull' || z.life <= 0 || state.mode !== 'brawl') continue;
+    for(const u of todos){
+      const time = u === p ? 'blue' : (u.team || 'red');
+      if(time === (z.owner.team || 'red') || u.hp <= 0 || dist(z, u) >= z.r) continue;
+      if(u === p && isWarriorImmune(p)) continue;
+      u._foeLentoAte = agora + 1000;
+    }
+  }
+  for(const u of todos){
+    if(u._foeLentoAte > agora){
+      if(u._foeVel == null){ u._foeVel = u.speed; u.speed = u._foeVel * 0.45; }
+    } else if(u._foeVel != null){
+      u.speed = u._foeVel; u._foeVel = null;
+    }
   }
 }
 
