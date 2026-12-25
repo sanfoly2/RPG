@@ -1377,7 +1377,7 @@ export function createArcher(options = {}) {
     if (!swordGroup) return;
     swordGroup._pintada = (currentSkin && currentSkin.key) || 'default';
     const sk = currentSkin || {}, normal = !sk.key || sk.key === 'default' || !sk.theme;
-    swordGroup.traverse((o) => {
+    (swordGroup._baseClone || swordGroup).traverse((o) => {
       if (!o.isMesh || !o.material) return;
       if (!o._orig) o._orig = o.material;
       if (normal) { o.material = o._orig; return; }
@@ -1408,7 +1408,7 @@ export function createArcher(options = {}) {
         const swordClone = swordTemplate.clone(true);
         swordClone.scale.setScalar(_shared.swordNormScale);
         swordGroup.add(swordClone);
-        rigWrapper.add(swordGroup); swordGroup._normScale = _shared.swordNormScale; swordGroup._baseClone = swordClone; rigWrapper._swordGroup = swordGroup; window._lastWarriorSwordGroup = swordGroup;
+        rigWrapper.add(swordGroup); swordGroup._normScale = _shared.swordNormScale; swordGroup._baseClone = swordClone; rigWrapper._swordGroup = swordGroup; window._lastWarriorSwordGroup = swordGroup; (window._swordGroups || (window._swordGroups = new Set())).add(swordGroup);
         applySkinToMaterials();
       });
       return;

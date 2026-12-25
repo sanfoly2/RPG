@@ -3497,3 +3497,21 @@ body:not(.loading) #splash .load-fill {
 /* folga para as asas: amplia o desenho sem mexer no layout */
 #lobbyHeroCanvas { position: relative; z-index: 1; transform: scale(1.35); }
 .lobby-hero-meta { position: relative; z-index: 2; }
+
+/* CONTROLES estilo Mobile Legends */
+#joy { left: 96px; bottom: 56px; }
+#attackWrap { right: 80px; bottom: 44px; }
+.ab:nth-child(1) { right: 186px; bottom: 48px; }
+.ab:nth-child(2) { right: 172px; bottom: 112px; }
+.ab:nth-child(3) { right: 104px; bottom: 150px; }
+#dashBtn { width: 46px; height: 46px; right: 206px; bottom: -34px; }
+#aimCancelZone { right: 84px; bottom: 230px; }
+@media (max-height: 460px), (max-width: 780px) {
+  #joy { left: 80px; bottom: 46px; }
+  #attackWrap { right: 62px; bottom: 36px; }
+  .ab:nth-child(1) { right: 154px; bottom: 40px; }
+  .ab:nth-child(2) { right: 142px; bottom: 94px; }
+  .ab:nth-child(3) { right: 84px; bottom: 126px; }
+  #dashBtn { width: 40px; height: 40px; right: 186px; bottom: -28px; }
+  #aimCancelZone { right: 66px; bottom: 188px; }
+}
