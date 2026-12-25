@@ -10333,7 +10333,7 @@ const ONE_MILLION_DIAMOND_EVENT_DATE = '2026-12-25';
 function isPurpleWingEventActive(){
   return getTodayStr() === PURPLE_WING_EVENT_DATE;
 }
-function isOneMillionDiamondEventActive(){
+function isOneMillionDiamondEventActive(){ return false;
   return getTodayStr() === ONE_MILLION_DIAMOND_EVENT_DATE;
 }
 function claimOneMillionDiamondEvent(auto){
