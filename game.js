@@ -4868,7 +4868,18 @@ function updateEnemy(e, dt){
     e.skillCd = (e.skillCd || 0) - dt;
     if(e.skillCd <= 0){
       e.skillCd = Math.max(5.5, 6.8 - (e.towerFloor || 1) * 0.05);
-      e.skillIdx = ((e.skillIdx || 0) + 1) % 3;
+      e.skillIdx = ((e.skillIdx || 0) + 1) % (e.isDungeonBoss ? 5 : 3);
+      if(e.skillIdx >= 3){
+        const chuva = e.skillIdx === 3;
+        for(let i = 0; i < 8; i++){
+          const a = i * Math.PI / 4;
+          const x = chuva ? target.x + rand(-260,260) : e.x + Math.cos(a) * 170;
+          const y = chuva ? target.y + rand(-260,260) : e.y + Math.sin(a) * 170;
+          state.fx.push({ type:'towerBlastWarn', x, y, radius: chuva ? 80 : 75, life:1.3, maxLife:1.3, dmg:e.dmg * 1.2, towerFloor:e.towerFloor || 1, hit:false });
+        }
+        floatText(e.x, e.y - 55, chuva ? '☄️ CHUVA DE METEOROS!' : '⭕ ANEL SOMBRIO!', '#ff5252');
+        return;
+      }
       if(e.skillIdx === 0){
         // Investida Relâmpago (linha vermelha -> dash do chefão)
         const dashLen = 230;
@@ -13215,7 +13226,8 @@ function spawnDungeonWaveBoss(wave, diff){
   state.enemies = state.enemies.filter(e => e.isDungeonAlly);
   state.enemyProjectiles = [];
   const st = getDungeonBossStats(diff, wave);
-  const boss = createEnemy('boss', 260, 0, Math.max(25, wave * 12));
+  const longe = clampToMap(560, 0, 46);
+  const boss = createEnemy('boss', longe.x, longe.y, Math.max(25, wave * 12));
   boss.hp = st.hp;
   boss.maxHp = st.hp;
   boss.speed = st.speed * 0.68;
@@ -13225,7 +13237,7 @@ function spawnDungeonWaveBoss(wave, diff){
   boss.isTowerBoss = true;
   boss.isDungeonBoss = true;
   boss.towerFloor = diff === 'epic' ? (wave + 1) : Math.max(1, Math.floor(wave / 3));
-  boss.skillCd = diff === 'epic' ? 1.35 : 2.1;
+  boss.skillCd = 5;
   boss.rangedCd = diff === 'epic' ? 0.55 : 0.9;
   boss.name = `${diff === 'epic' ? '🔥 LORDE ÉPICO' : '🛡️ GUARDIÃO'} • ONDA ${wave}`;
   boss.color = diff === 'epic' ? '#ff1744' : '#38bdf8';
