@@ -11903,6 +11903,7 @@ function renderArenaRoomUI(){
 }
 
 async function openArenaRoom(){
+  try{ window.EpicosQueue && window.EpicosQueue.leave(); }catch(e){}
   if(!requireInternetConnection()) return;
   closeModal('onlineModal');
   openModal('arenaRoomModal');
@@ -11990,6 +11991,7 @@ async function inviteArenaInGlobalChat(){
 }
 
 async function leaveArenaRoom(){
+  try{ window.EpicosQueue && window.EpicosQueue.leave(); }catch(e){}
   if(arenaRoomPollTimer){ clearInterval(arenaRoomPollTimer); arenaRoomPollTimer = null; }
   if(currentArenaRoom){
     try {
@@ -12106,6 +12108,7 @@ async function startArena3v3Matchmaking(silent){
 }
 
 function launchArena3v3Match(matchData, silent){
+  try{ window.EpicosQueue && window.EpicosQueue.leave(); }catch(e){}
   if(arenaRoomPollTimer){ clearInterval(arenaRoomPollTimer); arenaRoomPollTimer = null; }
   const me = getMyOnlineProfile();
   const blueTeam = Array.isArray(matchData.blueTeam) ? matchData.blueTeam : [];
