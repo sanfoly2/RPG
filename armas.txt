@@ -1,0 +1,617 @@
+--- ARMAS ---
+assets/arqueira:
+erika_archer.glb
+flecha_realista.glb
+
+assets/guerreira:
+espada_grande_guerreira.glb
+maria_guerreira.glb
+
+assets/weapons:
+arco_celestial.glb
+arco_celestial.png
+arco_elfico.glb
+arco_flamejante.glb
+arco_flamejante.png
+arco_glacial.glb
+arco_glacial.png
+arco_sombrio.glb
+arco_sombrio.png
+arco_tempestade.glb
+arco_tempestade.png
+espada_celestial.glb
+espada_celestial.png
+espada_flamejante.glb
+espada_flamejante.png
+espada_glacial.glb
+espada_glacial.png
+espada_sombria.glb
+espada_sombria.png
+espada_tempestade.glb
+espada_tempestade.png
+./archer.js:127:    .replace(/^mixamorig\d*:/i, 'mixamorig')
+./archer.js:136:    .replace(/^mixamorig\d*:?/i, '')
+./archer.js:141:    if ((obj.isBone || obj.type === 'Bone') && obj.name) {
+./archer.js:1029:    if (obj.isBone || obj.type === 'Bone') {
+./archer.js:1189:  let leftHandBone = null;
+./archer.js:1190:  let leftHandMiddle1Bone = null;
+./archer.js:1191:  let rightHandBone = null;
+./archer.js:1192:  let rightHandMiddle1Bone = null;
+./archer.js:1360:      if (!rightHandBone) return;
+./archer.js:1362:        if (disposed || !swordTemplate || !rightHandBone || charClass !== 'warrior') return;
+./archer.js:1373:    if (!leftHandBone) return;
+./archer.js:1376:      if (disposed || !bowTemplate || !leftHandBone) return;
+./archer.js:1403:      leftHandBone.add(bowGroup);
+./archer.js:1478:    leftHandBone = findBone(modelRoot, ['lefthand', 'left_hand']);
+./archer.js:1479:    leftHandMiddle1Bone = findBone(modelRoot, ['lefthandmiddle1', 'left_hand_middle1', 'lefthandindex1']);
+./archer.js:1480:    rightHandBone = findBone(modelRoot, ['righthand', 'right_hand']);
+./archer.js:1481:    rightHandMiddle1Bone = findBone(modelRoot, ['righthandmiddle1', 'right_hand_middle1', 'righthandindex1']);
+./archer.js:1482:    handBone = (charClass === 'warrior' || charClass === 'mage') ? (rightHandBone || leftHandBone) : (leftHandBone || rightHandBone);
+./archer.js:1872:    } else if (leftHandBone || handBone) {
+./archer.js:1873:      (leftHandBone || handBone).getWorldPosition(origin);
+./archer.js:2229:    if (charClass === 'mage' && mageFireballGroup && rightHandBone && modelRoot) {
+./archer.js:2231:      (rightHandMiddle1Bone || rightHandBone).getWorldPosition(pRight);
+./archer.js:2233:      if (leftHandMiddle1Bone || leftHandBone) {
+./archer.js:2234:        (leftHandMiddle1Bone || leftHandBone).getWorldPosition(pLeft);
+./archer.js:2273:    if (charClass === 'warrior' && swordGroup && rightHandBone && modelRoot) {
+./archer.js:2275:      (rightHandMiddle1Bone || rightHandBone).getWorldPosition(pRight);
+./archer.js:2277:      if (leftHandMiddle1Bone || leftHandBone) {
+./archer.js:2278:        (leftHandMiddle1Bone || leftHandBone).getWorldPosition(pLeft);
+./archer.js:2300:    if (charClass === 'archer' && bowGroup && leftHandBone && modelRoot) {
+./archer.js:2301:      if (leftHandMiddle1Bone) {
+./archer.js:2303:        leftHandMiddle1Bone.getWorldPosition(palmWorld);
+./archer.js:2304:        leftHandBone.worldToLocal(palmWorld);
+./archer.js:2313:      leftHandBone.getWorldQuaternion(handWorldQuat);
+./game.js:2344:  arco_flamejante: {cls:'archer', icon:'./assets/weapons/arco_flamejante.png?v=2', name:'Arco Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#
+./game.js:2345:  arco_glacial: {cls:'archer', icon:'./assets/weapons/arco_glacial.png?v=2', name:'Arco Glacial', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#a5f3fc', 
+./game.js:2346:  arco_tempestade: {cls:'archer', icon:'./assets/weapons/arco_tempestade.png?v=2', name:'Arco Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#
+./game.js:2347:  arco_sombrio: {cls:'archer', icon:'./assets/weapons/arco_sombrio.png?v=2', name:'Arco Sombrio', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', 
+./game.js:2348:  arco_celestial: {cls:'archer', icon:'./assets/weapons/arco_celestial.png?v=2', name:'Arco Celestial', price:2500, currency:'diamond', theme:'#4ade80', accent:'#fde
+./game.js:2349:    espada_flamejante: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_flamejante.png?v=1', name:'Espada Flamejante', price:2500, currency:'diamond', theme:
+./game.js:2350:    espada_glacial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_glacial.png?v=1', name:'Espada Glacial', price:2500, currency:'diamond', theme:'#38bdf8'
+./game.js:2351:    espada_tempestade: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_tempestade.png?v=1', name:'Espada Tempestade', price:2500, currency:'diamond', theme:
+./game.js:2352:    espada_sombria: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_sombria.png?v=1', name:'Espada Sombria', price:2500, currency:'diamond', theme:'#d946ef'
+./game.js:2353:    espada_celestial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_celestial.png?v=1', name:'Espada Celestial', price:2500, currency:'diamond', theme:'#4
+./modasWings3D.js:213:    if (!o.isBone) return;
+./modasWings3D.js:453:  const M={arco_flamejante:'./assets/weapons/arco_flamejante.glb?v=2',arco_glacial:'./assets/weapons/arco_glacial.glb?v=2',arco_tempestade:'./assets/weapons/a
+./modasWings3D.js:457:  function handOf(r){let f=null,sp=null;r.traverse(o=>{if(!o.isBone)return;const n=(o.name||'').toLowerCase();if(!f&&(n.endsWith('lefthand')||n.includes('left
+./modasWings3D.js:460:  let _bf=0;function tick(){requestAnimationFrame(tick);if((_bf++%2)!==0)return;const k=keyNow();get(k);const ak=tp[k]?k:'default';const t=tp[ak];if(!t)return
+./modasWings3D.js:466:  const M={espada_flamejante:'./assets/weapons/espada_flamejante.glb?v=1',espada_glacial:'./assets/weapons/espada_glacial.glb?v=1',espada_tempestade:'./assets
+./towerColiseu3D.js:111:          const sand = root.getObjectByName('ArenaSand') || root;
+./towerColiseu3D.js:264:        L: ctx.towerBossObj.getObjectByName('LegL'),
+./towerColiseu3D.js:265:        R: ctx.towerBossObj.getObjectByName('LegR'),
+./towerColiseu3D.js:266:        P: ctx.towerBossObj.getObjectByName('Pelvis'),
+./towerColiseu3D.js:267:        basePy: ctx.towerBossObj.getObjectByName('Pelvis')?.position.y ?? 0,
+./modules/combat.js:44:  arco_flamejante: {cls:'archer', icon:'./assets/weapons/arco_flamejante.png?v=2', name:'Arco Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', a
+./modules/combat.js:45:  arco_glacial: {cls:'archer', icon:'./assets/weapons/arco_glacial.png?v=2', name:'Arco Glacial', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#a
+./modules/combat.js:46:  arco_tempestade: {cls:'archer', icon:'./assets/weapons/arco_tempestade.png?v=2', name:'Arco Tempestade', price:2500, currency:'diamond', theme:'#facc15', a
+./modules/combat.js:47:  arco_sombrio: {cls:'archer', icon:'./assets/weapons/arco_sombrio.png?v=2', name:'Arco Sombrio', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c
+./modules/combat.js:48:  arco_celestial: {cls:'archer', icon:'./assets/weapons/arco_celestial.png?v=2', name:'Arco Celestial', price:2500, currency:'diamond', theme:'#4ade80', acce
+./modules/combat.js:49:    espada_flamejante: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_flamejante.png?v=1', name:'Espada Flamejante', price:2500, currency:'diamond'
+./modules/combat.js:50:    espada_glacial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_glacial.png?v=1', name:'Espada Glacial', price:2500, currency:'diamond', theme:'
+./modules/combat.js:51:    espada_tempestade: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_tempestade.png?v=1', name:'Espada Tempestade', price:2500, currency:'diamond'
+./modules/combat.js:52:    espada_sombria: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_sombria.png?v=1', name:'Espada Sombria', price:2500, currency:'diamond', theme:'
+./modules/combat.js:53:    espada_celestial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_celestial.png?v=1', name:'Espada Celestial', price:2500, currency:'diamond', t
+--- ABAS ---
+1030:      <div class="tab active" data-tab="equip" onclick="switchShopTab('equip')">Equipamentos</div>
+1031:      <div class="tab" data-tab="diamond" onclick="switchShopTab('diamond')">Armas</div>
+1032:      <div class="tab" data-tab="mounts" onclick="switchShopTab('mounts')" style="display:none">Montarias</div>
+1033:      <div class="tab" data-tab="wings" onclick="switchShopTab('wings')">Asas</div>
+1034:      <div class="tab" data-tab="stones" onclick="switchShopTab('stones')">Pedras &amp; Gemas</div>
+1035:      <div class="tab" data-tab="buydia" onclick="switchShopTab('buydia')">Diamantes</div>
+--- game.js 212,300 ---
+function initArcher3D() {
+  if (archer3d.ready || archer3d.failed || !archer3d.canvas) return;
+  try {
+    const renderer = new THREE.WebGLRenderer({
+      canvas: archer3d.canvas,
+      alpha: true,
+      antialias: false,
+    powerPreference: 'high-performance',
+      powerPreference: 'high-performance',
+    });
+    renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.15));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = false;
+
+    const scene = new THREE.Scene();
+    const hemi = new THREE.HemisphereLight(0xeef6ff, 0x1e291e, 1.35);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff3d6, 1.85);
+    keyLight.position.set(7, 15, 9);
+    keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(1024, 1024);
+  keyLight.shadow.camera.near = 1;
+  keyLight.shadow.camera.far = 90;
+  const _sd = 34;
+  keyLight.shadow.camera.left = -_sd;
+  keyLight.shadow.camera.right = _sd;
+  keyLight.shadow.camera.top = _sd;
+  keyLight.shadow.camera.bottom = -_sd;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.75);
+    rimLight.position.set(-8, 8, -7);
+    scene.add(rimLight);
+
+    const camera = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.1, 100);
+    camera.position.set(0, archer3d.camY, archer3d.camZ);
+    camera.lookAt(0, 0, 0);
+
+    const initBattleCls = (typeof save !== 'undefined' && save && (save.cls === 'warrior' || save.cls === 'mage')) ? save.cls : 'archer';
+    const archer = createArcher({ characterClass: initBattleCls });
+    archer.mesh.scale.setScalar(0.86);
+    scene.add(archer.mesh);
+
+    const controller = createArcherMobileController(archer, scene, { moveSpeed: 6, arrowSpeed: 22 });
+
+    renderer.debug.checkShaderErrors = false;
+    archer3d.renderer = renderer;
+    archer3d.scene = scene;
+    archer3d.camera = camera;
+    archer3d.archer = archer;
+    archer3d.controller = controller;
+    archer3d.arrowGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.88, 6);
+    archer3d.arrowTipGeo = new THREE.ConeGeometry(0.068, 0.24, 6);
+    archer3d.arrowFinGeo = new THREE.BoxGeometry(0.11, 0.16, 0.014);
+    archer3d.arrowAuraGeo = new THREE.CylinderGeometry(0.055, 0.025, 0.85, 6);
+    archer3d.arrowMatBasic = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.75 });
+    archer3d.arrowMatMulti = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 0.9 });
+    archer3d.arrowTipMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.8, metalness: 0.7, roughness: 0.2 });
+    archer3d.arrowAuraBasic = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
+    archer3d.arrowAuraMulti = new THREE.MeshBasicMaterial({ color: 0x6ee7b7, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false });
+    archer3d.ready = true; window.archer3d = archer3d; window.THREE = THREE;
+    if (typeof SKILL_GLB_FILES !== 'undefined') Object.values(SKILL_GLB_FILES).forEach((u) => { if (u) requestCampaignGLB(u); });
+    if (typeof requestCampaignGLB === 'function') {
+      requestCampaignGLB('./assets/mobs%20e%20chefes/mob_guerreiro_sombrio.glb');
+      requestCampaignGLB('./assets/mobs%20e%20chefes/mob_atirador_arcano.glb');
+    }
+    syncArcher3DRendererSize();
+  } catch (err) {
+    console.warn('3D Archer fallback to 2D:', err);
+    archer3d.failed = true;
+    if (archer3d.canvas) archer3d.canvas.style.display = 'none';
+  }
+}
+
+function syncArcher3DRendererSize() {
+  if (!archer3d.ready || !archer3d.renderer || !archer3d.camera || !W || !H) return;
+  archer3d.renderer.setPixelRatio(archer3d._lowPerfMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.15));
+  archer3d.renderer.setSize(W, H, false);
+  const hw = (W * 0.5) / archer3d.ppu;
+  const hh = (H * 0.5) / archer3d.ppu;
+  archer3d.camera.left = -hw;
+  archer3d.camera.right = hw;
+  archer3d.camera.top = hh;
+  archer3d.camera.bottom = -hh;
+  archer3d.camera.updateProjectionMatrix();
+}
+
+--- game.js 1855,1990 ---
+function syncArcher3DAppearance(inst, gender, skinKey, wingKey, clsOverride) {
+  if (!inst) return;
+  const _rawCls = clsOverride || (typeof save !== 'undefined' && save && save.cls) || 'archer';
+  const cls = _rawCls === 'warrior' ? 'warrior' : 'archer';
+  const g = gender === 'female' ? 'female' : 'male';
+  if (typeof save !== 'undefined' && save.equippedSkin && !SKINS[save.equippedSkin]) save.equippedSkin = 'default';
+  const skKey = (skinKey && typeof SKINS !== 'undefined' && SKINS[skinKey]) ? skinKey : 'default';
+  const wkKey = (wingKey && typeof WINGS !== 'undefined' && WINGS[wingKey]) ? wingKey : '';
+  const sig = `${cls}|${g}|${skKey}|${wkKey}`;
+  if (inst._lastSig === sig) return;
+  inst._lastSig = sig;
+  if (typeof inst.setCharacterClass === 'function') inst.setCharacterClass(cls);
+  if (typeof inst.setGender === 'function') inst.setGender(g);
+  if (typeof inst.applySkin === 'function') inst.applySkin({ ...getEffectiveSkin(cls, skKey, g), key: skKey });
+  if (typeof inst.applyWing === 'function') inst.applyWing(wkKey ? (WINGS[wkKey] || null) : null);
+}
+
+const archerPreview3d = {
+  canvas: null,
+  renderer: null,
+  scene: null,
+  camera: null,
+  archer: null,
+  actors: {},
+  ready: false,
+  failed: false,
+  lastTime: 0
+};
+
+function initArcherPreview3D() {
+  if (archerPreview3d.ready || archerPreview3d.failed) return false;
+  try {
+    const cv = document.createElement('canvas');
+    cv.width = 360;
+    cv.height = 360;
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(1);
+    renderer.setSize(360, 360, false);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 1.45));
+    const keyL = new THREE.DirectionalLight(0xfff5dc, 1.9);
+    keyL.position.set(4, 8, 6);
+    scene.add(keyL);
+    const rimL = new THREE.DirectionalLight(0x60a5fa, 0.85);
+    rimL.position.set(-5, 4, -5);
+    scene.add(rimL);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
+    camera.position.set(0, 0.98, 3.55);
+    camera.lookAt(0, 0.90, 0);
+    archerPreview3d.canvas = cv;
+    archerPreview3d.renderer = renderer;
+    archerPreview3d.scene = scene;
+    archerPreview3d.camera = camera;
+    ['archer', 'warrior'].forEach((cName) => {
+      const actor = createArcher({ characterClass: cName });
+      actor.mesh.visible = false;
+      scene.add(actor.mesh);
+      archerPreview3d.actors[cName] = actor;
+    });
+    const initCls = (typeof save !== 'undefined' && save && (save.cls === 'warrior' || save.cls === 'mage')) ? save.cls : 'archer';
+    archerPreview3d.archer = archerPreview3d.actors[initCls];
+    if (archerPreview3d.archer && archerPreview3d.archer.mesh) archerPreview3d.archer.mesh.visible = true;
+    archerPreview3d.ready = true; window.archerPreview3d = archerPreview3d;
+    archerPreview3d.lastTime = performance.now();
+    return true;
+  } catch (e) {
+    archerPreview3d.failed = true;
+    return false;
+  }
+}
+
+function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
+  if (!archerPreview3d.ready && !archerPreview3d.failed) initArcherPreview3D();
+  if (!archerPreview3d.ready || !archerPreview3d.scene) return false;
+  const now = performance.now();
+  const _rawTCls = opts.cls || (typeof save !== 'undefined' && save && save.cls) || 'archer';
+  const targetCls = _rawTCls === 'warrior' ? 'warrior' : 'archer';
+  if (!archerPreview3d.clsLastTime) archerPreview3d.clsLastTime = {};
+  const prevT = archerPreview3d.clsLastTime[targetCls] || now;
+  const dt = Math.min(0.05, Math.max(0.008, (now - prevT) / 1000));
+  archerPreview3d.clsLastTime[targetCls] = now;
+  archerPreview3d.lastTime = now;
+  let inst = archerPreview3d.actors[targetCls];
+  if (!inst) {
+    inst = createArcher({ characterClass: targetCls });
+    archerPreview3d.scene.add(inst.mesh);
+    archerPreview3d.actors[targetCls] = inst;
+  }
+  for (const k in archerPreview3d.actors) {
+    const a = archerPreview3d.actors[k];
+    if (a && a.mesh) a.mesh.visible = (k === targetCls);
+  }
+  archerPreview3d.archer = inst;
+  syncArcher3DAppearance(inst, opts.gender || 'male', opts.skinKey || 'default', opts.wingKey || null, targetCls);
+  inst.mesh.rotation.y = Number.isFinite(opts.yaw) ? opts.yaw : 0;
+  inst.update(opts.isPortrait ? 0 : dt, !!opts.isMoving, !!opts.isMounted);
+  if (typeof inst.isLoaded === 'function' && !inst.isLoaded()) return false;
+  if (archerPreview3d.camera) {
+    let camZ = opts.isMounted ? 4.45 : (targetCls === 'warrior' ? 4.25 : 3.55);
+    let camY = opts.isMounted ? 1.26 : (targetCls === 'warrior' ? 1.15 : 0.98);
+    let lookX = 0;
+    let lookY = opts.isMounted ? 0.96 : (targetCls === 'warrior' ? 1.06 : 0.90);
+    let lookZ = 0;
+    if (opts.isPortrait) {
+      const hp = (typeof inst.getHeadWorldPosition === 'function') ? inst.getHeadWorldPosition() : { x: 0, y: 1.55, z: 0 };
+      camZ = hp.z + 0.72;
+      camY = hp.y + 0.02;
+      lookX = hp.x;
+      lookY = hp.y + 0.01;
+      lookZ = hp.z;
+      archerPreview3d.camera.position.set(hp.x, camY, camZ);
+    } else {
+      archerPreview3d.camera.position.set(0, camY, camZ);
+    }
+    archerPreview3d.camera.lookAt(lookX, lookY, lookZ);
+  }
+  archerPreview3d.renderer.render(archerPreview3d.scene, archerPreview3d.camera);
+  const offsetY = opts.isPortrait ? 0.5 : 0.52;
+  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * offsetY, sizePx, sizePx);
+  return true;
+}
+
+function updateArcher3D(dt) {
+  const p = state.player;
+  const activeArcher = shouldUseArcher3D(p);
+  const activeCampaign = shouldRenderCampaign3D();
+  const activeBattle3D = !!(state.gameStarted && !state.gameOver && !archer3d.failed);
+  const active = activeArcher || activeCampaign || activeBattle3D || activeSkillVFX3D.length > 0 || Boolean(archer3d._wVfxInst);
+  if (active && !archer3d.ready && !archer3d.failed) initArcher3D();
+  if (!archer3d.canvas) return;
+  if (!active || !archer3d.ready) {
+    archer3d.canvas.style.display = 'none';
+    if (Array.isArray(state.projectiles)) {
+      for (let i = 0; i < state.projectiles.length; i++) removeProjectile3DMesh(state.projectiles[i]);
+    }
+--- game.js 2737,2780 ---
+function getEffectiveSkin(cls, skinKey, gender){
+  const base = SKINS[skinKey] || SKINS.default;
+  if(gender === 'female' && skinKey === 'first_recharge_f'){
+    return Object.assign({}, base, {
+      name:'Fúria Foly Púrpura (1ª Recarga)',
+      theme:'#ec4899', accent:'#f472b6', body:'#6b1048', pants:'#2e0520', skin:'#ffe4d6', crown:'#e879f9'
+    });
+  }
+  if(gender === 'female' && (!skinKey || skinKey === 'default')){
+    if(cls === 'mage')   return Object.assign({}, base, { name:'Maguinha Rosa',    theme:'#ec4899', accent:'#fbcfe8', body:'#db2777', pants:'#9d174d', skin:'#ffe0cc' });
+    if(cls === 'archer') return Object.assign({}, base, { name:'Arqueira Élfica',  theme:'#a855f7', accent:'#f5d0fe', body:'#7e22ce', pants:'#581c87', skin:'#ffe0cc' });
+    if(cls === 'warrior') return Object.assign({}, base, { name:'Guerreira Real',  theme:'#f59e0b', accent:'#fde68a', body:'#b45309', pants:'#451a03', skin:'#ffe0cc' });
+    if(cls === 'tank')   return Object.assign({}, base, { name:'Valquíria Rubi',   theme:'#e11d48', accent:'#fde047', body:'#be123c', pants:'#881337', skin:'#ffe0cc' });
+  }
+  return base;
+}
+function getPlayerColor(clsOverride){
+  const cls = clsOverride || (typeof save !== 'undefined' && save.cls) || 'tank';
+  const gender = (typeof save !== 'undefined' && save.gender) || 'male';
+  const s = getEffectiveSkin(cls, (typeof save !== 'undefined' && save.equippedSkin) || 'default', gender);
+  return s.theme;
+}
+function skinSprite(cls, skinKey, gender){
+  const g = gender || (typeof save !== 'undefined' && save.gender) || 'male';
+  const isFem = g === 'female';
+  const s = getEffectiveSkin(cls, skinKey, g);
+  const a = s.accent, b = s.body, p = s.pants, sk = s.skin, th = s.theme;
+  const isDia = s.currency === 'diamond' || s.currency === 'special';
+  const gid = `sk_${cls}_${skinKey}_${g}_${Math.floor(Math.random()*99999)}`;
+
+  const cape = `<path d="M9 14 L5 28 L16 26 L27 28 L23 14 Z" fill="${th}" opacity="${isDia ? '0.92' : '0.72'}" stroke="${a}" stroke-width="0.6"/>`;
+  const legs = isFem
+    ? `<rect x="12.2" y="23.5" width="2.8" height="6" rx="1.4" fill="${sk}"/><rect x="17" y="23.5" width="2.8" height="6" rx="1.4" fill="${sk}"/><rect x="11.6" y="27.5" width="3.8" height="2.4" rx="1" fill="${b}"/><rect 
+    : `<rect x="11.5" y="23" width="3.5" height="6.5" rx="1.5" fill="${p}"/><rect x="17" y="23" width="3.5" height="6.5" rx="1.5" fill="${p}"/><rect x="11" y="28" width="4.5" height="2" rx="1" fill="#222"/><rect x="16.5"
+
+  const torso = isFem
+    ? `
+      <path d="M11 13.5 L21 13.5 L19.5 19.5 L22.5 25 L9.5 25 L12.5 19.5 Z" fill="url(#${gid})" stroke="${a}" stroke-width="0.7" stroke-linejoin="round"/>
+      <ellipse cx="9.8" cy="15" rx="2.4" ry="1.8" fill="${a}" stroke="${b}" stroke-width="0.5"/>
+      <ellipse cx="22.2" cy="15" rx="2.4" ry="1.8" fill="${a}" stroke="${b}" stroke-width="0.5"/>
+      <rect x="12" y="19" width="8" height="1.6" rx="0.6" fill="#ffd54f"/>
+      ${s.isFirstRecharge ? `<circle cx="16" cy="16.8" r="2.6" fill="#4a044e" stroke="#f472b6" stroke-width="0.75"/><path d="M14.9 15.3 H17.3 V16.05 H15.75 V16.65 H17.0 V17.35 H15.75 V18.4 H14.9 Z" fill="#fdf4ff"/>` : `<
+    : `
+      <rect x="9.5" y="13.5" width="13" height="10.5" rx="3.5" fill="url(#${gid})" stroke="${a}" stroke-width="0.7"/>
+--- game.js 2865,2905 ---
+function getWeaponDisplay(cls, tierName){
+  if(cls === 'archer') return { name: `Arco ${tierName}`, type:'bow' };
+
+
+  if(cls === 'warrior') return { name: `Espada Grande ${tierName}`, type:'sword' };
+  if(cls === 'mage') return { name: `Cajado ${tierName}`, type:'staff' };
+  return { name: `Machado ${tierName}`, type:'axe' };
+}
+let _svgUid = 0;
+function nextSvgId(p){ _svgUid = (_svgUid + 1) % 10000000; return p + '_' + _svgUid; }
+
+function diaIconSVG(size=14){
+  const sz = Math.max(Number(size) || 14, 15);
+  return `<img class="rpg-ico" src="assets/ui/diamond.webp?v=2" alt="" width="${sz}" height="${sz}" decoding="async" style="width:${sz}px;height:${sz}px;object-fit:contain;vertical-align:-3px;display:inline-block;flex-sh
+}
+function coinIconSVG(size=14){
+  const sz = Math.max(Number(size) || 14, 15);
+  return `<img class="rpg-ico" src="assets/ui/coin.webp" alt="" width="${sz}" height="${sz}" decoding="async" style="width:${sz}px;height:${sz}px;object-fit:contain;vertical-align:-3px;display:inline-block;flex-shrink:0;
+}
+function bossCoinSVG(size=14){
+  const id = nextSvgId('bcoin');
+  return `<svg class="rpg-ico" viewBox="0 0 24 24" width="${size}" height="${size}" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 1px 3px rgba(239,68,68,0.6))"><defs><radialGradient i
+}
+
+function attrGemSVG(type, size=14){
+  const id = nextSvgId('ag_' + type);
+  if(type === 'atk'){
+    return `<svg class="rpg-ico" viewBox="0 0 24 24" width="${size}" height="${size}" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 1px 3px rgba(239,68,68,0.65))"><defs><linearGradien
+  }
+  if(type === 'def'){
+    return `<svg class="rpg-ico" viewBox="0 0 24 24" width="${size}" height="${size}" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 1px 3px rgba(59,130,246,0.65))"><defs><linearGradie
+  }
+  if(type === 'hp'){
+    return `<svg class="rpg-ico" viewBox="0 0 24 24" width="${size}" height="${size}" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 1px 3px rgba(34,197,94,0.65))"><defs><linearGradien
+  }
+  return `<svg class="rpg-ico" viewBox="0 0 24 24" width="${size}" height="${size}" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 1px 3px rgba(250,204,21,0.65))"><defs><linearGradient
+}
+
+function equipSprite(slot, tier, clsOverride, bracketIdx){
+  const _bIds = ['b1','b20','b30','b40','b50','b60','b70','b80'];
+  const _resolvedIdx = (typeof bracketIdx === 'number' && bracketIdx >= 0)
+--- game.js 8509,8540 ---
+function switchShopTab(tab){
+  document.querySelectorAll('#shopModal .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('#shopModal .tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+  if(tab === 'equip') renderShop();
+  if(tab === 'skins') renderSkins();
+  if(tab === 'diamond') renderDiamondSkins();
+  if(tab === 'mounts') renderMounts();
+  if(tab === 'wings') renderWings();
+  if(tab === 'stones') renderStoneGemShop();
+  if(tab === 'buydia') renderBuyDiamonds();
+}
+const DIAMOND_PACKS = [
+  { id:'dia100',  amount:500,   price:2.99,  badge:'Iniciante (5x)' },
+  { id:'dia250',  amount:1250,  price:6.99,  badge:'Popular (5x)' },
+  { id:'dia500',  amount:2500,  price:12.99, badge:'Econômico (5x)' },
+  { id:'dia1200', amount:6000,  price:29.99, badge:'Bônus +20% (5x)' },
+  { id:'dia2800', amount:14000, price:64.99, badge:'Melhor Valor (5x)' },
+];
+
+const STONE_DIA_PRICES = { white: 50, green: 75, yellow: 150, red: 300 };
+const GEM_LEVEL_PRICES = [
+  { level: 5,  price: 200 },
+  { level: 6,  price: 500 },
+  { level: 7,  price: 1000 },
+  { level: 8,  price: 2500 },
+  { level: 9,  price: 5000 },
+  { level: 10, price: 10000 }
+];
+let selectedBuyGemLevel = null;
+
+function renderStoneGemShop(){
+  const sd = document.getElementById('stonesShopDia');
+--- game.js 9045,9070 ---
+function renderShop(){
+  try {
+    if (typeof shopTier !== 'undefined') shopTier = 'red';
+    if (typeof selectedTier !== 'undefined') selectedTier = 'red';
+    if (typeof currentTier !== 'undefined') currentTier = 'red';
+  } catch(_){}
+  setTimeout(() => {
+    const shop = document.getElementById('shopModal');
+    if (!shop) return;
+    shop.querySelectorAll('button, [role="button"], .tier-tab, .shop-tier-btn').forEach(btn => {
+      const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+      if (/^Vermelho$/i.test(txt)) {
+        if (!btn.classList.contains('active') && btn.getAttribute('data-auto-clicked') !== '1') {
+          btn.setAttribute('data-auto-clicked', '1');
+          try { btn.click(); } catch(_){}
+        }
+        btn.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }, 0);
+  const gemBal = document.getElementById('gemBalance');
+  if(gemBal) gemBal.innerHTML = `<span class="gem-badge">${stoneDiamond('white',13)}${save.gems.white}</span><span class="gem-badge">${stoneDiamond('green',13)}${save.gems.green}</span><span class="gem-badge">${stoneDiam
+  const bTabs = document.getElementById('bracketTabs');
+  if(bTabs){
+    bTabs.innerHTML = '';
+    for(const br of LEVEL_BRACKETS){
+--- game.js 9245,9385 ---
+function renderSkins(){
+  const goldEl = document.getElementById('shopGold');
+  if(goldEl) goldEl.textContent = save.gold.toLocaleString('pt-BR');
+  const list = document.getElementById('shopList');
+  list.innerHTML = '';
+  for(const key in SKINS){
+    const s = SKINS[key];
+    if(s.currency !== 'gold') continue;
+        if(s.cls && s.cls !== (save.cls || 'tank')) continue;
+    const owned = save.ownedSkins.includes(key);
+    const equipped = save.equippedSkin === key;
+    const card = document.createElement('div');
+    card.className = 'shop-card';
+    card.innerHTML = `
+      <div class="swatch" style="color:${s.theme}">${s.icon ? '<img src="' + s.icon + '" alt="' + s.name + '" style="width:100%;height:100%;object-fit:contain;display:block">' : '<canvas class="skin-thumb-3d" width="96" 
+      <h4>${s.name}</h4>
+      ${s.statBonus ? `<div class="card-power">⚡ +${calcSkinPower(s).toLocaleString('pt-BR')} Poder</div><div class="card-stats">⚔️ +${s.statBonus.dmg} • ❤️ +${s.statBonus.hp}<br>🛡️ +${s.statBonus.def} • ⚡ +${s.statBonus
+      <div class="price">${coinIconSVG(13)} ${s.price.toLocaleString('pt-BR')}</div>
+      <button class="${equipped ? 'equipped' : owned ? 'owned' : ''}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipada' : owned ? 'Equipar' : 'Comprar'}</button>`;
+    const btn = card.querySelector('button');
+    if(equipped) btn.disabled = true;
+    else if(owned) btn.onclick = () => equipSkin(key);
+    else btn.onclick = () => buySkin(key);
+    list.appendChild(card);
+    const _cv = card.querySelector('canvas.skin-thumb-3d'); if(_cv) renderSkinThumbToCanvas(_cv, key);
+  }
+}
+function renderDiamondSkins(){
+  const diaEl = document.getElementById('shopDiamonds');
+  if(diaEl) diaEl.textContent = (save.diamonds || 0).toLocaleString('pt-BR');
+  const list = document.getElementById('diamondShopList');
+  list.innerHTML = '';
+  for(const key in SKINS){
+    const s = SKINS[key];
+    if(s.currency !== 'diamond') continue;
+        if(s.cls && s.cls !== (save.cls || 'tank')) continue;
+    const owned = save.ownedSkins.includes(key);
+    const equipped = save.equippedSkin === key;
+    const card = document.createElement('div');
+    card.className = 'shop-card premium';
+    card.innerHTML = `
+      <div>
+        <div class="swatch" style="color:${s.theme}">${s.icon ? '<img src="' + s.icon + '" alt="' + s.name + '" style="width:100%;height:100%;object-fit:contain;display:block">' : '<canvas class="skin-thumb-3d" width="96
+        <h4 style="color:${s.accent}">${s.name}</h4>
+        <div class="card-power">⚡ +${calcSkinPower(s).toLocaleString('pt-BR')} Poder</div>
+        <div class="card-stats">${s.statBonus ? `⚔️ +${s.statBonus.dmg} • ❤️ +${s.statBonus.hp}<br>🛡️ +${s.statBonus.def} • ⚡ +${s.statBonus.atkSpd}% Vel.Atk` : '✨ Aura &amp; Chamas Animadas'}</div>
+      </div>
+      <div>
+        <div class="price dia">${diaIconSVG(13)} ${s.price.toLocaleString('pt-BR')}</div>
+        <button class="${equipped ? 'equipped' : owned ? 'owned' : 'dia-btn'}" ${equipped ? 'disabled' : ''}>${equipped ? 'Equipada' : owned ? 'Equipar' : 'Comprar'}</button>
+      </div>`;
+    const btn = card.querySelector('button');
+    if(equipped) btn.disabled = true;
+    else if(owned) btn.onclick = () => equipSkin(key);
+    else btn.onclick = () => buyDiamondSkin(key);
+    list.appendChild(card);
+    const _cv = card.querySelector('canvas.skin-thumb-3d'); if(_cv) renderSkinThumbToCanvas(_cv, key);
+  }
+    if(!list.children.length) list.innerHTML = '<div style="padding:16px;text-align:center;color:#94a3b8;font-size:12px">Armas exclusivas dessa classe em breve.</div>';
+}
+function buySkin(key){
+  const s = SKINS[key];
+  if(!s || save.ownedSkins.includes(key)) return;
+  if(save.gold < s.price){ toast('Ouro insuficiente', '#ff6b6b'); return; }
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${s.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${s.price.toLocaleString('pt-BR')} ${coinIconSVG(1
+    if(save.ownedSkins.includes(key) || save.gold < s.price) return;
+    save.gold -= s.price;
+    save.ownedSkins.push(key);
+    save.equippedSkin = key;
+    if(state.player){ state.player.color = getPlayerColor(); recalcPlayerStats(); }
+    persist(); Audio.sfx.purchase();
+    toast('Skin comprada e poder somado!', '#8bd48b');
+    renderSkins(); updateHUD();
+    if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  });
+}
+function buyDiamondSkin(key){
+  const s = SKINS[key];
+  if(!s || save.ownedSkins.includes(key)) return;
+  if((save.diamonds || 0) < s.price){ toast('Diamantes insuficientes! Precisa de ' + s.price.toLocaleString('pt-BR') + ' ' + diaIconSVG(13), '#ff6b6b'); return; }
+  openBuyConfirm(`Comprar <b style="color:#ffd740">${s.name}</b>?<br><span style="font-size:12px;color:#cbd5e1;display:inline-block;margin-top:5px">Tem certeza? • Custo: ${s.price.toLocaleString('pt-BR')} ${diaIconSVG(13
+    if(save.ownedSkins.includes(key) || (save.diamonds || 0) < s.price) return;
+    spendDiamonds(s.price);
+    save.ownedSkins.push(key);
+    save.equippedSkin = key;
+    if(state.player){ state.player.color = getPlayerColor(); recalcPlayerStats(); }
+    persist(); Audio.sfx.purchase();
+    toast('Skin Lendária comprada e poder somado!', '#7ce8ff');
+    renderDiamondSkins(); updateHUD();
+    if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+  });
+}
+function equipSkin(key){
+  if(!save.ownedSkins.includes(key)) return;
+  save.equippedSkin = key;
+  if(state.player){ state.player.color = getPlayerColor(); recalcPlayerStats(); }
+  persist(); Audio.sfx.equip();
+  renderSkins(); renderDiamondSkins(); updateHUD(); toast('Skin equipada!', '#8bd48b');
+  if(document.getElementById('modePicker').classList.contains('show')) updateLobbyUI();
+}
+
+/* EQUIPAMENTOS & MOCHILA (6 SLOTS + FOTO DO PERSONAGEM NO CENTRO) */
+function socketSummary(it){
+  if(!it || !it.sockets) return '';
+  const parts = [];
+  for(const t of ATTR_GEM_ORDER){
+    const lvl = it.sockets[t] || 0;
+    if(lvl > 0) parts.push(`${ATTR_GEMS[t].icon}Nv${lvl}`);
+  }
+  return parts.length ? parts.join(' ') : '<span style="color:#666">Sem gemas</span>';
+}
+function renderSlotCard(slot){
+  const it = save.equipment[slot];
+  const div = document.createElement('div');
+  div.className = 'equip-slot';
+  if(it){
+    const tot = getItemTotalStats(it);
+    div.innerHTML = `
+      <div class="slot-pic">${equipSprite(slot, it.tier || 'white')}</div>
+      <div style="min-width:0">
+        <h4>${SLOT_INFO[slot].name} • ⚡${calcItemPower(it)}</h4>
+        <div class="item-name">${getItemDisplayName(it)}</div>
+        <div class="item-stats">${statsToStr(tot)}</div>
+        <div class="item-gems">${socketSummary(it)}</div>
+      </div>`;
+  } else {
+    div.innerHTML = `
+      <div class="slot-pic" style="opacity:.25">${equipSprite(slot, 'white')}</div>
+      <div><h4>${SLOT_INFO[slot].name}</h4><div style="color:#666">Vazio</div></div>`;
+  }
+  return div;
+}
+function renderEquip(){
+  const banner = document.getElementById('equipPowerBanner');
+  if(banner) banner.textContent = '⚡ Poder Total: ' + calcPlayerPower().toLocaleString('pt-BR');
+
+  const leftEl = document.getElementById('equipLeft');
+  const rightEl = document.getElementById('equipRight');
+  const centerEl = document.getElementById('charCenter');
+  leftEl.innerHTML = ''; rightEl.innerHTML = '';
+  for(const sl of LEFT_SLOTS) leftEl.appendChild(renderSlotCard(sl));

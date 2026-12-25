@@ -1,0 +1,202 @@
+?? barras.txt
+?? classes.txt
+?? fim.txt
+?? flecha.txt
+?? flecha2.txt
+?? guerreira.txt
+?? ia.txt
+?? par.txt
+?? patch_cloudflare.py
+?? patch_lobby.py
+?? patch_masmorra.py
+?? patch_pronto.py
+?? publicar_worker.py
+?? sala.txt
+?? trecho.txt
+?? umxum.txt
+--- BUSCA ---
+game.js:2318:    g.style.transform = 'rotate(90deg)';
+game.js:2543:      <rect x="17" y="37" width="5" height="8" rx="1.5" transform="rotate(-30 19 41)" fill="#fde047"/>
+game.js:2646:      <ellipse cx="31" cy="36" rx="10" ry="12" transform="rotate(15 31 36)" fill="#b45309" stroke="#78350f" stroke-width="1.4"/>
+game.js:2649:      <ellipse cx="37" cy="14" rx="2" ry="5" transform="rotate(-15 37 14)" fill="#b45309"/>
+game.js:2650:      <ellipse cx="41" cy="14" rx="2" ry="5" transform="rotate(10 41 14)" fill="#b45309"/>
+game.js:2672:      <ellipse cx="42" cy="22" rx="3" ry="5.5" transform="rotate(-18 42 22)" fill="#92400e"/>
+game.js:2941:        <ellipse cx="41.5" cy="15" rx="3" ry="1.8" transform="rotate(-30 41.5 15)" fill="#ffffff" opacity="0.88"/>
+game.js:6069:      ctx2d.save(); ctx2d.translate(topX + layerOffset, topY + layerOffset); ctx2d.rotate(ang);
+game.js:6223:    ctx2d.save(); ctx2d.translate(x, baseY); ctx2d.rotate(flap);
+game.js:6225:    ctx2d.save(); ctx2d.translate(x, baseY); ctx2d.rotate(-flap);
+game.js:6287:    ctx2d.rotate(pr.ang || Math.atan2(pr.vy, pr.vx));
+game.js:6340:    ctx2d.rotate(t * 2.5);
+game.js:6354:    ctx2d.rotate(state.time * 1.8);
+game.js:6379:    ctx2d.save(); ctx2d.translate(x, y); ctx2d.rotate(fx.ang);
+game.js:6409:    ctx2d.rotate(fx.ang);
+game.js:6468:    ctx2d.save(); ctx2d.translate(x, y); ctx2d.rotate(ap.rot);
+game.js:6535:    ctx2d.rotate(aim.ang);
+game.js:6694:  document.getElementById('hpBar').style.width = (p.hp / p.maxHp * 100) + '%';
+game.js:7879:      c2.rotate(swayFacing);
+game.js:14943:    cv.style.cssText = 'position:fixed;left:50%;top:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center;pointer-events:none;z-index:1
+index.html:44:  transform:rotate(90deg)!important;
+index.html:54:#sanctuaryChatHud{position:fixed!important;left:58px!important;top:50%!important;bottom:auto!important;transform:translate(-50%,-50%) rotate(90deg)!important;transform-origin:center cent
+index.html:598:        <div class="bar"><div class="label"><span>HP</span><span id="hpTxt">100/100</span></div><div class="bar-track"><div class="fill hp" id="hpBar" style="width:100%"></div></div></d
+--- TRECHO ---
+          box.setAttribute('data-bf-ready', 'svg');
+        }
+      }
+      if(!modal.querySelector('[onclick*="FirstRecharge"], [onclick*="firstRecharge"], .fr-buy-btn') && typeof buyFirstRecharge === 'function'){
+        const act = modal.querySelector('.action-row');
+        if(act){
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn-primary fr-buy-btn';
+          b.textContent = 'Comprar';
+          b.onclick = () => buyFirstRecharge();
+          act.insertBefore(b, act.firstChild);
+        }
+      }
+    }
+  }
+  setInterval(syncButterflyAndFirstRecharge, 250);
+})();
+
+(function(){
+  if (window._lobbyAnimWatch) return;
+  window._lobbyAnimWatch = setInterval(() => {
+    const mp = document.getElementById('modePicker');
+    if (mp && mp.classList.contains('show') && !lobbyAnimId && typeof startLobbyHeroAnim === 'function') {
+      startLobbyHeroAnim();
+    }
+  }, 500);
+})();
+
+window.buyDiamondPack = buyDiamondPack;
+window.buyFirstRecharge = buyFirstRecharge;
+
+
+function updateCampaign3DHud() {
+  let cv = document.getElementById('campaign3DOverlay');
+  const active = typeof state !== 'undefined' && state.gameStarted && state.mode === 'campaign' && typeof archer3d === 'object' && archer3d && archer3d.fpCamera && typeof world2Dto3D === 'function';
+  if (!active) {
+    if (cv) { cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none'; }
+    return;
+  }
+  if (!cv) {
+    cv = document.createElement('canvas');
+    cv.id = 'campaign3DOverlay';
+    cv.style.cssText = 'position:fixed;left:50%;top:50%;width:100vh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center center;pointer-events:none;z-index:18';
+    document.body.appendChild(cv);
+  }
+  cv.style.display = 'block';
+  const w = window.innerHeight, h = window.innerWidth;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, w, h);
+
+  const cam = archer3d.fpCamera, v = new THREE.Vector3();
+  const project = (wx, wy, wz) => {
+    v.set(wx, wy, wz).project(cam);
+    return (v.z <= 0 || v.z >= 0.998) ? null : { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
+  };
+
+  if (!archer3d._mobHitTrack) archer3d._mobHitTrack = new WeakMap();
+  const now = performance.now(), items = [];
+  for (const e of (state.enemies || [])) {
+    if (!e || e.hp <= 0) continue;
+    let rec = archer3d._mobHitTrack.get(e);
+    if (!rec) { rec = { lastHp: e.hp, hitAt: 0, dmg: 0 }; archer3d._mobHitTrack.set(e, rec); }
+    else if (e.hp < rec.lastHp - 0.5) { rec.dmg = Math.round(rec.lastHp - e.hp); rec.hitAt = now; rec.lastHp = e.hp; }
+    else rec.lastHp = e.hp;
+
+    const p3 = world2Dto3D(e.x, e.y);
+    if (!p3) continue;
+    const headY = e.isBoss ? 2.45 : 1.48;
+    const dist = Math.hypot(p3.wx - cam.position.x, headY - cam.position.y, p3.wz - cam.position.z);
+    const hitElapsed = now - rec.hitAt;
+    const damaged = e.hp < (e.maxHp || e.hp) * 0.999 || (rec.hitAt > 0 && hitElapsed < 1500);
+    if ((!e.isBoss && dist > 28) || (!damaged && !e.isBoss && dist > 13)) continue;
+    const sp = project(p3.wx, headY, p3.wz);
+    if (sp && sp.x > 10 && sp.x < w - 10 && sp.y > 10 && sp.y < h - 10) items.push({ e, rec, dist, sp, hitElapsed });
+  }
+
+  items.sort((a, b) => (a.e.isBoss !== b.e.isBoss ? (a.e.isBoss ? -1 : 1) : a.dist - b.dist));
+  for (const { e, rec, dist, sp, hitElapsed } of items.slice(0, 10)) {
+    const sc = Math.max(0.55, Math.min(1.05, 11 / Math.max(5.5, dist)));
+    const isHit = rec.hitAt > 0 && hitElapsed < 220;
+    const bw = Math.round((e.isBoss ? 88 : 46) * sc), bh = Math.max(4, Math.round((e.isBoss ? 8 : 5) * sc));
+    const bx = Math.round(sp.x - bw * 0.5), by = Math.round(sp.y);
+    ctx.fillStyle = isHit ? 'rgba(255,255,255,0.92)' : 'rgba(9,12,20,0.82)';
+    ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+    ctx.fillStyle = isHit ? '#fef08a' : (e.isBoss ? '#f97316' : '#ef4444');
+    ctx.fillRect(bx, by, Math.round(bw * Math.max(0, Math.min(1, e.hp / (e.maxHp || e.hp || 1)))), bh);
+    if (rec.hitAt > 0 && hitElapsed < 780 && rec.dmg > 0) {
+      const t = hitElapsed / 780;
+      ctx.save(); ctx.globalAlpha = 1 - t;
+      ctx.font = 'bold ' + Math.round((e.isBoss ? 17 : 13) * sc) + 'px sans-serif';
+      ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+      ctx.strokeText('-' + rec.dmg, sp.x, by - 6 - t * 24);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('-' + rec.dmg, sp.x, by - 6 - t * 24);
+      ctx.restore();
+    }
+  }
+}
+if (!window._campaignHudGuard) {
+  window._campaignHudGuard = setInterval(() => {
+    const cv = document.getElementById('campaign3DOverlay');
+    if (cv && !(typeof state !== 'undefined' && state.gameStarted && state.mode === 'campaign') && cv.style.display !== 'none') {
+      cv.getContext('2d').clearRect(0, 0, cv.width, cv.height);
+      cv.style.display = 'none';
+    }
+  }, 150);
+}
+
+
+function updateCampaignEnemySkills3D() {
+  if (typeof archer3d !== 'object' || !archer3d || !archer3d.scene) return;
+  if (!archer3d._enemyProjGroup) {
+    archer3d._enemyProjGroup = new THREE.Group();
+    archer3d._enemyProjGroup.name = 'campaign_enemy_skills_3d';
+    archer3d._enemyProjPool = [];
+    archer3d.scene.add(archer3d._enemyProjGroup);
+  }
+  const grp = archer3d._enemyProjGroup;
+  const pool = archer3d._enemyProjPool;
+  const active = typeof state !== 'undefined' && state.gameStarted && state.mode === 'campaign' && typeof world2Dto3D === 'function';
+  if (!active) {
+    grp.visible = false;
+    return;
+  }
+  grp.visible = true;
+  const list = Array.isArray(state.enemyProjectiles) ? state.enemyProjectiles : [];
+  let used = 0;
+  for (let i = 0; i < list.length && used < 48; i++) {
+    const pr = list[i];
+    if (!pr || typeof pr.x !== 'number' || typeof pr.y !== 'number') continue;
+    const p3 = world2Dto3D(pr.x, pr.y);
+    if (!p3) continue;
+    let item = pool[used];
+    if (!item) {
+      const g = new THREE.Group();
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), coreMat);
+      const auraMat = new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false });
+      const aura = new THREE.Mesh(new THREE.SphereGeometry(0.56, 10, 10), auraMat);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.72, depthWrite: false });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.56, 16), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -0.82;
+      g.add(core, aura, ring);
+      grp.add(g);
+      item = { g, core, coreMat, aura, auraMat, ringMat };
+      pool.push(item);
+    }
+    const isMagic = pr.isMagic || pr.magic || pr.type === 'mage' || pr.type === 'magic' || pr.color === '#38bdf8' || pr.color === '#a855f7' || (pr.r && pr.r >= 10);
+    item.coreMat.color.setHex(isMagic ? 0x67e8f9 : 0xfb923c);
+    item.auraMat.color.setHex(isMagic ? 0xa855f7 : 0xef4444);
+    item.ringMat.color.setHex(isMagic ? 0x38bdf8 : 0xf43f5e);
+    const sc = pr.r ? Math.max(0.75, Math.min(2.2, pr.r / 12)) : (isMagic ? 1.2 : 0.95);
+    item.g.scale.setScalar(sc);
+    item.g.position.set(p3.wx, 0.98, p3.wz);
+    item.g.visible = true;
+    used++;
+  }
+  for (let i = used; i < pool.length; i++) pool[i].g.visible = false;

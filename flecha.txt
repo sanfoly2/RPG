@@ -1,0 +1,152 @@
+=== ARROWS3D ===
+// === arrows3d.js: Flechas 3D 100% fluidas e independentes para a IA ===
+(function () {
+  const active = [];
+  let lastTime = performance.now();
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    if (!active.length || !window.__a3d || !window.__a3d.scene) return;
+
+    for (let i = active.length - 1; i >= 0; i--) {
+      const a = active[i];
+      a.life -= dt;
+      a.x += a.vx * dt;
+      a.z += a.vz * dt;
+      a.mesh.position.set(a.x, 0.72, a.z);
+      if (a.life <= 0) {
+        window.__a3d.scene.remove(a.mesh);
+        active.splice(i, 1);
+      }
+    }
+  }
+  requestAnimationFrame(tick);
+
+  window.spawnSmoothArrow3D = function (worldX, worldY, ang, isMulti, a3d, w23, T) {
+    if (a3d) window.__a3d = a3d;
+    if (!a3d || !a3d.ready || !a3d.scene || !T || typeof w23 !== 'function') return;
+
+    const p = w23(worldX, worldY);
+    const color = isMulti ? 0x38bdf8 : 0xff5252;
+    const grp = new T.Group();
+
+    const shaft = new T.Mesh(
+      new T.CylinderGeometry(0.045, 0.045, isMulti ? 1.7 : 1.35, 6),
+      new T.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.95 })
+    );
+    grp.add(shaft);
+
+    const tip = new T.Mesh(
+      new T.ConeGeometry(0.11, 0.35, 6),
+      new T.MeshBasicMaterial({ color: 0xffffff })
+    );
+    tip.position.y = (isMulti ? 0.85 : 0.68);
+    grp.add(tip);
+
+    const dir = new T.Vector3(Math.cos(ang), 0, Math.sin(ang)).normalize();
+    grp.position.set(p.wx, 0.72, p.wz);
+    grp.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir);
+
+    a3d.scene.add(grp);
+    const speed3D = 12.5;
+    active.push({
+      mesh: grp,
+      x: p.wx,
+      z: p.wz,
+      vx: dir.x * speed3D,
+      vz: dir.z * speed3D,
+      life: 1.4
+    });
+  };
+})();
+=== FUNCOES DE FLECHA ===
+game.js:1552:function spawn3DVisualArrow(origin, dir, speed, isMulti) {
+game.js:2841:    case 'multishot': return `<img src="./assets/skills/archer_multishot.png" alt="Multi-Tiro" style="width:28px;height:28px;object-fit:contain;pointer-events:none"/>`;
+game.js:3669:  player:null, enemies:[], projectiles:[], enemyProjectiles:[], particles:[], damageNums:[], fx:[], floatingTexts:[], traps:[],
+game.js:4180:  state.enemies = []; state.projectiles = []; state.enemyProjectiles = [];
+game.js:4200:  state.enemies = []; state.projectiles = []; state.enemyProjectiles = [];
+game.js:4335:    case 'multishot': return { kind:'cone',  range:340, radius:45,  color:'#69f0ae' };
+game.js:4430:    case 'multishot': {
+game.js:4620:    const allProjs = [...state.projectiles, ...state.enemyProjectiles];
+game.js:4677:                    state.enemyProjectiles.push({
+game.js:4803:      state.enemyProjectiles.push({
+game.js:4830:          state.enemyProjectiles.push({
+game.js:4882:            state.enemyProjectiles.push({
+game.js:4940:          state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * e.projSpeed, vy: Math.sin(ang) * e.projSpeed, r: 12, dmg: projDmg, color: e.projColor, life: 3.2, isFire: true,
+game.js:4943:        state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: 10, dmg: projDmg, color: e.projColor, life: 2.2, isPullHook: true, o
+game.js:4945:        state.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(a) * e.projSpeed, vy: Math.sin(a) * e.projSpeed, r: isFire ? 12 : 7, dmg: projDmg, color: e.projColor, life: 3.2, isFire
+game.js:5039:  state.enemies = []; state.projectiles = []; state.enemyProjectiles = [];
+game.js:5097:  state.enemyProjectiles = [];
+game.js:5113:  state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = [];
+game.js:5403:  for(let i = state.enemyProjectiles.length-1; i >= 0; i--){
+game.js:5404:    const pr = state.enemyProjectiles[i];
+game.js:5419:    if(pr.life <= 0){ state.enemyProjectiles.splice(i,1); continue; }
+game.js:5429:          state.enemyProjectiles.splice(i,1);
+game.js:5446:      state.enemyProjectiles.splice(i,1);
+game.js:6364:  for(const pr of state.enemyProjectiles) drawProjectile(pr);
+game.js:7798:  state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = [];
+game.js:7816:    state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = [];
+game.js:7858:  state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = [];
+game.js:8013:    state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
+game.js:8079:  state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = [];
+game.js:8091:  state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = [];
+game.js:12014:    state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
+game.js:12220:      state.enemyProjectiles.push({
+game.js:12233:    state.enemyProjectiles.push({
+game.js:12268:    state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
+game.js:12949:  state.enemyProjectiles = [];
+game.js:12999:    state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
+game.js:13763:    state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = []; state.ghosts = [];
+game.js:14693:  const list = Array.isArray(state.enemyProjectiles) ? state.enemyProjectiles : [];
+game.js:14794:        } else if (evType === 'fx' && msg && Array.isArray(state.enemyProjectiles)) {
+game.js:14795:          state.enemyProjectiles.push({ x: msg.x || 0, y: msg.y || 0, vx: Math.cos(msg.ang || 0) * 420, vy: Math.sin(msg.ang || 0) * 420, r: 12, dmg: 0, color: msg.color || '#f43f5e', li
+index.html:1431:<script src="./modules/arrows3d.js?v=2"></script>
+=== ATAQUE DO JOGADOR ===
+      if(target) dealDamage(target, p.dmg*mult);
+      else {
+        for(const e of state.enemies){
+          if(!isHostileToPlayer(e)) continue;
+          if(pointToSegmentDist(e, p.x, p.y, p.x + Math.cos(ang)*p.range, p.y + Math.sin(ang)*p.range) < 30 + e.r){ dealDamage(e, p.dmg*mult); break; }
+        }
+      }
+    }
+    if (isWarrior) {
+      spawnSkillVFX3D('wbasic', p.x + Math.cos(ang)*44, p.y + Math.sin(ang)*44, ang, 0.28, 1.15);
+    } else {
+      state.fx.push({type:'slash', x:p.x + Math.cos(ang)*p.range*0.5, y:p.y + Math.sin(ang)*p.range*0.5, ang, life:0.22, maxLife:0.22, color:p.color, radius:48});
+      spawnSkillVFX3D('basic', p.x + Math.cos(ang)*32, p.y + Math.sin(ang)*32, ang, 0.36, 0.95);
+    }
+    Audio.sfx.shoot();
+  }
+  if(state.mode === 'duel' && state.duelOutActions){
+    state.duelOutActions.push({ type: 'basic', ang, ranged: p.range > 150, dmg: p.dmg * mult, color: p.color });
+    if(typeof flushDuelSync === 'function') flushDuelSync(); if(state.mode === 'dungeon' && typeof flushDungeonSync === 'function') flushDungeonSync();
+  }
+  state.camera.shake = Math.min(state.camera.shake + 1, 5);
+  return true;
+}
+function updateAttackButton(){
+  const btn = document.getElementById('atkBtn');
+  if(!btn || !state.player) return;
+  const cd = state.player.manualAtkCd || 0;
+  const ratio = state.player.atkCd > 0 ? cd / state.player.atkCd : 0;
+  btn.style.filter = cd > 0 ? `brightness(${0.55 + (1-ratio)*0.45})` : '';
+}
+
+/* HABILIDADES */
+function getAbilityAimMeta(id){
+  switch(id){
+    case 'bash':      return { kind:'line',  range:240, radius:55,  color:'#ffd54f' };
+    case 'multishot': return { kind:'cone',  range:340, radius:45,  color:'#69f0ae' };
+    case 'fireball':  return { kind:'line',  range:360, radius:135, color:'#ff6d00' };
+    case 'trap':      return { kind:'point', range:280, radius:100, color:'#ff8a65' };
+    case 'rain':      return { kind:'point', range:280, radius:180, color:'#69f0ae' };
+    case 'meteor':    return { kind:'point', range:320, radius:185, color:'#ff5722' };
+    case 'taunt':     return { kind:'self',  range:0,   radius:350, color:'#ff5252' };
+    case 'quake':     return { kind:'self',  range:0,   radius:250, color:'#ff9800' };
+    case 'nova':      return { kind:'self',  range:0,   radius:210, color:'#40c4ff' };
+    case 'wshield':   return { kind:'self',  range:0,   radius:95,  color:'#fde047' };
+    case 'wpull':     return { kind:'self',  range:0,   radius:460, color:'#38bdf8' };
+    case 'wult':      return { kind:'point', range:240, radius:195, color:'#f59e0b' };

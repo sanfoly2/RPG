@@ -1,0 +1,170 @@
+--- SKINS ---
+function tryFullscreen(){
+  const el = document.documentElement;
+  const rq = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if(rq){ try { rq.call(el, {navigationUI:'hide'}).catch(()=>{}); } catch(e){} }
+  try { if(screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape-primary').catch(()=>{}); } catch(e){}
+}
+
+/* SKINS (OURO + LENDÁRIAS DE DIAMANTE COM FOGO/RAIO/AURAS) */
+const SKINS = {
+  arco_flamejante: {cls:'archer', icon:'./assets/weapons/arco_flamejante.png?v=2', name:'Arco Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:850, atkSpd:0.25}},
+  arco_glacial: {cls:'archer', icon:'./assets/weapons/arco_glacial.png?v=2', name:'Arco Glacial', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#a5f3fc', body:'#183b66', statBonus:{dmg:3150, hp:10500, def:1150, atkSpd:0.20}},
+  arco_tempestade: {cls:'archer', icon:'./assets/weapons/arco_tempestade.png?v=2', name:'Arco Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#22d3ee', body:'#1e2d57', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
+  arco_sombrio: {cls:'archer', icon:'./assets/weapons/arco_sombrio.png?v=2', name:'Arco Sombrio', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', body:'#1a0f26', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
+  arco_celestial: {cls:'archer', icon:'./assets/weapons/arco_celestial.png?v=2', name:'Arco Celestial', price:2500, currency:'diamond', theme:'#4ade80', accent:'#fde047', body:'#efe9d6', statBonus:{dmg:3400, hp:11200, def:1200, atkSpd:0.26}},
+    espada_flamejante: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_flamejante.png?v=1', name:'Espada Flamejante', price:2500, currency:'diamond', theme:'#ff6a1a', accent:'#ffb703', body:'#2b120d', statBonus:{dmg:3500, hp:9000, def:850, atkSpd:0.25}},
+    espada_glacial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_glacial.png?v=1', name:'Espada Glacial', price:2500, currency:'diamond', theme:'#38bdf8', accent:'#a5f3fc', body:'#183b66', statBonus:{dmg:3150, hp:10500, def:1150, atkSpd:0.20}},
+    espada_tempestade: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_tempestade.png?v=1', name:'Espada Tempestade', price:2500, currency:'diamond', theme:'#facc15', accent:'#22d3ee', body:'#1e2d57', statBonus:{dmg:3800, hp:8200, def:750, atkSpd:0.35}},
+    espada_sombria: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_sombria.png?v=1', name:'Espada Sombria', price:2500, currency:'diamond', theme:'#d946ef', accent:'#c084fc', body:'#1a0f26', statBonus:{dmg:4000, hp:7800, def:700, atkSpd:0.28}},
+    espada_celestial: {cls:'warrior', pbrTint:0, icon:'./assets/weapons/espada_celestial.png?v=1', name:'Espada Celestial', price:2500, currency:'diamond', theme:'#4ade80', accent:'#fde047', body:'#efe9d6', statBonus:{dmg:3400, hp:11200, def:1200, atkSpd:0.26}},
+  default:    {name:'Aventureiro', price:0, currency:'gold', theme:'#8b7bff', accent:'#c8bfff', body:'#6a5acd', pants:'#3a2f5c', skin:'#ffd8a8'}
+};
+function calcSkinPower(s){
+  if(!s || !s.statBonus) return 0;
+  const b = s.statBonus;
+  return Math.round((b.dmg || 0) * 5 + (b.hp || 0) * 0.6 + (b.def || 0) * 3 + (b.atkSpd || 0) * 8);
+}
+
+/* MONTARIAS (LIBERADAS NO NÍVEL 40 • +30% VELOCIDADE EM TODAS) */
+const MOUNT_UNLOCK_LEVEL = 40;
+const MOUNTS = {
+  cavalo: {
+--- USO ---
+index.html:1436:<script type="module" src="./modasWings3D.js?v=202612222052"></script>
+--- MODAS ---
+      r.wrapper.rotation.set(fit.rotX, fit.rotY == null ? Math.PI : fit.rotY, fit.rotZ ? fit.rotZ : 0);
+    r.pivot.rotation.y = Math.sin(t * 3.8) * 0.1;
+    r.pivot.position.y = Math.sin(t * 2.4) * 0.035;
+  });
+}
+
+initAssets();
+requestAnimationFrame(tick);
+
+
+
+/* === ARCO ELFICO 3D (AUTO-ATTACH NA MAO ESQUERDA DA ARQUEIRA) === */
+(function initArcherBow3D(){
+  const M={arco_flamejante:'./assets/weapons/arco_flamejante.glb?v=2',arco_glacial:'./assets/weapons/arco_glacial.glb?v=2',arco_tempestade:'./assets/weapons/arco_tempestade.glb?v=2',arco_sombrio:'./assets/weapons/arco_sombrio.glb?v=2',arco_celestial:'./assets/weapons/arco_celestial.glb?v=2',default:'./assets/weapons/arco_elfico.glb?v=1'};
+  window.BOW_CFG=window.BOW_CFG||{scale:0.82,rx:1.8,ry:-3.03,rz:-2.05,px:0.005,py:0.04,pz:0.01};
+  const ld=new GLTFLoader(),tp={},ln={},mt=new WeakMap(),sc=new THREE.Vector3();const FX={arco_flamejante:{c:0xff6a1a,c2:0xffd166,sp:2.2,spd:5.0},arco_glacial:{c:0x38bdf8,c2:0xe0f2fe,sp:0.8,spd:2.4},arco_tempestade:{c:0x60a5fa,c2:0xfde047,sp:3.2,spd:7.5},arco_sombrio:{c:0xa855f7,c2:0xe879f9,sp:1.2,spd:3.2},arco_celestial:{c:0xfacc15,c2:0xfef08a,sp:1.0,spd:2.8}};const _cv=document.createElement('canvas');_cv.width=_cv.height=32;const _cx=_cv.getContext('2d');const _gr=_cx.createRadialGradient(16,16,1,16,16,15);_gr.addColorStop(0,'rgba(255,255,255,1)');_gr.addColorStop(0.4,'rgba(255,255,255,0.6)');_gr.addColorStop(1,'rgba(255,255,255,0)');_cx.fillStyle=_gr;_cx.fillRect(0,0,32,32);const _ptTex=new THREE.CanvasTexture(_cv);function mkFx(k){const cfg=FX[k];if(!cfg)return null;const g=new THREE.Group();const N=20,pos=new Float32Array(N*3),ph=new Float32Array(N);for(let i=0;i<N;i++){ph[i]=Math.random();pos[i*3]=(Math.random()-0.5)*0.22;pos[i*3+1]=(Math.random()-0.5)*0.9;pos[i*3+2]=(Math.random()-0.5)*0.16;}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));const mat=new THREE.PointsMaterial({map:_ptTex,color:cfg.c2,size:0.09,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false});const pts=new THREE.Points(geo,mat);pts._ph=ph;pts._cfg=cfg;g.add(pts);const lgt=new THREE.PointLight(cfg.c,1.1,1.6);g.add(lgt);g._pts=pts;g._lgt=lgt;g._cfg=cfg;return g;}
+  function get(k){if(tp[k]||ln[k]||!M[k])return;ln[k]=1;ld.load(M[k],g=>{const m=g.scene||(g.scenes&&g.scenes[0]);if(!m)return;m.traverse(c=>{if(c.isMesh&&c.material)(Array.isArray(c.material)?c.material:[c.material]).forEach(x=>{x.side=THREE.DoubleSide;if(x.transparent)x.depthWrite=false;if(x.emissive&&(x.emissive.r+x.emissive.g+x.emissive.b)>0.1)x.emissiveIntensity=1.5;});});tp[k]=m;},0,()=>{ln[k]=0;});}
+  function handOf(r){let f=null,sp=null;r.traverse(o=>{if(!o.isBone)return;const n=(o.name||'').toLowerCase();if(!f&&(n.endsWith('lefthand')||n.includes('left_hand')||n.includes('hand_l')||n.includes('hand.l')||(n.includes('hand')&&(n.includes('left')||n.includes('_l')||n.endsWith('l')))))f=o;if(!sp&&n.includes('spine'))sp=o;});return f||sp;}
+  function keyNow(){const p=window._lobbyPreviewSkin;if(p&&M[p])return p;try{const e=window.save&&window.save.equippedSkin;if(e&&M[e])return e;}catch(x){}return 'default';}
+  function allInsts(){const s=new Set();try{if(window._allBowInsts)window._allBowInsts.forEach(i=>s.add(i));}catch(e){}try{if(window.archer3d&&window.archer3d.archer)s.add(window.archer3d.archer);}catch(e){}try{if(window.archerPreview3d&&window.archerPreview3d.archer)s.add(window.archerPreview3d.archer);}catch(e){}try{if(window.archerPreview3d&&window.archerPreview3d.actors)Object.values(window.archerPreview3d.actors).forEach(i=>{if(i)s.add(i);});}catch(e){}try{if(typeof activeRigs!=='undefined')activeRigs.forEach((v,k)=>{if(k&&(k.root||k.model||k.mesh||k.group))s.add(k);});}catch(e){}return s;}
+  let _bf=0;function tick(){requestAnimationFrame(tick);if((_bf++%2)!==0)return;const k=keyNow();get(k);const ak=tp[k]?k:'default';const t=tp[ak];if(!t)return;const c=window.BOW_CFG;allInsts().forEach(inst=>{const cls=inst._cls||(typeof activeRigs!=='undefined'&&activeRigs.get(inst)&&activeRigs.get(inst).cls)||'archer';if(cls!=='archer'){const o=mt.get(inst);if(o)o.w.visible=false;return;}const rt=inst.root||inst.model||inst.mesh||inst.group;if(!rt)return;let b=mt.get(inst);if(!b||b.k!==ak){const h=handOf(rt);if(!h)return;if(b&&b.w&&b.w.parent)b.w.parent.remove(b.w);const w=new THREE.Group();const _cl=t.clone(true);_cl.traverse(o=>{if(o.isMesh||o.isSkinnedMesh)o._isNewBow=true;});const _ml=[];rt.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&!o._isNewBow)_ml.push(o);});if(_ml[3])_ml[3].visible=false;const _ems=[];_cl.traverse(o=>{if(o.isMesh&&o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(x=>{if(x.emissive&&(x.emissive.r+x.emissive.g+x.emissive.b)>0.08)_ems.push(x);});}});const _fx=mkFx(ak);if(_fx)w.add(_fx);w.add(_cl);h.add(w);b={h,w,k:ak,ems:_ems,fx:_fx};mt.set(inst,b);}b.w.visible=true;b.h.getWorldScale(sc);const v=1/(sc.y||1);b.w.scale.setScalar(c.scale*v);b.w.position.set(c.px*v,c.py*v,c.pz*v);b.w.rotation.set(c.rx,c.ry,c.rz);if(!b._fg){b._fg=[];rt.traverse(o=>{if(!o.isBone)return;const nm=(o.name||'');const isF=nm.includes('Index')?1:nm.includes('Middle')?1:nm.includes('Ring')?1:nm.includes('Pinky')?1:0;if(nm.includes('LeftHand')&&isF&&!nm.endsWith('4'))b._fg.push(o);});}if(b._fg.length)b._fg.forEach(o=>{o.rotation.z=-1.1;});const _tm=performance.now()*0.001;if(b.fx){const cfg=b.fx._cfg,pu=0.5+0.5*Math.sin(_tm*cfg.spd);if(b.ems)b.ems.forEach(x=>{x.emissiveIntensity=1.5+pu*1.6;});b.fx._lgt.intensity=0.7+pu*0.9;const pa=b.fx._pts.geometry.attributes.position.array,ph=b.fx._pts._ph;for(let i=0;i<ph.length;i++){const u=(_tm*cfg.sp*0.45+ph[i])%1;pa[i*3]=Math.sin(_tm*3+i*1.7)*0.12;pa[i*3+1]=-0.45+u*0.95;pa[i*3+2]=Math.cos(_tm*2.4+i*1.3)*0.08;}b.fx._pts.geometry.attributes.position.needsUpdate=true;}});}
+  requestAnimationFrame(tick);
+})();
+
+/* --- ESPADAS ELEMENTAIS 3D (NO SWORDGROUP ORIGINAL DA GUERREIRA) --- */
+(function initWarriorSword3D(){
+  const M={espada_flamejante:'./assets/weapons/espada_flamejante.glb?v=1',espada_glacial:'./assets/weapons/espada_glacial.glb?v=1',espada_tempestade:'./assets/weapons/espada_tempestade.glb?v=1',espada_sombria:'./assets/weapons/espada_sombria.glb?v=1',espada_celestial:'./assets/weapons/espada_celestial.glb?v=1'};
+  const FX={espada_flamejante:{c:0xff6a1a,c2:0xffd166,sp:2.2,spd:5.0},espada_glacial:{c:0x38bdf8,c2:0xe0f2fe,sp:0.8,spd:2.4},espada_tempestade:{c:0x0a85f7,c2:0xe879f9,sp:1.2,spd:3.2},espada_sombria:{c:0xd946ef,c2:0xc084fc,sp:1.5,spd:4.2},espada_celestial:{c:0xfacc15,c2:0xfef08a,sp:1.0,spd:2.8}};
+  const ld=new GLTFLoader(),tp={},ln={},mt=new WeakMap();
+  const _cv=document.createElement('canvas');_cv.width=_cv.height=32;
+  const _cx=_cv.getContext('2d'),_gr=_cx.createRadialGradient(16,16,1,16,16,15);
+  _gr.addColorStop(0,'rgba(255,255,255,1)');_gr.addColorStop(0.4,'rgba(255,255,255,0.6)');_gr.addColorStop(1,'rgba(255,255,255,0)');
+  _cx.fillStyle=_gr;_cx.fillRect(0,0,32,32);const _ptTex=new THREE.CanvasTexture(_cv);
+  function mkFx(k){const cfg=FX[k];if(!cfg)return null;const g=new THREE.Group();const N=20,pos=new Float32Array(N*3),ph=new Float32Array(N);for(let i=0;i<N;i++){ph[i]=Math.random();pos[i*3]=(Math.random()-0.5)*0.14;pos[i*3+1]=Math.random()*1.1;pos[i*3+2]=(Math.random()-0.5)*0.10;}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));const mat=new THREE.PointsMaterial({map:_ptTex,color:cfg.c2,size:0.08,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false});const pts=new THREE.Points(geo,mat);pts._ph=ph;pts._cfg=cfg;g.add(pts);const lgt=new THREE.PointLight(cfg.c,0.16,0.55);g.add(lgt);g._pts=pts;g._lgt=lgt;g._cfg=cfg;return g;}
+  function get(k){if(tp[k]||ln[k]||!M[k])return;ln[k]=1;ld.load(M[k],g=>{const m=g.scene||(g.scenes&&g.scenes[0]);if(!m)return;m.traverse(c=>{if(c.isMesh&&c.material)(Array.isArray(c.material)?c.material:[c.material]).forEach(x=>{x.side=THREE.DoubleSide;});});tp[k]=m;},0,()=>{ln[k]=0;});}
+  function keyNow(){const p=window._lobbyPreviewSkin;if(p&&M[p])return p;try{const e=window.save&&window.save.equippedSkin;if(e&&M[e])return e;}catch(e){}return null;}
+  let _sf=0;function tick(){requestAnimationFrame(tick);if((_sf++%2)!==0)return;const sg=window._lastWarriorSwordGroup;if(!sg)return;const k=keyNow();const cur=mt.get(sg);if(!k){if(sg._baseClone)sg._baseClone.visible=true;if(cur)cur.w.visible=false;return;}get(k);const t=tp[k];if(!t)return;if(sg._baseClone)sg._baseClone.visible=false;let b=cur;if(!b||b.k!==k){if(b&&b.w&&b.w.parent)b.w.parent.remove(b.w);const w=new THREE.Group();const _cl=t.clone(true);_cl.scale.setScalar(sg._normScale||1);const _ems=[];_cl.traverse(o=>{if(o.isMesh&&o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(x=>{if(x.emissive&&(x.emissive.r+x.emissive.g+x.emissive.b)>0.08)_ems.push(x);});});const _fx=mkFx(k);if(_fx)w.add(_fx);w.add(_cl);sg.add(w);b={w,k,ems:_ems,fx:_fx};mt.set(sg,b);}b.w.visible=true;const _tm=performance.now()*0.001;if(b.fx){const cfg=b.fx._cfg,pu=0.5+0.5*Math.sin(_tm*cfg.spd);if(b.ems)b.ems.forEach(x=>{x.emissiveIntensity=1.2+pu*1.2;});b.fx._lgt.intensity=0.10+pu*0.14;const pa=b.fx._pts.geometry.attributes.position.array,ph=b.fx._pts._ph;for(let i=0;i<ph.length;i++){const u=(_tm*cfg.sp*0.45+ph[i])%1;pa[i*3]=Math.sin(_tm*3+i*1.7)*0.08;pa[i*3+1]=u*1.1;pa[i*3+2]=Math.cos(_tm*2.4+i*1.3)*0.06;}b.fx._pts.geometry.attributes.position.needsUpdate=true;}}
+  requestAnimationFrame(tick);
+})();
+--- ARCHER ---
+1311:  function applySkinToMaterials() {
+1361:      ensureSwordModel().then((swordTemplate) => {
+1362:        if (disposed || !swordTemplate || !rightHandBone || charClass !== 'warrior') return;
+1365:        const swordClone = swordTemplate.clone(true);
+1369:        applySkinToMaterials();
+1374:    ensureBowModel().then((bowTemplate) => {
+1375:      if (!bowTemplate) return;
+1376:      if (disposed || !bowTemplate || !leftHandBone) return;
+1385:      const bowClone = bowTemplate.clone(true);
+1404:      applySkinToMaterials();
+1495:      applySkinToMaterials();
+1545:  function applySkin(skinObj) {
+1577:      applySkinToMaterials();
+2423:    applySkin,
+      if (mageFireballGroup && mageFireballGroup.parent) mageFireballGroup.parent.remove(mageFireballGroup);
+      mageFireballGroup = null;
+      return;
+    }
+    if (charClass === 'warrior') {
+      if (!rightHandBone) return;
+      ensureSwordModel().then((swordTemplate) => {
+        if (disposed || !swordTemplate || !rightHandBone || charClass !== 'warrior') return;
+        if (swordGroup && swordGroup.parent) swordGroup.parent.remove(swordGroup);
+        swordGroup = new THREE.Group();
+        const swordClone = swordTemplate.clone(true);
+        swordClone.scale.setScalar(_shared.swordNormScale);
+        swordGroup.add(swordClone);
+        rigWrapper.add(swordGroup); swordGroup._normScale = _shared.swordNormScale; swordGroup._baseClone = swordClone; rigWrapper._swordGroup = swordGroup; window._lastWarriorSwordGroup = swordGroup;
+        applySkinToMaterials();
+      });
+      return;
+    }
+    if (!leftHandBone) return;
+    ensureBowModel().then((bowTemplate) => {
+      if (!bowTemplate) return;
+      if (disposed || !bowTemplate || !leftHandBone) return;
+      if (bowGroup && bowGroup.parent) bowGroup.parent.remove(bowGroup);
+
+      const invBase = _shared.baseScale > 0 ? (1 / _shared.baseScale) : 100;
+      bowGroup = new THREE.Group();
+      // Orientação inicial; no update() é estabilizada em relação ao torso para nunca ficar torta na mão
+      bowGroup.rotation.set(0, -Math.PI * 0.5, 0);
+      bowGroup.position.set(0, 0.03 * invBase, 0);
+
+      const bowClone = bowTemplate.clone(true);
+      bowClone.scale.setScalar(_shared.bowNormScale * invBase);
+      bowClone.rotation.set(0, 0, 0);
+      // Desloca o arco levemente para trás no eixo X para a empunhadura de madeira ficar no centro da palma
+      bowClone.position.set(-0.035 * invBase, 0, 0);
+      bowGroup.add(bowClone);
+
+      // Flecha encaixada no arco ao mirar/atirar (ponta em +X, saindo pela frente do arco)
+      ensureArrowModel().then((arrowTemplate) => {
+        if (disposed || !arrowTemplate || !bowGroup) return;
+        nockedArrow = arrowTemplate.clone(true);
+        nockedArrow.scale.setScalar(_shared.arrowNormScale * invBase);
+        nockedArrow.rotation.set(0, 0, -Math.PI * 0.5);
+        nockedArrow.position.set(0.14 * invBase, 0, 0);
+        nockedArrow.visible = false;
+        bowGroup.add(nockedArrow);
+      });
+
+      leftHandBone.add(bowGroup);
+      applySkinToMaterials();
+    });
+  }
+
+  let activeModelKey = BASE_MODEL_FILE;
+  let requestedModelKey = BASE_MODEL_FILE;
+
+  function mountModelScene(base, modelKey) {
+      if (disposed || !base) return;
+      if (mixer) {
+        mixer.stopAllAction();
+        mixer = null;
+      }
+      actions = {};
+      activeAction = null;
+      upperAttackAction = null;
+      if (bowGroup && bowGroup.parent) bowGroup.parent.remove(bowGroup);
+--- VERSOES ---
+1428:<script src="./gameUiFix.js?v=5"></script>
+1434:<script src="./gameKeyboard.js?v=3"></script>
+1435:<script type="module" src="./game.js?v=212"></script>
+1436:<script type="module" src="./modasWings3D.js?v=202612222052"></script>
+1:const SW_APP_VERSION = 'epicos-core-v199';
+2:const MODEL_CACHE = 'epicos-3d-models-v4';
+10:    caches.keys()
+12:        keys.map((k) => (k !== SW_APP_VERSION && k !== MODEL_CACHE) ? caches.delete(k) : Promise.resolve())
+24:  // Modelos 3D (.fbx / .glb): Cache-First no celular (instantâneo após o 1º download)
+27:      caches.open(MODEL_CACHE).then((cache) =>
+28:        cache.match(req).then((cached) => {
+29:          if (cached) return cached;
+31:            if (netRes && netRes.ok) cache.put(req, netRes.clone()).catch(() => {});
+43:      fetch(req, { cache: 'no-store' })
