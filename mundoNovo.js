@@ -145,7 +145,7 @@ function loop(ms){
  });
  fx=fx.filter(f=>{f.t-=dt;if(!f.reto)f.v.y-=12*dt;f.m.position.addScaledVector(f.v,dt);f.m.material.opacity=Math.min(1,f.t*3);if(f.t>0)return true;cena.remove(f.m);f.m.geometry.dispose();f.m.material.dispose();return false});
  if(hp<vidaMax()&&!mobs.some(m=>!m.morto&&m.g.position.distanceTo(heroi.position)<7)){hp=Math.min(vidaMax(),hp+vidaMax()*.08*dt);hud()}
- cam.position.set(heroi.position.x,10,heroi.position.z+11);cam.lookAt(heroi.position.x,1,heroi.position.z);
+ cam.position.set(heroi.position.x,18,heroi.position.z+14);cam.lookAt(heroi.position.x,0.8,heroi.position.z);
  ren.render(cena,cam);
 }
 function tela(){
@@ -161,9 +161,9 @@ function tela(){
  '<button id="mnFalar" style="'+b+'right:30px;bottom:135px;width:62px;height:62px;font-size:22px">💬</button>'+
  '<div id="mnFala" style="display:none;position:absolute;left:10px;right:10px;bottom:20px;background:#101024f2;padding:16px;border-radius:12px;line-height:1.5;min-height:120px"></div>';
  document.body.appendChild(root);
- ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));root.prepend(ren.domElement);
+ ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.setClearColor(0x7fb4e8,1);Object.assign(ren.domElement.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',display:'block',zIndex:'0'});root.prepend(ren.domElement);
  cena=new T.Scene();cena.background=new T.Color(0x8fc4ea);cena.fog=new T.Fog(0x8fc4ea,25,55);
- cam=new T.PerspectiveCamera(55,1,.1,200);
+ cam=new T.PerspectiveCamera(50,innerWidth/Math.max(1,innerHeight),.1,300);if(cena)cena.add(new T.HemisphereLight(0xffffff,0x3a5228,1.5));
  const tam=()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',tam);tam();
  cena.add(new T.HemisphereLight(0xffffff,0x445533,.8));const s=new T.DirectionalLight(0xfff0d0,.8);s.position.set(5,10,7);cena.add(s);
  cenario();
