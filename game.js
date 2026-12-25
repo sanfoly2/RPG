@@ -4660,7 +4660,7 @@ function updateEnemy(e, dt){
     e.skillCd = (e.skillCd || 0) + dt;
     if(e.ranged && bestD < 540 && e.atkCd >= 0.68){
       e.atkCd = 0; e.atkAnim = 0.28;
-      const isProSkill = e.skillCd >= 3.2;
+      const isProSkill = e.skillCd >= 4.0;
       if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(bestT){ try{ if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y); }catch(e){} try{ if(typeof spawn3DRainVFX === 'function') spawn3DRainVFX(bestT.x, bestT.y); }catch(e){} } }
       const spread = isProSkill ? [-0.22, -0.09, 0, 0.09, 0.22] : [0];
       for(const off of spread){
