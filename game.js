@@ -4670,12 +4670,12 @@ function updateEnemy(e, dt){
                         const p3 = world2DTo3D(e.x, e.y);
                         const orig = new THREE.Vector3(p3.wx, 1.35, p3.wz);
                         const dir = new THREE.Vector3(Math.cos(a2), 0, Math.sin(a2));
-                        spawn3DVisualArrow(orig, dir, 22, isProSkill);
+                        spawn3DVisualArrow(orig, dir, 30, isProSkill);
                     }
                 }catch(err){}
                 state.enemyProjectiles.push({
-          x:e.x, y:e.y, vx:Math.cos(a2)*440, vy:Math.sin(a2)*440,
-          r: isProSkill ? 18 : 13, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
+          x:e.x, y:e.y, vx:Math.cos(a2)*620, vy:Math.sin(a2)*620,
+          r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
           color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
           life:2.0, isFire:true, isBrawlProj:true, owner:e, team:myTeam
         });
