@@ -7353,7 +7353,7 @@ document.getElementById('confirmCharBtn').addEventListener('click', async () => 
   if(!save.createdAt) save.createdAt = Date.now();
   persist(); syncCloudSave(true); Audio.sfx.click();
   try {
-    await fetchJsonTimeout('/online/sync', {
+    await fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
         method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ player: getMyOnlineProfile() })
       }).catch(()=>{});
   } catch(e){}
@@ -10602,7 +10602,7 @@ function scheduleOnlineRankSync(){
 function syncOnlineProfile(){
   try {
     if(!save || !save.cls) return;
-    fetchJsonTimeout('/online/sync', {
+    fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify(getMyOnlineProfile())
@@ -10629,15 +10629,15 @@ async function refreshOnlineData(){
   const me = getMyOnlineProfile();
   let serverOnline = false;
   try {
-    await fetchJsonTimeout('/online/sync', {
+    await fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(me)
     });
-    const rk = await fetchJsonTimeout('/online/ranking');
+    const rk = await fetchJsonTimeout(ARENA_API_URL + '/online/ranking');
     if(Array.isArray(rk.players) && rk.players.length > 0){
       onlineRankingCache = rk.players;
       serverOnline = true;
     }
-    const dl = await fetchJsonTimeout(PAYMENT_API_URL + '/online/duel-lobby');
+    const dl = await fetchJsonTimeout(ARENA_API_URL + '/online/duel-lobby');
     if(Array.isArray(dl.players)) onlineDuelPlayers = dl.players;
     
   } catch(e){
@@ -10659,6 +10659,8 @@ async function refreshOnlineData(){
 let onlineRankingMode = 'power';
 function sortOnlineRankingCache(){
   onlineRankingCache.sort((a,b) => {
+    if(onlineRankingMode === 'tower') return ((b.towerFloor || 1) - (a.towerFloor || 1)) || ((b.power || 0) - (a.power || 0));
+    if(onlineRankingMode === 'wins') return ((b.duelWins || 0) - (a.duelWins || 0)) || ((b.power || 0) - (a.power || 0));
     if(onlineRankingMode === 'level'){
       return ((b.level || 1) - (a.level || 1)) || ((b.power || 0) - (a.power || 0)) || ((b.xp || 0) - (a.xp || 0));
     }
@@ -10666,7 +10668,7 @@ function sortOnlineRankingCache(){
   });
 }
 function switchRankingMode(mode){
-  const m = (mode === 'level' || mode === 'profiles') ? mode : 'power';
+  const m = ['level','tower','wins','profiles'].includes(mode) ? mode : 'power';
   if(m !== 'profiles') onlineRankingMode = m;
   const bp = document.getElementById('rkTabPower');
   const bl = document.getElementById('rkTabLevel');
@@ -10675,6 +10677,7 @@ function switchRankingMode(mode){
   const panePr = document.getElementById('rkPaneProfiles');
   if(bp) bp.classList.toggle('active', m === 'power');
   if(bl) bl.classList.toggle('active', m === 'level');
+  for(const [bid, bm] of [['rkTabTower','tower'],['rkTabWins','wins']]){ const el = document.getElementById(bid); if(el) el.classList.toggle('active', m === bm); }
   if(bpr) bpr.classList.toggle('active', m === 'profiles');
   if(paneRk) paneRk.style.display = (m === 'profiles') ? 'none' : 'block';
   if(panePr) panePr.style.display = (m === 'profiles') ? 'block' : 'none';
@@ -10704,7 +10707,7 @@ function renderOnlineRanking(){
     const medal = rankNum === 1 ? '🥇 ' : rankNum == 2 ? '🥈 ' : rankNum === 3 ? '🥉 ' : '';
     const safeName = String(pl.name || 'Herói').replace(/</g,'&lt;').replace(/>/g,'&gt;');
     const safeId = String(pl.id || 'sem_id').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    const statLine = onlineRankingMode === 'level'
+    const statLine = onlineRankingMode === 'tower' ? `🗼 Piso ${pl.towerFloor || 1}` : onlineRankingMode === 'wins' ? `🏆 Troféus: ${pl.duelWins || 0}` : onlineRankingMode === 'level'
       ? `⭐ Nível: ${pl.level || 1} &nbsp;•&nbsp; ⚡ ${(pl.power || 0).toLocaleString('pt-BR')} &nbsp;•&nbsp; ✨ EXP: ${(pl.xp || 0).toLocaleString('pt-BR')}`
       : `⚡ Poder: ${(pl.power || 0).toLocaleString('pt-BR')} &nbsp;•&nbsp; ⭐ Nv.${pl.level || 1} &nbsp;•&nbsp; 🏆 Vitórias: ${pl.duelWins || 0}`;
     const card = document.createElement('div');
@@ -10719,17 +10722,17 @@ function renderOnlineRanking(){
         <span style="font-size:10.5px;color:${isMe ? '#ffd740' : '#94a3b8'};font-weight:800">${isMe ? '#' + rankNum + ' • Você' : '#' + rankNum + ' Mundial'}</span>
         <div style="display:flex;gap:4px">
           <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px;border-color:#38bdf8;color:#7ce8ff" onclick="openPlayerProfile('${escapeHtml(pl.id)}')">👤 Perfil</button>
-          <button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px" onclick="copyPlayerId('${escapeHtml(pl.id)}')">📋 ID</button>
+          ${isMe ? '' : `<button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px" onclick="addFriendById('${escapeHtml(pl.id)}')">➕ Amigo</button>`}<button type="button" class="btn-secondary" style="padding:4px 7px;font-size:10px" onclick="copyPlayerId('${escapeHtml(pl.id)}')">📋 ID</button>
         </div>
       </div>`;
     return card;
   };
 
-  const top10 = onlineRankingCache.slice(0, 10);
+  const top10 = onlineRankingCache.slice(0, 100);
   top10.forEach((pl, idx) => list.appendChild(buildCard(pl, idx + 1)));
 
   const myIdx = onlineRankingCache.findIndex(pl => pl.id === meId);
-  if(myIdx >= 10){
+  if(myIdx >= 100){
     const sep = document.createElement('div');
     sep.style.cssText = 'text-align:center;font-size:11px;font-weight:800;color:#ffd740;margin:8px 0 4px';
     sep.textContent = `Sua posição atual no ranking: #${myIdx + 1}`;
@@ -11040,10 +11043,10 @@ async function pollOnlineDuel(){
   const me = getMyOnlineProfile();
   try {
     if(inDuelLobby){
-      await fetchJsonTimeout('/online/sync', {
+      await fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
         method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(me)
       }, 2500);
-      const dl = await fetchJsonTimeout(PAYMENT_API_URL + '/online/duel-lobby', {}, 2500);
+      const dl = await fetchJsonTimeout(ARENA_API_URL + '/online/duel-lobby', {}, 2500);
       if(Array.isArray(dl.players)){
         onlineDuelPlayers = dl.players;
         renderOnlineDuelLobby();
@@ -12645,7 +12648,7 @@ function finishOnlineDuel(rival){
   persist();
   syncCloudSave(true);
   try {
-    fetchJsonTimeout('/online/sync', {
+    fetchJsonTimeout(ARENA_API_URL + '/online/sync', {
       method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(getMyOnlineProfile())
     }).catch(()=>{});
   } catch(e){}
@@ -13483,7 +13486,7 @@ async function fetchAndRenderFriends(){
   const listEl = document.getElementById('onlineFriendsList');
   if(listEl) listEl.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:16px">Carregando amigos...</div>';
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends?playerId=' + encodeURIComponent(getPlayerUniqueId()), {}, 3500);
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/friends?playerId=' + encodeURIComponent(getPlayerUniqueId()), {}, 3500);
     if(res && res.ok){
       myFriendsCache = res.friends || [];
       myFriendRequestsCache = res.friendRequests || [];
@@ -13530,7 +13533,7 @@ function renderFriendRequests(){
 
 async function respondFriendRequest(requesterId, accept){
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends/respond', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/friends/respond', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ playerId: getPlayerUniqueId(), requesterId, accept: !!accept })
     }, 3500);
@@ -13661,7 +13664,7 @@ async function addFriendById(targetId){
   const tid = String(targetId || '').trim();
   if(!tid){ toast('Digite o ID do jogador!', '#ff6b6b'); return; }
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends/add', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/friends/add', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ playerId: getPlayerUniqueId(), targetId: tid })
     }, 4000);
@@ -13697,7 +13700,7 @@ function addFriendByInput(){
 
 async function removeFriendById(targetId){
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/friends/remove', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/friends/remove', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ playerId: getPlayerUniqueId(), targetId })
     }, 3500);
@@ -15003,3 +15006,5 @@ window._onEpicosMatched = (m) => {
   } catch (e) { console.error(e); }
 };
 
+
+window.addFriendById = addFriendById;

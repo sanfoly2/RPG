@@ -1,7 +1,8 @@
 export class GameRoom {
-  constructor(state) { this.sessions = new Map(); this.profiles = new Map(); this.rooms = new Map(); }
+  constructor(state) { this.sessions = new Map(); this.profiles = new Map(); this.rooms = new Map(); this.storage = state.storage; }
   async fetch(req) {
     if (new URL(req.url).pathname.startsWith('/online/arena/')) return arenaHttp(this.rooms, req);
+    if (new URL(req.url).pathname.startsWith('/online/')) return socialHttp(this.storage, req);
     const url = new URL(req.url);
     const room = url.searchParams.get('room') || 'sanctuary';
     const id = url.searchParams.get('id') || crypto.randomUUID();
@@ -65,6 +66,7 @@ export class GameRoom {
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname.startsWith('/online/arena/')) return env.GAME_ROOM.get(env.GAME_ROOM.idFromName('arena_rooms')).fetch(req);
+    if (new URL(req.url).pathname.startsWith('/online/')) return env.GAME_ROOM.get(env.GAME_ROOM.idFromName('social')).fetch(req);
     const url = new URL(req.url);
     const room = url.searchParams.get('room') || 'sanctuary';
     const stub = env.GAME_ROOM.get(env.GAME_ROOM.idFromName(room));
@@ -229,4 +231,149 @@ async function arenaHttp(rooms, req) {
     return json({ ok: true, room: room || null });
   }
   return fail('Rota não encontrada.', 404);
+}
+function getFriendsListForPlayer(playerId, onlinePlayers, friendUnread) {
+  const me = onlinePlayers.get(playerId);
+  const fids = Array.isArray(me && me.friends) ? me.friends : [];
+  const now = Date.now();
+  return fids.map(fid => {
+    const p = onlinePlayers.get(fid);
+    if (!p) return { id: fid, name: fid, cls: 'tank', level: 1, power: 0, equippedSkin: 'default', online: false };
+    return {
+      id: p.id,
+      name: p.name || 'Herói',
+      cls: p.cls || 'tank',
+      level: p.level || 1,
+      power: p.power || 0,
+      equippedSkin: p.equippedSkin || 'default',
+      equippedMount: p.equippedMount || null,
+      equippedWing: p.equippedWing || null,
+      gender: p.gender === 'female' ? 'female' : 'male',
+      online: !p.isBot && (now - (p.lastSeen || 0) < 30000)
+    };
+  });
+}
+
+async function socialHttp(storage, req) {
+  const headers = {
+    'Access-Control-Allow-Origin': req.headers.get('Origin') || '*',
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': req.headers.get('Access-Control-Request-Headers') || 'Content-Type',
+    'Cache-Control': 'no-store', 'Vary': 'Origin'
+  };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+  const json = (o, status = 200) => Response.json(o, { status, headers });
+  const fail = (error, status = 400) => json({ ok: false, error }, status);
+  const url = new URL(req.url), path = url.pathname.slice('/online/'.length);
+  const b = req.method === 'POST' ? ((await req.json().catch(() => null)) || {}) : {};
+  const str = v => String(v || '').trim().slice(0, 64);
+  const q = k => str(url.searchParams.get(k));
+  const get = id => storage.get('p:' + id);
+  const put = p => storage.put('p:' + p.id, p);
+  const all = async () => new Map([...(await storage.list({ prefix: 'p:' })).values()].map(p => [p.id, p]));
+  const touch = async id => { const p = await get(id); if (p) { p.lastSeen = Date.now(); await put(p); } };
+  const listas = async pid => {
+    const players = await all();
+    const unread = new Map(Object.entries((await storage.get('u:' + pid)) || {}));
+    const friendRequests = ((players.get(pid) || {}).friendRequests || []).map(id => {
+      const p = players.get(id) || { id, name: id };
+      return { id, name: p.name, cls: p.cls || 'tank', level: p.level || 1, power: p.power || 0,
+        equippedSkin: p.equippedSkin || 'default', equippedMount: p.equippedMount || null,
+        equippedWing: p.equippedWing || null, gender: p.gender === 'female' ? 'female' : 'male',
+        online: Date.now() - (p.lastSeen || 0) < 30000 };
+    });
+    return { friends: getFriendsListForPlayer(pid, players, new Map([[pid, unread]])), friendRequests };
+  };
+
+  if (path === 'sync') {
+    const id = str(b.id);
+    if (!id) return fail('id obrigatório');
+    const old = await get(id);
+    let name = String(b.name || 'Herói').replace(/\s+/g, ' ').trim().slice(0, 24);
+    const owner = await storage.get('n:' + name.toLowerCase());
+    if (owner && owner !== id) name = (old && old.name) || 'Herói_' + id.slice(-4);
+    else if (name.length >= 3) await storage.put('n:' + name.toLowerCase(), id);
+    const n = v => Math.max(0, Number(v) || 0);
+    await put({ ...(old || {}), id, name,
+      cls: ['tank', 'archer', 'mage'].includes(b.cls) ? b.cls : 'tank',
+      level: Math.max(1, n(b.level)), xp: n(b.xp), power: n(b.power),
+      towerFloor: Math.max(1, n(b.towerFloor)), duelWins: n(b.duelWins),
+      equippedSkin: String(b.equippedSkin || 'default').slice(0, 32),
+      equippedMount: b.equippedMount || null, equippedWing: b.equippedWing || null, gender: b.gender,
+      inDuelLobby: Boolean(b.inDuelLobby),
+      friends: old ? old.friends || [] : (Array.isArray(b.friends) ? b.friends.map(str).filter(Boolean) : []),
+      friendRequests: (old && old.friendRequests) || [],
+      lastSeen: Date.now(), updatedAt: Date.now() });
+    return json({ ok: true });
+  }
+  if (path === 'ranking') {
+    const players = [...(await all()).values()].filter(p => !p.id.startsWith('teste_'))
+      .map(({ friends, friendRequests, ...p }) => p)
+      .sort((a, c) => (c.power || 0) - (a.power || 0)).slice(0, 5000);
+    return json({ players });
+  }
+  if (path === 'duel-lobby') {
+    const players = [...(await all()).values()]
+      .filter(p => p.inDuelLobby && Date.now() - (p.lastSeen || 0) < 90000)
+      .map(({ friends, friendRequests, ...p }) => p);
+    return json({ players });
+  }
+  if (path === 'friends') {
+    const pid = q('playerId');
+    if (!pid) return json({ ok: true, friends: [], friendRequests: [] });
+    await touch(pid);
+    return json({ ok: true, ...(await listas(pid)) });
+  }
+  if (path === 'friends/messages') {
+    const pid = q('playerId'), fid = q('friendId');
+    await touch(pid);
+    const unread = (await storage.get('u:' + pid)) || {};
+    if (unread[fid]) { delete unread[fid]; await storage.put('u:' + pid, unread); }
+    return json({ ok: true, messages: (await storage.get('m:' + [pid, fid].sort().join('__'))) || [] });
+  }
+  if (path === 'friends/send') {
+    const from = str(b.fromId), to = str(b.toId), text = String(b.text || '').trim().slice(0, 240);
+    if (!from || !to || !text) return fail('Mensagem inválida.');
+    const a = await get(from), t = await get(to);
+    if (!(a && t && (a.friends || []).includes(to) && (t.friends || []).includes(from)))
+      return json({ ok: false, notMutual: true, error: 'Vocês precisam se adicionar como amigos para conversar no PV.' });
+    if (Date.now() - (t.lastSeen || 0) >= 30000)
+      return json({ ok: false, offline: true, error: 'Usuário offline — mensagem não enviada.' });
+    const key = 'm:' + [from, to].sort().join('__');
+    const list = [...((await storage.get(key)) || []), { id: 'DM-' + Date.now(), fromId: from,
+      fromName: String(b.fromName || 'Herói').slice(0, 24), text, ts: Date.now() }].slice(-50);
+    await storage.put(key, list);
+    const unread = (await storage.get('u:' + to)) || {};
+    unread[from] = (unread[from] || 0) + 1;
+    await storage.put('u:' + to, unread);
+    return json({ ok: true, messages: list });
+  }
+
+  const pid = str(b.playerId), tid = str(b.targetId || b.requesterId);
+  if (!pid || !tid || pid === tid) return fail('ID inválido.');
+  const me = (await get(pid)) || { id: pid, name: 'Herói', cls: 'tank', level: 1, power: 0, lastSeen: Date.now() };
+  const other = await get(tid);
+  me.friends = me.friends || []; me.friendRequests = me.friendRequests || [];
+  if (other) { other.friends = other.friends || []; other.friendRequests = other.friendRequests || []; }
+  const unir = () => {
+    if (!me.friends.includes(tid)) me.friends.push(tid);
+    if (!other.friends.includes(pid)) other.friends.push(pid);
+    me.friendRequests = me.friendRequests.filter(i => i !== tid);
+  };
+  let status = 'ok';
+  if (path === 'friends/add') {
+    if (!other) return fail('Jogador não encontrado. Peça para ele entrar no jogo primeiro.', 404);
+    if (me.friends.includes(tid) && other.friends.includes(pid)) status = 'already_friends';
+    else if (me.friendRequests.includes(tid)) { unir(); status = 'accepted'; }
+    else { if (!other.friendRequests.includes(pid)) other.friendRequests.push(pid); status = 'requested'; }
+  } else if (path === 'friends/respond') {
+    if (b.accept && other && me.friendRequests.includes(tid)) unir();
+    me.friendRequests = me.friendRequests.filter(i => i !== tid);
+  } else if (path === 'friends/remove') {
+    me.friends = me.friends.filter(i => i !== tid);
+    if (other) other.friends = other.friends.filter(i => i !== pid);
+  } else return fail('Rota não encontrada.', 404);
+  await put(me);
+  if (other) await put(other);
+  return json({ ok: true, status, ...(await listas(pid)) });
 }
