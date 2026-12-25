@@ -178,7 +178,7 @@ function tela(){
 function iniciar(){
  if(!pronto){tela();pronto=true}
  if(heroi)cena.remove(heroi);
- heroi=humano(S.cls==='warrior'?0x2f5fb0:0x2f8f5a,S.cls);heroi.position.set(px(Math.min(S.cap,4))-15,0,2);cena.add(heroi);
+ heroi=(window.EPICOS_WORLD_API&&typeof window.EPICOS_WORLD_API.createArcher==='function')?(()=>{try{const cls=(S.cls==='warrior'||S.cls==='mage')?S.cls:'archer';const a=window.EPICOS_WORLD_API.createArcher({characterClass:cls});if(a&&a.mesh){a.mesh.scale.setScalar(0.86);a.mesh.userData.p=a.mesh.userData.p||[];window.__MUNDO_HERO_ACTOR=a;return a.mesh;}}catch(e){console.warn('MundoNovo createArcher fallback:',e);}return humano(S.cls==='warrior'?0x2f5fb0:0x2f8f5a,S.cls);})():humano(S.cls==='warrior'?0x2f5fb0:0x2f8f5a,S.cls);heroi.position.set(px(Math.min(S.cap,4))-15,0,2);cena.add(heroi);
  criarMobs();hp=vidaMax();root.style.display='block';ativo=true;ultimo=0;hud();requestAnimationFrame(loop);
 }
 window.MundoNovo={abrir(save){
