@@ -130,7 +130,6 @@ function loop(ms){
  if(document.getElementById('game').classList.contains('in-battle')){ativo=false;root.style.display='none';document.body.classList.remove('mn-on');joy={x:0,y:0};return}
  const ev=document.querySelector('#mn_openEventsFromLobby span'),vivo=window.eventSchedule&&window.eventSchedule.getStatus().state==='live';
  if(ev){ev.textContent=vivo?'AO VIVO':'Eventos';ev.style.color=vivo?'#ff6b6b':'#fff'}
- if(document.querySelector('.modal.show:not(#modePicker)'))return;
  cdA-=dt;cdS-=dt;
  const falando=$('mnFala').style.display==='block',mv=!falando&&Math.hypot(joy.x,joy.y)>.15;
  if(ctrl){ctrl.setJoystick(mv?joy.x:0,mv?-joy.y:0);ctrl.update(dt);heroi.position.x=Math.max(-17,Math.min(px(4)+17,heroi.position.x));heroi.position.z=Math.max(-14,Math.min(14,heroi.position.z))}
@@ -154,7 +153,8 @@ function loop(ms){
  });
  fx=fx.filter(f=>{f.t-=dt;if(!f.reto)f.v.y-=12*dt;f.m.position.addScaledVector(f.v,dt);f.m.material.opacity=Math.min(1,f.t*3);if(f.t>0)return true;cena.remove(f.m);f.m.geometry.dispose();f.m.material.dispose();return false});
  if(hp<vidaMax()&&!mobs.some(m=>!m.morto&&m.g.position.distanceTo(heroi.position)<7)){hp=Math.min(vidaMax(),hp+vidaMax()*.08*dt);hud()}
- cam.position.lerp(new T.Vector3(heroi.position.x,9,heroi.position.z+10),Math.min(1,dt*8));cam.lookAt(heroi.position.x,1,heroi.position.z);
+ if(ator&&!ator._luz)ator.mesh.traverse(n=>{if(!n.isSkinnedMesh)return;ator._luz=1;for(const m of [].concat(n.material)){m.metalness=0;m.roughness=.8;if(m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.45}m.needsUpdate=true}});
+ cam.position.lerp(new T.Vector3(heroi.position.x,14,heroi.position.z+8),Math.min(1,dt*8));cam.lookAt(heroi.position.x,1,heroi.position.z);
  loots=loots.filter(l=>{l.rotation.y+=dt*4;if(l.position.distanceTo(heroi.position)>2)return true;cena.remove(l);const g=l.userData.ouro;window.EPICOS_WORLD_API?.ouro(g);S.ouro+=g;salvar();hud();aviso('+'+g+' ouro');return false});
  $('mnAtk').style.opacity=cdA>0?.5:1;$('mnSkill').textContent=cdS>0?Math.ceil(cdS):'✨';$('mnDash').style.opacity=ctrl&&ctrl.getCooldownProgress().dash>0?.4:1;
  ren.render(cena,cam);
@@ -199,8 +199,11 @@ function iniciar(){
  if(!pronto){tela();pronto=true}
  if(heroi)cena.remove(heroi);
  const api=window.EPICOS_WORLD_API;ctrl&&ctrl.dispose();ator=ctrl=null;
- if(api){ator=api.createArcher({characterClass:S.cls});heroi=ator.mesh;heroi.scale.setScalar(1.1);api.vestir(ator);ctrl=api.createController(ator,cena,{moveSpeed:7})}
- else heroi=humano(0x2f8f5a,S.cls);
+ const falhou=e=>{console.warn(e);setTimeout(()=>{$('mnMissao').textContent='ERRO: '+(e&&e.message||e)},500)};
+ try{ator=api.createArcher({characterClass:S.cls});heroi=ator.mesh;heroi.scale.setScalar(0.95);
+  try{api.vestir(ator)}catch(e){falhou(e)}
+  try{ctrl=api.createController(ator,cena,{moveSpeed:7})}catch(e){falhou(e)}
+ }catch(e){falhou(e);ator=ctrl=null;heroi=humano(0x2f8f5a,S.cls);heroi.scale.setScalar(0.8)}
  heroi.position.set(px(Math.min(S.cap,4))-15,0,2);cena.add(heroi);
  criarMobs();hp=vidaMax();root.style.display='block';document.body.classList.add('mn-on');ativo=true;ultimo=0;hud();requestAnimationFrame(loop);
 }
