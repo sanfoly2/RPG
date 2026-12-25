@@ -117,11 +117,12 @@ function fillBots(r, rooms) {
     }
   }
   const blue = [...r.members];
-  const power = r.members.reduce((a, m) => a + (m.power || 0), 0) / r.members.length || 5000;
-  const level = r.members[0].level || 1;
+  const forte = r.members.concat(red).reduce((a, m) => (m.power || 0) > (a.power || 0) ? m : a, r.members[0]);
+  const power = forte.power || 5000;
+  const level = forte.level || 1;
   let i = 0;
   const bot = () => { const k = i++; return { id: 'BOT-' + (1001 + k), name: ['Kael','Lyra','Doran','Nyx','Bram','Sera'][k],
-    cls: ['archer','tank','mage'][k % 3], level, power: Math.round(power * (0.95 + Math.random() * 0.1)), equippedSkin: 'default' }; };
+    cls: ['archer','tank','mage'][k % 3], level, power: Math.round(power), equippedSkin: 'default' }; };
   while (blue.length < 3) blue.push(bot());
   while (red.length < 3) red.push(bot());
   const matchId = (used.length ? 'MATCH-' : 'BOTS-') + now + '-' + Math.floor(Math.random() * 900);
