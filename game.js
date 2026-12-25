@@ -3770,6 +3770,8 @@ function recalcPlayerStats(){
   updateHUD();
   if(typeof scheduleOnlineRankSync === 'function') scheduleOnlineRankSync();
 }
+const FORCA_EXP = 0.7; // maior = inimigos mais duros para jogador forte
+function forcaExtra(rec){ return Math.max(1, Math.pow(calcPlayerPower() / rec, FORCA_EXP)); }
 function createEnemy(type, x, y, phase){
   const t = ENEMY_TYPES[type];
   const pLvl = (typeof save !== 'undefined' && save.level) ? save.level : 1;
@@ -3780,6 +3782,14 @@ function createEnemy(type, x, y, phase){
   if(type === 'boss') hp = Math.round(hp * 0.78);
   let dmg = t.dmg * phaseDmgScale(phase) * lv40Dmg;
   if(type === 'boss' && phase >= 10) dmg *= 2;
+  if(state.mode === 'campaign'){
+    const ex = forcaExtra(5000 * phaseHpScale(phase));
+    if(ex > 1){
+      const s = calcPlayerStats(save.cls);
+      hp = Math.round(hp * ex);
+      dmg = Math.max(dmg, s.hpMax * (type === 'boss' ? 0.04 : 0.015) * (50 + s.def) / 50);
+    }
+  }
   let atkCooldown = t.atkCd || 2.0;
   let projSpeed = t.projSpeed || 0;
   if(t.ranged){
@@ -3882,10 +3892,12 @@ function dealDamage(target, amount, killer){
   }
   const actual = target.def ? applyDefense(amount, target.def) : amount;
   if(target.isDungeonBoss && state.mode === 'dungeon'){
-    target.hp = Math.max(1, target.hp - actual);
+    const aliados = state.enemies.filter(e => e.isDungeonAlly).length;
+    const div = forcaExtra(getDungeonBossStats(state.dungeonDiff, state.dungeonWave).recPower) * (1 + 0.7 * aliados);
+    target.hp = Math.max(1, target.hp - actual / div);
     target.hitFlash = 0.12;
     if(!killer || killer.isPlayer){
-      state.dungeonPendingDamage = (state.dungeonPendingDamage || 0) + actual;
+      state.dungeonPendingDamage = (state.dungeonPendingDamage || 0) + actual / div;
     }
     damageNum(target.x + rand(-16,16), target.y - 32, Math.round(actual), '#ffd54f');
     particle(target.x, target.y, '#ff5252', 6, 110, 0.35);
@@ -8099,7 +8111,7 @@ function startDailyBoss(){
   const dbHpMult = Math.pow(2, dbKills);
   state.dailyBossTimer = 60;
   state.dailyBossDamage = 0;
-  state.dailyBossMaxHp = b.bossHp * dbHpMult;
+  state.dailyBossMaxHp = Math.round(b.bossHp * dbHpMult * forcaExtra(10000));
   state.gameOver = false; state.gameStarted = true; state.transitioning = false; state.phaseInProgress = false;
   state.enemies = []; state.projectiles = []; state.enemyProjectiles = []; state.fx = []; state.traps = []; state.particles = [];
   state.player = createPlayer(save.cls);
@@ -8157,7 +8169,7 @@ function finishDailyBoss(){
 function getTowerBossStats(floor){
   const f = Math.max(1, floor || 1);
   return {
-    hp: Math.round(60000 * Math.pow(1.48, f - 1)),
+    hp: Math.round(60000 * Math.pow(1.48, f - 1) * forcaExtra(4000 * Math.pow(1.32, f - 1))),
     recPower: Math.round(4000 * Math.pow(1.32, f - 1)),
     dmg: Math.round(900 * Math.pow(1.52, f - 1)),
     speed: Math.round(195 + (f - 1) * 10),
