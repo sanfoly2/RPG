@@ -14179,6 +14179,12 @@ function handleSanctuaryMobKill(e){
 
 // Ponte para o Mundo Aberto (usa os módulos MAIS RECENTES de Guerreiro/Arqueira, VFX e Online)
 window.EPICOS_WORLD_API = {
+  THREE,
+  createController: createArcherMobileController,
+  vestir: (a) => { const c = save.cls, sk = save.equippedSkin || 'default', g = save.gender || 'female';
+    if (c === 'mage') { a.setGender?.(g); a.applySkin?.({ ...getEffectiveSkin(c, sk, g), key: sk }); }
+    else syncArcher3DAppearance(a, g, sk, save.equippedWing || null, c); },
+  ouro: (n) => { save.gold += n; persist(); },
   createArcher: (typeof createArcher === 'function') ? createArcher : null,
   createArrow3DModel: (typeof createArrow3DModel === 'function') ? createArrow3DModel : null,
   createGreatSword3DModel: (typeof createGreatSword3DModel === 'function') ? createGreatSword3DModel : null,
