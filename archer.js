@@ -1128,7 +1128,9 @@ export function createArcher(options = {}) {
   rw2.rotation.z = -0.48;
   rightWing.add(rw1, rw2);
 
-  wingsGroup.add(leftWing, rightWing);
+  const asasPlanas = new THREE.Group();
+  asasPlanas.add(leftWing, rightWing);
+  wingsGroup.add(asasPlanas);
   wingsGroup.position.set(0, 1.25, -0.18);
   rigWrapper.add(wingsGroup);
   ajusteAsaG(wingsGroup, () => charClass, () => _hellGlbGroup, () => _butterflyGlbGroup, () => _ensureButterflyGlb());
@@ -1858,7 +1860,7 @@ function _mostrarEpica(wing) {
     const e = _epicas[k] = { g: new THREE.Group(), mixer: null };
     e.g.userData.epic = true;
     // mesma posição das asas borboleta extras em cada classe
-    if (wing.cls === 'warrior') { e.g.position.set(0, 0, 0); }
+    if (wing.cls === 'warrior') { e.g.position.set(0.06,0.14,0.07); e.g.rotation.set(0.30,-1.00,0.22); }
     else { e.g.position.set(0.08, 0.16, 0.08); e.g.rotation.set(0.50, -1.00, 0.40); }
     wingsGroup.add(e.g);
     new GLTFLoader().load(wing.glbUrl, (gltf) => {
@@ -1914,7 +1916,7 @@ function applyWing(wingObj) {
     if (eg) {
       eg.visible = true;
       const _c = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
-      if(_c.includes('warr')){eg.position.set(0,0.26,0);eg.rotation.set(0,0,0);}else{eg.position.set(0.08,0.16,0.08);eg.rotation.set(0.50,-1.00,0.40);}
+      if(_c.includes('warr')){eg.position.set(0.06,0.14,0.07);eg.rotation.set(0.30,-1.00,0.22);}else{eg.position.set(0.08,0.16,0.08);eg.rotation.set(0.50,-1.00,0.40);}
     }
     return;
   }
@@ -1924,7 +1926,7 @@ function applyWing(wingObj) {
       if (_hellGlbGroup) {
         _hellGlbGroup.visible = true;
         const _c = String(typeof charClass !== 'undefined' ? charClass : '').toLowerCase();
-        if(_c.includes('warr')){_hellGlbGroup.position.set(0.22,0.36,0.03);_hellGlbGroup.rotation.set(0.56,-0.94,0.42);_hellGlbGroup.scale.setScalar(1.65);}else{_hellGlbGroup.position.set(0.31,0.39,0.01);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);_hellGlbGroup.scale.setScalar(1.65);}
+        if(_c.includes('warr')){_hellGlbGroup.position.set(0.06,0.14,0.07);_hellGlbGroup.rotation.set(0.30,-1.00,0.22);_hellGlbGroup.scale.setScalar(1.65);}else{_hellGlbGroup.position.set(0.31,0.39,0.01);_hellGlbGroup.rotation.set(0.50,-1.00,0.40);_hellGlbGroup.scale.setScalar(1.65);}
       }
       return;
     }
@@ -1939,6 +1941,7 @@ function applyWing(wingObj) {
       return;
     }
     if (_butterflyGlbGroup) _butterflyGlbGroup.visible = false;
+    if (String(charClass).toLowerCase().includes('warr')) { asasPlanas.position.set(0.06,0.14,0.07); asasPlanas.rotation.set(0.30,-1.00,0.22); } else { asasPlanas.position.set(0, 0, 0); asasPlanas.rotation.set(0, 0, 0); }
     wingMatCore.color.set(currentWing.core || '#ffffff');
     wingMatOuter.color.set(currentWing.mid || currentWing.outer || '#38bdf8');
     if (currentWing.edge) particleMat.color.set(currentWing.edge);
@@ -2529,52 +2532,16 @@ function applyWing(wingObj) {
   };
 }
 
-function ajusteAsaG(g, classe, infernal, borboleta, carregarRef) {
+function ajusteAsaG(g, classe) {
   const original = g.updateMatrixWorld;
-  let pediu = false, conferiu = false, ref = null, chave = '', delta = null;
-  const centro = objetos => {
-    const caixa = new THREE.Box3(), inv = g.matrixWorld.clone().invert();
-    const ver = o => {
-      if (o.isMesh && o.geometry) {
-        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-        caixa.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)));
-      }
-      o.children.forEach(c => { if (c.visible) ver(c); });
-    };
-    objetos.forEach(ver);
-    return caixa.isEmpty() ? null : caixa.getCenter(new THREE.Vector3());
-  };
   g.updateMatrixWorld = function (force) {
-    const h = infernal();
-    if (classe() !== 'warrior' || (h && h.visible)) return original.call(this, force);
     const v = window.ASA_G && window.ASA_G.borboleta;
-    if (!v) return original.call(this, force);
+    if (classe() !== 'warrior' || !v) return original.call(this, force);
     window.ASA_G_ATIVA = Date.now();
-    const b = borboleta();
-    if (!b && !pediu) { pediu = true; carregarRef(); }
-    const outras = this.children.filter(c => c.visible && c !== b && c !== h);
-    if (b && pediu && !conferiu) { conferiu = true; if (outras.length) b.visible = false; }
     const p = this.position.clone(), q = this.quaternion.clone();
     this.position.x += v.x; this.position.y += v.y; this.position.z += v.z;
     this.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), v.giro * Math.PI / 180));
     original.call(this, true);
-    if (b && !ref) ref = centro([b]);
-    if (ref && !(b && b.visible)) {
-      const nova = outras.map(c => c.uuid).join();
-      if (nova !== chave) {
-        const atual = centro(outras);
-        if (atual) {
-          chave = nova;
-          delta = ref.clone().sub(atual).multiply(this.scale);
-          delta.z = 0;
-          if (delta.length() > 0.8) delta = null;
-        }
-      }
-      if (delta && nova === chave) {
-        this.position.add(delta.clone().applyQuaternion(this.quaternion));
-        original.call(this, true);
-      }
-    }
     this.position.copy(p); this.quaternion.copy(q);
   };
 }
