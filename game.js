@@ -5412,12 +5412,11 @@ function update(dt){
     }
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
       if(pr.mesh3d && typeof world2DTo3D === 'function' && typeof archer3d !== 'undefined' && archer3d.ready && typeof THREE !== 'undefined'){
-        const prevMeshPos = pr.mesh3d.position.clone();
         const pos2d = world2DTo3D(pr.x, pr.y);
-        pr.mesh3d.position.set(pos2d.wx, prevMeshPos.y, pos2d.wz);
-        const delta3d = pr.mesh3d.position.clone().sub(prevMeshPos);
-        if(delta3d.lengthSq() > 0.00001){
-          pr.mesh3d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta3d.normalize());
+        pr.mesh3d.position.set(pos2d.wx, pr.mesh3d.position.y, pos2d.wz);
+        const dir3d = new THREE.Vector3(pr.vx, 0, pr.vy);
+        if(dir3d.lengthSq() > 0.0001){
+          pr.mesh3d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir3d.normalize());
         }
       }
       if(pr.life <= 0){ if(typeof removeProjectile3DMesh === 'function') removeProjectile3DMesh(pr); state.enemyProjectiles.splice(i,1); continue; }
