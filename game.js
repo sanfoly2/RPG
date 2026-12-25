@@ -10599,6 +10599,7 @@ function scheduleOnlineRankSync(){
   if(_rankSyncTimer) clearTimeout(_rankSyncTimer);
   _rankSyncTimer = setTimeout(() => { _rankSyncTimer = null; syncOnlineProfile(); }, 1800);
 }
+setInterval(() => { if(!document.hidden) syncOnlineProfile(); }, 15000);
 function syncOnlineProfile(){
   try {
     if(!save || !save.cls) return;
@@ -13608,7 +13609,7 @@ function closeFriendDm(){
 async function loadFriendDm(friendId){
   if(!friendId) return;
   try {
-    const res = await fetchJsonTimeout('/online/friends/messages?playerId=' + encodeURIComponent(getPlayerUniqueId()) + '&friendId=' + encodeURIComponent(friendId), {}, 3000);
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/friends/messages?playerId=' + encodeURIComponent(getPlayerUniqueId()) + '&friendId=' + encodeURIComponent(friendId), {}, 3000);
     if(res && res.ok){
       const box = document.getElementById('friendDmMsgs');
       if(!box) return;
@@ -13644,7 +13645,7 @@ async function sendFriendDm(){
   inp.value = '';
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout('/online/friends/send', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/friends/send', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ fromId: me.id, fromName: me.name, toId: _activeDmFriendId, text })
     }, 3000);
