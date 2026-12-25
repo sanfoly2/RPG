@@ -3993,6 +3993,13 @@ function getArena3v3AliveCounts(){
   const redAlive = state.enemies.filter(en => en.hp > 0 && en.isBrawlHero && en.team === 'red').length;
   return { blueAlive: blueAllies + bluePlayer, redAlive };
 }
+window.voltarParaSala = async function(){
+  closeModal('duelResultModal');
+  try{ await leaveArenaRoom(); }catch(err){ console.warn(err); }
+  try{ await leaveArenaFromResult(); }catch(err){ console.warn(err); }
+  try{ await openArenaRoom(); }catch(err){ console.warn(err); }
+};
+
 function finishArena3v3(winnerTeam){
   if(state.transitioning) return;
   state.transitioning = true;
@@ -4021,20 +4028,18 @@ function finishArena3v3(winnerTeam){
     const rBox = document.getElementById('duelResultRematchBox');
     const acts = document.getElementById('duelResultActions');
     if(title){
-      title.textContent = winnerTeam === 'blue' ? '🏆 VITÓRIA NA ARENA 3V3!' : '💀 DERROTA NA ARENA 3V3!';
+      title.textContent = winnerTeam === 'blue' ? '🏆 VOCÊ GANHOU!' : '💀 VOCÊ PERDEU';
       title.style.color = winnerTeam === 'blue' ? '#7ce8ff' : '#f87171';
     }
     if(body){
-      body.innerHTML = winnerTeam === 'blue'
-        ? `🏆 <b>Time Azul venceu a Arena 3v3!</b><br>Todos os 3 oponentes foram eliminados!<br><br>${coinIconSVG(14)} <b>+100 Ouro</b> • <b>+1 Vitória</b><br>🏆 Troféus / Vitórias no Perfil: <b>${save.duelWins}</b>`
-        : `Todos os 3 heróis do Time Azul foram eliminados!<br>Deseja pedir revanche ou sair da arena?`;
+      body.innerHTML = '';
     }
     if(rBox){ rBox.style.display = 'none'; rBox.innerHTML = ''; rBox.dataset.invId = ''; }
     if(acts){
-      acts.innerHTML = `<button type="button" class="btn-primary" onclick="requestArenaRematch()">🔄 Duelar de Novo</button><button type="button" class="btn-secondary" onclick="leaveArenaFromResult()">🚪 Sair</button>`;
+      acts.innerHTML = `<button type="button" class="btn-primary" onclick="voltarParaSala()">Voltar para a Sala</button><button type="button" class="btn-secondary" onclick="leaveArenaFromResult()">🚪 Sair</button>`;
     }
     openModal('duelResultModal');
-    startArenaResultPoll();
+    
   }, 3000);
 }
 function playerDeath(){
