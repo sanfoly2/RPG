@@ -1858,7 +1858,7 @@ function _mostrarEpica(wing) {
     const e = _epicas[k] = { g: new THREE.Group(), mixer: null };
     e.g.userData.epic = true;
     // mesma posição das asas borboleta extras em cada classe
-    if (wing.cls === 'warrior') { e.g.position.set(0, 0.26, 0); }
+    if (wing.cls === 'warrior') { e.g.position.set(0, 0, 0); }
     else { e.g.position.set(0.08, 0.16, 0.08); e.g.rotation.set(0.50, -1.00, 0.40); }
     wingsGroup.add(e.g);
     new GLTFLoader().load(wing.glbUrl, (gltf) => {
@@ -2546,8 +2546,8 @@ function ajusteAsaG(g, classe, infernal, borboleta) {
   };
 }
 (function painelAsa() {
-  try { window.ASA_G = JSON.parse(localStorage.getItem('asa_g2')) || {}; } catch (e) { window.ASA_G = {}; }
-  for (const k of ['borboleta', 'outras']) window.ASA_G[k] = window.ASA_G[k] || { giro: 0, x: 0, y: 0, z: 0 };
+  try { window.ASA_G = JSON.parse(localStorage.getItem('asa_g3')) || {}; } catch (e) { window.ASA_G = {}; }
+  for (const k of ['borboleta', 'outras']) window.ASA_G[k] = window.ASA_G[k] || { giro: 5, x: 0, y: 0, z: -0.02 };
   if (!/[?&]asa=1/.test(location.search)) return;
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;right:6px;bottom:6px;width:230px;background:rgba(0,0,0,.88);color:#fff;font:12px sans-serif;padding:8px;border-radius:8px;z-index:99999;touch-action:none';
@@ -2562,7 +2562,7 @@ function ajusteAsaG(g, classe, infernal, borboleta) {
     if (k) {
       window.ASA_G[sel.value][k] = Number(e.target.value);
       e.target.previousElementSibling.textContent = e.target.value;
-      try { localStorage.setItem('asa_g2', JSON.stringify(window.ASA_G)); } catch (err) {}
+      try { localStorage.setItem('asa_g3', JSON.stringify(window.ASA_G)); } catch (err) {}
     } else mostrar();
   });
   setInterval(() => { box.querySelector('.st').textContent = Date.now() - (window.ASA_G_ATIVA || 0) < 1500 ? 'ASA CONECTADA' : 'sem asa conectada'; }, 700);
