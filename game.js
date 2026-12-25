@@ -4658,11 +4658,12 @@ function updateEnemy(e, dt){
 
     e.atkCd = (e.atkCd || 0) + dt;
     e.skillCd = (e.skillCd || 0) + dt;
-    if(e.ranged && bestD < 540 && e.atkCd >= 0.68){
+    if(e.ranged && e.rivalCls !== 'mage') castFoeZones(e, bestT, bestD, dt);
+    if(e.ranged && bestD < 540 && e.atkCd >= (e.rivalCls === 'mage' ? 0.68 : Math.max(0.25, Math.min(0.6, state.player.atkCd || 0.4)))){
       e.atkCd = 0; e.atkAnim = 0.28;
       const mago = e.rivalCls === 'mage';
       const isProSkill = e.skillCd >= (mago ? 3.2 : 4);
-      if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(bestT){ try{ if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y); }catch(e){} try{ if(typeof spawn3DRainVFX === 'function') spawn3DRainVFX(bestT.x, bestT.y); }catch(e){} } }
+      if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(bestT && mago){ try{ if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y); }catch(e){} try{ if(typeof spawn3DRainVFX === 'function') spawn3DRainVFX(bestT.x, bestT.y); }catch(e){} } }
       const spread = isProSkill ? (mago ? [-0.22,-0.09,0,0.09,0.22] : [-0.30,-0.15,0,0.15,0.30]) : [0];
       for(const off of spread){
         const a2 = ang + off;
@@ -5624,6 +5625,7 @@ function update(dt){
 
   document.getElementById('phaseNum').textContent = state.mode === 'dailyBoss' ? 'CHEFÃO DIÁRIO' : state.mode === 'tower' ? ('TORRE PISO ' + state.phase) : state.mode === 'sanctuary' ? '⛩️ SANTUÁRIO ONLINE' : state.mode === 'dungeon' ? ('MASMORRA ONDA ' + (state.dungeonWave || 1) + '/20') : state.mode === 'brawl' ? 'ARENA DE BATALHA' : state.mode === 'duel' ? 'ARENA ONLINE' : ('FASE ' + state.phase);
   updateRivalBar();
+  try{ updateFoeZones(dt); }catch(err){ console.warn("zonas IA", err); }
   try{ syncEnemyArrows(); }catch(err){ console.warn("flechas IA", err); }
   const _b3 = state.mode === 'brawl' ? getArena3v3AliveCounts() : null;
   document.getElementById('phaseInfo').textContent = state.mode === 'dailyBoss' ? 'Dano em 1 min' : state.mode === 'sanctuary' ? ('💀 ' + getSanctuaryKillsToday() + '/50 hoje • 👥 ' + ((state.sanctuaryOthers ? state.sanctuaryOthers.length : 0) + 1) + ' no mapa') : state.mode === 'dungeon' ? ((state.dungeonDiff === 'epic' ? '🔥 ÉPICA' : '🛡️ NORMAL') + ' • 👥 ' + getDungeonAliveCount() + '/' + (state.enemies.filter(e => e.isDungeonAlly).length + 1) + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'brawl' ? ('🔵 ' + _b3.blueAlive + '/3 × ' + _b3.redAlive + '/3 🔴' + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'duel' ? 'Duelo 1v1' : ('Inimigos: ' + state.enemies.length);
@@ -5647,6 +5649,62 @@ function syncEnemyArrows(){
     mesh.position.set(p.wx, 1.0, p.wz);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), new THREE.Vector3(pr.vx, 0, pr.vy / s).normalize());
     pr.invisible = true;
+  }
+}
+
+function castFoeZones(e, alvo, d, dt){
+  e.trapCd = (e.trapCd || 0) + dt;
+  e.rainCd = (e.rainCd || 0) + dt;
+  if(!alvo || d > 420) return;
+  const zonas = state.foeZones || (state.foeZones = []);
+  const cor = (e.team || 'red') === 'blue' ? '#38bdf8' : '#ff5252';
+  if(e.rainCd >= 16){
+    e.rainCd = 0;
+    zonas.push({ tipo:'rain', x:alvo.x, y:alvo.y, r:180, life:4, wait:0.8, dmg:e.dmg*0.6, owner:e, cor });
+    state.fx.push({ type:'ring', x:alvo.x, y:alvo.y, life:0.8, maxLife:0.8, radius:180, color:cor });
+    try{ spawn3DRainVFX(alvo.x, alvo.y); }catch(err){}
+  } else if(e.trapCd >= 8){
+    e.trapCd = 0;
+    zonas.push({ tipo:'trap', x:alvo.x, y:alvo.y, r:100, life:8, wait:0.8, dmg:e.dmg*1.5, owner:e, cor });
+    state.fx.push({ type:'ring', x:alvo.x, y:alvo.y, life:0.8, maxLife:0.8, radius:100, color:cor });
+    try{ spawn3DTrapVFX(alvo.x, alvo.y); }catch(err){}
+  }
+}
+function updateFoeZones(dt){
+  const zonas = state.foeZones;
+  if(!zonas || !zonas.length) return;
+  for(let i = zonas.length - 1; i >= 0; i--){
+    const z = zonas[i], dono = z.owner;
+    if(state.mode !== 'brawl' || !state.enemies.includes(dono)){ zonas.splice(i, 1); continue; }
+    z.life -= dt; z.wait -= dt;
+    if(z.life <= 0){ zonas.splice(i, 1); continue; }
+    if(z.wait > 0) continue;
+    const time = dono.team || 'red';
+    let acertou = false;
+    const p = state.player;
+    if(time !== 'blue' && p && p.hp > 0 && !state.playerDying && p.dashing <= 0 && !isWarriorImmune(p) && dist(z, p) < z.r + p.r){
+      const real = applyDefense(z.dmg, p.def);
+      p.hp -= real; p.hitFlash = 0.15; Audio.sfx.playerHurt();
+      damageNum(p.x, p.y - 30, Math.round(real), '#ff4444');
+      acertou = true;
+      if(p.hp <= 0){ zonas.length = 0; playerDeath(); return; }
+    }
+    for(const o of state.enemies){
+      if(o === dono || o.hp <= 0 || !o.isBrawlHero || (o.team || 'red') === time) continue;
+      if(dist(z, o) < z.r + o.r){ dealDamage(o, z.dmg, dono); acertou = true; }
+    }
+    if(z.tipo === 'rain'){
+      z.wait = 0.5;
+      state.fx.push({ type:'ring', x:z.x, y:z.y, life:0.45, maxLife:0.45, radius:z.r, color:z.cor });
+    } else if(acertou){
+      zonas.splice(i, 1);
+    } else {
+      z.wait = 0.2;
+      if((z.aviso = (z.aviso || 0) - 1) < 0){
+        z.aviso = 4;
+        state.fx.push({ type:'ring', x:z.x, y:z.y, life:0.7, maxLife:0.7, radius:z.r, color:z.cor });
+      }
+    }
   }
 }
 
