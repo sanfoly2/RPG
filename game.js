@@ -4660,25 +4660,19 @@ function updateEnemy(e, dt){
     e.skillCd = (e.skillCd || 0) + dt;
     if(e.ranged && bestD < 540 && e.atkCd >= 0.68){
       e.atkCd = 0; e.atkAnim = 0.28;
-      const isProSkill = e.skillCd >= 3.2;
+      const mago = e.rivalCls === 'mage';
+      const isProSkill = e.skillCd >= (mago ? 3.2 : 4);
       if(isProSkill){ e.skillCd = 0; state.fx.push({ type:'ring', x:e.x, y:e.y, life:0.35, maxLife:0.35, radius:85, color: myTeam === 'blue' ? '#38bdf8' : '#ff5252' }); if(bestT){ try{ if(typeof spawn3DTrapVFX === 'function') spawn3DTrapVFX(bestT.x, bestT.y); }catch(e){} try{ if(typeof spawn3DRainVFX === 'function') spawn3DRainVFX(bestT.x, bestT.y); }catch(e){} } }
-      const spread = isProSkill ? [-0.22, -0.09, 0, 0.09, 0.22] : [0];
+      const spread = isProSkill ? (mago ? [-0.22,-0.09,0,0.09,0.22] : [-0.30,-0.15,0,0.15,0.30]) : [0];
       for(const off of spread){
         const a2 = ang + off;
-                try{
-                    if(typeof spawn3DVisualArrow === 'function' && typeof world2DTo3D === 'function' && typeof THREE !== 'undefined'){
-                        const p3 = world2DTo3D(e.x, e.y);
-                        const orig = new THREE.Vector3(p3.wx, 1.35, p3.wz);
-                        const dir = new THREE.Vector3(Math.cos(a2), 0, Math.sin(a2));
-                        spawn3DVisualArrow(orig, dir, 30, isProSkill);
-                    }
-                }catch(err){}
-                try{ if(typeof window.spawnSmoothArrow3D === "function") window.spawnSmoothArrow3D(e.x, e.y, a2, isProSkill, archer3d, world2DTo3D, THREE); }catch(err){ console.warn("flecha 3D", err); }
-                    state.enemyProjectiles.push({
-          x:e.x, y:e.y, vx:Math.cos(a2)*620, vy:Math.sin(a2)*620,
-          r: isProSkill ? 24 : 18, dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
-          color: myTeam === 'blue' ? '#38bdf8' : (e.rivalCls === 'mage' ? '#c084fc' : '#ff5252'),
-          life:2.0, isArrow:true, isBrawlProj:true, owner:e, team:myTeam
+        const vel = mago ? 620 : (isProSkill ? 820 : 650);
+        state.enemyProjectiles.push({
+          x:e.x, y:e.y, vx:Math.cos(a2)*vel, vy:Math.sin(a2)*vel, ang:a2,
+          r: mago ? (isProSkill ? 24 : 18) : (isProSkill ? 7 : 6), dmg: e.dmg * (isProSkill ? 1.05 : 0.85),
+          color: myTeam === 'blue' ? '#38bdf8' : (mago ? '#c084fc' : '#ff5252'),
+          life: mago ? 2.0 : (isProSkill ? 1.0 : 1.2), isArrow:true, isBrawlProj:true, owner:e, team:myTeam,
+          foeArrow: !mago, foeMulti: isProSkill
         });
       }
     } else if(!e.ranged && bestD <= 92 && e.atkCd >= 0.9){
@@ -5630,12 +5624,30 @@ function update(dt){
 
   document.getElementById('phaseNum').textContent = state.mode === 'dailyBoss' ? 'CHEFÃO DIÁRIO' : state.mode === 'tower' ? ('TORRE PISO ' + state.phase) : state.mode === 'sanctuary' ? '⛩️ SANTUÁRIO ONLINE' : state.mode === 'dungeon' ? ('MASMORRA ONDA ' + (state.dungeonWave || 1) + '/20') : state.mode === 'brawl' ? 'ARENA DE BATALHA' : state.mode === 'duel' ? 'ARENA ONLINE' : ('FASE ' + state.phase);
   updateRivalBar();
+  try{ syncEnemyArrows(); }catch(err){ console.warn("flechas IA", err); }
   const _b3 = state.mode === 'brawl' ? getArena3v3AliveCounts() : null;
   document.getElementById('phaseInfo').textContent = state.mode === 'dailyBoss' ? 'Dano em 1 min' : state.mode === 'sanctuary' ? ('💀 ' + getSanctuaryKillsToday() + '/50 hoje • 👥 ' + ((state.sanctuaryOthers ? state.sanctuaryOthers.length : 0) + 1) + ' no mapa') : state.mode === 'dungeon' ? ((state.dungeonDiff === 'epic' ? '🔥 ÉPICA' : '🛡️ NORMAL') + ' • 👥 ' + getDungeonAliveCount() + '/' + (state.enemies.filter(e => e.isDungeonAlly).length + 1) + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'brawl' ? ('🔵 ' + _b3.blueAlive + '/3 × ' + _b3.redAlive + '/3 🔴' + (isSpectating ? ' • 👁️ Assistindo' : '')) : state.mode === 'duel' ? 'Duelo 1v1' : ('Inimigos: ' + state.enemies.length);
   updateHUD();
   updateDashButton();
   updateAttackButton();
   updateAbilityButtons();
+}
+
+function syncEnemyArrows(){
+  if(!archer3d.ready || !archer3d.scene) return;
+  const map = archer3d._foeArrows || (archer3d._foeArrows = new Map());
+  const vivos = new Set(state.enemyProjectiles);
+  for(const [pr, mesh] of map){ if(!vivos.has(pr)){ archer3d.scene.remove(mesh); map.delete(pr); } }
+  const s = Math.sin(Math.atan2(archer3d.camY, archer3d.camZ)) || 1;
+  for(const pr of state.enemyProjectiles){
+    if(!pr.foeArrow) continue;
+    let mesh = map.get(pr);
+    if(!mesh){ mesh = build3DArrowGroup(pr.foeMulti); archer3d.scene.add(mesh); map.set(pr, mesh); }
+    const p = world2Dto3D(pr.x, pr.y);
+    mesh.position.set(p.wx, 1.0, p.wz);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), new THREE.Vector3(pr.vx, 0, pr.vy / s).normalize());
+    pr.invisible = true;
+  }
 }
 
 function updateRivalBar(){
