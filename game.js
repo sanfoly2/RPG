@@ -13003,7 +13003,7 @@ async function sendDungeonRoomChat(){
   inp.value = '';
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/chat', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ roomId: myDungeonRoom.id, id: me.id, name: me.name, text })
     }, 3000);
@@ -13081,7 +13081,7 @@ function startDungeonHeroPreviews(){
 
 async function pairDungeonGroup(){
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/pair', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/pair', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ player: getMyOnlineProfile(), difficulty: myDungeonDifficulty })
     }, 4000);
@@ -13100,7 +13100,7 @@ async function pairDungeonGroup(){
 
 async function createDungeonRoom(){
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/create', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/create', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ player: getMyOnlineProfile(), difficulty: myDungeonDifficulty })
     }, 4000);
@@ -13117,7 +13117,7 @@ async function joinDungeonRoom(roomId){
   const code = String(roomId || '').trim().toUpperCase();
   if(!code){ toast('Digite o código do grupo!', '#ff6b6b'); return; }
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/join', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/join', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ roomId: code, player: getMyOnlineProfile() })
     }, 4000);
@@ -13155,7 +13155,7 @@ async function setDungeonDifficulty(diff){
   }
   if(!myDungeonRoom){ myDungeonDifficulty = diff; renderDungeonLobby(); return; }
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/difficulty', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/difficulty', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ roomId: myDungeonRoom.id, playerId: getPlayerUniqueId(), difficulty: diff })
     }, 3500);
@@ -13181,7 +13181,7 @@ async function leaveDungeonRoom(){
   if(myDungeonRoom){
     const rid = myDungeonRoom.id;
     myDungeonRoom = null;
-    fetch(PAYMENT_API_URL + '/online/dungeon/leave', {
+    fetch(ARENA_API_URL + '/online/dungeon/leave', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ roomId: rid, playerId: getPlayerUniqueId() })
     }).catch(()=>{});
@@ -13194,7 +13194,7 @@ function startDungeonRoomPoll(){
   dungeonPollTimer = setInterval(async () => {
     if(!myDungeonRoom) return;
     try {
-      const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/room/' + encodeURIComponent(myDungeonRoom.id), {}, 3000);
+      const res = await fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/room/' + encodeURIComponent(myDungeonRoom.id), {}, 3000);
       if(res && res.ok && res.room){
         myDungeonRoom = res.room;
         if(res.room.status === 'playing' && state.mode !== 'dungeon'){
@@ -13222,7 +13222,7 @@ async function startDungeonGroup(){
   if(!myDungeonRoom) return;
 
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/start', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/start', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ roomId: myDungeonRoom.id, playerId: getPlayerUniqueId() })
     }, 4000);
@@ -13340,7 +13340,7 @@ function startDungeonReadyFlow(roomId){
 
   const pollReady = async () => {
     try {
-      const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/ready', {
+      const res = await fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/ready', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ roomId, playerId: getPlayerUniqueId() })
       }, 2500);
@@ -13417,7 +13417,7 @@ function flushDungeonSync(){
   const bossPayload = (state.dungeonIsLeader && curBoss)
     ? { x: curBoss.x, y: curBoss.y, vx: curBoss.vx || 0, vy: curBoss.vy || 0, facing: curBoss.facing || 0 }
     : null;
-  fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/sync', {
+  fetchJsonTimeout(ARENA_API_URL + '/online/dungeon/sync', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({
       roomId: state.dungeonRoomId,
@@ -13506,7 +13506,7 @@ function flushDungeonSync(){
 
 function startDungeonSyncLoop(roomId){
   if(dungeonSyncTimer) clearInterval(dungeonSyncTimer);
-  dungeonSyncTimer = setInterval(flushDungeonSync, 65);
+  dungeonSyncTimer = setInterval(flushDungeonSync, 150);
 }
 
 function finishDungeonRun(victory){

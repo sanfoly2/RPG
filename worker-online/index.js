@@ -1,6 +1,7 @@
 export class GameRoom {
-  constructor(state) { this.sessions = new Map(); this.profiles = new Map(); this.rooms = new Map(); this.storage = state.storage; }
+  constructor(state) { this.sessions = new Map(); this.profiles = new Map(); this.rooms = new Map(); this.dungeon = buildDungeon(); this.storage = state.storage; }
   async fetch(req) {
+    if (new URL(req.url).pathname.startsWith('/online/dungeon/')) return dungeonHttp(this.dungeon, req);
     if (new URL(req.url).pathname.startsWith('/online/arena/')) return arenaHttp(this.rooms, req);
     if (new URL(req.url).pathname.startsWith('/online/')) return socialHttp(this.storage, req);
     const url = new URL(req.url);
@@ -65,6 +66,7 @@ export class GameRoom {
 }
 export default {
   async fetch(req, env) {
+    if (new URL(req.url).pathname.startsWith('/online/dungeon/')) return env.GAME_ROOM.get(env.GAME_ROOM.idFromName('dungeon_rooms')).fetch(req);
     if (new URL(req.url).pathname.startsWith('/online/arena/')) return env.GAME_ROOM.get(env.GAME_ROOM.idFromName('arena_rooms')).fetch(req);
     if (new URL(req.url).pathname.startsWith('/online/')) return env.GAME_ROOM.get(env.GAME_ROOM.idFromName('social')).fetch(req);
     const url = new URL(req.url);
@@ -441,4 +443,441 @@ async function socialHttp(storage, req) {
   await put(me);
   if (other) await put(other);
   return json({ ok: true, status, ...(await listas(pid)) });
+}
+
+function buildDungeon() {
+  const rotas = [];
+  const app = { get: (p, f) => rotas.push(['GET', p, f]), post: (p, f) => rotas.push(['POST', p, f]) };
+// === MASMORRA EM GRUPO (3 JOGADORES • 20 ONDAS • NORMAL E ÉPICA) ===
+const dungeonRooms = new Map();
+
+function cleanupDungeonRooms() {
+  const now = Date.now();
+  for (const [id, r] of dungeonRooms.entries()) {
+    if (now - (r.updatedAt || r.createdAt || 0) > 1800000) dungeonRooms.delete(id);
+  }
+}
+
+function getDungeonBossServerMaxHp(difficulty, wave) {
+  const w = Math.max(1, Math.min(20, Number(wave) || 1));
+  if (difficulty === 'epic') {
+    return Math.round(750000 * Math.pow(1.50, w - 1));
+  }
+  return Math.round(350000 * Math.pow(1.18, w - 1));
+}
+
+function sanitizeDungeonMember(p) {
+  return {
+    id: String(p.id),
+    name: String(p.name || 'Herói').slice(0, 24),
+    cls: ['tank', 'archer', 'mage'].includes(p.cls) ? p.cls : 'tank',
+    level: Math.max(1, Number(p.level) || 1),
+    power: Math.max(0, Number(p.power) || 0),
+    equippedSkin: String(p.equippedSkin || 'default'),
+    equippedMount: p.equippedMount ? String(p.equippedMount) : null,
+    equippedWing: p.equippedWing ? String(p.equippedWing) : null,
+    gender: p.gender === 'female' ? 'female' : 'male'
+  };
+}
+
+app.post('/online/dungeon/create', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const player = b.player;
+  if (!player || !player.id) return res.status(400).json({ ok: false, error: 'Jogador inválido.' });
+  const difficulty = b.difficulty === 'epic' ? 'epic' : 'normal';
+  let roomId = '';
+  for (let i = 0; i < 12; i++) {
+    const code = Math.floor(1000 + Math.random() * 9000);
+    const candidate = 'MASM-' + code;
+    if (!dungeonRooms.has(candidate)) { roomId = candidate; break; }
+  }
+  if (!roomId) roomId = 'MASM-' + String(Date.now()).slice(-4);
+  const room = {
+    id: roomId,
+    leaderId: String(player.id),
+    difficulty,
+    status: 'waiting',
+    members: [sanitizeDungeonMember(player)],
+    wave: 1,
+    bossMaxHp: getDungeonBossServerMaxHp(difficulty, 1),
+    bossHp: getDungeonBossServerMaxHp(difficulty, 1),
+    readyIds: [],
+    goAt: null,
+    states: {},
+    deadIds: [],
+    actions: [],
+    seq: 0,
+    chestsEarned: 0,
+    finished: false,
+    victory: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  dungeonRooms.set(roomId, room);
+  res.json({ ok: true, room });
+});
+
+
+app.post('/online/dungeon/pair', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const player = b.player;
+  if (!player || !player.id) return res.status(400).json({ ok: false, error: 'Jogador inválido.' });
+  const difficulty = b.difficulty === 'epic' ? 'epic' : 'normal';
+  const entry = sanitizeDungeonMember(player);
+
+  // If already in a waiting room, check if there's another waiting room with space to merge into
+  let currentRoom = null;
+  for (const r of dungeonRooms.values()) {
+    if (r.status === 'waiting' && r.members.some(m => m.id === entry.id)) {
+      currentRoom = r;
+      break;
+    }
+  }
+
+  let targetRoom = null;
+  for (const r of dungeonRooms.values()) {
+    if (r.status === 'waiting' && r.difficulty === difficulty && r.members.length < 3) {
+      if (currentRoom && r.id === currentRoom.id) continue;
+      targetRoom = r;
+      break;
+    }
+  }
+
+  if (targetRoom) {
+    if (currentRoom) {
+      currentRoom.members = currentRoom.members.filter(m => m.id !== entry.id);
+      if (currentRoom.members.length === 0) dungeonRooms.delete(currentRoom.id);
+      else if (currentRoom.leaderId === entry.id) currentRoom.leaderId = currentRoom.members[0].id;
+    }
+    const idx = targetRoom.members.findIndex(m => m.id === entry.id);
+    if (idx >= 0) targetRoom.members[idx] = entry;
+    else targetRoom.members.push(entry);
+    targetRoom.updatedAt = Date.now();
+    return res.json({ ok: true, room: targetRoom, paired: true });
+  }
+
+  if (currentRoom) {
+    currentRoom.difficulty = difficulty;
+    currentRoom.bossMaxHp = getDungeonBossServerMaxHp(difficulty, 1);
+    currentRoom.bossHp = currentRoom.bossMaxHp;
+    currentRoom.updatedAt = Date.now();
+    return res.json({ ok: true, room: currentRoom, paired: false });
+  }
+
+  let roomId = '';
+  for (let i = 0; i < 12; i++) {
+    const code = Math.floor(1000 + Math.random() * 9000);
+    const candidate = 'MASM-' + code;
+    if (!dungeonRooms.has(candidate)) { roomId = candidate; break; }
+  }
+  if (!roomId) roomId = 'MASM-' + String(Date.now()).slice(-4);
+  const room = {
+    id: roomId,
+    leaderId: entry.id,
+    difficulty,
+    status: 'waiting',
+    members: [entry],
+    wave: 1,
+    bossMaxHp: getDungeonBossServerMaxHp(difficulty, 1),
+    bossHp: getDungeonBossServerMaxHp(difficulty, 1),
+    readyIds: [],
+    goAt: null,
+    states: {},
+    deadIds: [],
+    actions: [],
+    seq: 0,
+    chestsEarned: 0,
+    finished: false,
+    victory: false,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  dungeonRooms.set(roomId, room);
+  res.json({ ok: true, room, paired: false });
+});
+
+app.get('/online/dungeon/room/:id', (req, res) => {
+  cleanupDungeonRooms();
+  const roomId = String(req.params.id || '').trim().toUpperCase();
+  const room = dungeonRooms.get(roomId);
+  if (!room) return res.status(404).json({ ok: false, error: 'Grupo da Masmorra não encontrado ou expirado.' });
+  res.json({ ok: true, room });
+});
+
+app.post('/online/dungeon/join', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const player = b.player;
+  if (!roomId || !player || !player.id) return res.status(400).json({ ok: false, error: 'Dados inválidos.' });
+  const room = dungeonRooms.get(roomId);
+  if (!room) return res.status(404).json({ ok: false, error: 'Grupo ' + roomId + ' não encontrado.' });
+  if (room.status === 'playing') {
+    const isMember = room.members.some(m => m.id === String(player.id));
+    if (!isMember) return res.status(409).json({ ok: false, error: 'Esta masmorra já começou!' });
+  }
+  const entry = sanitizeDungeonMember(player);
+  const idx = room.members.findIndex(m => m.id === entry.id);
+  if (idx >= 0) {
+    room.members[idx] = entry;
+  } else {
+    if (room.members.length >= 3) return res.status(409).json({ ok: false, error: 'Grupo já está cheio (3/3).' });
+    room.members.push(entry);
+  }
+  room.updatedAt = Date.now();
+  res.json({ ok: true, room });
+});
+
+app.post('/online/dungeon/leave', (req, res) => {
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const playerId = String(b.playerId || '').trim();
+  const room = dungeonRooms.get(roomId);
+  if (room && playerId) {
+    room.members = room.members.filter(m => m.id !== playerId);
+    room.readyIds = (room.readyIds || []).filter(id => id !== playerId);
+    if (room.states) delete room.states[playerId];
+    if (room.members.length === 0) {
+      dungeonRooms.delete(roomId);
+    } else {
+      if (room.leaderId === playerId) room.leaderId = room.members[0].id;
+      room.updatedAt = Date.now();
+    }
+  }
+  res.json({ ok: true });
+});
+
+app.post('/online/dungeon/difficulty', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const playerId = String(b.playerId || '').trim();
+  const difficulty = b.difficulty === 'epic' ? 'epic' : 'normal';
+  const room = dungeonRooms.get(roomId);
+  if (!room) return res.status(404).json({ ok: false, error: 'Grupo não encontrado.' });
+  if (room.leaderId !== playerId) return res.status(403).json({ ok: false, error: 'Apenas o líder pode mudar a dificuldade.' });
+  if (room.status !== 'waiting') return res.status(400).json({ ok: false, error: 'A masmorra já está em andamento.' });
+  room.difficulty = difficulty;
+  room.bossMaxHp = getDungeonBossServerMaxHp(difficulty, 1);
+  room.bossHp = room.bossMaxHp;
+  room.updatedAt = Date.now();
+  res.json({ ok: true, room });
+});
+
+
+app.post('/online/dungeon/chat', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const room = dungeonRooms.get(roomId);
+  if (!room) return res.status(404).json({ ok: false, error: 'Grupo não encontrado.' });
+  const text = String(b.text || '').trim().slice(0, 220);
+  if (!text) return res.json({ ok: true, chat: room.chat || [] });
+  if (!Array.isArray(room.chat)) room.chat = [];
+  room.chat.push({
+    id: String(b.id || ''),
+    name: String(b.name || 'Herói').slice(0, 24),
+    text,
+    ts: Date.now()
+  });
+  if (room.chat.length > 40) room.chat = room.chat.slice(-40);
+  room.updatedAt = Date.now();
+  res.json({ ok: true, chat: room.chat });
+});
+
+app.post('/online/dungeon/start', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const playerId = String(b.playerId || '').trim();
+  const room = dungeonRooms.get(roomId);
+  if (!room) return res.status(404).json({ ok: false, error: 'Grupo não encontrado.' });
+  if (room.leaderId !== playerId) return res.status(403).json({ ok: false, error: 'Apenas o líder pode iniciar a masmorra.' });
+  if (room.members.length < 1) {
+    return res.status(400).json({ ok: false, error: 'Grupo vazio.' });
+  }
+  room.status = 'playing';
+  room.wave = 1;
+  room.bossMaxHp = getDungeonBossServerMaxHp(room.difficulty, 1);
+  room.bossHp = room.bossMaxHp;
+  room.readyIds = [];
+  room.goAt = null;
+  room.states = {};
+  room.deadIds = [];
+  room.actions = [];
+  room.seq = 0;
+  room.chestsEarned = 0;
+  room.waiting = false;
+  room.finished = false;
+  room.victory = false;
+  room.updatedAt = Date.now();
+  res.json({ ok: true, room });
+});
+
+app.post('/online/dungeon/ready', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const playerId = String(b.playerId || '').trim();
+  const room = dungeonRooms.get(roomId);
+  if (!room) return res.json({ ok: true, allReady: true, activeCount: 3, totalCount: 3, remainingMs: 0 });
+  if (!Array.isArray(room.readyIds)) room.readyIds = [];
+  if (playerId && !room.readyIds.includes(playerId)) room.readyIds.push(playerId);
+  const totalCount = Math.max(1, (room.members || []).length);
+  const activeCount = room.readyIds.length;
+  const allReady = activeCount >= totalCount;
+  if (allReady && !room.goAt) {
+    room.goAt = Date.now() + 5000;
+  }
+  room.updatedAt = Date.now();
+  res.json({
+    ok: true,
+    allReady,
+    activeCount,
+    totalCount,
+    goAt: room.goAt || null,
+    remainingMs: room.goAt ? Math.max(0, room.goAt - Date.now()) : 5000
+  });
+});
+
+app.post('/online/dungeon/sync', (req, res) => {
+  cleanupDungeonRooms();
+  const b = req.body || {};
+  const roomId = String(b.roomId || '').trim().toUpperCase();
+  const playerId = String(b.playerId || '').trim();
+  const room = dungeonRooms.get(roomId);
+  if (!room || !playerId) return res.json({ ok: false });
+
+  const isDead = !!b.dead || (Number(b.hp) <= 0);
+  room.states[playerId] = {
+    id: playerId,
+    x: Number(b.x) || 0,
+    y: Number(b.y) || 0,
+    vx: Number(b.vx) || 0,
+    vy: Number(b.vy) || 0,
+    facing: Number(b.facing) || 0,
+    walkAnim: Number(b.walkAnim) || 0,
+    atkAnim: Number(b.atkAnim) || 0,
+    hp: Math.max(0, Number(b.hp) || 0),
+    maxHp: Math.max(1, Number(b.maxHp) || 1),
+    dead: isDead,
+    ts: Date.now()
+  };
+
+  if (!Array.isArray(room.deadIds)) room.deadIds = [];
+  if (isDead && !room.deadIds.includes(playerId)) {
+    room.deadIds.push(playerId);
+  } else if (!isDead && room.deadIds.includes(playerId)) {
+    room.deadIds = room.deadIds.filter(id => id !== playerId);
+  }
+
+  const dmg = Math.max(0, Number(b.damageDealt) || 0);
+  const clientWave = Number(b.wave) || 1;
+  if (playerId === room.leaderId && b.bossState && clientWave === room.wave && !room.finished) {
+    room.bossState = {
+      x: Number(b.bossState.x) || 0,
+      y: Number(b.bossState.y) || 0,
+      vx: Number(b.bossState.vx) || 0,
+      vy: Number(b.bossState.vy) || 0,
+      facing: Number(b.bossState.facing) || 0,
+      ts: Date.now()
+    };
+  }
+  if (!room.finished && dmg > 0 && !room.waiting && clientWave === room.wave) {
+    room.bossHp = Math.max(0, room.bossHp - dmg);
+    if (room.bossHp <= 0) {
+      room.chestsEarned = Math.max(room.chestsEarned || 0, room.wave);
+      room.bossState = null;
+      if (room.wave >= 20) {
+        room.finished = true;
+        room.victory = true;
+        room.status = 'finished';
+      } else {
+        room.wave += 1;
+        room.waiting = true;
+        room.nextReady = [];
+        room.bossMaxHp = getDungeonBossServerMaxHp(room.difficulty, room.wave);
+        room.bossHp = room.bossMaxHp;
+      }
+    }
+  }
+
+  const vivos = room.members.filter(m => !room.deadIds.includes(m.id) && room.states[m.id] && Date.now() - room.states[m.id].ts < 10000);
+  if (room.waiting) {
+    if (b.nextReady && clientWave === room.wave && !room.nextReady.includes(playerId)) room.nextReady.push(playerId);
+    if (vivos.length && vivos.every(m => room.nextReady.includes(m.id))) room.waiting = false;
+  }
+
+  if (!room.finished && room.members.length > 0) {
+    const allDead = room.members.every(m => room.deadIds.includes(m.id));
+    if (allDead) {
+      room.finished = true;
+      room.victory = false;
+      room.status = 'finished';
+    }
+  }
+
+  if (Array.isArray(b.actions)) {
+    for (const act of b.actions.slice(0, 10)) {
+      room.seq += 1;
+      room.actions.push(Object.assign({}, act, { seq: room.seq, fromId: playerId, ts: Date.now() }));
+    }
+    if (room.actions.length > 100) room.actions = room.actions.slice(-100);
+  }
+
+  const sinceSeq = Number(b.sinceSeq) || 0;
+  const allies = {};
+  for (const m of room.members) {
+    if (m.id !== playerId && room.states[m.id]) allies[m.id] = room.states[m.id];
+  }
+  const allyActions = room.actions.filter(a => a.fromId !== playerId && a.seq > sinceSeq);
+  room.updatedAt = Date.now();
+
+  res.json({
+    ok: true,
+    isLeader: playerId === room.leaderId,
+    leaderId: room.leaderId,
+    wave: room.wave,
+    waiting: !!room.waiting,
+    readyCount: vivos.filter(m => (room.nextReady || []).includes(m.id)).length,
+    readyTotal: vivos.length,
+    bossHp: room.bossHp,
+    bossMaxHp: room.bossMaxHp,
+    bossState: room.bossState || null,
+    chestsEarned: room.chestsEarned || 0,
+    finished: !!room.finished,
+    victory: !!room.victory,
+    allDead: room.finished && !room.victory,
+    deadIds: room.deadIds,
+    allies,
+    allyActions,
+    lastSeq: room.seq
+  });
+});
+
+
+  return rotas;
+}
+async function dungeonHttp(rotas, req) {
+  const headers = {
+    'Access-Control-Allow-Origin': req.headers.get('Origin') || '*',
+    'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+    'Access-Control-Allow-Headers': req.headers.get('Access-Control-Request-Headers') || 'Content-Type',
+    'Cache-Control': 'no-store', 'Vary': 'Origin'
+  };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+  const path = new URL(req.url).pathname;
+  const body = req.method === 'POST' ? ((await req.json().catch(() => null)) || {}) : {};
+  for (const [metodo, rota, fn] of rotas) {
+    const base = rota.replace(':id', '');
+    const temId = base !== rota;
+    if (metodo !== req.method || (temId ? !path.startsWith(base) : path !== rota)) continue;
+    let status = 200, saida = null;
+    const res = { status(c) { status = c; return res; }, json(o) { saida = Response.json(o, { status, headers }); return saida; } };
+    fn({ body, params: { id: temId ? decodeURIComponent(path.slice(base.length)) : '' }, query: {} }, res);
+    return saida;
+  }
+  return Response.json({ ok: false, error: 'Rota nao encontrada.' }, { status: 404, headers });
 }
