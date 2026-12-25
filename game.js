@@ -1925,6 +1925,7 @@ function initArcherPreview3D() {
   }
 }
 
+const FOLGA_ASA = 1.35; // espaco extra para as asas no menu
 function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
   if (!archerPreview3d.ready && !archerPreview3d.failed) initArcherPreview3D();
   if (!archerPreview3d.ready || !archerPreview3d.scene) return false;
@@ -1970,9 +1971,12 @@ function drawArcher3DPreview(targetCtx, cx, cy, sizePx, opts = {}) {
     }
     archerPreview3d.camera.lookAt(lookX, lookY, lookZ);
   }
+  const folga = opts.folga || 1;
+  archerPreview3d.camera.zoom = 1 / folga;
+  archerPreview3d.camera.updateProjectionMatrix();
   archerPreview3d.renderer.render(archerPreview3d.scene, archerPreview3d.camera);
   const offsetY = opts.isPortrait ? 0.5 : 0.52;
-  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * 0.5, cy - sizePx * offsetY, sizePx, sizePx);
+  targetCtx.drawImage(archerPreview3d.canvas, cx - sizePx * folga * 0.5, cy - sizePx * (offsetY - 0.5) - sizePx * folga * 0.5, sizePx * folga, sizePx * folga);
   return true;
 }
 
@@ -7782,7 +7786,9 @@ function startLobbyHeroAnim(){
     }
     c2.setTransform(1, 0, 0, 1, 0, 0);
     c2.globalAlpha = 1;
+    c2.setTransform(1, 0, 0, 1, 0, 0);
     c2.clearRect(0, 0, cv.width, cv.height);
+    c2.setTransform(1 / FOLGA_ASA, 0, 0, 1 / FOLGA_ASA, cv.width * (1 - 1 / FOLGA_ASA) / 2, cv.height * (1 - 1 / FOLGA_ASA) / 2);
     const cx = cv.width / 2, cy = cv.height * 0.52;
     const cls = (save && save.cls) ? save.cls : 'archer';
     const prevPreviewFlag = window._usingLobbyPreview;
@@ -7841,6 +7847,7 @@ function startLobbyHeroAnim(){
       const yaw3d = swayFacing - Math.PI * 0.5;
       const lobbyWing = (window._lobbyPreviewWing !== undefined) ? window._lobbyPreviewWing : (save.equippedWing || null);
       drew3DLobby = drawArcher3DPreview(c2, cx, cy, 278, {
+        folga: FOLGA_ASA,
         cls: cls,
         gender: save.gender || 'female',
         skinKey: activeLobbySkin,
@@ -7857,7 +7864,7 @@ function startLobbyHeroAnim(){
         try {
           if (archerPreview3d.canvas) {
             const snapUrl = archerPreview3d.canvas.toDataURL('image/png');
-            setTimeout(() => { try { localStorage.setItem('epicos_hero_snap_v1_' + heroSnapSig, snapUrl); } catch(e){} }, 220);
+            setTimeout(() => { try { localStorage.setItem('epicos_hero_snap_v2_' + heroSnapSig, snapUrl); } catch(e){} }, 220);
             window._heroSnapImgCache = window._heroSnapImgCache || {};
             const im = new Image(); im.src = snapUrl;
             window._heroSnapImgCache[heroSnapSig] = im;
@@ -7870,11 +7877,11 @@ function startLobbyHeroAnim(){
         window._heroSnapImgCache = window._heroSnapImgCache || {};
         let im = window._heroSnapImgCache[heroSnapSig];
         if (!im) {
-          const cachedSnap = localStorage.getItem('epicos_hero_snap_v1_' + heroSnapSig);
+          const cachedSnap = localStorage.getItem('epicos_hero_snap_v2_' + heroSnapSig);
           if (cachedSnap) { im = new Image(); im.src = cachedSnap; window._heroSnapImgCache[heroSnapSig] = im; }
         }
         if (im && im.complete && im.naturalWidth > 0) {
-          c2.drawImage(im, cx - 139, cy - 278 * 0.52, 278, 278);
+          c2.drawImage(im, cx - 139 * FOLGA_ASA, cy - 278 * 0.02 - 139 * FOLGA_ASA, 278 * FOLGA_ASA, 278 * FOLGA_ASA);
           drewSnap = true;
         }
       } catch (e) {}

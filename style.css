@@ -3493,3 +3493,7 @@ body:not(.loading) #splash .load-fill {
 /* AJUSTE-CONVITE: convite e avisos por cima das telas (que usam z-index 9000) */
 #globalRoomInviteBanner { z-index: 9500 !important; }
 #toast { z-index: 9600 !important; }
+
+/* folga para as asas: amplia o desenho sem mexer no layout */
+#lobbyHeroCanvas { position: relative; z-index: 1; transform: scale(1.35); }
+.lobby-hero-meta { position: relative; z-index: 2; }
