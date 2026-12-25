@@ -3840,6 +3840,7 @@ function floatWarriorImmune(ent){
   }
 }
 function dealDamage(target, amount, killer){
+  if(killer && killer.netRemote) return;
   if(target && target._escudoAte > performance.now()) return;
   if(target.hp <= 0) return;
   if(target.dashing > 0) return;
@@ -3913,6 +3914,7 @@ function processLevelUps(){
   }
 }
 function killEntity(e, killer){
+  if(e.netRemote){ e.hp = Math.max(1, e.hp); return; }
   particle(e.x, e.y, e.color || '#ffd740', 22, 200, 0.75);
   if(e.isPlayer){ playerDeath(); return; }
   if(e.isBrawlHero && state.mode === 'brawl'){
@@ -4602,6 +4604,7 @@ function nearestEnemy(from, range){ let best = null, bd = range || Infinity; for
 
 /* IA INIMIGA */
 function updateEnemy(e, dt){
+  if(e.netRemote){ if(e.hitFlash > 0) e.hitFlash -= dt; return; }
   if(e.hp <= 0) return;
   if(e.hitFlash > 0) e.hitFlash -= dt;
   if(e.isDailyBoss) return;
@@ -5451,7 +5454,7 @@ function update(dt){
       if(projConsumed) continue;
       if(pr.team === 'blue') continue; // Projéteis do seu time não acertam você!
     }
-    if(p.hp > 0 && dist(pr, p) < p.r + pr.r && p.dashing <= 0){
+    if(!pr.netVisual && p.hp > 0 && dist(pr, p) < p.r + pr.r && p.dashing <= 0){
       if(isWarriorImmune(p)){ floatWarriorImmune(p); state.projectiles.splice(i, 1); continue; }
       const actual = pr.isTowerBossProj ? calcTowerBossHitDmg(pr.dmg, p, pr.towerFloor, pr.hpPct || 0.12) : applyDefense(pr.dmg, p.def);
       p.hp -= actual; p.hitFlash = 0.15;
@@ -6611,7 +6614,7 @@ function gameLoop(t){
     }
   }
   try {
-    if(state.gameStarted && !state.gameOver) update(dt);
+    if(state.gameStarted && !state.gameOver) update(dt); netBrawlAfterUpdate();
   } catch(err){ console.error('update err:', err); }
   const inLobby = !state.gameStarted && document.getElementById('modePicker')?.classList.contains('show');
   if(inLobby && archer3d.canvas) archer3d.canvas.style.display = 'none';
@@ -11954,6 +11957,10 @@ function renderArenaRoomUI(){
 
   if(matchBtn) matchBtn.style.display = isSearching ? 'none' : '';
   if(cancelBtn) cancelBtn.style.display = isSearching ? '' : 'none';
+  if(matchBtn){
+    const eu = members.find(m => m.id === getPlayerUniqueId());
+    matchBtn.textContent = (leaderId === getPlayerUniqueId()) ? '⚔️ Parear 3x3' : (eu && eu.ready ? '✅ Pronto! Aguardando líder' : '👍 Pronto');
+  }
   if(balTxt){
     if(isSearching){
       balTxt.textContent = `🔍 Pareando 3x3 (${arenaQueueCount}/6 jogadores reais na fila)... A batalha começa automaticamente!`;
@@ -11996,7 +12003,7 @@ async function pollArenaRoomState(){
       currentArenaRoom = res.room;
       arenaQueueCount = res.queueCount || 0;
       renderArenaRoomUI();
-      if(res.room.status === 'matched' && res.room.matchData){
+      if(res.room.status === 'matched' && res.room.matchData && res.room.matchData.matchId !== state.lastArenaMatchData?.matchId){
         launchArena3v3Match(res.room.matchData, false);
       }
     }
@@ -12122,6 +12129,18 @@ async function startArena3v3Matchmaking(silent){
   const me = getMyOnlineProfile();
   const members = (currentArenaRoom && Array.isArray(currentArenaRoom.members) && currentArenaRoom.members.length)
     ? currentArenaRoom.members : [me];
+  if(currentArenaRoom && currentArenaRoom.leaderId !== me.id){
+    if(!(currentArenaRoom.rematch && currentArenaRoom.rematch.ready)){
+      try {
+        const r = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/lobby-ready', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roomId: currentArenaRoom.id, playerId: me.id })
+        }, 3000);
+        if(r && r.ok){ currentArenaRoom = r.room; renderArenaRoomUI(); }
+      } catch(e){ toast('Sem conexão.', '#ff6b6b'); }
+    }
+    return;
+  }
   try {
     const res = await fetchJsonTimeout(ARENA_API_URL + '/online/arena/matchmake', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -12140,22 +12159,9 @@ async function startArena3v3Matchmaking(silent){
             if(arenaRoomPollTimer) clearInterval(arenaRoomPollTimer);
             arenaRoomPollTimer = setInterval(pollArenaRoomState, 2000);
             toast(`🔍 Na fila (${arenaQueueCount}/6 jogadores)...`, '#7ce8ff');
-            setTimeout(() => {
-                if (typeof state !== 'undefined' && state && state.gameStarted && state.mode === 'brawl') return;
-                if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
-                    const needAllies = Math.max(0, 3 - members.length);
-                    const usedIds = members.map(m => m.id);
-                    const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
-                    const redBots = window.arenaBots.pickBots(3, me.power, usedIds.concat(allyBots.map(b => b.id)));
-                    launchArena3v3Match({
-                        blueTeam: members.concat(allyBots),
-                        redTeam: redBots
-                    }, silent);
-                }
-            }, 2500);
         }
     } catch(e){
-        if (window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
+        if (members.length < 2 && window.arenaBots && typeof window.arenaBots.pickBots === 'function') {
             const needAllies = Math.max(0, 3 - members.length);
             const usedIds = members.map(m => m.id);
             const allyBots = window.arenaBots.pickBots(needAllies, me.power, usedIds);
@@ -12220,6 +12226,7 @@ function launchArena3v3Match(matchData, silent){
 
     for(const ally of blueAllies) spawnSingleBrawlHero(ally, 'blue');
     for(const opp of redOpponents) spawnSingleBrawlHero(opp, 'red');
+    netBrawlStart(matchData);
 
     state.arenaRoomId = (currentArenaRoom && currentArenaRoom.id) || state.arenaRoomId || '';
     state.lastArenaMatchData = matchData;
@@ -15009,3 +15016,114 @@ window._onEpicosMatched = (m) => {
 
 
 window.addFriendById = addFriendById;
+
+/* === 3v3 EM TEMPO REAL (cada aparelho manda o que é seu) === */
+let netB = null;
+function netBrawlStart(md){
+  netBrawlStop();
+  const me = getPlayerUniqueId();
+  const blue = md.blueTeam || [], red = md.redTeam || [];
+  const isBot = id => String(id).startsWith('BOT-');
+  const humans = blue.concat(red).filter(m => !isBot(m.id)).map(m => m.id);
+  if(!md.matchId || humans.length < 2) return;
+  const host = (blue.find(m => !isBot(m.id)) || {}).id;
+  const low = t => t.map(m => String(m.id)).sort()[0] || '';
+  const n = netB = { me, mirror: red.some(m => !isBot(m.id)) && low(blue) > low(red), ents: new Map(), seen: {}, start: performance.now(), ws: null, timer: null };
+  for(const e of state.enemies){
+    if(!e.isBrawlHero) continue;
+    const owner = isBot(e.playerId) ? host : e.playerId;
+    n.ents.set(e.playerId, e);
+    e.netOwner = owner;
+    e.netRemote = owner !== me;
+    e._netHp = e.hp;
+  }
+  const url = ARENA_API_URL.replace(/^http/, 'ws') + '/?room=match_' + encodeURIComponent(md.matchId) + '&id=' + encodeURIComponent(me);
+  try { n.ws = new WebSocket(url); n.ws.onmessage = ev => netBrawlReceive(ev.data); } catch(e){}
+  n.timer = setInterval(netBrawlSend, 80);
+}
+function netBrawlStop(){
+  if(!netB) return;
+  clearInterval(netB.timer);
+  try { netB.ws.close(); } catch(e){}
+  netB = null;
+}
+function netBrawlPost(msg){
+  if(netB && netB.ws && netB.ws.readyState === 1) netB.ws.send(JSON.stringify(msg));
+}
+const netX = x => netB.mirror ? -x : x;
+const netA = a => netB.mirror ? Math.PI - a : a;
+function netBrawlSend(){
+  const n = netB;
+  if(!n) return;
+  const mine = [];
+  const pack = (id, e) => mine.push({ id, x: netX(e.x), y: e.y, f: netA(e.facing || 0), h: Math.max(0, e.hp / Math.max(1, e.maxHp)), a: e.atkAnim || 0, w: e.walkAnim || 0, by: e._netBy || '' });
+  if(state.player) pack(n.me, state.player);
+  for(const [id, e] of n.ents) if(e.netOwner === n.me) pack(id, e);
+  const shots = [];
+  const take = (pr, shooter) => {
+    if(pr._netSent || pr.netVisual) return;
+    pr._netSent = true;
+    shots.push({ o: shooter, x: netX(pr.x), y: pr.y, vx: netX(pr.vx), vy: pr.vy, r: pr.r, life: pr.life, c: pr.color, arrow: !!pr.isArrow });
+  };
+  for(const pr of state.projectiles) take(pr, n.me);
+  for(const pr of state.enemyProjectiles) if(pr.owner && !pr.owner.netRemote) take(pr, pr.owner.playerId);
+  netBrawlPost({ t: 's', e: mine, p: shots });
+  if(!state.gameStarted || state.mode !== 'brawl') netBrawlStop();
+}
+function netBrawlReport(e){
+  const drop = e._netHp - e.hp;
+  if(drop > 0) netBrawlPost({ t: 'hit', to: e.playerId, frac: drop / e.maxHp, stun: e.stun || 0 });
+  e.hp = e._netHp; e.stun = 0;
+}
+function netBrawlReceive(raw){
+  const n = netB;
+  if(!n) return;
+  let m; try { m = JSON.parse(raw); } catch(e){ return; }
+  n.seen[m.id] = performance.now();
+  if(m.t === 'hit'){
+    const own = m.to === n.me ? state.player : n.ents.get(m.to);
+    if(!own || own.hp <= 0 || (own !== state.player && own.netOwner !== n.me) || own.dashing > 0) return;
+    if(own.buffs && own.buffs.warriorShield > 0) return;
+    const dmg = m.frac * own.maxHp;
+    own.hp -= dmg; own.hitFlash = 0.15; own._netBy = m.id;
+    if(m.stun > 0) own.stun = Math.max(own.stun || 0, m.stun);
+    damageNum(own.x, own.y - 30, Math.round(dmg), '#ff4444');
+    if(own.hp <= 0){
+      if(own === state.player) playerDeath();
+      else killEntity(own, { name: 'Rival' });
+    }
+    return;
+  }
+  if(m.t !== 's') return;
+  for(const s of m.e || []){
+    const e = n.ents.get(s.id);
+    if(!e || !e.netRemote || e.netOwner !== m.id || e._netDead) continue;
+    netBrawlReport(e);
+    e._tx = netX(s.x); e._ty = s.y; e.facing = netA(s.f); e.atkAnim = s.a; e.walkAnim = s.w;
+    e.hp = e._netHp = s.h * e.maxHp;
+    if(s.h <= 0){
+      e._netDead = true; e.netRemote = false;
+      killEntity(e, s.by === n.me ? null : { name: 'Aliado' });
+    }
+  }
+  for(const s of m.p || []){
+    const owner = n.ents.get(s.o);
+    if(!owner) continue;
+    const vx = netX(s.vx);
+    state.enemyProjectiles.push({ x: netX(s.x), y: s.y, vx, vy: s.vy, ang: Math.atan2(s.vy, vx), r: s.r, life: s.life,
+      dmg: 0, color: s.c, isArrow: s.arrow, isBrawlProj: true, netVisual: true, owner, team: owner.team });
+  }
+}
+function netBrawlAfterUpdate(){
+  const n = netB;
+  if(!n || state.mode !== 'brawl') return;
+  const now = performance.now();
+  if(state.arenaGathering || state.arenaCountdown > 0) n.start = now;
+  for(const e of n.ents.values()){
+    if(!e.netRemote) continue;
+    if(now - Math.max(n.seen[e.netOwner] || 0, n.start) > 6000){ e.netRemote = false; e.netOwner = n.me; continue; }
+    netBrawlReport(e);
+    if(e._tx !== undefined){ e.x += (e._tx - e.x) * 0.3; e.y += (e._ty - e.y) * 0.3; }
+    if(!state.enemies.includes(e)) state.enemies.push(e);
+  }
+}

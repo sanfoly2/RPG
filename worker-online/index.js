@@ -87,7 +87,7 @@ function tryPairArena(rooms) {
   const searching = [...rooms.values()].filter(r => r.status === 'searching' && now - r.updatedAt < 120000)
     .sort((a, b) => (a.searchStartedAt || a.updatedAt) - (b.searchStartedAt || b.updatedAt));
   const newId = () => 'MATCH-' + now + '-' + Math.floor(100 + Math.random() * 900);
-  const set = (r, matchId, blue, red) => { r.status = 'matched'; r.matchData = { matchId, blueTeam: blue, redTeam: red }; r.updatedAt = now; };
+  const set = (r, matchId, blue, red) => { r.status = 'matched'; r.matchData = { matchId, ts: now, blueTeam: blue, redTeam: red }; r.updatedAt = now; };
   const trios = searching.filter(r => r.members.length === 3);
   if (trios.length >= 2) {
     const [a, b] = trios, id = newId();
@@ -106,6 +106,18 @@ function tryPairArena(rooms) {
     const inA = a.some(m => r.members.some(x => x.id === m.id));
     set(r, id, inA ? a : b, inA ? b : a);
   }
+}
+function fillBots(r) {
+  if (!r || r.status !== 'searching' || Date.now() - (r.searchStartedAt || Date.now()) < 4000) return;
+  const power = r.members.reduce((a, m) => a + (m.power || 0), 0) / r.members.length || 5000;
+  const level = r.members[0].level || 1;
+  const bot = i => ({ id: 'BOT-' + (1001 + i), name: ['Kael','Lyra','Doran','Nyx','Bram','Sera'][i],
+    cls: ['archer','warrior','mage'][i % 3], level, power: Math.round(power * (0.95 + Math.random() * 0.1)), equippedSkin: 'default' });
+  const bots = [0, 1, 2, 3, 4, 5].map(bot);
+  const allies = bots.splice(0, 3 - r.members.length);
+  r.status = 'matched';
+  r.matchData = { matchId: 'BOTS-' + Date.now(), ts: Date.now(), blueTeam: r.members.concat(allies), redTeam: bots.slice(0, 3) };
+  r.updatedAt = Date.now();
 }
 function arenaMember(p) {
   return { id: String(p.id), name: String(p.name || 'Herói').slice(0, 24),
@@ -129,7 +141,7 @@ async function arenaHttp(rooms, req) {
   if (req.method === 'GET' && path.startsWith('room/')) {
     const room = rooms.get(decodeURIComponent(path.slice(5)).trim().toUpperCase());
     if (!room) return fail('Sala não encontrada ou expirada.', 404);
-    if (room.status === 'searching') tryPairArena(rooms);
+    if (room.status === 'searching') { tryPairArena(rooms); fillBots(room); }
     return json({ ok: true, room, queueCount: arenaQueue(rooms) });
   }
 
@@ -210,15 +222,33 @@ async function arenaHttp(rooms, req) {
     room.updatedAt = Date.now();
     return json({ ok: true, chat: room.chat });
   }
+  if (path === 'lobby-ready') {
+    const who = room && room.members.find(m => m.id === playerId);
+    if (!who) return json({ ok: false, error: 'Sala não encontrada.' });
+    who.ready = !who.ready;
+    room.updatedAt = Date.now();
+    return json({ ok: true, room });
+  }
   if (path === 'matchmake') {
     if (!room && Array.isArray(b.members) && b.members.length) room = newRoom(roomId || code(), b.members[0].id, b.members.slice(0, 3));
     if (!room) return fail('Sala inválida para pareamento.', 400);
+    if (room.status === 'matched' && Date.now() - ((room.matchData || {}).ts || 0) > 10000) {
+      room.status = 'waiting'; room.matchData = null; room.searchStartedAt = null;
+    }
+    if (room.status === 'waiting') {
+      const rematch = room.rematch && room.rematch.ready;
+      if (!rematch && room.members.some(m => m.id !== room.leaderId && !m.ready))
+        return json({ ok: false, error: 'Aguarde todos apertarem Pronto.' });
+      room.members.forEach(m => m.ready = false);
+      room.rematch = null; room.readyIds = []; room.gatherStartedAt = null; room.goAt = null;
+    }
     if (room.status !== 'matched') {
       room.status = 'searching';
       room.matchData = null;
       if (!room.searchStartedAt) room.searchStartedAt = Date.now();
       room.updatedAt = Date.now();
       tryPairArena(rooms);
+      fillBots(room);
     }
     return json({ ok: true, matched: room.status === 'matched' && !!room.matchData, room, matchData: room.matchData || null, queueCount: arenaQueue(rooms) });
   }
