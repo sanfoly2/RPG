@@ -3703,7 +3703,9 @@ function modaPctArma(s){ return !s || !s.statBonus ? 0 : (s.price >= 3500 ? 0.10
 function modaPctAsa(w){ return !w ? 0 : (w.epic ? 0.12 : 0.08); }
 function modaBonus(pct){
   const c = CLASSES[save.cls] || CLASSES.archer, lvl = save.level || 1, eq = getEquipBonus();
-  return { dmg: Math.round((c.dmg * playerScaleDamage(lvl) + eq.dmg) * pct), hp: Math.round((c.hp * playerScaleFactor(lvl) + eq.hp) * pct), def: Math.round((c.def + (lvl-1) * 0.5 + eq.def) * pct), atkSpd: 0 };
+  // Poder fixo da moda (soma com a porcentagem)
+  const fixo = pct >= 0.12 ? 1200 : pct >= 0.10 ? 1000 : pct >= 0.08 ? 600 : pct > 0 ? 500 : 0;
+  return { dmg: Math.round((c.dmg * playerScaleDamage(lvl) + eq.dmg) * pct + fixo * 0.1), hp: Math.round((c.hp * playerScaleFactor(lvl) + eq.hp) * pct + fixo * 0.35 / 0.6), def: Math.round((c.def + (lvl-1) * 0.5 + eq.def) * pct + fixo * 0.05), atkSpd: 0 };
 }
 function getOwnedSkinsBonus(){
   const s = SKINS[save.equippedSkin];
