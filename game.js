@@ -8041,7 +8041,7 @@ function showModePicker(){
   closeVKB();
   document.getElementById('game').classList.remove('in-battle');
   openModal('modePicker');
-  if(!window._mundoAberto && save.cls){ window._mundoAberto = true; setTimeout(enterSanctuary, 0); }
+  if(save.cls) setTimeout(enterSanctuary, 0);
   updateLobbyUI();
   checkTodayOneMillionDiamondPromo();
   if(save.clanId && save.clanName && typeof navigator !== 'undefined' && navigator.onLine){

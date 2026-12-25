@@ -123,7 +123,12 @@ function atacar(forte){
 function andar(o,t,mv){(o.userData.pernas||[]).forEach((p,i)=>p.rotation.x=mv?Math.sin(t*10+(i%2)*Math.PI)*.6:0)}
 function loop(ms){
  if(!ativo)return;requestAnimationFrame(loop);
- const t=ms/1000,dt=Math.min(.05,t-ultimo||.016);ultimo=t;cdA-=dt;cdS-=dt;
+ const t=ms/1000,dt=Math.min(.05,t-ultimo||.016);ultimo=t;
+ if(document.getElementById('game').classList.contains('in-battle')){ativo=false;root.style.display='none';document.body.classList.remove('mn-on');joy={x:0,y:0};return}
+ const ev=document.querySelector('#mn_openEventsFromLobby span'),vivo=window.eventSchedule&&window.eventSchedule.getStatus().state==='live';
+ if(ev){ev.textContent=vivo?'AO VIVO':'Eventos';ev.style.color=vivo?'#ff6b6b':'#fff'}
+ if(document.querySelector('.modal.show:not(#modePicker)'))return;
+ cdA-=dt;cdS-=dt;
  const falando=$('mnFala').style.display==='block',mv=!falando&&Math.hypot(joy.x,joy.y)>.15;
  if(mv){heroi.position.x=Math.max(-17,Math.min(px(4)+17,heroi.position.x+joy.x*7*dt));heroi.position.z=Math.max(-14,Math.min(14,heroi.position.z+joy.y*7*dt));heroi.rotation.y=Math.atan2(joy.x,joy.y)}
  andar(heroi,t,mv);const h=heroi.userData;h.golpe=Math.max(0,(h.golpe||0)-dt);h.braco.rotation.x=h.golpe?-2.2*Math.sin(h.golpe/.3*Math.PI):0;
@@ -151,16 +156,24 @@ function loop(ms){
 function tela(){
  root=document.createElement('div');root.style.cssText='position:fixed;inset:0;z-index:999999;background:#8fc4ea;color:#fff;font:14px sans-serif;touch-action:none;user-select:none';
  const b='position:absolute;border:2px solid #fff8;border-radius:50%;background:#0008;color:#fff;';
- root.innerHTML='<div id="mnInfo" style="position:absolute;top:36px;left:10px;text-shadow:0 1px 3px #000"></div>'+
- '<button id="mnSair" style="'+b+'top:36px;right:10px;border-radius:8px;padding:8px">☰ Menu</button>'+
- '<div id="mnMissao" style="position:absolute;top:90px;left:10px;right:10px;background:#0007;padding:6px;border-radius:8px"></div>'+
- '<div id="mnAviso" style="position:absolute;top:135px;width:100%;text-align:center;font-weight:bold;text-shadow:0 1px 4px #000;opacity:0"></div>'+
+ root.innerHTML='<div id="mnInfo" style="position:absolute;top:64px;left:10px;text-shadow:0 1px 3px #000"></div>'+
+ '<button id="mnSair" style="'+b+'top:64px;right:10px;border-radius:8px;padding:8px">☰ Menu</button>'+
+ '<div id="mnMissao" style="position:absolute;top:112px;left:10px;right:10px;background:#0007;padding:6px;border-radius:8px"></div>'+
+ '<div id="mnAviso" style="position:absolute;top:158px;width:100%;text-align:center;font-weight:bold;text-shadow:0 1px 4px #000;opacity:0"></div>'+
  '<div id="mnJoy" style="'+b+'left:20px;bottom:40px;width:120px;height:120px"><div id="mnPino" style="'+b+'left:35px;top:35px;width:46px;height:46px;background:#fff9"></div></div>'+
  '<button id="mnAtk" style="'+b+'right:20px;bottom:40px;width:80px;height:80px;font-size:28px">⚔️</button>'+
  '<button id="mnSkill" style="'+b+'right:110px;bottom:30px;width:62px;height:62px;font-size:22px">✨</button>'+
  '<button id="mnFalar" style="'+b+'right:30px;bottom:135px;width:62px;height:62px;font-size:22px">💬</button>'+
  '<div id="mnFala" style="display:none;position:absolute;left:10px;right:10px;bottom:20px;background:#101024f2;padding:16px;border-radius:12px;line-height:1.5;min-height:120px"></div>';
  document.body.appendChild(root);
+ const st=document.createElement('style');st.textContent='body.mn-on .modal:not(#modePicker){z-index:1000000!important}';document.head.appendChild(st);
+ const barra=document.createElement('div');barra.style.cssText='position:absolute;top:4px;left:6px;right:6px;display:flex;gap:4px';
+ [['openEventsFromLobby','Eventos'],['openRankingModal','Rank'],['openFriendsModal','Amigos'],['openShopFromLobby','Loja'],['openCheckinFromLobby','Check-in'],['openClanModal','Clã']].forEach(([fn,nome])=>{
+  const o=document.querySelector('[onclick^="'+fn+'"]'),img=o&&o.querySelector('img');
+  const bt=document.createElement('button');bt.id='mn_'+fn;bt.style.cssText='flex:1;min-width:0;background:#0009;border:1px solid #fff5;border-radius:8px;color:#fff;font-size:10px;padding:4px 0';
+  bt.innerHTML=(img?'<img src="'+img.src+'" style="width:24px;height:24px;display:block;margin:auto">':'')+'<span>'+nome+'</span>';
+  bt.onclick=()=>{joy={x:0,y:0};if(o)o.click()};barra.appendChild(bt)});
+ root.appendChild(barra);
  ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(innerWidth,innerHeight);ren.setClearColor(0x7fb4e8,1);Object.assign(ren.domElement.style,{position:'fixed',inset:'0',width:'100vw',height:'100vh',display:'block',zIndex:'0'});root.prepend(ren.domElement);
  cena=new T.Scene();cena.background=new T.Color(0x8fc4ea);cena.fog=new T.Fog(0x8fc4ea,25,55);
  cam=new T.PerspectiveCamera(50,innerWidth/Math.max(1,innerHeight),.1,300);if(cena)cena.add(new T.HemisphereLight(0xffffff,0x3a5228,1.5));
@@ -169,7 +182,7 @@ function tela(){
  cenario();
  const toque=(id,f)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();f()});
  toque('mnAtk',()=>atacar(false));toque('mnSkill',()=>atacar(true));toque('mnFalar',conversar);
- $('mnSair').onclick=()=>{ativo=false;root.style.display='none';joy={x:0,y:0}};
+ $('mnSair').onclick=()=>{ativo=false;document.body.classList.remove('mn-on');root.style.display='none';joy={x:0,y:0}};
  const j=$('mnJoy');let id=null;
  const mexe=e=>{if(e.pointerId!==id)return;const r=j.getBoundingClientRect();let x=(e.clientX-r.left-60)/50,y=(e.clientY-r.top-60)/50,d=Math.max(1,Math.hypot(x,y));joy={x:x/d,y:y/d};$('mnPino').style.transform='translate('+joy.x*35+'px,'+joy.y*35+'px)'};
  const solta=e=>{if(e.pointerId!==id)return;id=null;joy={x:0,y:0};$('mnPino').style.transform=''};
@@ -179,7 +192,7 @@ function iniciar(){
  if(!pronto){tela();pronto=true}
  if(heroi)cena.remove(heroi);
  heroi=(window.EPICOS_WORLD_API&&typeof window.EPICOS_WORLD_API.createArcher==='function')?(()=>{try{const cls=(S.cls==='warrior'||S.cls==='mage')?S.cls:'archer';const a=window.EPICOS_WORLD_API.createArcher({characterClass:cls});if(a&&a.mesh){a.mesh.scale.setScalar(0.86);a.mesh.userData.p=a.mesh.userData.p||[];window.__MUNDO_HERO_ACTOR=a;return a.mesh;}}catch(e){console.warn('MundoNovo createArcher fallback:',e);}return humano(S.cls==='warrior'?0x2f5fb0:0x2f8f5a,S.cls);})():humano(S.cls==='warrior'?0x2f5fb0:0x2f8f5a,S.cls);heroi.position.set(px(Math.min(S.cap,4))-15,0,2);cena.add(heroi);
- criarMobs();hp=vidaMax();root.style.display='block';ativo=true;ultimo=0;hud();requestAnimationFrame(loop);
+ criarMobs();hp=vidaMax();root.style.display='block';document.body.classList.add('mn-on');ativo=true;ultimo=0;hud();requestAnimationFrame(loop);
 }
 window.MundoNovo={abrir(save){
  if(ativo)return;

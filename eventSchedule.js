@@ -32,6 +32,8 @@ window.TEST_UNLOCK_ARENA = true;
     return { state:'lock', label:'🔒 ' + hh, next: hh };
   }
 
+  window.eventSchedule={getStatus};
+
   function apply(){
     const st = getStatus();
     document.querySelectorAll('.om-duel1, .om-duel3').forEach(el => {
