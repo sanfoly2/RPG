@@ -14177,6 +14177,7 @@ function handleSanctuaryMobKill(e){
 }
 
 function enterSanctuary(){
+  if(window.MundoNovo){ window.MundoNovo.abrir(typeof save!=='undefined'?save:null); return; }
   clearBattle3DScene();
   closeModal('onlineModal');
   closeModal('modePicker');
