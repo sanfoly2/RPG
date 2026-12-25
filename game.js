@@ -1,3 +1,4 @@
+import * as WFX from './guerreiraFx.js?v=1';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
@@ -4446,7 +4447,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
   const t = hasAim ? null : (targetEnemy || nearestEnemy(entity, Math.max(entity.range * 2.2, 520)));
   const ang = hasAim ? aimOverride.ang : (t ? Math.atan2(t.y - entity.y, t.x - entity.x) : entity.facing);
   if(entity.isPlayer && state.mode === 'duel' && state.duelOutActions){
-    state.duelOutActions.push({ type: 'skill', id, ang, dmg: entity.dmg }); if(window._epicosSendAct) window._epicosSendAct(state.duelOutActions[state.duelOutActions.length-1]);
+    state.duelOutActions.push({ type: 'skill', id, ang, dmg: entity.dmg, d: id === 'wult' ? (hasAim ? 60 + 180 * Math.max(0.25, Math.min(1, aimOverride.distRatio || 0.75)) : (t ? Math.min(280, dist(entity, t)) : 130)) : 0 }); if(window._epicosSendAct) window._epicosSendAct(state.duelOutActions[state.duelOutActions.length-1]);
     if(typeof flushDuelSync === 'function') flushDuelSync(); if(state.mode === 'dungeon' && typeof flushDungeonSync === 'function') flushDungeonSync();
   }
   if(hasAim || t) entity.facing = ang;
@@ -4459,7 +4460,7 @@ function castAbility(entity, id, targetEnemy, aimOverride){
     spawnSkillVFX3D('rain', tx, ty, ang, 1.1, 1.15);
   } else if (id === 'bash' || id === 'whirlwind' || id === 'slam' || id === 'cleave') {
     spawnSkillVFX3D('basic', entity.x + Math.cos(ang) * 45, entity.y + Math.sin(ang) * 45, ang, 0.45, 1.25);
-  } else {
+  } else if (id !== 'wpull' && id !== 'wult') {
     const tx = t ? t.x : (entity.x + Math.cos(ang) * 140);
     const ty = t ? t.y : (entity.y + Math.sin(ang) * 140);
     spawnSkillVFX3D('aoe', tx, ty, ang, 0.95, 1.1);
@@ -4556,68 +4557,32 @@ function castAbility(entity, id, targetEnemy, aimOverride){
       entity.slow = 0;
       entity.stun = 0;
       floatText(entity.x, entity.y - 34, '🛡️ ESCUDO REAL (3s)', '#fde047');
-      spawnSkillVFX3D('wshield', entity.x, entity.y, 0, 3.0, 0.95, entity);
+      entity._foeLentoAte = 0;
+      if(wfxOk()) WFX.escudo(entity, 3);
+      if(entity.isPlayer) wNet('shield', netB && netB.me, entity.x, entity.y);
       
         break;
     }
     case 'wpull': {
-        const pullDist = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(220, dist(entity, t)) : 140);
-        const cx = t ? t.x : entity.x + Math.cos(ang) * pullDist;
-        const cy = t ? t.y : entity.y + Math.sin(ang) * pullDist;
-        const ringCenter = clampToMap(cx, cy, 24);
-        const rx = ringCenter.x, ry = ringCenter.y;
-        spawnSkillVFX3D('wpull', rx, ry, ang, 3.0, 1.9);
-        state.fx.push({type:'ring', x:rx, y:ry, r:195, life:3.0, maxLife:3.0, color:'#38bdf8'});
-        floatText(rx, ry - 34, 'LENTIDAO', '#38bdf8');
-        const slowed = new Set();
-        const applySlow = function(en) {
-          if (typeof en._baseSpeed === 'number') {} else { en._baseSpeed = en.speed; }
-          en.speed = en._baseSpeed * 0.45;
-          en._slowUntil = performance.now() + 3000;
-          slowed.add(en);
-        };
-        let ticks = 0;
-        const iv = setInterval(function() {
-          ticks++;
-          const now = performance.now();
-          slowed.forEach(function(en) {
-            const dead = Boolean(en) === false || en.hp === 0 || Math.sign(en.hp) === -1;
-            const expired = Math.sign(now - (en._slowUntil || 0)) === 1;
-            if (dead || expired) {
-              if (en && typeof en._baseSpeed === 'number') en.speed = en._baseSpeed;
-              slowed.delete(en);
-            }
-          });
-          const stop = Math.sign(ticks - 20) === 1 || Boolean(state) === false || state.mode === 'menu' || (entity && Math.sign(entity.hp) === -1);
-          if (stop) {
-            slowed.forEach(function(en) {
-              if (en && typeof en._baseSpeed === 'number') en.speed = en._baseSpeed;
-            });
-            clearInterval(iv);
-            return;
-          }
-          state.enemies.forEach(function(en) {
-            if (Boolean(isHostileToPlayer(en)) === false || en.hp === 0 || Math.sign(en.hp) === -1) return;
-            const d = Math.hypot(rx - en.x, ry - en.y);
-            if (Math.sign(280 - d) === 1) {
-              applySlow(en);
-              if (ticks % 4 === 1) {
-                dealDamage(en, entity.dmg * 0.28);
-                state.fx.push({type:'ring', x:en.x, y:en.y, r:26, life:0.18, maxLife:0.18, color:'#38bdf8'});
-              }
-            }
-          });
-        }, 150);
-        break;
-      }
+      const fx0 = entity.x + Math.cos(ang) * 75, fy0 = entity.y + Math.sin(ang) * 75;
+      const alvos = state.enemies.filter(en => isHostileToPlayer(en) && en.hp > 0 && dist(entity, en) <= 270);
+      if(wfxOk()) WFX.puxao(entity, alvos, 270);
+      wNet('pull', netB && netB.me, entity.x, entity.y);
+      alvos.forEach(en => {
+        dealDamage(en, entity.dmg * 1.4);
+        if(en.isDuelRival || en.netRemote) return;
+        wPuxar(en, fx0, fy0); wLento(en);
+      });
+      break;
+    }
       case 'wult': {
-        const dWU=hasAim?(60+220*aimDistRatio):200;if(use3D)spawn3DWUltSwordVFX(t?t.x:entity.x+Math.cos(ang)*dWU,t?t.y:entity.y+Math.sin(ang)*dWU);
-      const dUlt = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(240, dist(entity, t)) : 130);
-      const tx = t ? t.x : entity.x + Math.cos(ang) * dUlt;
-      const ty = t ? t.y : entity.y + Math.sin(ang) * dUlt;
+      const dUlt = hasAim ? (60 + 180 * aimDistRatio) : (t ? Math.min(280, dist(entity, t)) : 130);
+      const tx = entity.x + Math.cos(ang) * dUlt;
+      const ty = entity.y + Math.sin(ang) * dUlt;
       if (use3D && typeof triggerArcher3DAttack === 'function') triggerArcher3DAttack(ang, true);
-      state.fx.push({type:'wultSword', x:tx, y:ty, life:0.95, maxLife:0.95, dmg:entity.dmg * 10.88 /* wultBoost */, radius:195, hit:false, owner:entity});
-      
+      if(wfxOk()) WFX.ult(tx, ty, 195, 1);
+      wNet('ult', netB && netB.me, tx, ty);
+      state.fx.push({type:'wultSword', x:tx, y:ty, life:1.4, maxLife:1.4, delay:1, dmg:entity.dmg * 10.88 /* wultBoost */, radius:195, hit:false, owner:entity});
       break;
     }
     case 'mfire': {
@@ -5272,6 +5237,7 @@ function update(dt){
       p.stun = 0;
     }
     const _wShieldSpd = (p.buffs && p.buffs.warriorShield > 0) ? 1.28 : 1;
+    if(_wShieldSpd > 1) p.slow = 0;
     let jx = state.input.joy.x, jy = state.input.joy.y; if (typeof archer3d === "object" && archer3d && archer3d.freeCamInit && typeof archer3d.camYaw === "number") { const cy = archer3d.camYaw, fwd = -jy, str = jx; jx = Math.sin(cy) * fwd - Math.cos(cy) * str; jy = Math.cos(cy) * fwd + Math.sin(cy) * str; }
     const joyMag = Math.hypot(jx, jy);
     if(joyMag > 0.02){
@@ -5567,7 +5533,7 @@ function update(dt){
       particle(fx.x, fx.y, '#ff5252', 28, 260, 0.7);
       state.camera.shake = Math.max(state.camera.shake, 14);
     }
-    if(fx.type === 'wultSword' && fx.life < fx.maxLife - 0.36 && !fx.hit){
+    if(fx.type === 'wultSword' && fx.life < fx.maxLife - (fx.delay || 0.36) && !fx.hit){
       fx.hit = true;
       state.enemies.forEach(e => {
         if(isHostileToPlayer(e) && dist(e, fx) < fx.radius){
@@ -5802,6 +5768,33 @@ function updateFoeZones(dt){
   }
 }
 
+function wfxOk(){
+  if(typeof archer3d === 'undefined' || !archer3d.scene) return false;
+  WFX.iniciar(THREE, archer3d.scene, world2Dto3D);
+  return true;
+}
+// puxa u para (x,y) em 0,3s e prende por 0,6s
+function wPuxar(u, x, y){
+  if(!u || u.hp <= 0 || u.dashing > 0 || u.isDungeonBoss || u.isDailyBoss) return;
+  u.stun = Math.max(u.stun || 0, 0.6);
+  const x0 = u.x, y0 = u.y; let i = 0;
+  const iv = setInterval(() => {
+    i++;
+    const c = clampToMap(x0 + (x - x0) * i / 10, y0 + (y - y0) * i / 10, u.r || 20);
+    u.x = c.x; u.y = c.y;
+    if(u._tx !== undefined){ u._tx = c.x; u._ty = c.y; }
+    if(i >= 10 || u.hp <= 0) clearInterval(iv);
+  }, 30);
+}
+function wLento(u){
+  if(u === state.player || u.isBrawlHero){ u._foeLentoAte = performance.now() + 1500; return; }
+  if(u.isDuelRival || u.isDungeonBoss || u._wVel != null) return;
+  u._wVel = u.speed; u.speed = u._wVel * 0.45;
+  setTimeout(() => { u.speed = u._wVel; u._wVel = null; }, 1500);
+}
+function wNet(k, id, x, y){
+  if(netB && state.mode === 'brawl') netBrawlPost({ t: 'fx', o: id, k, x: netX(x), y });
+}
 function castFoeWarrior(e, alvo, d, dt){
   e.shieldCd = (e.shieldCd || 0) + dt;
   e.ultCd = (e.ultCd || 0) + dt;
@@ -5811,21 +5804,31 @@ function castFoeWarrior(e, alvo, d, dt){
     e.shieldCd = 0;
     e._escudoAte = performance.now() + 3000;
     floatText(e.x, e.y - 34, 'ESCUDO REAL (3s)', '#fde047');
-    try{ spawnSkillVFX3D('wshield', e.x, e.y, 0, 3.0, 0.95, e); }catch(err){}
+    if(wfxOk()) WFX.escudo(e, 3);
+    wNet('shield', e.playerId, e.x, e.y);
   }
   if(e.pullCd >= 8 && d < 220){
     e.pullCd = 0;
-    (state.foeZones || (state.foeZones = [])).push({ tipo:'pull', x:alvo.x, y:alvo.y, r:280, life:3, wait:0, dmg:e.dmg*0.28, owner:e, cor:'#38bdf8' });
-    state.fx.push({ type:'ring', x:alvo.x, y:alvo.y, life:3, maxLife:3, radius:195, color:'#38bdf8' });
-    floatText(alvo.x, alvo.y - 34, 'LENTIDAO', '#38bdf8');
-    try{ spawnSkillVFX3D('wpull', alvo.x, alvo.y, e.facing || 0, 3.0, 1.9); }catch(err){}
+    const time = e.team || 'red';
+    const todos = [state.player, ...state.enemies.filter(o => o.isBrawlHero && o !== e)];
+    const alvos = todos.filter(u => u && u.hp > 0 && (u === state.player ? 'blue' : (u.team || 'red')) !== time
+      && dist(e, u) <= 270 && u.dashing <= 0 && !isWarriorImmune(u) && !(u._escudoAte > performance.now()));
+    if(wfxOk()) WFX.puxao(e, alvos, 270);
+    wNet('pull', e.playerId, e.x, e.y);
+    alvos.forEach(u => {
+      dealDamage(u, e.dmg * 1.4, e);
+      if(u.netRemote || u.hp <= 0) return;
+      const a = Math.atan2(u.y - e.y, u.x - e.x);
+      wPuxar(u, e.x + Math.cos(a) * 75, e.y + Math.sin(a) * 75); wLento(u);
+    });
   }
   if(e.ultCd >= 15 && d < 240){
     e.ultCd = 0;
     const cor = (e.team || 'red') === 'blue' ? '#38bdf8' : '#ff5252';
-    (state.foeZones || (state.foeZones = [])).push({ tipo:'sword', x:alvo.x, y:alvo.y, r:195, life:1.15, wait:0.95, dmg:e.dmg*3, owner:e, cor });
+    (state.foeZones || (state.foeZones = [])).push({ tipo:'sword', x:alvo.x, y:alvo.y, r:195, life:1.15, wait:1, dmg:e.dmg*3, owner:e, cor });
     state.fx.push({ type:'ring', x:alvo.x, y:alvo.y, life:0.95, maxLife:0.95, radius:195, color:cor });
-    try{ spawn3DWUltSwordVFX(alvo.x, alvo.y); }catch(err){}
+    if(wfxOk()) WFX.ult(alvo.x, alvo.y, 195, 1);
+    wNet('ult', e.playerId, alvo.x, alvo.y);
   }
 }
 
@@ -12532,6 +12535,19 @@ function applyRemoteDuelAction(rv, act){
         dealDamage(state.player, dmg, rv);
       }
     }
+  } else if(act.type === 'skill' && act.id === 'wshield'){
+    rv._escudoAte = performance.now() + 3000;
+    if(wfxOk()) WFX.escudo(rv, 3);
+  } else if(act.type === 'skill' && act.id === 'wpull'){
+    const p = state.player;
+    const pega = dist(rv, p) <= 270 && p.dashing <= 0 && !isWarriorImmune(p);
+    if(wfxOk()) WFX.puxao(rv, pega ? [p] : [], 270);
+    if(pega){ dealDamage(p, dmg * 1.4, rv); wPuxar(p, rv.x + Math.cos(ang) * 75, rv.y + Math.sin(ang) * 75); wLento(p); }
+  } else if(act.type === 'skill' && act.id === 'wult'){
+    const d = Number(act.d) || Math.min(280, dist(rv, state.player));
+    const x = rv.x + Math.cos(ang) * d, y = rv.y + Math.sin(ang) * d;
+    (state.foeZones || (state.foeZones = [])).push({ tipo:'sword', x, y, r:195, life:1.15, wait:1, dmg:dmg*1.45, owner:rv, cor:'#ff5252' });
+    if(wfxOk()) WFX.ult(x, y, 195, 1);
   } else if(act.type === 'skill' && /trap|rain|meteor|wult|mfire/.test(act.id || '')){
     const d = Math.min(280, dist(rv, state.player));
     const x = rv.x + Math.cos(ang)*d, y = rv.y + Math.sin(ang)*d, r = /trap/.test(act.id) ? 100 : 180;
@@ -15248,6 +15264,22 @@ function netBrawlReceive(raw){
     return;
   }
   if(m.t === 'rdy'){ if(arenaGate) arenaGate.ok.add(String(m.id)); return; }
+  if(m.t === 'fx'){
+    const c = n.ents.get(m.o), p = state.player;
+    if(!c || !wfxOk()) return;
+    const x = netX(m.x), y = m.y;
+    if(m.k === 'shield'){ c._escudoAte = performance.now() + 3000; WFX.escudo(c, 3); }
+    else if(m.k === 'ult') WFX.ult(x, y, 195, 1);
+    else if(m.k === 'pull'){
+      const meus = [p, ...[...n.ents.values()].filter(e => e.netOwner === n.me)];
+      const alvos = meus.filter(u => u && u.hp > 0 && (u === p ? 'blue' : (u.team || 'red')) !== (c.team || 'red')
+        && Math.hypot(u.x - x, u.y - y) <= 270 && u.dashing <= 0 && !isWarriorImmune(u) && !(u._escudoAte > performance.now()));
+      WFX.puxao(c, alvos, 270);
+      const dx = p.x - x, dy = p.y - y;
+      alvos.forEach(u => { const a = u === p ? Math.atan2(dy, dx) : Math.atan2(u.y - y, u.x - x); wPuxar(u, x + Math.cos(a) * 75, y + Math.sin(a) * 75); wLento(u); });
+    }
+    return;
+  }
   if(m.t !== 's') return;
   for(const s of m.e || []){
     const e = n.ents.get(s.id);
