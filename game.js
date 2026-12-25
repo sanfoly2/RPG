@@ -2307,9 +2307,9 @@ function layout() {
   const g = document.getElementById('game');
   const activeEl = document.activeElement;
   const isTyping = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
-  if (!isTyping) {
-    isRotated = vh > vw;
-  }
+  const so = screen.orientation && screen.orientation.type;
+  if (!isTyping) isRotated = vh > vw;
+  else if (so) isRotated = so.startsWith('portrait');
 
   if (isRotated) {
     W = vh; H = vw;
@@ -6783,6 +6783,7 @@ window.addEventListener('keydown', (e) => {
     if(e.key.length === 1 && !e.ctrlKey && !e.metaKey){ e.preventDefault(); vkbType(e.key); return; }
     return;
   }
+  if(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   const k = e.key.toLowerCase();
   state.keys[k] = true;
   if(k === 'j' || k === ' ') { e.preventDefault(); tryBasicAttack(); }
@@ -6862,7 +6863,7 @@ function vkbType(ch){
   updateVKBPreview();
 }
 let _vkbTarget = null, _vkbShift = false, _vkbMode = 'abc';
-function isPortraitRotated(){ return window.innerHeight > window.innerWidth; }
+function isPortraitRotated(){ return false; }
 function renderVKB(){
   const box = document.getElementById('vkb');
   if(!box || !_vkbTarget) return;
@@ -13650,11 +13651,30 @@ async function loadFriendDm(friendId){
   } catch(e){}
 }
 
+function avisoAmigoOffline(){
+  const painel = document.getElementById('friendDmPanel');
+  if(!painel) return;
+  let a = document.getElementById('dmOfflineAviso');
+  if(!a){
+    a = document.createElement('div');
+    a.id = 'dmOfflineAviso';
+    a.style.cssText = 'flex-shrink:0;padding:7px 10px;border-radius:9px;background:#7f1d1d;border:1px solid #f87171;color:#fff;font-size:12px;font-weight:800;text-align:center';
+    painel.insertBefore(a, document.getElementById('friendDmMsgs').nextSibling);
+  }
+  a.textContent = '⚫ Amigo offline. Não é possível enviar mensagem.';
+  a.style.display = 'block';
+  clearTimeout(a._t); a._t = setTimeout(() => { a.style.display = 'none'; }, 4000);
+}
+
 async function sendFriendDm(){
   if(!_activeDmFriendId) return;
+  try {
+    const r = await fetchJsonTimeout(ARENA_API_URL + '/online/friends?playerId=' + encodeURIComponent(getPlayerUniqueId()), {}, 2500);
+    if(r && r.ok) myFriendsCache = r.friends || [];
+  } catch(e){}
   const fObj = (myFriendsCache || []).find(x => x.id === _activeDmFriendId);
   if(fObj && !fObj.online){
-    toast('Usuário offline — mensagem não enviada.', '#94a3b8');
+    avisoAmigoOffline();
     return;
   }
   const inp = document.getElementById('friendDmInput');
