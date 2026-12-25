@@ -1,5 +1,5 @@
 (function(){
-  let qws = null, qMode = null, bar = null;
+  let qws = null, qMode = null, bar = null, botTimer = null;
   function showBar(text, canCancel){
     if (!bar) {
       bar = document.createElement('div');
@@ -18,6 +18,7 @@
   }
   function hideBar(){ if (bar) { bar.remove(); bar = null; } }
   function leaveQueue(){
+    clearTimeout(botTimer); botTimer = null;
     if (qws) { try { qws.close(); } catch(_) {} qws = null; }
     qMode = null;
     hideBar();
@@ -41,6 +42,7 @@
         if (m.t === 'queue') {
           showBar('Procurando ' + mode + '... (' + m.count + '/' + m.need + ')', true);
         } else if (m.t === 'matched') {
+          clearTimeout(botTimer); botTimer = null;
           qws = null;
           showBar('Partida ' + mode + ' encontrada! Time ' + m.team.toUpperCase(), false);
           if (typeof window._onEpicosMatched === 'function') window._onEpicosMatched({ mode, ...m });
@@ -49,6 +51,12 @@
       } catch(_) {}
     };
     qws.onerror = () => showBar('Erro na fila ' + mode, true);
+    if (mode === '1v1') botTimer = setTimeout(() => {
+      const modal = document.getElementById('arenaRoomModal');
+      const aberto = modal && modal.classList.contains('show');
+      leaveQueue();
+      if (aberto && window._epicosBotMatch) window._epicosBotMatch();
+    }, 12000);
   }
   
   let roomMode = '3v3';
@@ -108,22 +116,5 @@
   }, true);
 
   
-  let waitEl = null;
-  setInterval(() => {
-    if (window.state && window.state.mode !== 'duel') { window._epicosTeam = null; window._epicosRivalReady = false; }
-    const waiting = window.state && window.state.mode === 'duel' && window._epicosTeam && !window._epicosRivalReady && !window.state.gameOver;
-    if (waiting) {
-      if (!waitEl) {
-        waitEl = document.createElement('div');
-        waitEl.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99999;background:rgba(15,23,42,.88);color:#fde047;border:1.5px solid #facc15;border-radius:999px;padding:7px 16px;font:800 12px system-ui;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.45)';
-        waitEl.textContent = '⏳ Aguardando oponente entrar...';
-        (document.getElementById('game') || document.body).appendChild(waitEl);
-      }
-    } else if (waitEl) {
-      waitEl.remove();
-      waitEl = null;
-    }
-  }, 200);
-
   window.EpicosQueue = { join: joinQueue, leave: leaveQueue };
 })();

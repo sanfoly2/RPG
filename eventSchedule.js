@@ -48,7 +48,7 @@ window.TEST_UNLOCK_ARENA = true;
           if (cur.state !== 'live') {
             ev.stopImmediatePropagation();
             ev.preventDefault();
-            if (window.TEST_UNLOCK_ARENA) { /* liberado para teste */ } else { (typeof toast === 'function' ? toast('⏳ Evento fechado! Horários: 12h às 13h e 20h às 21h (Brasília)', '#ffd166') : console.log('Evento fechado: 12h-13h e 20h-21h')); }
+            if (window.TEST_UNLOCK_ARENA) { /* liberado para teste */ } else { (typeof toast === 'function' ? toast('⏳ Evento fechado! Horários: 12h às 13h e 21h às 22h (Brasília)', '#ffd166') : console.log('Evento fechado: 12h-13h e 21h-22h')); }
           }
         }, true);
       }

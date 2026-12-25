@@ -2156,11 +2156,10 @@ function updateArcher3D(dt) {
   }
 
   // Sincroniza aliados da Masmorra e rivais 3D com suas skins, montarias e asas
-  if (state.mode === 'duel' && window._epicosTeam && !window._epicosRivalReady) { state.arenaCountdown = 3.0; } else if (state.mode === 'duel' && window._epicosRivalReady && state.arenaCountdown > 0.1) { state.arenaCountdown = 0; }
   if (state.mode === 'duel' && window.OnlineSync && Array.isArray(state.enemies)) {
     const _dp = window.OnlineSync.updatePeers(typeof dt === 'number' ? dt : 0.016);
     const _rv = state.enemies.find(e => e && e.isDuelRival);
-    if (_dp && _dp.size > 0) { window._epicosRivalReady = true; }
+    
     if (_rv && typeof _rv.hp === 'number') {
       if (typeof _rv._lastSentHp !== 'number') _rv._lastSentHp = _rv.hp;
       if (_rv.hp < _rv._lastSentHp) {
@@ -4732,6 +4731,7 @@ function updateEnemy(e, dt){
     return;
   }
   if(e.isDuelRival){
+    if(window._epicosBotTick) window._epicosBotTick(e, dt, state);
     // Duelo 1v1 100% manual sem ataque automático de bot: sincronizado pelo servidor
     if(e._remoteState){
       const rs = e._remoteState;
@@ -5129,7 +5129,7 @@ function update(dt){
   if(!p || state.gameOver) return;
   if((state.mode === 'brawl' || state.mode === 'duel') && (state.arenaGathering || state.arenaCountdown > 0)){
     p.vx = 0; p.vy = 0; p.dashing = 0;
-    if(!state.arenaGathering && state.arenaCountdown > 0){
+    if(!state.arenaGathering && state.arenaCountdown > 0 && !(state.mode === 'duel' && window._epicosGate && !window._epicosGate.done)){
       state.arenaCountdown -= dt;
       if(state.arenaCountdown <= 0){
         state.arenaCountdown = 0;
@@ -6525,8 +6525,8 @@ setInterval(function updateArenaSplash(){
     <div id="arenaSplashNum" style="font-size:36px;font-weight:900;color:#fff;min-height:44px"></div>`;
     game.appendChild(el);
   }
-  el.querySelector('#arenaSplashTxt').textContent = state.arenaGathering ? 'Aguardando jogadores...' : 'Prepare-se!';
-  el.querySelector('#arenaSplashNum').textContent = state.arenaGathering ? '' : String(Math.max(1, Math.ceil(state.arenaCountdown)));
+  el.querySelector('#arenaSplashTxt').textContent = state.arenaGathering ? 'Aguardando jogadores...' : (state.mode === 'duel' && window._epicosGate && !window._epicosGate.done) ? 'Aperte PRONTO' : 'Prepare-se!';
+  el.querySelector('#arenaSplashNum').textContent = (state.arenaGathering || (state.mode === 'duel' && window._epicosGate && !window._epicosGate.done)) ? '' : String(Math.max(1, Math.ceil(state.arenaCountdown)));
 }, 100);
 
 function drawArenaCountdownOverlay(){
@@ -12472,7 +12472,7 @@ function startOnlineDuel(rival, matchId){
 
     duelSyncActive = true;
     const runDuelSyncTick = async () => {
-      if(!duelSyncActive || !state.gameStarted || state.mode !== 'duel' || state.gameOver){
+      if(!duelSyncActive || !state.gameStarted || state.mode !== 'duel' || state.gameOver || (window._epicosGate && window._epicosGate.bot && window._epicosGate.matchId === state.duelMatchId)){
         stopDuelTimers();
         return;
       }
@@ -14931,13 +14931,13 @@ window._onEpicosMatched = (m) => {
     if (typeof closeModal === 'function') closeModal('arenaRoomModal');
     window._epicosTeam = m.team || 'blue';
     window._epicosRivalReady = false;
+    if (window._epicosNewGate) window._epicosNewGate(m.room, false);
     startOnlineDuel(rival, m.room);
     if (window.OnlineSync && window.EPICOS_WS_URL) {
       window._onlineGetState = () => ({ x: state.player.x, z: state.player.y, rot: state.player.facing || 0, hp: state.player.hp || 100, name: me.name || 'Heroi', cls: save.cls || 'archer' });
       window.OnlineSync.connect(window.EPICOS_WS_URL, m.room, { id: me.id, name: me.name || 'Heroi', cls: save.cls || 'archer' }, (evType, msg) => {
+        if (window._epicosGateEvent) window._epicosGateEvent(evType, msg);
         if (state.mode !== 'duel') return;
-        if (evType === 'open') { window.OnlineSync.send({ t: 'ready' }); }
-        if (evType === 'ready') { if (!window._epicosRivalReady) window.OnlineSync.send({ t: 'ready' }); window._epicosRivalReady = true; }
         if (evType === 'leave') {
           state.gameOver = true;
           try { window.OnlineSync.disconnect(); } catch(_) {}

@@ -67,6 +67,7 @@
   window.arenaBots = {
     pool: BOT_POOL,
     mirrorPower,
+    pickBots,
     getBotFor1v1(basePower){
       return pickBots(1, basePower)[0];
     },

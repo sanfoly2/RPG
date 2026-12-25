@@ -107,10 +107,3 @@
   }, 150);
 
 })();
-
-
-// === MODO TESTE ARENA (mude para false para bloquear fora do horario) ===
-window.TEST_UNLOCK_ARENA = true;
-
-(function(){
-  if (!window.TEST_UNLOCK_ARENA) return;
