@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261225064325';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261225064326';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -5778,6 +5778,7 @@ function wLento(u){
   setTimeout(() => { u.speed = u._wVel; u._wVel = null; }, 1500);
 }
 function wNet(k, id, x, y){
+  if(state.mode === 'dungeon'){ dungeonPendingActions.push({ type: 'wfx', k, x, y }); flushDungeonSync(); return; }
   if(netB && state.mode === 'brawl') netBrawlPost({ t: 'fx', o: id, k, x: netX(x), y });
 }
 function castFoeWarrior(e, alvo, d, dt){
@@ -12829,7 +12830,7 @@ function getDungeonBossStats(diff, wave){
   const w = Math.max(1, Math.min(20, Number(wave) || 1));
   if(diff === 'epic'){
     return {
-      hp: Math.round(750000 * Math.pow(1.50, w - 1)),
+      hp: Math.round(150000 * Math.pow(1.50, w - 1)),
       dmg: Math.round(1500 * Math.pow(1.54, w - 1)),
       speed: Math.round(235 + (w - 1) * 10),
       recPower: Math.round(20000 * Math.pow(1.30, w - 1)),
@@ -12838,7 +12839,7 @@ function getDungeonBossStats(diff, wave){
     };
   }
   return {
-    hp: Math.round(350000 * Math.pow(1.18, w - 1)),
+    hp: Math.round(40000 * Math.pow(1.18, w - 1)),
     dmg: Math.round(300 * Math.pow(1.14, w - 1)),
     speed: Math.round(175 + (w - 1) * 4),
     recPower: Math.round(4000 * Math.pow(1.12, w - 1)),
@@ -13476,6 +13477,13 @@ function flushDungeonSync(){
     }
     if(typeof res.isLeader === 'boolean') state.dungeonIsLeader = res.isLeader;
     if(res.lastSeq) dungeonLastSeq = res.lastSeq;
+    for(const act of res.allyActions || []){
+      if(act.type !== 'wfx' || !wfxOk()) continue;
+      const al = state.enemies.find(en => en.isDungeonAlly && en.allyId === act.fromId);
+      if(act.k === 'ult') WFX.ult(act.x, act.y, 195, 1);
+      else if(al && act.k === 'shield') WFX.escudo(al, 3);
+      else if(al && act.k === 'pull') WFX.puxao(al, [], 270);
+    }
     const alliesMap = res.allies || {};
     for(const en of state.enemies){
       if(en.isDungeonAlly && alliesMap[en.allyId]){

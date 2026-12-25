@@ -626,9 +626,9 @@ function cleanupDungeonRooms() {
 function getDungeonBossServerMaxHp(difficulty, wave) {
   const w = Math.max(1, Math.min(20, Number(wave) || 1));
   if (difficulty === 'epic') {
-    return Math.round(750000 * Math.pow(1.50, w - 1));
+    return Math.round(150000 * Math.pow(1.50, w - 1));
   }
-  return Math.round(350000 * Math.pow(1.18, w - 1));
+  return Math.round(40000 * Math.pow(1.18, w - 1));
 }
 
 function sanitizeDungeonMember(p) {

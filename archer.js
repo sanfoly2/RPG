@@ -1375,6 +1375,7 @@ export function createArcher(options = {}) {
 
   function pintarEspada() {
     if (!swordGroup) return;
+    swordGroup._pintada = (currentSkin && currentSkin.key) || 'default';
     const sk = currentSkin || {}, normal = !sk.key || sk.key === 'default' || !sk.theme;
     swordGroup.traverse((o) => {
       if (!o.isMesh || !o.material) return;
@@ -2394,6 +2395,7 @@ function applyWing(wingObj) {
       const pulse = 1.0 + Math.sin(idleTime * 6.5) * 0.085;
       mageFireballGroup.scale.setScalar(pulse);
     }
+    if (charClass === 'warrior' && swordGroup && swordGroup._pintada !== ((currentSkin && currentSkin.key) || 'default')) pintarEspada();
     if (charClass === 'warrior' && swordGroup && rightHandBone && modelRoot) {
       const pRight = new THREE.Vector3();
       (rightHandMiddle1Bone || rightHandBone).getWorldPosition(pRight);
