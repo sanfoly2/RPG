@@ -12908,6 +12908,15 @@ function renderDungeonLobby(){
     const meProf = getMyOnlineProfile();
     const previewSlotsHtml = buildDungeonSlotsHtml([meProf], meProf.id);
     wrap.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(30,41,59,0.9);border:1.5px solid ${isDungeonXpBoostActive()?'#4ade80':'rgba(251,191,36,0.5)'};border-radius:10px;padding:7px 10px">
+        <div style="font-size:13.5px;line-height:1.35">
+          <b style="color:${isDungeonXpBoostActive()?'#86efac':'#fbbf24'}">⚡ Bônus XP 200% na Masmorra</b><br>
+          <span style="color:#cbd5e1">${isDungeonXpBoostActive()?'ATIVO hoje! Normal: 20k XP • Épica: 40k XP':'Dobra o XP dos baús hoje (Normal: 20k • Épica: 40k)'}</span>
+        </div>
+        ${isDungeonXpBoostActive()
+          ? '<span style="font-size:13.5px;font-weight:900;color:#86efac;padding:6px 10px;border-radius:8px;background:rgba(22,163,74,0.25)">✅ ATIVO</span>'
+          : '<button type="button" class="btn-primary" style="padding:7px 11px;font-size:13.5px;white-space:nowrap" onclick="buyDungeonXpBoost()">⚡ Ativar (500 💎)</button>'}
+      </div>
       <div style="background:rgba(15,23,42,0.88);border:1.5px solid rgba(56,189,248,0.4);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
           <div style="font-family:'Cinzel','Exo 2',serif;font-size:13.5px;font-weight:900;color:#7ce8ff;letter-spacing:.6px">MASMORRA EM GRUPO (3P • 20 ONDAS)</div>
@@ -12916,22 +12925,13 @@ function renderDungeonLobby(){
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${previewSlotsHtml}</div>
         <div style="display:flex;gap:6px">
           <button type="button" class="cfg-pill ${myDungeonDifficulty==='normal'?'active':''}" style="flex:1" onclick="setDungeonDifficulty('normal')">🛡️ Normal (100k+)</button>
-          <button type="button" class="cfg-pill ${myDungeonDifficulty==='epic'?'active':''}" style="flex:1" onclick="setDungeonDifficulty('epic')">🔥 Épica (Torre+)</button>
+          <button type="button" class="cfg-pill ${myDungeonDifficulty==='epic'?'active':''}" style="flex:1" onclick="setDungeonDifficulty('epic')">${save.dungeonNormalCleared?'🔥 Épica (Torre+)':'🔒 Épica'}</button>
         </div>
         <div style="font-size:10.5px;color:${myDungeonDifficulty==='epic'?'#fda4af':'#93c5fd'};font-weight:700">
           ${myDungeonDifficulty==='epic'
             ? `🔥 Épica • Onda 1: ${eSt.hp.toLocaleString('pt-BR')} HP • Baú Épico (~120 💎 + Pedras Raras)`
             : `🛡️ Normal • Onda 1: ${nSt.hp.toLocaleString('pt-BR')} HP • Baú Normal (~50 💎 + Pedras)`}
         </div>
-      </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(30,41,59,0.9);border:1.5px solid ${isDungeonXpBoostActive()?'#4ade80':'rgba(251,191,36,0.5)'};border-radius:10px;padding:7px 10px">
-        <div style="font-size:11px;line-height:1.35">
-          <b style="color:${isDungeonXpBoostActive()?'#86efac':'#fbbf24'}">⚡ Bônus XP 200% na Masmorra</b><br>
-          <span style="color:#cbd5e1">${isDungeonXpBoostActive()?'ATIVO hoje! Normal: 20k XP • Épica: 40k XP':'Dobra o XP dos baús hoje (Normal: 20k • Épica: 40k)'}</span>
-        </div>
-        ${isDungeonXpBoostActive()
-          ? '<span style="font-size:11px;font-weight:900;color:#86efac;padding:6px 10px;border-radius:8px;background:rgba(22,163,74,0.25)">✅ ATIVO</span>'
-          : '<button type="button" class="btn-primary" style="padding:7px 11px;font-size:11px;white-space:nowrap" onclick="buyDungeonXpBoost()">⚡ Ativar (500 💎)</button>'}
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <button type="button" class="btn-primary" style="flex:1.2;padding:10px 12px;font-size:12px" onclick="pairDungeonGroup()">🔍 Parear Grupo (3P)</button>
@@ -12953,13 +12953,19 @@ function renderDungeonLobby(){
   const slotsHtml = buildDungeonSlotsHtml(members, r.leaderId);
 
   wrap.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(30,41,59,0.75);border:1px solid ${isDungeonXpBoostActive()?'#4ade80':'rgba(251,191,36,0.45)'};border-radius:9px;padding:6px 9px">
+        <span style="font-size:13.5px;font-weight:800;color:${isDungeonXpBoostActive()?'#86efac':'#fde68a'}">${isDungeonXpBoostActive()?'⚡ XP 200% ATIVO (20k/40k por baú)':'⚡ Ativar XP 200% nos baús hoje?'}</span>
+        ${isDungeonXpBoostActive()
+          ? '<span style="font-size:13.5px;font-weight:900;color:#86efac">✅ ATIVO</span>'
+          : '<button type="button" class="btn-primary" style="padding:5px 9px;font-size:13.5px" onclick="buyDungeonXpBoost()">500 💎</button>'}
+      </div>
     <div style="background:rgba(15,23,42,0.9);border:1.5px solid #38bdf8;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
         <div style="font-family:'Cinzel','Exo 2',serif;font-size:13px;font-weight:900;color:#7ce8ff">GRUPO: <span style="color:#fbbf24">${r.id}</span> (${count}/3)</div>
         <div style="display:flex;gap:4px">
           ${isLeader ? `
             <button type="button" class="cfg-pill ${r.difficulty==='normal'?'active':''}" style="padding:4px 8px;font-size:10.5px" onclick="setDungeonDifficulty('normal')">🛡️ Normal</button>
-            <button type="button" class="cfg-pill ${r.difficulty==='epic'?'active':''}" style="padding:4px 8px;font-size:10.5px" onclick="setDungeonDifficulty('epic')">🔥 Épica</button>
+            <button type="button" class="cfg-pill ${r.difficulty==='epic'?'active':''}" style="padding:4px 8px;font-size:10.5px" onclick="setDungeonDifficulty('epic')">${save.dungeonNormalCleared?'🔥 Épica':'🔒 Épica'}</button>
           ` : `<span style="font-size:11px;font-weight:900;color:${r.difficulty==='epic'?'#fda4af':'#7ce8ff'}">${r.difficulty==='epic'?'🔥 Modo Épico':'🛡️ Modo Normal'}</span>`}
         </div>
       </div>
@@ -12967,11 +12973,13 @@ function renderDungeonLobby(){
         ${isDungeonDailyRewardAvailable() ? '🎁 Recompensa Diária: Disponível (Baús + 2× XP)' : '🤝 Modo Ajuda: Sem recompensas hoje (ajudando o grupo)'}
       </div>
       <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${slotsHtml}</div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(30,41,59,0.75);border:1px solid ${isDungeonXpBoostActive()?'#4ade80':'rgba(251,191,36,0.45)'};border-radius:9px;padding:6px 9px">
-        <span style="font-size:10.5px;font-weight:800;color:${isDungeonXpBoostActive()?'#86efac':'#fde68a'}">${isDungeonXpBoostActive()?'⚡ XP 200% ATIVO (20k/40k por baú)':'⚡ Ativar XP 200% nos baús hoje?'}</span>
-        ${isDungeonXpBoostActive()
-          ? '<span style="font-size:10.5px;font-weight:900;color:#86efac">✅ ATIVO</span>'
-          : '<button type="button" class="btn-primary" style="padding:5px 9px;font-size:10.5px" onclick="buyDungeonXpBoost()">500 💎</button>'}
+      <div style="background:rgba(2,6,23,0.62);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:5px">
+        <div style="font-size:10.5px;font-weight:800;color:#7ce8ff">💬 Chat da Sala (só quem está no grupo vê)</div>
+        <div id="dungeonRoomChatMsgs" style="height:110px;overflow-y:auto;font-size:11.5px;color:#e2e8f0;display:flex;flex-direction:column;gap:3px">${(r.chat && r.chat.length) ? r.chat.map(m => `<div><b style="color:#7ce8ff">${String(m.name||'Herói').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('') : '<div style="color:#64748b;font-size:11px">Nenhuma mensagem no grupo ainda.</div>'}</div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input id="dungeonRoomChatInput" type="text" maxlength="200" placeholder="Conversar no grupo..." style="flex:1;padding:6px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(15,23,42,0.92);color:#fff;font-size:11.5px" onkeydown="if(event.key==='Enter')sendDungeonRoomChat()">
+          <button type="button" class="btn-primary" style="padding:6px 11px;font-size:11px" onclick="sendDungeonRoomChat()">Enviar</button>
+        </div>
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${count < 3 ? `<button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px;border-color:#38bdf8;color:#7ce8ff" onclick="pairDungeonGroup()">🔍 Parear</button>` : ''}
@@ -12979,14 +12987,6 @@ function renderDungeonLobby(){
         <button type="button" class="btn-secondary" style="flex:1;padding:8px 10px;font-size:11.5px;border-color:#4ade80;color:#86efac" onclick="openFriendsToInvite('dungeon')">👥 Chamar Amigo</button>
         ${isLeader ? `<button type="button" class="btn-primary" style="flex:1;padding:8px 10px;font-size:11.5px" onclick="startDungeonGroup()">⚔️ Iniciar (${count}/3)</button>` : `<div style="flex:1;text-align:center;font-size:11px;color:#cbd5e1;align-self:center">Aguardando líder iniciar...</div>`}
         <button type="button" class="btn-secondary" style="padding:8px 10px;font-size:11.5px;border-color:#ef4444;color:#fca5a5" onclick="leaveDungeonRoom()">🚪 Sair</button>
-      </div>
-      <div style="background:rgba(2,6,23,0.62);border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:5px">
-        <div style="font-size:10.5px;font-weight:800;color:#7ce8ff">💬 Chat da Sala (só quem está no grupo vê)</div>
-        <div id="dungeonRoomChatMsgs" style="height:64px;overflow-y:auto;font-size:11.5px;color:#e2e8f0;display:flex;flex-direction:column;gap:3px">${(r.chat && r.chat.length) ? r.chat.map(m => `<div><b style="color:#7ce8ff">${String(m.name||'Herói').replace(/</g,'&lt;')}:</b> ${String(m.text||'').replace(/</g,'&lt;')}</div>`).join('') : '<div style="color:#64748b;font-size:11px">Nenhuma mensagem no grupo ainda.</div>'}</div>
-        <div style="display:flex;gap:6px;align-items:center">
-          <input id="dungeonRoomChatInput" type="text" maxlength="200" placeholder="Conversar no grupo..." style="flex:1;padding:6px 9px;border-radius:8px;border:1px solid rgba(56,189,248,0.35);background:rgba(15,23,42,0.92);color:#fff;font-size:11.5px" onkeydown="if(event.key==='Enter')sendDungeonRoomChat()">
-          <button type="button" class="btn-primary" style="padding:6px 11px;font-size:11px" onclick="sendDungeonRoomChat()">Enviar</button>
-        </div>
       </div>
     </div>`;
   const dBox = document.getElementById('dungeonRoomChatMsgs');
@@ -13122,6 +13122,12 @@ async function joinDungeonRoom(roomId){
       body: JSON.stringify({ roomId: code, player: getMyOnlineProfile() })
     }, 4000);
     if(res && res.ok && res.room){
+      if(res.room.difficulty === 'epic' && !save.dungeonNormalCleared){
+        myDungeonRoom = res.room;
+        leaveDungeonRoom();
+        toast('🔒 Sala Épica: vença antes os 20 pisos da Normal.', '#fbbf24');
+        return;
+      }
       myDungeonRoom = res.room;
       startDungeonRoomPoll();
       renderDungeonLobby();
@@ -13143,7 +13149,11 @@ async function joinDungeonFromChat(roomId){
 }
 
 async function setDungeonDifficulty(diff){
-  if(!myDungeonRoom) return;
+  if(diff === 'epic' && !save.dungeonNormalCleared){
+    toast('🔒 Para liberar a Épica, vença os 20 pisos da Masmorra Normal.', '#fbbf24');
+    return;
+  }
+  if(!myDungeonRoom){ myDungeonDifficulty = diff; renderDungeonLobby(); return; }
   try {
     const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/dungeon/difficulty', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -13513,6 +13523,7 @@ function finishDungeonRun(victory){
     Audio.sfx.gameOver();
     showWave('💀 GRUPO DERROTADO NA MASMORRA!');
   }
+  if(victory && state.dungeonDiff !== 'epic'){ save.dungeonNormalCleared = true; persist(); }
   const chests = state.dungeonChestsGranted || 0;
   const waveReached = state.dungeonWave || 1;
   const diffLabel = state.dungeonDiff === 'epic' ? 'Épica 🔥' : 'Normal 🛡️';
