@@ -509,6 +509,8 @@ async function socialHttp(storage, req) {
       if (pg.status !== 'approved') return json({ ok: false });
       if (await storage.get('pay:' + pid)) return json({ ok: false, done: true });
       await storage.put('pay:' + pid, { id, item: pg.item, at: Date.now() });
+      const QTD = { first_recharge_f: 5000, dia100: 500, dia250: 1250, dia500: 2500, dia1200: 6000, dia2800: 14000 };
+      await storage.put('cred:' + id, (Number(await storage.get('cred:' + id)) || 0) + (QTD[pg.item] || 0));
       return json({ ok: true, item: pg.item });
     }
     const atual = await storage.get('sv:' + id);
@@ -516,6 +518,19 @@ async function socialHttp(storage, req) {
     const sv = b.save;
     if (b.id !== id || !sv || !sv.cls || JSON.stringify(sv).length > 500000) return fail('Dados inválidos.');
     if (atual && atual.createdAt !== sv.createdAt) return fail('Esta conta já tem personagem.', 409);
+    const antes = Number(atual && atual.diamonds) || 0;
+    const ganho = (Number(sv.diamonds) || 0) - antes;
+    if (ganho > 0) {
+      const cred = Number(await storage.get('cred:' + id)) || 0;
+      const dia = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+      const reg = await storage.get('free:' + id);
+      const usado = reg && reg.dia === dia ? reg.usado : 0;
+      const pago = Math.min(ganho, cred);
+      const gratis = Math.min(ganho - pago, 6000 - usado);
+      sv.diamonds = antes + pago + gratis;
+      await storage.put('cred:' + id, cred - pago);
+      await storage.put('free:' + id, { dia, usado: usado + gratis });
+    }
     await storage.put('sv:' + id, sv);
     return json({ ok: true });
   }
