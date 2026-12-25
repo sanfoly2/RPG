@@ -297,6 +297,166 @@ function getFriendsListForPlayer(playerId, onlinePlayers, friendUnread) {
   });
 }
 
+// === CLAS ===
+const MAX_CLAN = 80;
+async function clanHttp(storage, rota, b, q, json, fail) {
+  const s = v => String(v || '').trim().slice(0, 64);
+  const players = new Map([...(await storage.list({ prefix: 'p:' })).values()].map(p => [p.id, p]));
+  const clans = new Map([...(await storage.list({ prefix: 'c:' })).values()].map(c => [c.id, c]));
+  const salvar = c => storage.put('c:' + c.id, c);
+  const doJogador = id => [...clans.values()].find(c => c.members.includes(id)) || null;
+  const viceDe = c => c.viceLeaderIds || [];
+  const gestor = (c, id) => c.leaderId === id || viceDe(c).includes(id);
+  const detalhes = c => {
+    const peso = r => r === 'leader' ? 2 : (r === 'vice' ? 1 : 0);
+    const members = c.members.map(id => {
+      const p = players.get(id) || {};
+      return { id, name: p.name || 'Herói_' + id.slice(-4), level: p.level || 1, power: p.power || 0, cls: p.cls || 'tank',
+        role: id === c.leaderId ? 'leader' : (viceDe(c).includes(id) ? 'vice' : 'member') };
+    }).sort((x, y) => (peso(y.role) - peso(x.role)) || (y.power - x.power));
+    const lider = members.find(m => m.id === c.leaderId);
+    return { id: c.id, name: c.name, tag: c.tag, leaderId: c.leaderId, leaderName: lider ? lider.name : (c.leaderName || 'Líder'),
+      viceLeaderIds: viceDe(c), memberCount: members.length, maxMembers: MAX_CLAN,
+      totalPower: members.reduce((t, m) => t + m.power, 0), members, joinRequests: c.joinRequests || [], createdAt: c.createdAt };
+  };
+  const ranking = () => [...clans.values()].map(detalhes)
+    .sort((x, y) => (y.totalPower - x.totalPower) || (y.memberCount - x.memberCount)).slice(0, 50);
+  const pedidos = id => [...clans.values()].filter(c => (c.joinRequests || []).some(r => r.id === id)).map(c => c.id);
+  const convites = async id => ((await storage.get('ci:' + id)) || []).filter(i => clans.has(i.clanId));
+  const resposta = c => json({ ok: true, clan: c ? detalhes(c) : null, ranking: ranking() });
+  const novo = (id, name, tag, leaderId, leaderName, members) => {
+    const c = { id, name, tag, leaderId, leaderName, members, createdAt: Date.now() };
+    clans.set(id, c);
+    return c;
+  };
+  const nomeOk = () => String(b.name || '').replace(/\s+/g, ' ').trim().slice(0, 22);
+  const tagDe = n => (String(b.tag || n).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'CLAN');
+  const repetido = n => [...clans.values()].some(c => c.name.toLowerCase() === n.toLowerCase());
+  const tirar = async (c, id) => {
+    c.members = c.members.filter(m => m !== id);
+    c.viceLeaderIds = viceDe(c).filter(v => v !== id);
+    if (!c.members.length) { clans.delete(c.id); await storage.delete('c:' + c.id); return; }
+    if (c.leaderId === id) {
+      c.leaderId = c.viceLeaderIds[0] || c.members[0];
+      c.viceLeaderIds = c.viceLeaderIds.filter(v => v !== c.leaderId);
+    }
+    await salvar(c);
+  };
+
+  if (rota === 'state') {
+    const pid = q('playerId');
+    const hoje = q('today') || new Date(Date.now() - 10800000).toISOString().slice(0, 10);
+    const linhas = [...players.values()].map(p => {
+      const dailyCoins = p.clanDailyDate === hoje ? (p.clanDailyKills || 0) : 0;
+      const c = doJogador(p.id);
+      return { id: p.id, name: p.name, level: p.level || 1, cls: p.cls || 'tank', clanName: c ? c.name : '',
+        dailyCoins, totalCoins: Math.max(p.clanTotalCoinsEarned || 0, p.clanCoins || 0, dailyCoins) };
+    }).filter(r => r.totalCoins > 0).sort((x, y) => (y.totalCoins - x.totalCoins) || (y.dailyCoins - x.dailyCoins));
+    const meu = doJogador(pid);
+    return json({ ok: true, clan: meu ? detalhes(meu) : null, invites: pid ? await convites(pid) : [],
+      pendingRequests: pedidos(pid), ranking: ranking(),
+      activity: { todayStr: hoje, totalDailyCoinsAll: linhas.reduce((t, r) => t + r.dailyCoins, 0),
+        totalCoinsAll: linhas.reduce((t, r) => t + r.totalCoins, 0), coinRanking: linhas.slice(0, 50) } });
+  }
+
+  const pid = s(b.playerId), from = s(b.fromId), alvo = s(b.targetId), cid = s(b.clanId);
+
+  if (rota === 'create') {
+    const name = nomeOk();
+    if (!pid) return fail('playerId obrigatório');
+    if (name.length < 3) return fail('Nome do clã precisa ter ao menos 3 letras.');
+    if (doJogador(pid)) return fail('Você já pertence a um clã.');
+    if (repetido(name)) return fail('Já existe um clã com esse nome.', 409);
+    const c = novo('CLAN-' + crypto.randomUUID().slice(0, 6).toUpperCase(), name, tagDe(name), pid, s(b.leaderName).slice(0, 24), [pid]);
+    await salvar(c);
+    return resposta(c);
+  }
+  if (rota === 'restore') {
+    const name = nomeOk();
+    if (!pid || !cid || name.length < 3) return fail('Dados inválidos.');
+    let c = doJogador(pid);
+    if (c) return resposta(c);
+    if (clans.has(cid) || repetido(name)) return json({ ok: true, kicked: true, clan: null, ranking: ranking() });
+    c = novo(cid, name, tagDe(name), pid, s(b.leaderName).slice(0, 24), [pid]);
+    await salvar(c);
+    return resposta(c);
+  }
+  if (rota === 'join') {
+    const c = clans.get(cid);
+    if (!pid || !c) return fail('Clã não encontrado.', 404);
+    const meu = doJogador(pid);
+    if (meu) return meu.id === cid ? resposta(meu) : fail('Você já pertence a um clã.');
+    if (c.members.length >= MAX_CLAN) return fail('Este clã está lotado.');
+    c.joinRequests = c.joinRequests || [];
+    if (!c.joinRequests.some(r => r.id === pid)) {
+      c.joinRequests = [...c.joinRequests, { id: pid, name: s(b.name).slice(0, 24) || 'Jogador',
+        level: Number(b.level) || 1, power: Number(b.power) || 0, cls: s(b.cls) || 'tank', ts: Date.now() }].slice(-50);
+      await salvar(c);
+    }
+    return json({ ok: true, status: 'requested', clanName: c.name, pendingRequests: pedidos(pid), ranking: ranking() });
+  }
+  if (rota === 'respond') {
+    if (!pid || !cid) return fail('Dados inválidos.');
+    const lista = (await convites(pid)).filter(i => i.clanId !== cid);
+    await storage.put('ci:' + pid, lista);
+    if (b.accept) {
+      const c = clans.get(cid);
+      if (doJogador(pid)) return fail('Você já está em um clã.');
+      if (!c) return fail('Clã não encontrado.', 404);
+      if (c.members.length >= MAX_CLAN) return fail('Este clã está lotado.');
+      c.members.push(pid);
+      await salvar(c);
+    }
+    const meu = doJogador(pid);
+    return json({ ok: true, clan: meu ? detalhes(meu) : null, invites: lista, ranking: ranking() });
+  }
+  if (rota === 'leave') {
+    const c = doJogador(pid);
+    if (c) await tirar(c, pid);
+    return json({ ok: true, ranking: ranking() });
+  }
+
+  const c = doJogador(from);
+  if (!c) return fail('Você não está em um clã.');
+  if (!alvo || alvo === from) return fail('ID inválido.');
+  if (rota === 'role') {
+    if (c.leaderId !== from) return fail('Apenas o Líder pode nomear Vice-Líder.', 403);
+    if (!c.members.includes(alvo)) return fail('Membro inválido.');
+    c.viceLeaderIds = viceDe(c).filter(v => v !== alvo);
+    if (b.role === 'vice') c.viceLeaderIds.push(alvo);
+    await salvar(c);
+    return resposta(c);
+  }
+  if (rota === 'invite') {
+    if (c.members.length >= MAX_CLAN) return fail('Seu clã está lotado.');
+    if (!players.has(alvo)) return fail('Jogador não encontrado. Peça para ele entrar no jogo.', 404);
+    if (doJogador(alvo)) return fail('Esse jogador já está em um clã.');
+    const lista = (await convites(alvo)).filter(i => i.clanId !== c.id);
+    lista.push({ clanId: c.id, clanName: c.name, clanTag: c.tag, fromName: s(b.fromName).slice(0, 24) || 'Líder', ts: Date.now() });
+    await storage.put('ci:' + alvo, lista.slice(-10));
+    return resposta(c);
+  }
+  if (!gestor(c, from)) return fail('Apenas o Líder ou Vice-Líder pode fazer isso.', 403);
+  if (rota === 'kick') {
+    if (alvo === c.leaderId || !c.members.includes(alvo)) return fail('Membro inválido.');
+    if (c.leaderId !== from && viceDe(c).includes(alvo)) return fail('Vice não expulsa outro Vice.', 403);
+    await tirar(c, alvo);
+    return resposta(c);
+  }
+  if (rota === 'add' || rota === 'join-respond') {
+    c.joinRequests = (c.joinRequests || []).filter(r => r.id !== alvo);
+    if (rota === 'add' || b.accept) {
+      if (doJogador(alvo)) { await salvar(c); return fail('Esse jogador já está em um clã.'); }
+      if (!players.has(alvo)) return fail('Jogador não encontrado.', 404);
+      if (c.members.length >= MAX_CLAN) return fail('Seu clã está lotado.');
+      c.members.push(alvo);
+    }
+    await salvar(c);
+    return resposta(c);
+  }
+  return fail('Rota não encontrada.', 404);
+}
+
 async function socialHttp(storage, req) {
   const headers = {
     'Access-Control-Allow-Origin': req.headers.get('Origin') || '*',
@@ -344,6 +504,9 @@ async function socialHttp(storage, req) {
       equippedSkin: String(b.equippedSkin || 'default').slice(0, 32),
       equippedMount: b.equippedMount || null, equippedWing: b.equippedWing || null, gender: b.gender,
       inDuelLobby: Boolean(b.inDuelLobby),
+      clanCoins: n(b.clanCoins),
+      clanTotalCoinsEarned: Math.max(n(old && old.clanTotalCoinsEarned), n(b.clanTotalCoinsEarned), n(b.clanCoins)),
+      clanDailyKills: n(b.clanDailyKills), clanDailyDate: String(b.clanDailyDate || '').slice(0, 16),
       friends: old ? old.friends || [] : (Array.isArray(b.friends) ? b.friends.map(str).filter(Boolean) : []),
       friendRequests: (old && old.friendRequests) || [],
       lastSeen: Date.now(), updatedAt: Date.now() });
@@ -415,6 +578,8 @@ async function socialHttp(storage, req) {
     await storage.put('u:' + to, unread);
     return json({ ok: true, messages: list });
   }
+
+  if (path.startsWith('clan/')) return clanHttp(storage, path.slice(5), b, q, json, fail);
 
   const pid = str(b.playerId), tid = str(b.targetId || b.requesterId);
   if (!pid || !tid || pid === tid) return fail('ID inválido.');

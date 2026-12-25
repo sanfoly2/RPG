@@ -10661,6 +10661,8 @@ function getMyOnlineProfile(){
     clanDailyDate: getTodayStr(),
     clanTotalCoinsEarned: Math.max(save.clanTotalCoinsEarned || 0, save.clanCoins || 0),
     clanCoins: save.clanCoins || 0,
+    clanDailyKills: save.clanDailyKills || 0,
+    clanDailyDate: save.clanDailyDate || '',
     friends: Array.isArray(save.friends) ? save.friends : []
   };
 }
@@ -11326,8 +11328,16 @@ function getSavedClanSnapshot(){
 }
 
 function escapeHtml(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+let clanLiveTimer = null;
 function openClanModal(){
   if(!requireInternetConnection()) return;
+  clearInterval(clanLiveTimer);
+  clanLiveTimer = setInterval(() => {
+    const m = document.getElementById('clanModal');
+    if(!m || !m.classList.contains('show')){ clearInterval(clanLiveTimer); return; }
+    const digitando = ['clanNameInput','clanInviteInput'].some(id => { const el = document.getElementById(id); return el && (el.value || el === document.activeElement); });
+    refreshClanData(digitando);
+  }, 6000);
   currentClanTab = 'myclan';
   document.querySelectorAll('#clanTabs .online-tab').forEach(b => b.classList.toggle('active', b.dataset.ctab === 'myclan'));
   document.querySelectorAll('.clan-tab-pane').forEach(p => p.classList.toggle('show', p.id === 'ctab-myclan'));
@@ -11336,6 +11346,7 @@ function openClanModal(){
   refreshClanData();
 }
 function closeClanModal(){
+  clearInterval(clanLiveTimer);
   closeVKB();
   closeModal('clanModal');
 }
@@ -11356,7 +11367,7 @@ async function refreshClanData(silent){
   let gotServer = false;
   try {
     await syncOnlineProfile();
-    let res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/state?playerId=' + encodeURIComponent(me.id) + '&today=' + encodeURIComponent(getTodayStr()), {}, 3500);
+    let res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/state?playerId=' + encodeURIComponent(me.id) + '&today=' + encodeURIComponent(getTodayStr()), {}, 3500);
     if(res && res.ok){
       gotServer = true;
       let wasKicked = false;
@@ -11365,7 +11376,7 @@ async function refreshClanData(silent){
         const snap = getSavedClanSnapshot();
         if(snap){
           try{
-            const restRes = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/restore', {
+            const restRes = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/restore', {
               method:'POST', headers:{'Content-Type':'application/json'},
               body: JSON.stringify({
                 playerId: me.id,
@@ -11447,7 +11458,7 @@ async function createClan(){
     const me = getMyOnlineProfile();
     const tag = name.replace(/[^a-zA-Z0-9]/g,'').toUpperCase().slice(0,4) || 'CLAN';
     try {
-      const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/create', {
+      const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/create', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ playerId: me.id, name, tag, leaderName: me.name, power: me.power, level: me.level })
       }, 4000);
@@ -11472,7 +11483,7 @@ async function joinClan(clanId){
   if(save.clanId){ toast('Saia do seu clã atual antes de solicitar entrada em outro!', '#ff6b6b'); return; }
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/join', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/join', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ playerId: me.id, clanId, name: me.name, level: me.level, power: me.power, cls: me.cls })
     }, 4000);
@@ -11505,7 +11516,7 @@ async function joinClan(clanId){
 async function respondClanJoinRequest(targetId, accept){
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/join-respond', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/join-respond', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ fromId: me.id, targetId, accept })
     }, 4000);
@@ -11520,7 +11531,7 @@ async function inviteToClan(){
   if(!targetId){ toast('Digite o ID do jogador!', '#ff6b6b'); return; }
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/invite', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/invite', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ fromId: me.id, fromName: me.name, targetId })
     }, 4000);
@@ -11536,7 +11547,7 @@ async function addMemberToClan(){
   if(!targetId){ toast('Digite o ID do jogador!', '#ff6b6b'); return; }
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/add', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/add', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ fromId: me.id, targetId })
     }, 4000);
@@ -11549,7 +11560,7 @@ async function addMemberToClan(){
 async function setClanMemberRole(targetId, role){
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/role', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/role', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ fromId: me.id, targetId, role })
     }, 4000);
@@ -11561,7 +11572,7 @@ async function setClanMemberRole(targetId, role){
 async function kickClanMember(targetId){
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/kick', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/kick', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ fromId: me.id, targetId })
     }, 4000);
@@ -11573,7 +11584,7 @@ async function kickClanMember(targetId){
 async function respondClanInvite(clanId, accept){
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/respond', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/respond', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ playerId: me.id, clanId, accept })
     }, 4000);
@@ -11585,7 +11596,7 @@ async function respondClanInvite(clanId, accept){
 async function leaveClan(){
   const me = getMyOnlineProfile();
   try {
-    const res = await fetchJsonTimeout(PAYMENT_API_URL + '/online/clan/leave', {
+    const res = await fetchJsonTimeout(ARENA_API_URL + '/online/clan/leave', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ playerId: me.id })
     }, 4000);
@@ -11804,7 +11815,7 @@ function renderClanUI(){
   if(shopPane){
     if(!clan){
       shopPane.innerHTML = `<div class="clan-card" style="text-align:center;padding:20px">
-        <div class="clan-section-title" style="color:#fbbf24;font-size:15px;justify-content:center">🐴 Loja Exclusiva do Clã</div>
+        <div class="clan-section-title" style="color:#fbbf24;font-size:15px;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-4px;margin-right:4px"><path d="M12 2l8 3v6c0 5-3.400 9-8 11-4.600-2-8-6-8-11V5z" fill="#b45309" stroke="#fde047" stroke-width="1.600"/><path d="M12 7l1.500 3.200 3.500.400-2.600 2.400.700 3.500-3.100-1.800-3.100 1.800.700-3.500L7 10.600l3.500-.400z" fill="#fde047"/></svg> Loja Exclusiva do Clã</div>
         <div style="font-size:12.5px;color:#e2e8f0">Você precisa estar em um Clã para visualizar e comprar as montarias exclusivas da Loja do Clã.</div>
       </div>`;
     } else {
@@ -11834,7 +11845,7 @@ function renderClanUI(){
       ensureMountThumbnailLoaded();
       shopPane.innerHTML = `<div class="clan-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
-          <div class="clan-section-title" style="color:#fbbf24;font-size:14px;margin-bottom:0">🐴 Loja Exclusiva do Clã</div>
+          <div class="clan-section-title" style="color:#fbbf24;font-size:14px;margin-bottom:0"><svg viewBox="0 0 24 24" width="18" height="18" style="vertical-align:-4px;margin-right:4px"><path d="M12 2l8 3v6c0 5-3.400 9-8 11-4.600-2-8-6-8-11V5z" fill="#b45309" stroke="#fde047" stroke-width="1.600"/><path d="M12 7l1.500 3.200 3.500.400-2.600 2.400.700 3.500-3.100-1.800-3.100 1.800.700-3.500L7 10.600l3.500-.400z" fill="#fde047"/></svg> Loja Exclusiva do Clã</div>
           <div style="font-size:12px;color:#fde047;font-weight:900">${(save.clanCoins || 0).toLocaleString('pt-BR')} Moedas</div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:8px">${cardsHtml}</div>
