@@ -1131,7 +1131,7 @@ export function createArcher(options = {}) {
   wingsGroup.add(leftWing, rightWing);
   wingsGroup.position.set(0, 1.25, -0.18);
   rigWrapper.add(wingsGroup);
-  ajusteAsaG(wingsGroup, () => charClass, () => _hellGlbGroup, () => _butterflyGlbGroup);
+  ajusteAsaG(wingsGroup, () => charClass, () => _hellGlbGroup, () => _butterflyGlbGroup, () => _ensureButterflyGlb());
 
   // Auréola / Coroa / Halo Traseiro
   const haloGroup = new THREE.Group();
@@ -2408,7 +2408,7 @@ function applyWing(wingObj) {
       mesh.worldToLocal(spPos);
       if (charClass === 'warrior') { wingsGroup.position.set(spPos.x - 0.11, spPos.y + 0.11, spPos.z - 0.04); wingsGroup.scale.setScalar(1.20); wingsGroup.rotation.set(0.06, 0.82, 0.10); } else { wingsGroup.position.set(wgPos.x, wgPos.y + 0.04, wgPos.z - 0.16); wingsGroup.scale.setScalar(1); wingsGroup.rotation.set(0, 0, 0); }
       backHaloGroup.position.set(spPos.x, spPos.y + 0.06, spPos.z - 0.22);
-      if (charClass !== 'warrior') {
+      if (charClass !== 'warrior' || (wingsGroup.userData.quadros = (wingsGroup.userData.quadros || 0) + 1) > 30) {
         rigWrapper.updateWorldMatrix(true, false);
         spineBone.updateWorldMatrix(true, false);
         const rel = rigWrapper.matrixWorld.clone().invert().multiply(spineBone.matrixWorld);
@@ -2529,22 +2529,56 @@ function applyWing(wingObj) {
   };
 }
 
-function ajusteAsaG(g, classe, infernal, borboleta) {
+function ajusteAsaG(g, classe, infernal, borboleta, carregarRef) {
   const original = g.updateMatrixWorld;
+  let pediu = false, conferiu = false, ref = null, chave = '', delta = null;
+  const centro = objetos => {
+    const caixa = new THREE.Box3(), inv = g.matrixWorld.clone().invert();
+    const ver = o => {
+      if (o.isMesh && o.geometry) {
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        caixa.union(o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld)));
+      }
+      o.children.forEach(c => { if (c.visible) ver(c); });
+    };
+    objetos.forEach(ver);
+    return caixa.isEmpty() ? null : caixa.getCenter(new THREE.Vector3());
+  };
   g.updateMatrixWorld = function (force) {
     const h = infernal();
     if (classe() !== 'warrior' || (h && h.visible)) return original.call(this, force);
-    const b = borboleta();
-    const v = window.ASA_G && window.ASA_G[b && b.visible ? 'borboleta' : 'outras'];
+    const v = window.ASA_G && window.ASA_G.borboleta;
     if (!v) return original.call(this, force);
     window.ASA_G_ATIVA = Date.now();
+    const b = borboleta();
+    if (!b && !pediu) { pediu = true; carregarRef(); }
+    const outras = this.children.filter(c => c.visible && c !== b && c !== h);
+    if (b && pediu && !conferiu) { conferiu = true; if (outras.length) b.visible = false; }
     const p = this.position.clone(), q = this.quaternion.clone();
     this.position.x += v.x; this.position.y += v.y; this.position.z += v.z;
     this.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), v.giro * Math.PI / 180));
     original.call(this, true);
+    if (b && !ref) ref = centro([b]);
+    if (ref && !(b && b.visible)) {
+      const nova = outras.map(c => c.uuid).join();
+      if (nova !== chave) {
+        const atual = centro(outras);
+        if (atual) {
+          chave = nova;
+          delta = ref.clone().sub(atual).multiply(this.scale);
+          delta.z = 0;
+          if (delta.length() > 0.8) delta = null;
+        }
+      }
+      if (delta && nova === chave) {
+        this.position.add(delta.clone().applyQuaternion(this.quaternion));
+        original.call(this, true);
+      }
+    }
     this.position.copy(p); this.quaternion.copy(q);
   };
 }
+
 (function painelAsa() {
   try { window.ASA_G = JSON.parse(localStorage.getItem('asa_g3')) || {}; } catch (e) { window.ASA_G = {}; }
   for (const k of ['borboleta', 'outras']) window.ASA_G[k] = window.ASA_G[k] || { giro: 5, x: 0, y: 0, z: -0.02 };
