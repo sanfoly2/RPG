@@ -4658,11 +4658,11 @@ function updateEnemy(e, dt){
 
     e.atkCd = (e.atkCd || 0) + dt;
     e.skillCd = (e.skillCd || 0) + dt;
-    if(e.ranged && bestD < 480 && e.atkCd >= 1.05){
+    if(e.ranged && bestD < 540 && e.atkCd >= 0.72){
       e.atkCd = 0; e.atkAnim = 0.28;
-      const isProSkill = e.skillCd >= 4.2;
+      const isProSkill = e.skillCd >= 2.8;
       if(isProSkill) e.skillCd = 0;
-      const spread = isProSkill ? [-0.18, 0, 0.18] : [0];
+      const spread = isProSkill ? [-0.22, -0.09, 0, 0.09, 0.22] : [0];
       for(const off of spread){
         const a2 = ang + off;
         state.enemyProjectiles.push({
