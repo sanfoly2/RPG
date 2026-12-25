@@ -1789,6 +1789,7 @@ app.post('/online/dungeon/start', (req, res) => {
   room.actions = [];
   room.seq = 0;
   room.chestsEarned = 0;
+  room.waiting = false;
   room.finished = false;
   room.victory = false;
   room.updatedAt = Date.now();
@@ -1864,7 +1865,7 @@ app.post('/online/dungeon/sync', (req, res) => {
       ts: Date.now()
     };
   }
-  if (!room.finished && dmg > 0 && clientWave === room.wave) {
+  if (!room.finished && dmg > 0 && !room.waiting && clientWave === room.wave) {
     room.bossHp = Math.max(0, room.bossHp - dmg);
     if (room.bossHp <= 0) {
       room.chestsEarned = Math.max(room.chestsEarned || 0, room.wave);
@@ -1875,10 +1876,18 @@ app.post('/online/dungeon/sync', (req, res) => {
         room.status = 'finished';
       } else {
         room.wave += 1;
+        room.waiting = true;
+        room.nextReady = [];
         room.bossMaxHp = getDungeonBossServerMaxHp(room.difficulty, room.wave);
         room.bossHp = room.bossMaxHp;
       }
     }
+  }
+
+  const vivos = room.members.filter(m => !room.deadIds.includes(m.id) && room.states[m.id] && Date.now() - room.states[m.id].ts < 10000);
+  if (room.waiting) {
+    if (b.nextReady && clientWave === room.wave && !room.nextReady.includes(playerId)) room.nextReady.push(playerId);
+    if (vivos.length && vivos.every(m => room.nextReady.includes(m.id))) room.waiting = false;
   }
 
   if (!room.finished && room.members.length > 0) {
@@ -1911,6 +1920,9 @@ app.post('/online/dungeon/sync', (req, res) => {
     isLeader: playerId === room.leaderId,
     leaderId: room.leaderId,
     wave: room.wave,
+    waiting: !!room.waiting,
+    readyCount: vivos.filter(m => (room.nextReady || []).includes(m.id)).length,
+    readyTotal: vivos.length,
     bossHp: room.bossHp,
     bossMaxHp: room.bossMaxHp,
     bossState: room.bossState || null,

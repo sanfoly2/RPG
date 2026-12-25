@@ -4816,6 +4816,7 @@ function updateEnemy(e, dt){
     return;
   }
   if(e.isTowerBoss){
+    if(e.isDungeonBoss && state.dungeonWaiting) return;
     if(e.isDungeonBoss && !state.dungeonIsLeader && e._remoteBossState){
       const bs = e._remoteBossState;
       const age = Math.min(0.18, Math.max(0, (Date.now() - (e._remoteBossAt || Date.now())) / 1000));
@@ -12822,6 +12823,9 @@ function getDungeonAliveCount(){
 }
 
 function stopDungeonTimers(){
+  document.getElementById('dungeonNextBtn')?.remove();
+  state.dungeonWaiting = false;
+  state.dungeonNextReady = 0;
   if(dungeonPollTimer){ clearInterval(dungeonPollTimer); dungeonPollTimer = null; }
   if(dungeonSyncTimer){ clearInterval(dungeonSyncTimer); dungeonSyncTimer = null; }
   if(dungeonReadyTimer){ clearInterval(dungeonReadyTimer); dungeonReadyTimer = null; }
@@ -13225,6 +13229,7 @@ async function startDungeonGroup(){
 function spawnDungeonWaveBoss(wave, diff){
   state.enemies = state.enemies.filter(e => e.isDungeonAlly);
   state.enemyProjectiles = [];
+  state.fx = (state.fx || []).filter(f => !String(f.type).startsWith('tower'));
   const st = getDungeonBossStats(diff, wave);
   const longe = clampToMap(560, 0, 46);
   const boss = createEnemy('boss', longe.x, longe.y, Math.max(25, wave * 12));
@@ -13373,6 +13378,22 @@ function startDungeonReadyFlow(roomId){
 
 let _dungeonSyncBusy = false;
 let _dungeonSyncQueued = false;
+function showDungeonReady(res){
+  let btn = document.getElementById('dungeonNextBtn');
+  if(!res.waiting || state.player.hp <= 0){ btn?.remove(); return; }
+  if(!btn){
+    btn = document.createElement('button');
+    btn.id = 'dungeonNextBtn';
+    btn.type = 'button';
+    btn.className = 'btn-primary';
+    btn.style.cssText = 'position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:9999;width:auto;padding:12px 22px';
+    btn.onpointerdown = () => { state.dungeonNextReady = state.dungeonWave; };
+    document.body.appendChild(btn);
+  }
+  const eu = state.dungeonNextReady === Number(res.wave);
+  btn.textContent = `${eu ? '✅ AGUARDANDO' : '⚔️ PRONTO'} • ONDA ${res.wave} (${res.readyCount}/${res.readyTotal})`;
+}
+
 function flushDungeonSync(){
   if(state.mode !== 'dungeon' || !state.dungeonRoomId) return;
   if(_dungeonSyncBusy){ _dungeonSyncQueued = true; return; }
@@ -13401,6 +13422,7 @@ function flushDungeonSync(){
       dead: !p || p.hp <= 0,
       damageDealt: dmgOut,
       wave: state.dungeonWave || 1,
+      nextReady: state.dungeonNextReady === state.dungeonWave,
       bossState: bossPayload,
       actions: acts,
       sinceSeq: dungeonLastSeq
@@ -13444,6 +13466,8 @@ function flushDungeonSync(){
       finishDungeonRun(!!res.victory);
       return;
     }
+    state.dungeonWaiting = !!res.waiting;
+    showDungeonReady(res);
     const srvWave = Number(res.wave || 1);
     if(srvWave !== (state.dungeonWave || 1) || !state.enemies.find(e => e.isDungeonBoss)){
       state.dungeonWave = srvWave;
