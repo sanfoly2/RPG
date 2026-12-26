@@ -272,7 +272,7 @@ function portal(){ligado=false;fecharRede();let p=$('srv');if(!p){p=document.cre
  p.style.cssText='position:absolute;inset:0;z-index:19;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:radial-gradient(ellipse at center,#24351f,#070a08 75%)';
  p.innerHTML='<img src="./assets/mundo/logo.png" style="width:min(240px,45%)"><div style="color:#f0b942;letter-spacing:3px;font-size:12px">ESCOLHA O SERVIDOR</div><div id="mw_s1card" style="width:260px;padding:12px;cursor:pointer;border:2px solid #555;border-radius:12px;background:#140e08f2;font-size:18px"><b>Servidor 1</b> <span id="mw_marca" style="font-size:12px">(toque para escolher)</span><div style="font-size:11px;color:#8bd48b">● Vila Aurora</div></div><button style="position:static;width:260px;padding:13px;border-radius:10px;border:2px solid #ffe2a0;background:linear-gradient(#e08a2a,#8a3a0a);font:900 15px Georgia;color:#fff">CONECTAR AO SERVIDOR</button><div style="font-size:12px;color:#ff8a8a;min-height:16px"></div>';
  const bt=p.querySelector('button'),msg=p.lastChild,card=p.querySelector('#mw_s1card');bt.disabled=true;bt.style.opacity=.5;
- card.onclick=()=>{card.style.borderColor='#ffd54f';p.querySelector('#mw_marca').textContent='✓';bt.disabled=false;bt.style.opacity=1};bt.onclick=()=>{bt.disabled=true;bt.textContent='Conectando...';msg.textContent='';s.map='vila';s.px=CX+Math.round(Math.random()*160-80);s.py=CY+80;moedas=[];fx=[];ir=alvo=null;auto=false;dx=dy=0;build();
+ card.onclick=()=>{card.style.borderColor='#ffd54f';p.querySelector('#mw_marca').textContent='✓';bt.disabled=false;bt.style.opacity=1};bt.onclick=()=>{bt.disabled=true;bt.textContent='Conectando...';msg.textContent='';s.map=s.vale?'vale':'vila';if(s.vale){s.px=vPraca.x;s.py=vPraca.y}else{s.px=CX+Math.round(Math.random()*160-80);s.py=CY+80}moedas=[];fx=[];ir=alvo=null;auto=false;dx=dy=0;build();
   ligar(()=>{ligado=true;p.style.display='none'},()=>{bt.disabled=false;bt.textContent='TENTAR DE NOVO';msg.textContent='Não foi possível conectar. Confira a internet.'})}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saiuEm=Date.now();else if(saiuEm&&Date.now()-saiuEm>60000)portal()});
 // ===== VALE DAS CINZAS (mapa 2) =====
@@ -480,7 +480,7 @@ setInterval(()=>{if(!ativo)return;const v=api&&api.getSave&&api.getSave();if(!v)
   if(!ator||!ren)return false;
   let pronto=false;ator.mesh.traverse(n=>{if(n.isSkinnedMesh)pronto=true;if(n.isMesh&&!n.userData.luz){n.userData.luz=1;for(const m of [].concat(n.material)){m.metalness=0;m.roughness=.8;if(m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.6}m.needsUpdate=true}}});
   ator.mesh.rotation.y=dir;const mv=!!(dx||dy)||dash>0;ator.update(dt,mv,false,mv?1:0);ren.render(cena,cam);
-  if(pronto)x.drawImage(ren.domElement,s.px-73,s.py+18-105,147,147);
+  if(pronto)x.drawImage(ren.domElement,s.px-73,s.py+18-105,147,147);x.fillStyle='#fff';x.font='14px sans-serif';x.fillText('h:'+[pronto,ator.mesh.parent===cena,ator.mesh.visible,ator.mesh.children.length,Math.round(ator.mesh.position.y*10)/10,ren.getContext().isContextLost()].join(' '),s.px-80,s.py+45);
   return pronto}
  retomar=()=>{ant=performance.now();requestAnimationFrame(loop)};
 }
