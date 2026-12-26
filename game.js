@@ -15828,7 +15828,7 @@ var tab=document.createElement('div');tab.className='tab';tab.dataset.etab='troc
 var pane=document.createElement('div');pane.className='tab-pane';pane.id='etab-troca';
 tabs.appendChild(tab);kills.parentNode.appendChild(pane);
 tab.onclick=function(){switchEventTab('troca');pinta()};
-function pagar(c,dar){if((save.selos||0)<c){toast('Selos insuficientes','#ff6b6b');return}save.selos-=c;dar();persist();updateHUD();pinta();toast('Troca realizada!','#ffd740')}
+function pagar(c,dar){if(!_simNao(()=>pagar(c,dar)))return;if((save.selos||0)<c){toast('Selos insuficientes','#ff6b6b');return}save.selos-=c;dar();persist();updateHUD();pinta();toast('Troca realizada!','#ffd740')}
 function darEquip(slot,br){var t=SHOP_CATALOG.find(function(i){return i.bracketId===br&&i.slot===slot});save.inventory.push({id:'tr_'+slot+'_'+Date.now(),name:t.name,slot:slot,tier:t.tier,bracketId:t.bracketId,bracketIdx:t.bracketIdx,bracketLabel:t.bracketLabel,bracketName:t.bracketName,itemLevel:Math.max(1,save.level||1),stars:0,price:{white:1+t.bracketIdx,green:0,yellow:0,red:0},stats:Object.assign({},t.stats),sockets:{atk:0,def:0,hp:0,spd:0}})}
 function escolher(titulo,ops){
  var f=document.createElement('div');f.style.cssText='position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#ffd740;font:800 15px sans-serif';
