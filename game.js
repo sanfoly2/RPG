@@ -15672,3 +15672,47 @@ window.getEquippedSkin = () => save.equippedSkin;
     document.body.appendChild(d);
   };
 })();
+
+;/* eqDoll */
+(function(){
+var st=document.createElement('style');
+st.textContent='#equipModal .paperdoll,.eqDoll{display:flex!important;align-items:center;justify-content:space-between;gap:4px!important;padding:8px!important;border:2px solid #e8c15a;border-radius:18px;background:radial-gradient(circle at 50% 40%,#4a66ad,#1a2444 75%)!important}#equipModal #charCenter,.eqMid{flex:1;min-width:0!important;min-height:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;text-align:center}.eqIdle{display:block;margin:0 auto;width:138px;height:180px;max-width:100%;object-fit:contain}.eqName{font:700 11px sans-serif;color:#f4d98a;opacity:.85}.eqDoll{margin:8px 0}.eqDoll .slot-col{pointer-events:none;display:flex;flex-direction:column;gap:6px}.profile-modal-box{max-height:92vh;overflow-y:auto}';
+document.head.appendChild(st);
+var CV='<canvas class="eqIdle" width="260" height="340"></canvas>';
+function draw(cv){
+ var cls=save.cls||'tank';if(!is3DHeroClass(cls))return;
+ var g=cv.getContext('2d'),old=window._usingLobbyPreview;window._usingLobbyPreview=true;
+ try{g.clearRect(0,0,cv.width,cv.height);drawArcher3DPreview(g,cv.width*.5,cv.height*.56,320,{cls:cls,gender:save.gender||'female',skinKey:save.equippedSkin||'default',wingKey:save.equippedWing||null,isMounted:!!getActiveMount(),yaw:.18})}catch(e){}
+ window._usingLobbyPreview=old;
+}
+function label(){var d=document.createElement('div');d.className='eqName';d.textContent=(save.charName||save.playerName||'Herói')+' • Lv '+save.level;return d}
+var orig=renderEquip;
+renderEquip=function(){
+ orig.apply(this,arguments);
+ var c=document.getElementById('charCenter'),p=c&&c.querySelector('.char-portrait');
+ if(p&&is3DHeroClass(save.cls||'tank')){p.innerHTML=CV;draw(p.firstChild)}
+ if(p){Array.from(c.children).forEach(function(e){if(e!==p)e.style.display='none'});c.appendChild(label())}
+ var inv=document.getElementById('invList');
+ if(inv)Array.from(inv.children).forEach(function(e){if(e.textContent.trim()==='x0')e.style.display='none'});
+};
+var open=false;
+setInterval(function(){
+ var m=document.getElementById('myProfileModal');if(!m)return;
+ var vis=m.getClientRects().length>0&&getComputedStyle(m).visibility!=='hidden';
+ if(vis&&!open){
+  var top=m.querySelector('.profile-compact-top');if(!top)return;
+  var old=m.querySelector('.eqDoll');if(old)old.remove();
+  var d=document.createElement('div');d.className='eqDoll';
+  d.innerHTML='<div class="slot-col"></div><div class="eqMid">'+CV+'</div><div class="slot-col"></div>';
+  LEFT_SLOTS.forEach(function(s){d.firstChild.appendChild(renderSlotCard(s))});
+  RIGHT_SLOTS.forEach(function(s){d.lastChild.appendChild(renderSlotCard(s))});
+  d.children[1].appendChild(label());top.after(d);
+ }
+ open=vis;
+},300);
+var last=0;
+(function loop(t){
+ if(t-last>50){last=t;document.querySelectorAll('canvas.eqIdle').forEach(function(cv){if(cv.getClientRects().length)draw(cv)})}
+ requestAnimationFrame(loop);
+})(0);
+})();
