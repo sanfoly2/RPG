@@ -373,10 +373,10 @@ function valeQuadro(t,dt){
 }
 {const b=document.createElement('button');b.id='mw_portal';
   b.style.cssText='position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:12;padding:6px 12px;border:2px solid #d9a94a;border-radius:10px;background:#140e08dd;color:#ffe6b0;font:bold 12px Georgia';
-  b.style.cssText+=';position:fixed!important;z-index:2147483000!important;top:12px!important;opacity:1!important;visibility:visible!important';document.body.appendChild(b);
+  b.style.cssText+=';position:fixed!important;z-index:1000000!important;top:12px!important;opacity:1!important;visibility:visible!important';document.body.appendChild(b);
   const rotulo=()=>b.textContent=s.map=='vale'?'🏡 Vila Aurora':(s.l<20&&!s.vale?'🔒 Vale (nível 20)':'🌋 Vale das Cinzas');
   rotulo();setInterval(()=>{rotulo();/*BOTAO_VALE_FIXO*/if(!b.isConnected)document.body.appendChild(b);
-    const g=document.getElementById('game'),v=ativo&&root.style.display!='none'&&!document.querySelector('.modal.show')&&!(g&&g.classList.contains('in-battle'));
+    const p=document.getElementById('mw_srv'),e=p&&getComputedStyle(p),srv=e&&e.display!='none'&&e.visibility!='hidden'&&+e.opacity>.05,v=ativo&&root.style.display!='none'&&!srv;
     b.style.setProperty('display',v?'block':'none','important')},500);
   b.onclick=()=>{if(morto)return;if(s.map!='vale'&&s.l<20&&!s.vale){say('O Vale das Cinzas abre no nível 20.');return}
     moedas=[];fx=[];alvo=ir=null;auto=false;
