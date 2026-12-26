@@ -109,7 +109,7 @@ const LOCK={floresta:[2,1],caverna:[6,1],pantano:[12,1],ruinas:[19,1]};
 {const F2={};for(const k in F){F2[desloca(+k)]=F[k];delete F[k]}Object.assign(F,F2);CAP.forEach(c=>c[0]=desloca(c[0]));for(const k in LOCK)LOCK[k][0]=desloca(LOCK[k][0])}
 const XP={aranha:10,morcego:14,sapo:18,esqueleto:24};
 const need=l=>Math.round(100*Math.pow(l,1.6));
-function gain(v){s.xp+=v;while(s.l<20&&s.xp>=need(s.l)){s.xp-=need(s.l);s.l++;up=150}}
+function gain(v){s.xp+=v;while(s.l<40&&s.xp>=need(s.l)){s.xp-=need(s.l);s.l++;up=150}}
 const open=id=>{const k=LOCK[id];return !k||(s.q>=k[0]&&s.l>=k[1])};
 let up=0,warn=0;
 const npc={anciao:{x:CX-170,y:CY-90,c:'#4d3a78',n:'Ancião Toren'},mira:{x:CX+200,y:CY-110,c:'#8a3b2c',n:'Mira'},bram:{x:CX-230,y:CY+120,c:'#3d5a4a',n:'Capitão Bram'}};
@@ -142,7 +142,7 @@ function build(){
  if(s.map=='vila'){el(g,CX,CY,230,160,'#6e675a');for(let i=0;i<500;i++){const a=R(0,7),r=Math.sqrt(R());el(g,CX+Math.cos(a)*r*220,CY+Math.sin(a)*r*150,11,7,R()<.5?'#7f786a':'#5c564b')}}
  trees=[];while(trees.length<m.tr){const X=R(40,W-40),Y=R(120,H);if(Math.abs(X-CX)>130&&Math.abs(Y-CY)>130&&(s.map!='vila'||Math.hypot(X-CX,Y-CY)>520))trees.push({x:X,y:Y,i:(R(0,4))|0})}
  if(s.map=='caverna'||s.map=='ruinas')for(let i=0;i<60;i++){const X=R(40,W-40),Y=R(80,H);if(Math.abs(X-CX)>110&&Math.abs(Y-CY)>110)trees.push({x:X,y:Y,rock:R(25,60)})}
- mobs=m.mob?Array.from({length:28},spawn):[];if(s.map=='floresta'&&Q[s.q]&&Q[s.q][0]=='chefe'&&!s.ok){const bh=vidaMob()*14;mobs.push({x:CX,y:CY-350,hp:bh,max:bh,cd:1,boss:1});say('Rainha Aranha: Quem ousa pisar no meu ninho?')}hud();save()
+ mobs=s.map=='vale'?valeMobs():m.mob?Array.from({length:28},spawn):[];if(s.map=='floresta'&&Q[s.q]&&Q[s.q][0]=='chefe'&&!s.ok){const bh=vidaMob()*14;mobs.push({x:CX,y:CY-350,hp:bh,max:bh,cd:1,boss:1});say('Rainha Aranha: Quem ousa pisar no meu ninho?')}hud();save()
 }
 const pos=d=>({N:[CX,0],S:[CX,H],E:[W,CY],W:[0,CY]})[d];
 function spawn(){let a,b;do{a=Math.random()*(W-200)+100;b=Math.random()*(H-200)+100}while(Math.hypot(a-s.px,b-s.py)<320);const h=vidaMob();return{x:a,y:b,hp:h,max:h,cd:1}}
@@ -184,10 +184,10 @@ function skill(i){if(morto||sk[i]>0)return;if(V.mp<MP[i]){numero(s.px,s.py-90,'S
   if(i==1){zonas.push({x:X,y:Y,r:130,t:6,tipo:'trap',tick:.3});anel(X,Y,150,'#4ade80',.6);faisca(X,Y,'#86efac',30,200)}
   else{zonas.push({x:X,y:Y,r:175,t:2.4,tipo:'rain',tick:.25});anel(X,Y,200,'#ffb347',.7);treme=.5}}}
 function ferir(v){if(morto)return;V.hp-=v;numero(s.px,s.py-60,'-'+Math.round(v),'#ff5d5d');faisca(s.px,s.py-30,'#ff4d4d',8,110);treme=Math.max(treme,.15);
- if(V.hp<=0){V.hp=0;morto=1;auto=false;alvo=ir=null;dx=dy=0;say('Você caiu em combate. Voltando para a Vila Aurora...');setTimeout(()=>{morto=0;V.hp=V.max;V.mp=V.mmax;s.map='vila';s.px=CX;s.py=CY+80;moedas=[];fx=[];zonas=[];build()},2500)}}
+ if(V.hp<=0){V.hp=0;morto=1;auto=false;alvo=ir=null;dx=dy=0;say('Você caiu em combate. Voltando para a Vila Aurora...');setTimeout(()=>{morto=0;V.hp=V.max;V.mp=V.mmax;if(s.map=='vale'){s.px=vPraca.x;s.py=vPraca.y}else{s.map='vila';s.px=CX;s.py=CY+80}moedas=[];fx=[];zonas=[];build()},2500)}}
 // missão com rota e caminhada automática
 let guia=false,auto=false,qa=-1;
-function destino(){const q=Q[s.q];if(!q||s.ok)return null;const mapa=q[0]=='talk'?'vila':q[0]=='chefe'?'floresta':Object.keys(M).find(i=>M[i].mob==q[0]);
+function destino(){{const vd=valeDestino();if(vd!==undefined)return vd}const q=Q[s.q];if(!q||s.ok)return null;const mapa=q[0]=='talk'?'vila':q[0]=='chefe'?'floresta':Object.keys(M).find(i=>M[i].mob==q[0]);
  if(mapa!=s.map){const fila2=[[s.map,null]],visto={[s.map]:1};while(fila2.length){const [m,p]=fila2.shift();for(const d in M[m].ex){const n=M[m].ex[d];if(visto[n])continue;visto[n]=1;const primeiro=p||[d,n];if(n==mapa){const [ex,ey]=pos(primeiro[0]);return{x:ex,y:ey,porta:primeiro[1]}}fila2.push([n,primeiro])}}return null}
  if(q[0]=='talk')return{x:npc[q[1]].x,y:npc[q[1]].y+50,npc:1};
  const a=q[0]=='chefe'?mobs.find(m=>m.boss):perto(9999)[0];return a?{x:a.x,y:a.y,mob:a}:null}
@@ -203,10 +203,10 @@ function bater(a,dano){const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;
  moedas.push({x:a.x,y:a.y,v:a.boss?100:Math.round(XP[M[s.map].mob]/4)});
  const item=api&&api.drop&&(api.drop(!!a.boss,s.l)||(Math.random()<.6&&api.drop(!!a.boss,s.l)));if(item){aviso='🎁 '+item;at=150}
  if(a.boss){mobs.splice(i,1);pronta();return}
- mobs[i]=spawn();hud();save();if(q&&!s.ok&&q[0]==M[s.map].mob){if(++s.k>=q[1])pronta();else{hud();save()}}}
+ mobs[i]=s.map=='vale'?vNasce(a.i):spawn();hud();save();if(q&&!s.ok&&q[0]==(s.map=='vale'?'v_'+a.t:M[s.map].mob)){if(++s.k>=q[1])pronta();else{hud();save()}}}
 $('a').onpointerdown=e=>{e.preventDefault();act()};[0,1,2].forEach(i=>$('s'+i).onpointerdown=e=>{e.preventDefault();skill(i)});
 $('q').onclick=()=>s.ok?receber():missao();$('mok').onclick=()=>{$('m').style.display='none';guia=auto=true;qa=s.q};$('mno').onclick=()=>$('m').style.display='none';$('ds').onpointerdown=e=>{e.preventDefault();if(cdD<=0){cdD=3;dash=.18}};
-const mundo=e=>({x:e.clientX*dpr/cam0.z+cam0.x,y:e.clientY*dpr/cam0.z+cam0.y});
+const mundo=e=>s.map=='vale'?valeToque(e):({x:e.clientX*dpr/cam0.z+cam0.x,y:e.clientY*dpr/cam0.z+cam0.y});
 function toque(e,novo){if(morto)return;const p=mundo(e);auto=false;
  if(novo){$('painel').classList.remove('on');alvo=mobs.find(a=>Math.hypot(a.x-p.x,a.y-p.y)<(a.boss?90:45))||null;
   const n=s.map=='vila'&&Object.values(npc).find(n=>Math.hypot(n.x-p.x,n.y-20-p.y)<55);if(n){ir={x:n.x,y:n.y+55,npc:1};return}anel(p.x,p.y,26,'#ffe28a',.35)}
@@ -275,6 +275,113 @@ function portal(){ligado=false;fecharRede();let p=$('srv');if(!p){p=document.cre
  card.onclick=()=>{card.style.borderColor='#ffd54f';p.querySelector('#mw_marca').textContent='✓';bt.disabled=false;bt.style.opacity=1};bt.onclick=()=>{bt.disabled=true;bt.textContent='Conectando...';msg.textContent='';s.map='vila';s.px=CX+Math.round(Math.random()*160-80);s.py=CY+80;moedas=[];fx=[];ir=alvo=null;auto=false;dx=dy=0;build();
   ligar(()=>{ligado=true;p.style.display='none'},()=>{bt.disabled=false;bt.textContent='TENTAR DE NOVO';msg.textContent='Não foi possível conectar. Confira a internet.'})}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saiuEm=Date.now();else if(saiuEm&&Date.now()-saiuEm>60000)portal()});
+// ===== VALE DAS CINZAS (mapa 2) =====
+const vS=35,vPraca={x:CX,y:CY+7*vS},vFORCA={aranha:[5000,260],cao:[6500,320],golem:[10000,380],escorpiao:[14000,450],cavaleiro:[19000,540],ogro:[26000,620],colosso:[150000,900]};
+let vale=null,vRen=null,vCam=null,vCarregando=false,vHeroi=null,vPos=null;
+M.vale={n:'Vale das Cinzas',g:'#2a2226',ex:{},mob:'cinza',tr:0};
+FORCA.cinza=vFORCA.aranha;XP.cinza=200;
+['aranha','golem','cao','escorpiao','cavaleiro','ogro','colosso'].forEach(k=>M['v_'+k]={n:'Vale das Cinzas',g:'#2a2226',ex:{},mob:'v_'+k,tr:0});
+const V0=Q.length;CAP.push([V0,'Vale das Cinzas']);
+[['aranha',8,'Teias nas cinzas'],['aranha',14,'O ninho do oeste'],['aranha',20,'Caçada silenciosa'],
+['golem',6,'Pedras que andam'],['golem',10,'O norte desperta'],['golem',15,'Coração de rocha'],
+['cao',10,'Matilha em brasa'],['cao',16,'Rastro de fogo'],['cao',24,'Terra rachada'],
+['escorpiao',6,'Ferrão na caverna'],['escorpiao',10,'Veneno antigo'],['escorpiao',15,'Limpe a caverna'],
+['cavaleiro',6,'Guardas da cripta'],['cavaleiro',10,'Juramento quebrado'],['cavaleiro',15,'A cripta se cala'],
+['ogro',6,'Frio nas montanhas'],['ogro',10,'Gigantes de gelo'],['ogro',15,'O Pico Gelado'],
+['colosso',1,'O Colosso'],['colosso',2,'A última cinza']].forEach(([t,n,titulo],i)=>{
+  const nomes={aranha:'aranhas',golem:'golems',cao:'cães de brasa',escorpiao:'escorpiões',cavaleiro:'cavaleiros',ogro:'ogros',colosso:'o Colosso'};
+  const q=['v_'+t,n,titulo,'Derrote '+(t=='colosso'?nomes[t]+(n>1?' duas vezes':''):n+' '+nomes[t])+' no Vale das Cinzas.'];
+  q.xp=Math.round(100*Math.pow(20+i,1.6));Q.push(q)});
+if(s.vale){s.map='vale';s.px=vPraca.x;s.py=vPraca.y}
+const vLim=(v,c)=>Math.max(c-85*vS,Math.min(c+85*vS,v));
+function vNasce(i){const e=vale.monstros[i],x=CX+e.casa.x*vS,y=CY+e.casa.z*vS,f=vFORCA[e.tipo];
+  e.corpo.position.set(e.casa.x,vale.altura(e.casa.x,e.casa.z),e.casa.z);
+  return{x,y,hx:x,hy:y,hp:f[0],b:f[0],max:f[0],dano:f[1],cd:1,t:e.tipo,i,chefe:e.chefe}}
+function valeMobs(){return vale?vale.monstros.map((e,i)=>vNasce(i)):[]}
+function valeDestino(){const q=Q[s.q];if(!q||s.ok||!String(q[0]).startsWith('v_'))return s.map=='vale'?null:undefined;
+  if(s.map!='vale')return null;const l=mobs.filter(a=>'v_'+a.t==q[0]).sort((a,b)=>dist(a)-dist(b))[0];return l?{x:l.x,y:l.y}:null}
+async function vCarregar(){if(vCarregando||vale)return;vCarregando=true;
+  try{const T=api.THREE,m=await import('./vale.js?v=1');
+    vale=await m.criarVale('./vale_das_cinzas_v2.glb',e=>{aviso='Carregando o Vale... '+Math.round(e.loaded/1e6)+' MB';at=30});
+    vRen=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+    vRen.setPixelRatio(Math.min(devicePixelRatio,1.5));vRen.shadowMap.enabled=true;vRen.shadowMap.type=T.PCFSoftShadowMap;
+    vRen.toneMapping=T.ACESFilmicToneMapping;vRen.toneMappingExposure=1.15;
+    vRen.domElement.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none';
+    root.insertBefore(vRen.domElement,c);vCam=new T.PerspectiveCamera(42,1,1,120);
+    if(s.map=='vale')mobs=valeMobs();aviso='Vale das Cinzas';at=120;
+  }catch(e){console.warn(e);say('Não foi possível abrir o Vale: '+e.message);s.vale=0;s.map='vila';s.px=CX;s.py=CY+80;build()}
+  vCarregando=false}
+function vPonto(px,py,alto){const X=(px-CX)/vS,Z=(py-CY)/vS,v=new vale.THREE.Vector3(X,vale.altura(X,Z)+(alto||0),Z).project(vCam);
+  return{x:(v.x+1)/2*c.width,y:(1-v.y)/2*c.height}}
+function valeToque(e){if(!vale)return{x:s.px,y:s.py};const T=vale.THREE,r=new T.Raycaster();
+  r.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),vCam);
+  const chao=vale.altura((s.px-CX)/vS,(s.py-CY)/vS),p=new T.Vector3();
+  if(!r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-chao),p))return{x:s.px,y:s.py};
+  return{x:CX+p.x*vS,y:CY+p.z*vS}}
+function vTexto(t,px,py,alto,cor,tam){const p=vPonto(px,py,alto);x.font='bold '+(tam||13)*dpr+'px Georgia';x.textAlign='center';
+  x.lineWidth=3*dpr;x.strokeStyle='#000';x.strokeText(t,p.x,p.y);x.fillStyle=cor||'#fff';x.fillText(t,p.x,p.y)}
+function vAnel(px,py,r,cor,alfa){x.globalAlpha=alfa;x.strokeStyle=cor;x.lineWidth=3*dpr;x.beginPath();
+  for(let i=0;i<=24;i++){const a=i/24*6.283,p=vPonto(px+Math.cos(a)*r,py+Math.sin(a)*r,.1);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.stroke();x.globalAlpha=1}
+function valeSai(){if(vRen&&vRen.domElement.style.display!='none')vRen.domElement.style.display='none';
+  if(vale&&vHeroi&&vHeroi.parent===vale.cena){vHeroi.position.copy(vPos);cena.add(vHeroi)}}
+function valeQuadro(t,dt){
+  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
+  if(!vale){vCarregar();x.fillStyle='#14100f';x.fillRect(0,0,c.width,c.height);x.fillStyle='#fff';x.font=16*dpr+'px Georgia';x.textAlign='center';x.fillText(aviso||'Carregando o Vale...',c.width/2,c.height/2);return}
+  if(!mobs.length||mobs[0].i===undefined)mobs=valeMobs();
+  if(vRen.domElement.style.display=='none')vRen.domElement.style.display='block';
+  const larg=vRen.domElement.clientWidth,alt=vRen.domElement.clientHeight;
+  if(vCam.userData.l!==larg+'x'+alt){vCam.userData.l=larg+'x'+alt;vRen.setSize(larg,alt,false);vCam.aspect=larg/alt;vCam.updateProjectionMatrix()}
+  const X=(s.px-CX)/vS,Z=(s.py-CY)/vS,Y=vale.altura(X,Z),seguro=Math.hypot(X,Z)<24;
+  if(seguro&&!morto){V.hp=Math.min(V.max,V.hp+V.max*.2*dt);V.mp=Math.min(V.mmax,V.mp+V.mmax*.2*dt)}
+  vale.quadro(dt,{x:X,z:Z});
+  if(ator&&ator.mesh){
+    if(vHeroi!==ator.mesh){if(vHeroi)vale.cena.remove(vHeroi);vHeroi=ator.mesh;vPos=ator.mesh.position.clone()}
+    if(ator.mesh.parent!==vale.cena){vale.cena.add(ator.mesh);ator.mesh.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false}})}
+    const mv=!!(dx||dy)||dash>0;ator.mesh.position.set(X,Y,Z);ator.mesh.rotation.y=dir;ator.update(dt,mv,false,mv?1:0)}
+  const tx=treme>0?(Math.random()-.5)*.3:0;treme-=dt;
+  vCam.position.set(X+tx,Y+15,Z+13);vCam.lookAt(X+tx,Y+1,Z);vCam.updateMatrixWorld();
+  zonas=zonas.filter(z=>{z.t-=dt;z.tick-=dt;const chuva=z.tipo=='rain',cor=chuva?'#ffb347':'#4ade80';
+    vAnel(z.x,z.y,z.r,cor,.8);const dentro=mobs.filter(a=>Math.hypot(a.x-z.x,a.y-z.y)<z.r);
+    if(!chuva)dentro.forEach(a=>a.lt=t+200);
+    if(z.tick<=0){z.tick=chuva?.4:1;dentro.forEach(a=>bater(a,V.dmg*(chuva?.9:.6)));if(chuva)treme=.12}return z.t>0});
+  for(const a of mobs.slice()){
+    const d=Math.hypot(s.px-a.x,s.py-a.y)||1,al=a.chefe?170:75,e=vale.monstros[a.i];
+    a.pisca-=dt;a.cd-=dt;if(seguro||d>800)a.bravo=0;if(d<230&&!seguro)a.bravo=1;
+    let mx=0,my=0,vel=0;
+    if(a.bravo&&d>al-8&&!morto){mx=s.px-a.x;my=s.py-a.y;vel=(t-(a.lt||0)<0?.4:1)*(a.chefe?110:150)}
+    else if(!a.bravo&&Math.hypot(a.hx-a.x,a.hy-a.y)>10){mx=a.hx-a.x;my=a.hy-a.y;vel=80;a.hp=a.max}
+    const n=Math.hypot(mx,my)||1;a.x+=mx/n*vel*dt;a.y+=my/n*vel*dt;
+    if(a.bravo&&d<al&&!morto&&a.cd<=0&&!a.arma){a.arma=.45}
+    if(a.arma){a.arma-=dt;if(a.arma<=0){a.arma=0;a.cd=1.2;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir(a.dano*100/(100+(V.def||0)))}}
+    const p=e.corpo.position,wx=(a.x-CX)/vS,wz=(a.y-CY)/vS;p.set(wx,vale.altura(wx,wz),wz);
+    if(vel||a.bravo)e.corpo.rotation.y=Math.atan2(a.bravo?s.px-a.x:mx,a.bravo?s.py-a.y:my);
+    e.anda.value+=((vel?1:0)-e.anda.value)*Math.min(1,dt*8);
+    const bote=a.arma?Math.sin((1-a.arma/.45)*Math.PI):0;e.no.position.z=bote*(a.chefe?1.6:.8);e.no.rotation.x=bote*.3;
+    if(a===alvo)vAnel(a.x,a.y,a.chefe?110:45,'#ff4d4d',1);
+    if(d<600&&(a.hp<a.max||a.bravo)){const q=vPonto(a.x,a.y,a.chefe?9:3.2),w=(a.chefe?90:44)*dpr;
+      x.fillStyle='#000c';x.fillRect(q.x-w/2,q.y,w,6*dpr);x.fillStyle='#e23b3b';x.fillRect(q.x-w/2+dpr,q.y+dpr,(w-2*dpr)*Math.max(0,a.hp/a.max),4*dpr)}
+  }
+  vRen.render(vale.cena,vCam);
+  moedas=moedas.filter(o=>{if(Math.hypot(o.x-s.px,o.y-s.py)<95){api&&api.ouro&&api.ouro(o.v);aviso='+'+o.v+' ouro';at=90;return false}vTexto('●',o.x,o.y,.4,'#ffd23a',18);return true});
+  fx=fx.filter(f=>{f.t+=dt*5;const k=Math.min(1,f.t),j=Math.max(0,k-.18),A=vPonto(f.ax+(f.bx-f.ax)*j,f.ay+(f.by-f.ay)*j,.6),B=vPonto(f.ax+(f.bx-f.ax)*k,f.ay+(f.by-f.ay)*k,.6);
+    x.strokeStyle=f.cor;x.lineWidth=4*dpr;x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.stroke();return f.t<1});
+  aneis=aneis.filter(o=>{o.t-=dt;const p=1-o.t/o.T;vAnel(o.x,o.y,o.r*p+4,o.cor,Math.max(0,1-p));return o.t>0});
+  parts=[];
+  nums=nums.filter(o=>{o.t-=dt;o.y-=45*dt;x.globalAlpha=Math.max(0,Math.min(1,o.t*2));vTexto(o.v,o.x,o.y,2,o.cor,15);x.globalAlpha=1;return o.t>0});
+  if(at>0){at--;vTexto(aviso,s.px,s.py,4.2,'#ffe28a')}
+  if(up){up--;vTexto('Subiu para o nível '+s.l+'!',s.px,s.py,5,'#ffe28a',18)}
+}
+{const b=document.createElement('button');b.id='mw_portal';
+  b.style.cssText='position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:12;padding:6px 12px;border:2px solid #d9a94a;border-radius:10px;background:#140e08dd;color:#ffe6b0;font:bold 12px Georgia';
+  root.appendChild(b);
+  const rotulo=()=>b.textContent=s.map=='vale'?'🏡 Vila Aurora':(s.l<20&&!s.vale?'🔒 Vale (nível 20)':'🌋 Vale das Cinzas');
+  rotulo();setInterval(rotulo,600);
+  b.onclick=()=>{if(morto)return;if(s.map!='vale'&&s.l<20&&!s.vale){say('O Vale das Cinzas abre no nível 20.');return}
+    moedas=[];fx=[];alvo=ir=null;auto=false;
+    if(s.map=='vale'){s.map='vila';s.px=CX;s.py=CY+80;valeSai()}
+    else{s.map='vale';s.vale=1;s.px=vPraca.x;s.py=vPraca.y;if(s.q<V0){s.q=V0;s.k=0;s.ok=0}}
+    build();rotulo()}}
+// ===== FIM VALE =====
 function loop(t){
  if(document.getElementById('game').classList.contains('in-battle')){saiu=true;fechar();return}
  const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;cd-=dt;cdS-=dt;cdD-=dt;
@@ -284,10 +391,12 @@ function loop(t){
  for(let i=0;i<3;i++){sk[i]-=dt;const e=$('s'+i).querySelector('i');e.style.display=sk[i]>0?'flex':'none';e.textContent=Math.ceil(sk[i])}
  if(dash>0){dash-=dt;s.px+=Math.sin(dir)*1000*dt;s.py+=Math.cos(dir)*1000*dt}
 $('ds').style.opacity=cdD>0?.4:1;
- s.px=Math.max(20,Math.min(W-20,s.px+dx*330*dt));s.py=Math.max(40,Math.min(H-25,s.py+dy*330*dt));
+ if(s.map=='vale'){s.px=vLim(s.px+dx*330*dt,CX);s.py=vLim(s.py+dy*330*dt,CY)}else{s.px=Math.max(20,Math.min(W-20,s.px+dx*330*dt));s.py=Math.max(40,Math.min(H-25,s.py+dy*330*dt));}
  const m=M[s.map];
  for(const d in m.ex){const [ex,ey]=pos(d);if(Math.hypot(s.px-ex,s.py-ey)<60){const to=m.ex[d];if(!open(to)){s.px+=d=='W'?30:d=='E'?-30:0;s.py+=d=='N'?30:d=='S'?-30:0;if(t>warn){warn=t+2000;say(`🔒 ${M[to].n}: avance na história e chegue ao nível ${LOCK[to][1]}.`)}break}s.map=to;moedas=[];fx=[];
   if(d=='E')s.px=110;if(d=='W')s.px=W-110;if(d=='N')s.py=H-110;if(d=='S')s.py=110;build();return requestAnimationFrame(loop)}}
+ if(s.map=='vale'){valeQuadro(t,dt);requestAnimationFrame(loop);return}
+ valeSai();
  const z=Math.min(1,Math.max(.55,innerHeight/520))*dpr,cx=Math.max(0,Math.min(W-c.width/z,s.px-c.width/z/2)),cy=Math.max(0,Math.min(H-c.height/z,s.py-c.height/z/2));
  cam0={x:cx,y:cy,z};const tx=treme>0?(Math.random()-.5)*14*z:0,ty=treme>0?(Math.random()-.5)*14*z:0;treme-=dt;
  x.setTransform(z,0,0,z,-cx*z+tx,-cy*z+ty);x.drawImage(bg,0,0);
