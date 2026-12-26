@@ -4,7 +4,7 @@
   "description": "RPG de ação em fantasia medieval com campanhas, chefão diário, montarias e skins lendárias.",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0d1a0d",
   "theme_color": "#1a2a1a",
