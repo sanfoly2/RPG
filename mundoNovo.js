@@ -199,7 +199,7 @@ function guiar(){if(s.q!=qa){if(auto)dx=dy=0;auto=guia=false;qa=s.q;}
 function missao(){const q=Q[s.q];if(!q)return;const p=$('m');p.style.display='block';p.querySelector('span').textContent=q[2]}
 function bater(a,dano){const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
  faisca(a.x,a.y,'#b06cff',22,200,4);anel(a.x,a.y,60,'#d9b8ff',.35);if(alvo==a)alvo=null;
- if(a.boss||Math.random()<.02){s.pot=(s.pot||0)+1;aviso='🧪 Poção';at=150}
+ if((window.contarAbate?.(),a.boss||Math.random()<.02)){s.pot=(s.pot||0)+1;aviso='🧪 Poção';at=150}
  moedas.push({x:a.x,y:a.y,v:a.boss?100:Math.round(XP[M[s.map].mob]/4)});
  const item=api&&api.drop&&(api.drop(!!a.boss,s.l)||(Math.random()<.6&&api.drop(!!a.boss,s.l)));if(item){aviso='🎁 '+item;at=150}
  if(a.boss){mobs.splice(i,1);pronta();return}

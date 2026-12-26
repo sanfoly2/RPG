@@ -15841,3 +15841,10 @@ function pinta(){
 }
 })();
 ;(function(){var s=document.createElement('style');s.id='trCss';s.textContent='.trI{width:60px;height:60px;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid transparent;border-radius:12px;background:#0d1426;overflow:hidden}.trI svg,.trI img{width:52px!important;height:52px!important;object-fit:contain}';document.head.appendChild(s)})();
+
+// abates do mapa aberto contam no evento semanal
+window.contarAbate=function(){
+  ensureWeeklyEvent();
+  save.weeklyKills=(save.weeklyKills||0)+1;
+  persist();
+};
