@@ -191,7 +191,7 @@ function destino(){{const vd=valeDestino();if(vd!==undefined)return vd}const q=Q
  if(mapa!=s.map){const fila2=[[s.map,null]],visto={[s.map]:1};while(fila2.length){const [m,p]=fila2.shift();for(const d in M[m].ex){const n=M[m].ex[d];if(visto[n])continue;visto[n]=1;const primeiro=p||[d,n];if(n==mapa){const [ex,ey]=pos(primeiro[0]);return{x:ex,y:ey,porta:primeiro[1]}}fila2.push([n,primeiro])}}return null}
  if(q[0]=='talk')return{x:npc[q[1]].x,y:npc[q[1]].y+50,npc:1};
  const a=q[0]=='chefe'?mobs.find(m=>m.boss):perto(9999)[0];return a?{x:a.x,y:a.y,mob:a}:null}
-let _cam=[],_alvoCam='',_tCam=0,_mini=null,_seta=null,_tMini=0,_grande=false;
+let _cam=[],_alvoCam='',_tCam=0,_seta=null,_tMini=0;
 const _chao=new Map();
 function livreC(i,j){const k=i+','+j;let v=_chao.get(k);if(v===undefined){v=!!vale.livre(i,j);_chao.set(k,v)}return v}
 function rota(d){if(s.map!='vale'||!vale){_cam=[];return null}
@@ -212,24 +212,8 @@ function rota(d){if(s.map!='vale'||!vale){_cam=[];return null}
  while(_cam.length&&Math.hypot(_cam[0].x-s.px,_cam[0].y-s.py)<22)_cam.shift();
  return _cam[0]||null}
 function mini(){const ag=performance.now();if(ag-_tMini<150)return;_tMini=ag;
- if(!_mini){import('./chat.js?v=6').then(c=>c.iniciarChat(api,root));_mini=cv(260,260);_mini.style.cssText='position:fixed;right:72px;top:68px;border:2px solid #d9a93f;border-radius:12px;background:#0b1020cc;z-index:3;touch-action:none';
-  _mini.onpointerdown=e=>{e.preventDefault();e.stopPropagation();_grande=!_grande;_tMini=0};root.appendChild(_mini);
-  _seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
- _mini.style.width=_mini.style.height=_grande?'250px':'120px';
- const g=_mini.getContext('2d'),R=_grande?1500:900,k=130/R,X=x=>130+(x-s.px)*k,Y=y=>130+(y-s.py)*k;
- const bola=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
- g.clearRect(0,0,260,260);
- if(s.map=='vale'&&vale){const ci=Math.round((s.px-CX)/vS),cj=Math.round((s.py-CY)/vS),n=Math.ceil(R/vS),t=vS*k+1;g.fillStyle='#6b7280';
-  for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++)if(!livreC(i,j))g.fillRect(X(CX+i*vS)-t/2,Y(CY+j*vS)-t/2,t,t)}
- g.textAlign='center';g.font='bold '+(_grande?11:17)+'px Georgia';const visto={};
- for(const a of [...mobs].sort((p,q)=>dist(p)-dist(q))){const x=X(a.x),y=Y(a.y);if(x<0||x>260||y<0||y>260)continue;
-  const chefe=a.chefe||a.boss,nome=String(a.t||(M[s.map]||{}).mob||'').replace(/^v_/,'');
-  bola(x,y,chefe?8:4,chefe?'#ff9d2a':'#ff4d4d');
-  if(_grande||chefe||!visto[nome]){visto[nome]=1;g.fillStyle='#fff';g.fillText(nome,x,y-7)}}
+ if(!_seta){import('./chat.js?v=6').then(c=>c.iniciarChat(api,root));_seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
  const d=destino();
- if(d){if(_cam.length){g.strokeStyle='#ffd54f';g.lineWidth=2;g.beginPath();g.moveTo(130,130);for(const p of _cam)g.lineTo(X(p.x),Y(p.y));g.stroke()}
-  g.fillStyle='#ffd54f';g.font='bold 24px Georgia';g.fillText('\u2605',Math.max(12,Math.min(248,X(d.x))),Math.max(20,Math.min(254,Y(d.y)+8)))}
- bola(130,130,6,'#4fc3ff');g.canvas.style.display=localStorage.mw_semmapa?'none':'';
  if(d&&Math.hypot(d.x-s.px,d.y-s.py)>150){const w=rota(d)||d,a=Math.atan2(w.y-s.py,w.x-s.px);_seta.style.display='block';
   _seta.style.transform='translate(-50%,-50%) translate('+Math.cos(a)*85+'px,'+Math.sin(a)*65+'px) rotate('+a+'rad)'}else _seta.style.display='none'}
 function guiar(){if(s.q!=qa){if(auto)dx=dy=0;auto=guia=false;qa=s.q;}
@@ -609,7 +593,7 @@ const botao=(onde,[icone,nome,fn])=>{const b=document.createElement('button');b.
 if(!window._fs){window._fs=1;document.addEventListener('pointerup',()=>{if(!document.fullscreenElement)tela()},true)}const tela=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}};
 [['mochila','Mochila','openEquipFromLobby'],['loja','Loja','openShopFromLobby'],['asas','Asas e Skins','openQuickSkinWingModal'],['forja','Forja','openForgeFromLobby'],['montaria','Montarias','openMyMountsModal'],['perfil','Perfil','openMyProfileModal'],
 ['online','1x1 e 3x3','openOnlineModal'],['torre','Torre','openTowerModal'],['chefe','Chefe Diário','startDailyBoss'],['cla','Clã','openClanModal'],['amigos','Amigos','openFriendsModal'],['rank','Ranking','openRankingModal'],
-['checkin','Check-in','openCheckinFromLobby'],['eventos','Eventos','openEventsFromLobby'],['config','Ajustes','openCfgModal'],['vila','Ir à Vila',()=>{s.map='vila';s.px=CX;s.py=CY+80;moedas=[];fx=[];build()}],['tela','Tela cheia',tela],['config','Ocultar mapa',()=>{if(localStorage.mw_semmapa)localStorage.removeItem('mw_semmapa');else localStorage.mw_semmapa=1}]].forEach(a=>botao(grade,a));
+['checkin','Check-in','openCheckinFromLobby'],['eventos','Eventos','openEventsFromLobby'],['config','Ajustes','openCfgModal'],['vila','Ir à Vila',()=>{s.map='vila';s.px=CX;s.py=CY+80;moedas=[];fx=[];build()}],['tela','Tela cheia',tela]].forEach(a=>botao(grade,a));
 
 [['mochila','Mochila','openEquipFromLobby'],['loja','Loja','openShopFromLobby'],['online','1x1 Online','openOnlineModal']].forEach(a=>botao(atalhos,a));for(const b of atalhos.children)if(b.dataset.i!='online')b.style.display='none';
 {const b=document.createElement('button');b.textContent='🎁 DROP';b.style.cssText='right:240px;top:12px;padding:8px 12px;border:2px solid #ffe2a0;border-radius:10px;background:#3a2410;font-weight:900;z-index:12';b.onclick=()=>window.abrirDrops&&window.abrirDrops();root.appendChild(b)}
@@ -770,7 +754,7 @@ setInterval(function(){
 ;/* hudFix */
 (function(){
 var st=document.createElement('style');
-st.textContent='#mnRoot #mw_pot,#mnRoot #hxSc{position:absolute!important;top:auto!important;left:auto!important;bottom:10px!important;width:52px!important;height:64px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;background:none!important;border:0!important;box-shadow:none!important;font:13px serif!important}#mnRoot #mw_pot{right:300px!important}#mnRoot #hxSc{right:362px!important}#mnRoot #hxSc b{font-size:30px!important;line-height:40px!important}#mnRoot #hxEv{display:none!important}#hxAg::after{content:"Eventos";font:700 10px sans-serif}';
+st.textContent='#mnRoot #mw_pot,#mnRoot #hxSc{position:absolute!important;top:auto!important;left:auto!important;bottom:10px!important;width:52px!important;height:64px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;background:none!important;border:0!important;box-shadow:none!important;font:13px serif!important}#mnRoot #mw_pot{right:300px!important}#mnRoot #hxSc{right:362px!important}#mnRoot #hxSc b{font-size:30px!important;line-height:40px!important}#mnRoot #hxEv{display:none!important}#mnRoot #hxAg,#mnRoot #hxRc{top:64px!important;width:44px!important;height:38px!important;border-width:1px!important;border-radius:9px!important;box-sizing:border-box!important}#mnRoot #hxRc{right:8px!important;font:700 7px sans-serif!important;letter-spacing:-.2px;white-space:nowrap}#mnRoot #hxRc b{font-size:16px!important;line-height:19px!important}#mnRoot #hxAg{right:58px!important}#mnRoot #hxAg span{font-size:16px!important;line-height:19px!important}#hxAg::after{content:"Evento";font:700 8px sans-serif}';
 document.head.appendChild(st);
 var d=document.createElement('div');d.id='hxAg';
 d.style.cssText='position:absolute;right:8px;top:66px;width:52px;height:52px;box-sizing:border-box;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #d9a94a;border-radius:12px;background:#2a1c0c;color:#fff;text-shadow:0 1px 2px #000;touch-action:none';
