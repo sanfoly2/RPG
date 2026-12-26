@@ -15829,11 +15829,15 @@ function escolher(titulo,ops){
  document.body.appendChild(f);
 }
 function pinta(){
- var tem=save.selos||0;pane.innerHTML='<div style="color:#ffb13b;font:900 15px sans-serif">🔶 Seus Selos Épicos: '+tem+'</div>';
- function linha(nome,c,abrir){var d=document.createElement('div');d.className='tr';d.innerHTML='<span>'+nome+'</span><button>🔶 '+c+'</button>';var b=d.lastChild;b.disabled=tem<c;b.onclick=abrir;pane.appendChild(d)}
- linha('2 gemas Nv1 à escolha',30,function(){escolher('Escolha a gema',['atk','def','hp','spd'].map(function(t){return {html:ATTR_GEMS[t].name,ok:function(){pagar(30,function(){addAttrGem(t,1,2)})}}}))});
- [['Equipamento A','b30',150],['Equipamento A+','b40',350],['Equipamento S (lendário)','b50',1000]].forEach(function(x){
-  linha(x[0]+' à escolha',x[2],function(){escolher(x[0],ALL_SLOTS.filter(function(s){return SHOP_CATALOG.some(function(i){return i.bracketId===x[1]&&i.slot===s})}).map(function(s){var t=SHOP_CATALOG.find(function(i){return i.bracketId===x[1]&&i.slot===s});return {html:'<div style="width:56px;height:56px;margin:auto">'+eqPic(Object.assign({},t,{slot:s}),56)+'</div>'+SLOT_INFO[s].name,ok:function(){pagar(x[2],function(){darEquip(s,x[1])})}}}))});
+ var tem=save.selos||0;pane.innerHTML='<div style="color:#ffb13b;font:900 15px sans-serif;margin-bottom:6px">🔶 Seus Selos Épicos: '+tem+'</div>';
+ var BAU='<svg viewBox="0 0 64 64"><path d="M8 28V22C8 12 18 8 32 8s24 4 24 14v6z" fill="#a8641f" stroke="#ffd23f" stroke-width="3"/><rect x="8" y="28" width="48" height="26" rx="3" fill="#7a4312" stroke="#ffd23f" stroke-width="3"/><path d="M32 23l9 10-9 12-9-12z" fill="#4be3ff" stroke="#fff" stroke-width="2"/></svg>';
+ function linha(pic,cor,nome,sub,c,abrir){var d=document.createElement('div');d.className='tr';d.style.borderColor=cor;d.innerHTML='<div class="trI" style="border-color:'+cor+';box-shadow:0 0 10px '+cor+'">'+pic+'</div><span style="flex:1">'+nome+'<small style="display:block;opacity:.7;font-weight:400">'+sub+'</small></span><button>🔶 '+c+'</button>';var bt=d.lastChild;bt.disabled=tem<c;bt.onclick=abrir;pane.appendChild(d)}
+ linha(BAU,'#4be3ff','Baú de Gema','Escolha a gema: 2 unidades Nv1',30,function(){escolher('Baú de Gema: escolha',['atk','def','hp','spd'].map(function(t){return {html:'<div class="trI" style="margin:0 auto 4px;border:0">'+attrGemSVG(t,48)+'</div>'+ATTR_GEMS[t].name+' x2',ok:function(){pagar(30,function(){addAttrGem(t,1,2)})}}}))});
+ [['A','b30',150,'#b56bff'],['A+','b40',350,'#ff5fd2'],['S','b50',1000,'#ffd23f']].forEach(function(x){
+  var itens=ALL_SLOTS.map(function(s){var t=SHOP_CATALOG.find(function(i){return i.bracketId===x[1]&&i.slot===s});return t&&{s:s,pic:eqPic(Object.assign({},t,{slot:s}),56)}}).filter(Boolean);
+  if(!itens.length)return;
+  linha(itens[0].pic,x[3],'Equipamento '+x[0]+(x[0]==='S'?' (lendário)':''),'Escolha a peça',x[2],function(){escolher('Equipamento '+x[0],itens.map(function(it){return {html:'<div class="trI" style="margin:0 auto 4px;border-color:'+x[3]+'">'+it.pic+'</div>'+SLOT_INFO[it.s].name,ok:function(){pagar(x[2],function(){darEquip(it.s,x[1])})}}}))});
  });
 }
 })();
+;(function(){var s=document.createElement('style');s.id='trCss';s.textContent='.trI{width:60px;height:60px;flex:none;display:flex;align-items:center;justify-content:center;border:2px solid transparent;border-radius:12px;background:#0d1426;overflow:hidden}.trI svg,.trI img{width:52px!important;height:52px!important;object-fit:contain}';document.head.appendChild(s)})();
