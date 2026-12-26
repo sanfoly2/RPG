@@ -1,11 +1,42 @@
 export class GameRoom {
-  constructor(state) { this.sessions = new Map(); this.profiles = new Map(); this.rooms = new Map(); this.dungeon = buildDungeon(); this.storage = state.storage; }
+  entrarChat() {
+    const [client, server] = Object.values(new WebSocketPair());
+    const pid = crypto.randomUUID().slice(0, 8);
+    this.state.acceptWebSocket(server, [pid]);
+    server.serializeAttachment({ pid, ts: 0 });
+    this.storage.get('chat').then(l => server.send(JSON.stringify({ t: 'hist', l: l || [] })));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async webSocketMessage(ws, data) {
+    try {
+      const a = ws.deserializeAttachment(), d = JSON.parse(data);
+      const x = String(d.x || '').trim().slice(0, 200), n = String(d.n || 'Heroi').slice(0, 20);
+      if (!x || Date.now() - a.ts < 1500) return;
+      ws.serializeAttachment({ pid: a.pid, ts: Date.now() });
+      if (d.t === 'g') {
+        const msg = { t: 'g', pid: a.pid, n, x };
+        for (const s of this.state.getWebSockets()) { try { s.send(JSON.stringify(msg)); } catch (_) {} }
+        const l = (await this.storage.get('chat')) || [];
+        l.push(msg);
+        await this.storage.put('chat', l.slice(-30));
+      } else if (d.t === 'pm') {
+        const alvo = this.state.getWebSockets(String(d.para))[0];
+        if (!alvo) return ws.send('{"t":"off"}');
+        const outro = String(d.para);
+        alvo.send(JSON.stringify({ t: 'pm', pid: a.pid, n, x }));
+        ws.send(JSON.stringify({ t: 'pm', eu: true, outro: 'ele', x }));
+      }
+    } catch (_) {}
+  }
+  webSocketClose(ws) { try { ws.close(1000); } catch (_) {} }
+  constructor(state) { this.state = state; this.sessions = new Map(); this.profiles = new Map(); this.rooms = new Map(); this.dungeon = buildDungeon(); this.storage = state.storage; }
   async fetch(req) {
     if (new URL(req.url).pathname.startsWith('/online/dungeon/')) return dungeonHttp(this.dungeon, req);
     if (new URL(req.url).pathname.startsWith('/online/arena/')) return arenaHttp(this.rooms, req);
     if (new URL(req.url).pathname.startsWith('/online/')) return socialHttp(this.storage, req);
     const url = new URL(req.url);
     const room = url.searchParams.get('room') || 'sanctuary';
+    if (room === 'chat_global') return this.entrarChat();
     const id = url.searchParams.get('id') || crypto.randomUUID();
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);

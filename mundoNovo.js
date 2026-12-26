@@ -212,7 +212,7 @@ function rota(d){if(s.map!='vale'||!vale){_cam=[];return null}
  while(_cam.length&&Math.hypot(_cam[0].x-s.px,_cam[0].y-s.py)<22)_cam.shift();
  return _cam[0]||null}
 function mini(){const ag=performance.now();if(ag-_tMini<150)return;_tMini=ag;
- if(!_mini){_mini=cv(260,260);_mini.style.cssText='position:fixed;right:72px;top:68px;border:2px solid #d9a93f;border-radius:12px;background:#0b1020cc;z-index:3;touch-action:none';
+ if(!_mini){import('./chat.js?v=1').then(c=>c.iniciarChat(api,root));_mini=cv(260,260);_mini.style.cssText='position:fixed;right:72px;top:68px;border:2px solid #d9a93f;border-radius:12px;background:#0b1020cc;z-index:3;touch-action:none';
   _mini.onpointerdown=e=>{e.preventDefault();e.stopPropagation();_grande=!_grande;_tMini=0};root.appendChild(_mini);
   _seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
  _mini.style.width=_mini.style.height=_grande?'250px':'120px';
