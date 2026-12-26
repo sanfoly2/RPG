@@ -301,7 +301,7 @@ function valeMobs(){return vale?vale.monstros.map((e,i)=>vNasce(i)):[]}
 function valeDestino(){const q=Q[s.q];if(!q||s.ok||!String(q[0]).startsWith('v_'))return s.map=='vale'?null:undefined;
   if(s.map!='vale')return null;const l=mobs.filter(a=>'v_'+a.t==q[0]).sort((a,b)=>dist(a)-dist(b))[0];return l?{x:l.x,y:l.y}:null}
 async function vCarregar(){if(vCarregando||vale)return;vCarregando=true;
-  try{const T=api.THREE,m=await import('./vale.js?v=1');
+  try{const T=api.THREE,m=await import('./vale.js?v=2');
     vale=await m.criarVale('./vale_das_cinzas_v2.glb',e=>{aviso='Carregando o Vale... '+Math.round(e.loaded/1e6)+' MB';at=30});
     vRen=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
     vRen.setPixelRatio(Math.min(devicePixelRatio,1.5));vRen.shadowMap.enabled=true;vRen.shadowMap.type=T.PCFSoftShadowMap;

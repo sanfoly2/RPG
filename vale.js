@@ -141,5 +141,10 @@ export async function criarVale(url, aoProgredir) {
       m.no.rotation.x = bote * 0.3;
     }
   }
-  return { cena, atualizar, altura, monstros: lista, THREE };
+  function quadro(dt, heroi) {
+    tempo.value += dt;
+    sol.position.set(heroi.x + 18, 30, heroi.z + 12);
+    sol.target.position.set(heroi.x, 0, heroi.z);
+  }
+  return { cena, atualizar, quadro, altura, monstros: lista, THREE };
 }
