@@ -6,7 +6,7 @@ function fechar(){ativo=false;root.style.display='none';document.body.classList.
 function criarHeroi(){
  ator=null;api=window.EPICOS_WORLD_API;if(!api||!api.THREE)return;
  try{const T=api.THREE;
-  if(!ren){ren=new T.WebGLRenderer({alpha:true,antialias:true});ren.setSize(320,320,false);
+  if(!ren){ren=new T.WebGLRenderer({alpha:true,antialias:true});ren.debug.checkShaderErrors=false;ren.setSize(320,320,false);
    cam=new T.OrthographicCamera(-1.9,1.9,1.9,-1.9,.1,50);cam.position.set(0,5,6);cam.lookAt(0,1,0)}
   cena=new T.Scene();cena.add(new T.HemisphereLight(0xffffff,0x556044,2.2));const l=new T.DirectionalLight(0xfff0d0,1.6);l.position.set(3,8,6);cena.add(l);
   ator=api.createArcher({characterClass:cls});cena.add(ator.mesh);
@@ -400,4 +400,4 @@ setInterval(()=>{const r=document.getElementById('mnRoot'),g=document.getElement
  const sumiu=r&&(r.style.display=='none'||r.style.visibility=='hidden')&&!login.length;ruim=sumiu?ruim+1:0;
  if(ruim<4){if(box){box.remove();box=null}return}
  if(!box){box=document.createElement('div');box.style.cssText='position:fixed;left:8px;top:8px;right:8px;z-index:2147483647;background:#000;color:#0f0;font:12px monospace;padding:8px';document.body.appendChild(box)}
- box.textContent='MAPA OCULTO display='+r.style.display+' vis='+r.style.visibility+' batalha='+(g&&g.classList.contains('in-battle'))+' erro='+(erro||'-')},1000)})();
+ box.style.display='none';box.textContent='MAPA OCULTO display='+r.style.display+' vis='+r.style.visibility+' batalha='+(g&&g.classList.contains('in-battle'))+' erro='+(erro||'-')},1000)})();

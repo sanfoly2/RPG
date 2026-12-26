@@ -1892,7 +1892,7 @@ function initArcherPreview3D() {
     const cv = document.createElement('canvas');
     cv.width = 360;
     cv.height = 360;
-    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, powerPreference: 'high-performance' });
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: false, powerPreference: 'high-performance' }); renderer.debug.checkShaderErrors = false;
     renderer.setPixelRatio(1);
     renderer.setSize(360, 360, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -3377,11 +3377,8 @@ function renderForgeStars(){
   const mains = new Map();
   for(const sl of ALL_SLOTS){ const it = save.equipment[sl]; if(it) mains.set(starKey(it), it); }
   const equipped = new Set(mains.keys());
-  for(const it of save.inventory){
-    const k = starKey(it), m = mains.get(k);
-    if(!m || (!equipped.has(k) && (it.stars || 0) > (m.stars || 0))) mains.set(k, it);
-  }
-  list.innerHTML = mains.size ? '' : '<div style="text-align:center;color:#888;padding:24px">Derrote monstros para dropar equipamentos.</div>';
+  
+  list.innerHTML = mains.size ? '' : '<div style="text-align:center;color:#888;padding:24px">Equipe um item na mochila.</div>';
   for(const it of mains.values()){
     const st = it.stars || 0, max = st >= STAR_COST.length;
     const have = starCopies(it).length, need = max ? 0 : STAR_COST[st];
@@ -10009,7 +10006,7 @@ function renderForge(){
     });
 
     if(allItems.length === 0){
-      sockList.innerHTML = '<div style="text-align:center;color:#888;padding:24px">Derrote monstros para dropar equipamentos.</div>';
+      sockList.innerHTML = '<div style="text-align:center;color:#888;padding:24px">Equipe um item na mochila.</div>';
       return;
     }
 

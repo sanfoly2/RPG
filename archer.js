@@ -248,7 +248,8 @@ function fixMeshMaterials(root) {
   });
 }
 
-const MODEL_CACHE_NAME = 'epicos-3d-models-v1';
+const MODEL_CACHE_NAME = 'epicos-3d-models-v2';
+try{caches.delete('epicos-3d-models-v1')}catch(e){}
 const _3dLoadTracker = { total: 0, done: 0, failed: 0, cached: 0 };
 const _3dTrackedUrls = new Set();
 
@@ -429,7 +430,7 @@ export function createMountThumbnailDataURL() {
     if (!idleData || !idleData.scene) return null;
     try {
       const size = 160;
-      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
+      const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false }); renderer.debug.checkShaderErrors = false;
       renderer.setSize(size, size, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       const scene = new THREE.Scene();
@@ -500,7 +501,7 @@ function ensureBowModel() {
       return wrapper;
     })
     .catch((err) => {
-      console.warn('[Archer3D] Erro ao carregar arco_realista.glb:', err);
+      console.warn('[Archer3D] Erro ao carregar arco_realista.glb:', err); try{window.toast('Erro no arco: '+err.message,'#ff5252')}catch(e){}
       _shared.bowPromise = null;
       return null;
     });
