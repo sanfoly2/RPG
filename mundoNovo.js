@@ -82,6 +82,10 @@ Q.push(
 ['esqueleto',35,'Enfrente o exército de Vorgan','O Ancião fecha o portal por dentro e paga sua dívida. Vorgan cai.'],
 ['talk','mira','Volte para casa','A Vila Aurora está salva. Além das montanhas, outro cristal começou a cantar...']);
 Q.forEach(q=>{if(q[0]!='talk'&&q[0]!='chefe')q[1]*=3});
+Q.splice(19,0,['sapo',45,'Limpe a margem do pântano','A água baixa e surge um caminho de pedra.'],['talk','bram','Prepare a travessia','Antes das Ruínas, preciso das cavernas seguras.'],['morcego',50,'Feche os ninhos da caverna','Nada mais ataca pela retaguarda.'],['sapo',55,'Última caçada no pântano','O caminho para as Ruínas está firme.']);
+Q.splice(12,0,['talk','bram','O pântano está alagado','Os morcegos atacam quem tenta secar o caminho.'],['morcego',35,'Proteja os trabalhadores','O primeiro canal está aberto.'],['aranha',40,'Busque seda para as cordas','A seda aguenta a travessia.'],['morcego',45,'Limpe o túnel do canal','A água escoa. O pântano pode ser atravessado.']);
+Q.splice(6,0,['talk','bram','A caverna está bloqueada','Teias fecham a passagem. Limpe a floresta primeiro.'],['aranha',25,'Corte as teias do norte','A trilha aparece, mas há mais ninhos.'],['aranha',35,'Queime os ninhos restantes','A passagem para a caverna está livre.'],['talk','mira','Pegue provisões com Mira','Leve isto e traga minha irmã de volta.']);
+const desloca=i=>i+(i>=6?4:0)+(i>=12?4:0)+(i>=19?4:0);
 {const peso=q=>q[0]=='talk'?1:q[0]=='chefe'?5:1+q[1]/15,f=l=>Math.round(100*Math.pow(l,1.6));let soma=0,cum=0,ant=0;Q.forEach(q=>soma+=peso(q));Q.forEach(q=>{cum+=peso(q);const L=1+19*cum/soma;let t=0;for(let l=1;l<Math.floor(L);l++)t+=f(l);if(L<20)t+=(L%1)*f(Math.floor(L));t=Math.round(t);q.xp=t-ant;ant=t})}
 for(let i=0;i<300;i++){const m=['aranha','morcego','sapo','esqueleto'][i%4],q=[m,40,'Caçada da guarda '+(i+1),'Caçada concluída. O XP fica guardado para o próximo mapa.'];q.xp=600;Q.push(q)}
 const F={0:'Ancião: Você acordou, enfim. Sentiu o tremor esta noite?|Você: Senti. O que aconteceu?',
@@ -102,6 +106,7 @@ const F={0:'Ancião: Você acordou, enfim. Sentiu o tremor esta noite?|Você: Se
 31:'Lia: Mira!|Mira: Você voltou para mim!'};
 const CAP=[[0,'O cristal partido'],[6,'Vozes na caverna'],[12,'O pântano'],[19,'As ruínas'],[25,'O sétimo fragmento'],[32,'O portal'],[38,'A dívida do Ancião'],[42,'A última noite'],[50,'Caçadas da guarda']];
 const LOCK={floresta:[2,1],caverna:[6,1],pantano:[12,1],ruinas:[19,1]};
+{const F2={};for(const k in F){F2[desloca(+k)]=F[k];delete F[k]}Object.assign(F,F2);CAP.forEach(c=>c[0]=desloca(c[0]));for(const k in LOCK)LOCK[k][0]=desloca(LOCK[k][0])}
 const XP={aranha:10,morcego:14,sapo:18,esqueleto:24};
 const need=l=>Math.round(100*Math.pow(l,1.6));
 function gain(v){s.xp+=v;while(s.l<20&&s.xp>=need(s.l)){s.xp-=need(s.l);s.l++;up=150}}
@@ -110,6 +115,7 @@ let up=0,warn=0;
 const npc={anciao:{x:CX-170,y:CY-90,c:'#4d3a78',n:'Ancião Toren'},mira:{x:CX+200,y:CY-110,c:'#8a3b2c',n:'Mira'},bram:{x:CX-230,y:CY+120,c:'#3d5a4a',n:'Capitão Bram'}};
 let s={q:0,k:0,l:1,xp:0,map:'vila',px:CX,py:CY+80};
 try{Object.assign(s,JSON.parse(localStorage.getItem('mundo4_s2')))}catch(e){}
+if(s.v!==2){s.q=desloca(s.q);s.v=2}
 {let t=0;for(let i=0;i<s.q&&i<Q.length;i++)t+=Q[i].xp;s.l=1;while(s.l<20&&t>=need(s.l)){t-=need(s.l);s.l++}s.xp=t}
 const save=()=>{try{localStorage.setItem('mundo4_s2',JSON.stringify(s))}catch(e){}};
 let bg,trees=[],mobs=[],dx=0,dy=0,hit=0;
@@ -157,7 +163,7 @@ const sk=[0,0,0],CDS=[4,8,16],MP=[20,30,55];let zonas=[],parts=[],nums=[],aneis=
 let V={hp:1,max:1,mp:1,mmax:1,dmg:20},alvo=null,ir=null,segura=false,cam0={x:0,y:0,z:1};
 function stats(){const t=api&&api.stats?api.stats():{hpMax:200,mpMax:100,dmg:20},k=1+.04*(s.l-1),rh=V.max>1?V.hp/V.max:1,rm=V.mmax>1?V.mp/V.mmax:1;
  V.max=Math.round(t.hpMax*k);V.mmax=Math.max(100,Math.round(t.mpMax*k));V.dmg=Math.max(10,t.dmg*k);V.def=(t.def||0)*k;V.hp=V.max*rh;V.mp=V.mmax*rm}
-const FORCA={aranha:[100,16],morcego:[190,26],sapo:[380,42],esqueleto:[720,66]};
+const FORCA={aranha:[320,40],morcego:[650,65],sapo:[1300,105],esqueleto:[2600,170]};
 function vidaMob(){return (FORCA[M[s.map].mob]||FORCA.aranha)[0]}
 function faisca(X,Y,cor,n,v=160,r=3){for(let i=0;i<n;i++){const a=Math.random()*6.28,q=v*(.3+Math.random());parts.push({x:X,y:Y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-40,t:.3+Math.random()*.45,cor,r:r*(.5+Math.random())})}}
 const anel=(X,Y,r,cor,t=.45)=>aneis.push({x:X,y:Y,r,cor,t,T:t});
@@ -191,7 +197,7 @@ function missao(){const q=Q[s.q];if(!q)return;const p=$('m');p.style.display='bl
 function bater(a,dano){const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
  faisca(a.x,a.y,'#b06cff',22,200,4);anel(a.x,a.y,60,'#d9b8ff',.35);if(alvo==a)alvo=null;
  moedas.push({x:a.x,y:a.y,v:a.boss?100:Math.round(XP[M[s.map].mob]/4)});
- const item=api&&api.drop&&api.drop(!!a.boss,s.l);if(item){aviso='🎁 '+item;at=150}
+ const item=api&&api.drop&&(api.drop(!!a.boss,s.l)||(Math.random()<.6&&api.drop(!!a.boss,s.l)));if(item){aviso='🎁 '+item;at=150}
  if(a.boss){mobs.splice(i,1);next();return}
  mobs[i]=spawn();hud();save();if(q&&q[0]==M[s.map].mob){if(++s.k>=q[1])next();else{hud();save()}}}
 $('a').onpointerdown=e=>{e.preventDefault();act()};[0,1,2].forEach(i=>$('s'+i).onpointerdown=e=>{e.preventDefault();skill(i)});
