@@ -196,6 +196,7 @@ function guiar(){if(s.q!=qa){if(auto)dx=dy=0;auto=guia=false;qa=s.q;}
 function missao(){const q=Q[s.q];if(!q)return;const p=$('m');p.style.display='block';p.querySelector('span').textContent=q[2]}
 function bater(a,dano){const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
  faisca(a.x,a.y,'#b06cff',22,200,4);anel(a.x,a.y,60,'#d9b8ff',.35);if(alvo==a)alvo=null;
+ if(a.boss||Math.random()<.1){s.pot=(s.pot||0)+1;aviso='🧪 Poção';at=150}
  moedas.push({x:a.x,y:a.y,v:a.boss?100:Math.round(XP[M[s.map].mob]/4)});
  const item=api&&api.drop&&(api.drop(!!a.boss,s.l)||(Math.random()<.6&&api.drop(!!a.boss,s.l)));if(item){aviso='🎁 '+item;at=150}
  if(a.boss){mobs.splice(i,1);next();return}
@@ -209,12 +210,17 @@ function toque(e,novo){if(morto)return;const p=mundo(e);auto=false;
  if(!alvo)ir=p}
 c.onpointerdown=e=>{e.preventDefault();segura=true;c.setPointerCapture(e.pointerId);toque(e,true)};c.onpointermove=e=>{if(segura)toque(e,false)};c.onpointerup=c.onpointercancel=()=>{segura=false};
 let jx=0,jy=0;
-{const st=document.createElement('style');st.textContent='#mw_a{translate:-18px 0}#mw_s0,#mw_s1,#mw_s2{translate:-18px 0;scale:.85}#mw_ds{translate:-30px 0;scale:.85}#mw_joy{position:absolute;left:34px;bottom:30px;width:116px;height:116px;border-radius:50%;background:#0008;border:2px solid #d9a94a;touch-action:none;z-index:12}#mw_d{z-index:13}#mw_joy i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#d9a94a;pointer-events:none}';root.appendChild(st);
+{const st=document.createElement('style');st.textContent='#mw_a{translate:-18px 0}#mw_s0,#mw_s1,#mw_s2{translate:-18px 0;scale:.85}#mw_ds{translate:-30px 0;scale:.85}#mw_joy{position:absolute;left:34px;bottom:30px;width:116px;height:116px;border-radius:50%;background:#0008;border:2px solid #d9a94a;touch-action:none;z-index:12}#mw_d{display:none!important}#mw_pot{position:absolute;width:52px;height:52px;border-radius:50%;border:2px solid #ffe2a0;background:#3a1020;color:#fff;font:900 20px sans-serif;z-index:12;padding:0;line-height:1}#mw_pot small{display:block;font-size:12px}#mw_joy i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#d9a94a;pointer-events:none}';root.appendChild(st);
 const j=document.createElement('div');j.id='mw_joy';j.innerHTML='<i></i>';root.appendChild(j);const k=j.firstChild;let pid=null;
 const mv=e=>{if(e.pointerId!==pid)return;const r=j.getBoundingClientRect();let X=e.clientX-r.left-r.width/2,Y=e.clientY-r.top-r.height/2;const l=Math.hypot(X,Y),m=r.width*.4;if(l>m){X*=m/l;Y*=m/l}k.style.translate=X+'px '+Y+'px';jx=l>8?X/m:0;jy=l>8?Y/m:0};
 const fim=e=>{if(e.pointerId!==pid)return;pid=null;jx=jy=dx=dy=0;k.style.translate='0 0'};
 j.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;j.setPointerCapture(pid);mv(e)};j.onpointermove=mv;j.onpointerup=j.onpointercancel=fim}
-function andar(){if(morto)return;for(const a of mobs)if(dist(a)<230)a.bravo=1;if(jx||jy){auto=false;ir=alvo=null;dx=jx;dy=jy;return}if(auto)return;let d=ir;if(alvo){if(!mobs.includes(alvo))alvo=null;else d=alvo}
+let lh=null,lm='',lx=0,potT=0,quadro=0;if(s.pot==null)s.pot=5;
+{const b=document.createElement('button');b.id='mw_pot';root.appendChild(b);b.onpointerdown=e=>{e.preventDefault();if(morto||s.pot<1||V.hp>=V.max||performance.now()<potT)return;potT=performance.now()+3000;s.pot--;V.hp=Math.min(V.max,V.hp+V.max*.35);lh=V.hp;quadro=0;numero(s.px,s.py-70,'+'+Math.round(V.max*.35),'#7dff9b');save()}}
+function vida(){const b=document.getElementById('mw_pot');if(morto){lh=null;return}
+ if(lh!=null&&s.map===lm&&s.map!=='vila'&&V.max===lx&&V.hp>lh)V.hp=lh;lh=V.hp;lm=s.map;lx=V.max;
+ if(quadro++%30===0){const r=document.getElementById('mw_ds').getBoundingClientRect();if(r.width){b.style.left=(r.left-62)+'px';b.style.top=(r.top+r.height/2-26)+'px'}b.innerHTML='🧪<small>'+s.pot+'</small>'}}
+function andar(){vida();if(morto)return;for(const a of mobs)if(dist(a)<230)a.bravo=1;if(jx||jy){auto=false;ir=alvo=null;dx=jx;dy=jy;return}if(auto)return;let d=ir;if(alvo){if(!mobs.includes(alvo))alvo=null;else d=alvo}
  if(!d){dx=dy=0;return}const l=Math.hypot(d.x-s.px,d.y-s.py),para=alvo?(cls=='warrior'?70:200):6;
  if(l>para){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l}else{dx=dy=0;if(alvo){mira(alvo);act()}else{if(d.npc)falar();ir=null}}}
 const dpr=Math.min(2,devicePixelRatio||1),size=()=>{c.width=innerWidth*dpr;c.height=innerHeight*dpr;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px'};addEventListener('resize',size);size();

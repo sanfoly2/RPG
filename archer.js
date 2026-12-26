@@ -50,7 +50,7 @@ const ANIM_FILES = {
 };
 
 const TARGET_HEIGHT = 1.85;
-const TARGET_BOW_LENGTH = 1.18;
+const TARGET_BOW_LENGTH = 1.32;
 const TARGET_ARROW_LENGTH = 1.45;
 
 // Cache global compartilhado entre Lobby, Batalha e Perfil para não baixar os FBX múltiplas vezes
@@ -1386,6 +1386,7 @@ export function createArcher(options = {}) {
     giro.quaternion.setFromRotationMatrix(m);giro.scale.setScalar(1/s.getComponent(L));
     const meio=(f=y=>Math.abs(y)<.1)=>{giro.updateMatrixWorld(true);let soma=0,q=0;const p=new V();giro.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(f(p.y)){soma+=p.x;q++}}});return q?soma/q:0};
     let x=meio();if(meio(y=>Math.abs(y)>.47)>x){giro.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI));x=meio()}
+    if(n==='arco_abismo'){giro.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI));x=meio()}
     const meioG=new THREE.Group();meioG.position.x=-x;meioG.add(giro);const fora=new THREE.Group();fora.add(meioG);return fora}))}
   function brilhoArco(c,cor){if(!_shared.halo){const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#ffffff');gr.addColorStop(.35,'#ffffff88');gr.addColorStop(1,'#ffffff00');x.fillStyle=gr;x.fillRect(0,0,64,64);_shared.halo=new THREE.CanvasTexture(cv)}
     c.updateMatrixWorld(true);const inv=c.matrixWorld.clone().invert(),pts=[];c.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position,m=inv.clone().multiply(o.matrixWorld);for(let i=0;i<a.count;i++)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(m))});if(!pts.length)return;pts.sort((a,b)=>a.y-b.y);
