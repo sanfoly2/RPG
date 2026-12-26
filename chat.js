@@ -16,7 +16,7 @@ export function iniciarChat(api, root){
   campo.onkeydown = e => { e.stopPropagation(); if(e.key === 'Enter') enviar(); };
   campo.onkeyup = e => e.stopPropagation();
   topo.append(titulo, bt('\u2715', fechar));
-  linha.append(campo, bt('Enviar', enviar));
+  linha.append(campo, bt('Enviar', enviar), bt('Voltar', fechar));
   painel.append(topo, linha, lista);
   for(const ev of ['pointerdown','touchstart']) painel.addEventListener(ev, e => e.stopPropagation());
   root.append(el('style', '', '.cx button{position:static!important;inset:auto!important;width:auto!important;height:auto!important;margin:0!important;transform:none!important;opacity:1!important}'), painel);
@@ -60,25 +60,27 @@ export function iniciarChat(api, root){
       const p = ((await window.api2('ranking')).players || []).find(v => v.id === id);
       if(tela !== t) return;
       if(!p){ nomeP.textContent = 'Jogador ainda sem perfil salvo.'; return; }
-      nomeP.textContent = p.name;
-      t.append(el('div', '', 'N\u00EDvel ' + num(p.level) + '  \u26A1 ' + num(p.power)));
+      nomeP.remove();
       const meio = el('div', 'flex:1;display:flex;align-items:center;justify-content:center;gap:10px;width:100%');
-      const col = () => el('div', 'display:flex;flex-direction:column;gap:6px;min-width:90px;align-items:center');
-      const esq = col(), dir = col(), palco = el('div', 'width:240px;height:250px;display:flex;align-items:center;justify-content:center;font-size:90px');
+      const col = () => el('div', 'display:flex;flex-direction:column;gap:6px;min-width:80px;align-items:center');
+      const esq = col(), dir = col(), centro = col(), palco = el('div', 'width:240px;height:250px;display:flex;align-items:center;justify-content:center;font-size:90px');
+      centro.append(palco, el('div', 'font:700 22px serif;color:#7fe3ff', '\u26A1 Poder ' + num(p.power)));
       (p.equip || []).forEach((v, i) => {
         const d = el('div', 'text-align:center;font-size:11px;color:#ffd54f;background:#0008;border:1px solid #d9a93f;border-radius:10px;padding:3px 8px');
         d.innerHTML = window.svgItem(v.s, p.cls, v.b, 52) + '<br>' + '\u2605'.repeat(Math.min(5, Number(v.st) || 0)) + (Number(v.e) ? ' +' + Number(v.e) : '');
         (i < 3 ? esq : dir).append(d);
       });
-      meio.append(esq, palco, dir); t.append(meio);
-      const a = p.atrib;
-      if(a) t.append(el('div', 'padding:4px', 'Vida ' + num(a.hp) + '   Ataque ' + num(a.dmg) + '   Defesa ' + num(a.def) + '   Mana ' + num(a.mana ?? a.mp)));
+      const a = p.atrib || {};
+      const info = el('div', 'min-width:150px;background:#0008;border:1px solid #d9a93f;border-radius:12px;padding:10px 14px;font-size:15px;line-height:2');
+      info.append(el('div', 'font:700 18px serif;color:#ffd54f', p.name), el('div', '', 'N\u00EDvel ' + num(p.level)));
+      for(const [n, v] of [['Vida', a.hp], ['Ataque', a.dmg], ['Defesa', a.def], ['Mana', a.mana ?? a.mp]]) info.append(el('div', '', n + ': ' + num(v)));
+      meio.append(esq, centro, dir, info); t.append(meio);
       if(id !== eu()){
-        const add = bt('Adicionar amigo', async () => {
+        const add = el('div', 'padding:8px 14px;border:1px solid #d9a93f;border-radius:8px;background:#3a2410;font-weight:700', '\u2795 Amizade'); add.onclick = async () => {
           try { const r = await window.api2('friends/add', {playerId:eu(), targetId:id}); add.textContent = !r.ok ? r.error : r.status === 'requested' ? 'Pedido enviado' : 'Voc\u00EAs s\u00E3o amigos'; }
           catch(e){ add.textContent = 'Sem conex\u00E3o'; }
-        });
-        add.style.cssText += ';display:block!important'; t.append(add);
+        };
+        t.append(add);
       }
       try { boneco(palco, p.cls === 'warrior' ? 'warrior' : 'archer'); }
       catch(e){ console.warn(e); palco.textContent = '\u{1F9DD}'; }

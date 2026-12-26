@@ -212,7 +212,7 @@ function rota(d){if(s.map!='vale'||!vale){_cam=[];return null}
  while(_cam.length&&Math.hypot(_cam[0].x-s.px,_cam[0].y-s.py)<22)_cam.shift();
  return _cam[0]||null}
 function mini(){const ag=performance.now();if(ag-_tMini<150)return;_tMini=ag;
- if(!_mini){import('./chat.js?v=5').then(c=>c.iniciarChat(api,root));_mini=cv(260,260);_mini.style.cssText='position:fixed;right:72px;top:68px;border:2px solid #d9a93f;border-radius:12px;background:#0b1020cc;z-index:3;touch-action:none';
+ if(!_mini){import('./chat.js?v=6').then(c=>c.iniciarChat(api,root));_mini=cv(260,260);_mini.style.cssText='position:fixed;right:72px;top:68px;border:2px solid #d9a93f;border-radius:12px;background:#0b1020cc;z-index:3;touch-action:none';
   _mini.onpointerdown=e=>{e.preventDefault();e.stopPropagation();_grande=!_grande;_tMini=0};root.appendChild(_mini);
   _seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
  _mini.style.width=_mini.style.height=_grande?'250px':'120px';
@@ -300,7 +300,7 @@ function ligar(ok,erro){sala='mundo_s1_'+s.map+'_c'+canal;peers.clear();let w;tr
 function menuJogador(j){document.getElementById('mw_jog')?.remove();
  const d=document.createElement('div');d.id='mw_jog';d.className='cx';d.style.cssText='position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:999999;display:flex;flex-direction:column;gap:8px;padding:10px;min-width:180px;text-align:center;border:2px solid #d9a93f;border-radius:12px;background:#0b1020ee;color:#fff;font:700 14px sans-serif';
  const t=document.createElement('div');t.textContent=String(j.n||'Jogador');d.appendChild(t);
- for(const [nome,f] of [['Ver perfil','verPerfil'],['Adicionar amigo','addFriendById'],['Fechar','']]){const b=document.createElement('button');b.textContent=nome;b.style.cssText='display:block!important;padding:8px;border:1px solid #d9a93f;border-radius:8px;background:#3a2410;color:#fff;font-weight:700';b.onclick=()=>{d.remove();if(f&&window[f])window[f](j.u)};d.appendChild(b)}
+ for(const [nome,f] of [['Ver perfil','verPerfil'],['Adicionar amigo','addFriendById'],['Fechar','']]){const am=f==='addFriendById',b=document.createElement(am?'div':'button');b.textContent=am?'\u2795 Amizade':nome;b.style.cssText='display:block!important;padding:8px;border:1px solid #d9a93f;border-radius:8px;background:#3a2410;color:#fff;font-weight:700';b.onclick=()=>{d.remove();if(f&&window[f])window[f](j.u)};d.appendChild(b)}
  for(const ev of ['pointerdown','touchstart'])d.addEventListener(ev,e=>e.stopPropagation());root.appendChild(d)}
 function fecharRede(){const w=ws;ws=null;peers.clear();if(w)w.close()}
 function rede(t){if(!ligado)return;if(!sala.startsWith('mundo_s1_'+s.map+'_c')){canal=1;fecharRede();ligar();return}
