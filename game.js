@@ -10896,6 +10896,8 @@ function getMyOnlineProfile(){
     level: save.level || 1,
     xp: save.xp || 0,
     power: calcPlayerPower(),
+    atrib: (()=>{ const t = calcPlayerStats(save.cls || 'tank'); return { hp:t.hpMax, dmg:t.dmg, def:t.def, mp:t.mpMax }; })(),
+    equip: ALL_SLOTS.map(k => { const it = save.equipment && save.equipment[k]; return it && it.bracketId ? { s:k, b:it.bracketId, st:it.stars||0, e:it.enhance||0 } : null; }).filter(Boolean),
     towerFloor: save.towerFloor || 1,
     equippedSkin: save.equippedSkin || 'default',
     equippedMount: save.equippedMount || null,
@@ -10931,6 +10933,7 @@ function syncOnlineProfile(){
 }
 
 async function fetchJsonTimeout(url, opts, ms=3500){
+  if(String(url).includes('/online/friends')) opts = {...(opts||{}), headers:{...((opts&&opts.headers)||{}), 'Authorization':'Bearer '+getSession()}};
   const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const tm = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
   try {
@@ -11175,6 +11178,8 @@ function openPlayerProfile(playerId){
         <div class="profile-stat-card"><span>Torre</span><b>Piso ${pl.towerFloor || 1}</b></div>
         <div class="profile-stat-card"><span>Troféus</span><b>🏆 ${pl.duelWins || 0}</b></div>
         <div class="profile-stat-card"><span>Clã</span><b>${escapeHtml(clanName)}</b></div>
+        ${pl.atrib ? [['Vida','hp'],['Ataque','dmg'],['Defesa','def'],['Mana','mp']].map(x=>'<div class="profile-stat-card"><span>'+x[0]+'</span><b>'+Math.round(Number(pl.atrib[x[1]])||0).toLocaleString('pt-BR')+'</b></div>').join('') : ''}
+        ${pl.equip && pl.equip.length ? '<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;justify-content:center">'+pl.equip.map(x=>'<div style="text-align:center;font-size:11px">'+buildTierClassEquipSVG(x.s, pl.cls, x.b, 56)+'<br>'+'★'.repeat(Math.min(5,Number(x.st)||0))+(Number(x.e)?' +'+Number(x.e):'')+'</div>').join('')+'</div>' : ''}
       </div>`;
     const ppIcon = document.getElementById('ppIconCanvas');
     if (ppIcon) drawProfileIconToCanvas(ppIcon, pl.profileIcon || 'face_portrait');
@@ -15852,3 +15857,5 @@ window.contarAbate=function(){
   save.weeklyKills=(save.weeklyKills||0)+1;
   persist();
 };
+
+window.openRankingModal = openRankingModal; window.openFriendsModal = openFriendsModal;

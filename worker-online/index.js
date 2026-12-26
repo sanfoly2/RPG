@@ -523,6 +523,11 @@ async function socialHttp(storage, req) {
     return { friends: getFriendsListForPlayer(pid, players, new Map([[pid, unread]])), friendRequests };
   };
 
+  if (['friends/add','friends/respond','friends/remove','friends/send','friends/messages'].includes(path)) {
+    const [u, s] = String(req.headers.get('Authorization') || '').replace('Bearer ', '').split(':');
+    const quem = path === 'friends/messages' ? q('playerId') : str(path === 'friends/send' ? b.fromId : b.playerId);
+    if (u !== quem || !s || (await storage.get('s2:s:' + u)) !== s) return fail('Entre com o Google de novo.', 401);
+  }
   if (path === 'login') {
     const tk = String(b.token || '');
     const r = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(tk));
@@ -590,6 +595,8 @@ async function socialHttp(storage, req) {
       equippedSkin: String(b.equippedSkin || 'default').slice(0, 32),
       equippedMount: b.equippedMount || null, equippedWing: b.equippedWing || null, gender: b.gender,
       inDuelLobby: Boolean(b.inDuelLobby),
+      atrib: b.atrib ? { hp: n(b.atrib.hp), dmg: n(b.atrib.dmg), def: n(b.atrib.def), mp: n(b.atrib.mp) } : null,
+      equip: (Array.isArray(b.equip) ? b.equip : []).slice(0, 6).filter(x => x && ['weapon','armor','ornament','helmet','necklace','ring'].includes(x.s) && /^b\d{1,2}$/.test(x.b)).map(x => ({ s: x.s, b: x.b, st: Math.min(5, n(x.st)), e: Math.min(99, n(x.e)) })),
       clanCoins: n(b.clanCoins),
       clanTotalCoinsEarned: Math.max(n(old && old.clanTotalCoinsEarned), n(b.clanTotalCoinsEarned), n(b.clanCoins)),
       clanDailyKills: n(b.clanDailyKills), clanDailyDate: String(b.clanDailyDate || '').slice(0, 16),

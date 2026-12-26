@@ -8,7 +8,9 @@ export function iniciarChat(api, root){
   const topo = el('div', 'display:flex;gap:5px'), linha = el('div', 'display:flex;gap:5px'), lista = el('div', 'flex:1;overflow-y:auto;touch-action:pan-y;word-break:break-word');
   const bt = (t, f) => { const b = el('button', 'padding:5px 9px;border:1px solid #d9a93f;border-radius:8px;background:#3a2410;color:#fff;font-weight:700', t); b.onclick = f; return b; };
   const bg = bt('Global', () => { aba = 'g'; pintar(); }), bp = bt('PM', () => { aba = 'p'; novas = 0; pintar(); });
-  topo.append(bg, bp, bt('\u25C0', () => abrir(false)));
+  const tela = f => () => { abrir(false); for(const i of ['rankingModal','friendsModal','playerProfileModal']){ const x = document.getElementById(i); if(x){ document.body.appendChild(x); x.style.zIndex = 1000005; } } if(window[f]) window[f](); };
+  topo.style.flexWrap = 'wrap';
+  topo.append(bg, bp, bt('\u{1F3C6}', tela('openRankingModal')), bt('\u{1F465}', tela('openFriendsModal')), bt('\u25C0', () => abrir(false)));
   const campo = el('input', 'flex:1;min-width:0;padding:6px;border-radius:8px;border:1px solid #d9a93f;background:#000;color:#fff;user-select:text');
   campo.maxLength = 200;
   const enviar = () => {
