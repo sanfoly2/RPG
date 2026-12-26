@@ -1502,3 +1502,33 @@ body:not(.menu-open) .top-hud-actions .hud-btn:not([data-menu-toggle="1"]) { dis
   window.addEventListener('DOMContentLoaded', () => { cleanMenu(); });
 })();
 </script>
+
+<!-- itemPop -->
+<style>
+#bagItemDetail{position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);z-index:2147483000!important;width:min(340px,82vw);max-height:86vh;overflow:auto;margin:0!important;padding:14px!important;text-align:center;background:#0b1226!important;border:2px solid #e8c15a!important;border-radius:16px!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+#bagItemDetail .popIco{display:block;width:88px;height:88px;object-fit:contain;margin:0 auto 6px}
+</style>
+<script>
+(function(){
+function box(){return document.getElementById('bagItemDetail')}
+function aberto(d){return d&&d.style.display!=='none'}
+document.addEventListener('click',function(e){
+ var d=box();if(!d)return;
+ if(aberto(d)){
+  if(!d.contains(e.target)){d.style.display='none';e.stopPropagation();e.preventDefault()}
+  else if(e.target.closest('button'))setTimeout(function(){d.style.display='none'},50);
+  return;
+ }
+ var card=e.target.closest('#invList>*,#equipLeft>*,#equipRight>*');if(!card)return;
+ var ico=card.querySelector('img,canvas'),src='';
+ try{src=ico?(ico.tagName==='IMG'?ico.src:ico.toDataURL()):''}catch(x){}
+ setTimeout(function(){
+  if(!aberto(d))return;
+  document.body.appendChild(d);
+  var old=d.querySelector('.popIco');if(old)old.remove();
+  if(src){var i=new Image();i.className='popIco';i.src=src;d.prepend(i)}
+ },30);
+},true);
+setInterval(function(){var d=box(),m=document.getElementById('equipModal');if(aberto(d)&&m&&!m.classList.contains('show'))d.style.display='none'},400);
+})();
+</script>
