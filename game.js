@@ -2915,6 +2915,7 @@ function bossCoinSVG(size=14){
 }
 
 function attrGemSVG(type, size=14){
+  return stoneDiamond({atk:'red',hp:'green',def:'white',spd:'yellow'}[type]||'white', size);
   const id = nextSvgId('ag_' + type);
   if(type === 'atk'){
     return `<svg class="rpg-ico" viewBox="0 0 24 24" width="${size}" height="${size}" style="vertical-align:-2px;display:inline-block;flex-shrink:0;filter:drop-shadow(0 1px 3px rgba(239,68,68,0.65))"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fecaca"/><stop offset="45%" stop-color="#ef4444"/><stop offset="100%" stop-color="#7f1d1d"/></linearGradient></defs><polygon points="12,2 21,11 16,21 8,21 3,11" fill="url(#${id})" stroke="#fca5a5" stroke-width="1.1" stroke-linejoin="round"/><polygon points="12,5 17,11 14,18 10,18 7,11" fill="#f87171" opacity="0.7"/><polygon points="12,5 15,11 12,15 9,11" fill="#ffffff" opacity="0.45"/><line x1="12" y1="2" x2="12" y2="5" stroke="#fff" stroke-width="0.8" opacity="0.7"/></svg>`;
@@ -8714,6 +8715,7 @@ function renderStoneGemShop(){
   }
   const sList = document.getElementById('stoneBuyList');
   if(sList){
+    sList.style.display='none'; const h=sList.previousElementSibling; if(h && /PEDRAS/i.test(h.textContent)) h.style.display='none'; if(sb) sb.style.display='none';
     sList.innerHTML = '';
     const stones = [
       { key:'white',  name:'Pedra Branca',   col:'#f8fafc' },
@@ -10001,9 +10003,7 @@ function renderForge(){
     for(const sl of ALL_SLOTS){
       if(save.equipment[sl]) allItems.push({ refType:'eq', refKey:sl, label:'EQUIPADO', item:save.equipment[sl] });
     }
-    save.inventory.forEach((it, idx) => {
-      allItems.push({ refType:'inv', refKey:String(idx), label:'MOCHILA', item:it });
-    });
+    
 
     if(allItems.length === 0){
       sockList.innerHTML = '<div style="text-align:center;color:#888;padding:24px">Equipe um item na mochila.</div>';
