@@ -9006,7 +9006,7 @@ function qswStage(){
   let st = document.getElementById('qswStage');
   if(!st){
     st = document.createElement('div'); st.id = 'qswStage';
-    st.style.cssText = 'position:fixed;inset:0;z-index:9998;display:none;background:radial-gradient(circle at 22% 55%,#ffd98a 0,#7a5bc0 24%,#2b3f7a 55%,#121a38 100%)';
+    st.style.cssText = 'position:fixed;inset:0;z-index:9998;display:none;background:radial-gradient(circle at 22% 55%,#6b5a34 0,#23305c 28%,#0b1020 72%)';
     st.innerHTML = '<canvas width="520" height="520" style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:min(44vw,96vh);height:min(44vw,96vh)"></canvas>';
     const painel = document.getElementById('quickSkinWingModal');
     painel.parentNode.insertBefore(st, painel);
