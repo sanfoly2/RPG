@@ -301,7 +301,7 @@ function valeMobs(){return vale?vale.monstros.map((e,i)=>vNasce(i)):[]}
 function valeDestino(){const q=Q[s.q];if(!q||s.ok||!String(q[0]).startsWith('v_'))return s.map=='vale'?null:undefined;
   if(s.map!='vale')return null;const l=mobs.filter(a=>'v_'+a.t==q[0]).sort((a,b)=>dist(a)-dist(b))[0];return l?{x:l.x,y:l.y}:null}
 async function vCarregar(){if(vCarregando||vale)return;vCarregando=true;
-  try{const T=api.THREE,m=await import('./vale.js?v=2');
+  try{const T=api.THREE,m=await import('./vale.js?v=3');
     vale=await m.criarVale('./vale_das_cinzas_v2.glb',e=>{aviso='Carregando o Vale... '+Math.round(e.loaded/1e6)+' MB';at=30});
     vRen=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
     vRen.setPixelRatio(Math.min(devicePixelRatio,1.5));vRen.shadowMap.enabled=true;vRen.shadowMap.type=T.PCFSoftShadowMap;
@@ -323,7 +323,7 @@ function vTexto(t,px,py,alto,cor,tam){const p=vPonto(px,py,alto);x.font='bold '+
 function vAnel(px,py,r,cor,alfa){x.globalAlpha=alfa;x.strokeStyle=cor;x.lineWidth=3*dpr;x.beginPath();
   for(let i=0;i<=24;i++){const a=i/24*6.283,p=vPonto(px+Math.cos(a)*r,py+Math.sin(a)*r,.1);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.stroke();x.globalAlpha=1}
 function valeSai(){if(vRen&&vRen.domElement.style.display!='none')vRen.domElement.style.display='none';
-  if(vale&&vHeroi&&vHeroi.parent===vale.cena){vHeroi.position.copy(vPos);cena.add(vHeroi)}}
+  if(cena&&ator&&ator.mesh&&ator.mesh.parent!==cena){if(vPos&&ator.mesh===vHeroi)ator.mesh.position.copy(vPos);cena.add(ator.mesh)}}
 function valeQuadro(t,dt){
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
   if(!vale){vCarregar();x.fillStyle='#14100f';x.fillRect(0,0,c.width,c.height);x.fillStyle='#fff';x.font=16*dpr+'px Georgia';x.textAlign='center';x.fillText(aviso||'Carregando o Vale...',c.width/2,c.height/2);return}
@@ -373,9 +373,11 @@ function valeQuadro(t,dt){
 }
 {const b=document.createElement('button');b.id='mw_portal';
   b.style.cssText='position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:12;padding:6px 12px;border:2px solid #d9a94a;border-radius:10px;background:#140e08dd;color:#ffe6b0;font:bold 12px Georgia';
-  root.appendChild(b);
+  b.style.cssText+=';position:fixed!important;z-index:2147483000!important;top:12px!important;opacity:1!important;visibility:visible!important';document.body.appendChild(b);
   const rotulo=()=>b.textContent=s.map=='vale'?'🏡 Vila Aurora':(s.l<20&&!s.vale?'🔒 Vale (nível 20)':'🌋 Vale das Cinzas');
-  rotulo();setInterval(rotulo,600);
+  rotulo();setInterval(()=>{rotulo();/*BOTAO_VALE_FIXO*/if(!b.isConnected)document.body.appendChild(b);
+    const g=document.getElementById('game'),v=ativo&&root.style.display!='none'&&!document.querySelector('.modal.show')&&!(g&&g.classList.contains('in-battle'));
+    b.style.setProperty('display',v?'block':'none','important')},500);
   b.onclick=()=>{if(morto)return;if(s.map!='vale'&&s.l<20&&!s.vale){say('O Vale das Cinzas abre no nível 20.');return}
     moedas=[];fx=[];alvo=ir=null;auto=false;
     if(s.map=='vale'){s.map='vila';s.px=CX;s.py=CY+80;valeSai()}
