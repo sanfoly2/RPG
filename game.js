@@ -10129,11 +10129,12 @@ function grantStarterKit6(){
 
 const CHECKIN_REWARDS = [
   { day:1, desc:`🎒 6 Equipamentos Iniciantes • 200 Ouro`, give:()=>{ save.gold += 200; } },
-  { day:2, desc:`400 Ouro • 20 Pedras Brancas`, give:()=>{ save.gold += 400; save.gems.white += 20; } },
+  { day:2, desc:`600 Ouro • 5 Poções`, give:()=>{ save.gold += 600; localStorage.setItem('mw_potBonus', (+localStorage.getItem('mw_potBonus')||0) + 5); } },
   { day:3, desc:`2 Gemas Ataque • 2 Gemas Defesa`, give:()=>{ addAttrGem('atk', 1, 2); addAttrGem('def', 1, 2); } },
-  { day:4, desc:`10 Pedras Verdes • 50 Diamantes`, give:()=>{ save.gems.green += 10; save.diamonds += 50; } },
+  { day:4, desc:`800 Ouro • 50 Diamantes`, give:()=>{ save.gold += 800; save.diamonds += 50; } },
   { day:5, desc:`2 Gemas Vida • 2 Gemas Vel.`, give:()=>{ addAttrGem('hp', 1, 2); addAttrGem('spd', 1, 2); } },
-  { day:6, desc:`👑 150 Diamantes • 8 Pedras Amarelas • 1000 Ouro`, give:()=>{ save.diamonds += 150; save.gems.yellow += 8; save.gold += 1000; } },
+  { day:6, desc:`1500 Ouro • 150 Diamantes`, give:()=>{ save.gold += 1500; save.diamonds += 150; } },
+  { day:7, desc:`👑 1 Equipamento A+ à sua escolha`, give:(slot)=>premioEquip(slot) }
 ];
 function getTodayStr(){
   const d = new Date();
@@ -10161,13 +10162,14 @@ function updateCheckinDot(){
   const dot = document.getElementById('checkinDot');
   if(dot) dot.style.display = canClaimCheckinToday() ? 'block' : 'none';
 }
-function claimCheckin(dayIdx){
+function claimCheckin(dayIdx, escolha){
   if(!canClaimCheckinToday()){ toast('Você já resgatou o check-in de hoje!', '#ffd54f'); return; }
-  const currentDay = (save.checkin.streak % 6);
+  const currentDay = (save.checkin.streak % 7);
   if(dayIdx !== currentDay) return;
-  CHECKIN_REWARDS[dayIdx].give();
+  if(dayIdx === 6 && !escolha){ escolherPremio(); return; }
+  CHECKIN_REWARDS[dayIdx].give(escolha);
   if(!save.starterKitGiven){ grantStarterKit6(); save.starterKitGiven = true; }
-  save.checkin.streak = (save.checkin.streak + 1) % 6;
+  save.checkin.streak = (save.checkin.streak + 1) % 7;
   save.checkin.lastDate = getTodayStr();
   persist(); Audio.sfx.phaseComplete();
   toast(`Check-in Dia ${dayIdx + 1} resgatado!`, '#7ce8ff');
@@ -10178,14 +10180,14 @@ function renderCheckin(){
   if(!grid) return;
   grid.innerHTML = '';
   const canClaim = canClaimCheckinToday();
-  const currentIdx = save.checkin.streak % 6;
+  const currentIdx = save.checkin.streak % 7;
   CHECKIN_REWARDS.forEach((rw, idx) => {
     const isClaimed = idx < currentIdx;
     const isToday = idx === currentIdx && canClaim;
     const card = document.createElement('div');
-    card.className = 'checkin-card' + (rw.day===6?' day7':'') + (isClaimed?' claimed':'') + (isToday?' today':'');
+    card.className = 'checkin-card' + (rw.day===7?' day7':'') + (isClaimed?' claimed':'') + (isToday?' today':'');
     card.innerHTML = `
-      <div class="checkin-day">DIA ${rw.day}${rw.day===6?' 🏆':''}</div>
+      <div class="checkin-day">DIA ${rw.day}${rw.day===7?' 🏆':''}</div>
       <div class="checkin-rew">${rw.desc.replace(/\n/g,'<br>')}</div>
       <button class="${isToday?'btn-primary':'btn-secondary'}" style="padding:6px 10px;font-size:11px;border-radius:10px" ${isToday?'':'disabled'}>${isClaimed ? '✅ Resgatado' : isToday ? '🎁 Resgatar' : 'Bloqueado'}</button>`;
     if(isToday) card.querySelector('button').onclick = () => claimCheckin(idx);
@@ -15776,3 +15778,26 @@ s.textContent='#equipModal #equipLeft>*,#equipModal #equipRight>*,.profile-modal
 document.head.appendChild(s);
 setInterval(function(){document.querySelectorAll('#equipModal [data-qtd="x0"]').forEach(function(e){e.style.setProperty('display','none','important')})},300);
 })();
+
+function itemA(slot){ return SHOP_CATALOG.find(i=>i.bracketId==='b40'&&i.slot===slot); }
+function premioEquip(slot){
+  const t=itemA(slot); if(!t) return;
+  save.inventory.push({id:'ck_'+slot+'_'+Date.now(), name:t.name, slot, tier:t.tier, bracketId:t.bracketId, bracketIdx:t.bracketIdx,
+    bracketLabel:t.bracketLabel, bracketName:t.bracketName, itemLevel:Math.max(1,save.level||1), stars:0,
+    price:{white:1+t.bracketIdx,green:0,yellow:0,red:0}, stats:Object.assign({},t.stats), sockets:{atk:0,def:0,hp:0,spd:0}});
+}
+function escolherPremio(){
+  const f=document.createElement('div');
+  f.style.cssText='position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#ffd740;font:800 15px sans-serif';
+  f.innerHTML='<div>Escolha seu equipamento A+</div><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:340px"></div>';
+  f.onclick=ev=>{ if(ev.target===f) f.remove(); };
+  for(const slot of ALL_SLOTS){
+    const t=itemA(slot); if(!t) continue;
+    const b=document.createElement('button');
+    b.style.cssText='width:100px;padding:8px;border-radius:12px;border:2px solid #c084fc;background:#1e1233;color:#fff;font:700 11px sans-serif';
+    b.innerHTML='<div style="width:56px;height:56px;margin:auto">'+eqPic(Object.assign({},t,{slot}),56)+'</div>'+SLOT_INFO[slot].name;
+    b.onclick=()=>{ f.remove(); claimCheckin(6, slot); };
+    f.lastChild.appendChild(b);
+  }
+  document.body.appendChild(f);
+}

@@ -220,7 +220,7 @@ const fim=e=>{if(e.pointerId!==pid)return;pid=null;jx=jy=dx=dy=0;k.style.transla
 j.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;j.setPointerCapture(pid);mv(e)};j.onpointermove=mv;j.onpointerup=j.onpointercancel=fim}
 let lh=null,lm='',lx=0,potT=0,quadro=0;if(s.pot==null)s.pot=5;
 {const b=document.createElement('button');b.id='mw_pot';root.appendChild(b);b.onpointerdown=e=>{e.preventDefault();if(morto||s.pot<1||V.hp>=V.max||performance.now()<potT)return;potT=performance.now()+3000;s.pot--;V.hp=Math.min(V.max,V.hp+V.max*.35);lh=V.hp;quadro=0;numero(s.px,s.py-70,'+'+Math.round(V.max*.35),'#7dff9b');save()}}
-function vida(){const b=document.getElementById('mw_pot');if(morto){lh=null;return}
+function vida(){{const x=+localStorage.getItem('mw_potBonus')||0;if(x){s.pot=(s.pot??5)+x;localStorage.removeItem('mw_potBonus')}}const b=document.getElementById('mw_pot');if(morto){lh=null;return}
  if(lh!=null&&s.map===lm&&s.map!=='vila'&&V.max===lx&&V.hp>lh)V.hp=lh;lh=V.hp;lm=s.map;lx=V.max;
  if(quadro++%30===0){const r=document.getElementById('mw_ds').getBoundingClientRect();if(r.width){b.style.left=(r.left-62)+'px';b.style.top=(r.top+r.height/2-26)+'px'}b.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v5l4 8a4 4 0 0 1-4 5H9a4 4 0 0 1-4-5l4-8z" fill="#cfe8ff" fill-opacity=".25" stroke="#fff" stroke-width="1.4"/><path d="M8 12h8l2 4.5a3 3 0 0 1-3 3.500H9a3 3 0 0 1-3-3.500z" fill="#e8202a"/><rect x="8" y="1.500" width="8" height="3" rx="1" fill="#a9713f"/></svg><small>'+s.pot+'</small>'}}
 function andar(){vida();if(morto)return;for(const a of mobs)if(dist(a)<230)a.bravo=1;if(jx||jy){auto=false;ir=alvo=null;dx=jx;dy=jy;return}if(auto)return;let d=ir;if(alvo){if(!mobs.includes(alvo))alvo=null;else d=alvo}
