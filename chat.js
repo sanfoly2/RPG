@@ -42,7 +42,8 @@ const CSS = `
 export function iniciarChat(api, root){
   if(window._chat) return; window._chat = 1;
   const VIDA = 120000, geral = [];
-  let ws = null, modo = '', amigo = null;
+  let ws = null, modo = '', amigo = null, soConv = false;
+  const CONV = /\[FORJA:([A-Z0-9]{5})\]\s*/;
   const el = (tag, css, txt) => { const e = document.createElement(tag); e.style.cssText = css || ''; if(txt !== undefined) e.textContent = txt; return e; };
   const bt = (t, f) => { const b = el('button', 'padding:6px 9px;border:1px solid #d9a93f;border-radius:8px;background:#3a2410;color:#fff;font-weight:700', t); b.onclick = f; return b; };
   const eu = () => window.getMeuId();
@@ -70,7 +71,7 @@ export function iniciarChat(api, root){
   const xis = el('button', 'position:fixed;left:306px;top:10px;width:36px;height:32px;z-index:1000000;display:none;border:1px solid #d9a93f;border-radius:8px;background:#7a2020;color:#fff;font-size:18px', '\u2715');
   xis.onpointerdown = e => e.stopPropagation(); xis.onclick = () => fechar(); root.append(xis);
   function fecharTela(){ root.classList.remove('sem'); if(parar) parar(); parar = null; if(tela) tela.remove(); tela = null; }
-  function abrir(m, t){ fecharTela(); xis.style.display = 'block'; painel.style.paddingTop = '44px'; modo = m; titulo.textContent = t; painel.style.display = 'flex'; linha.style.display = (m === 'chat' || m === 'pm') ? 'flex' : 'none'; lista.textContent = ''; }
+  function abrir(m, t){ fecharTela(); xis.style.display = 'block'; painel.style.paddingTop = '44px'; modo = m; titulo.textContent = t; aG.style.display = aC.style.display = 'none'; painel.style.display = 'flex'; linha.style.display = (m === 'chat' || m === 'pm') ? 'flex' : 'none'; lista.textContent = ''; }
   function fechar(){ fecharTela(); xis.style.display = 'none'; modo = ''; painel.style.display = 'none'; campo.blur(); }
   const item = (...filhos) => { const d = el('div', 'display:flex;gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid #fff2'); d.append(...filhos); lista.append(d); return d; };
   const texto = t => el('span', 'flex:1', t);
@@ -79,9 +80,23 @@ export function iniciarChat(api, root){
     if(modo !== 'chat') return;
     for(let i = geral.length - 1; i >= 0; i--) if(Date.now() - geral[i].ts > VIDA) geral.splice(i, 1);
     lista.textContent = '';
-    for(const m of geral.slice().reverse()) fala(m.n, m.x);
+    const ja = new Set();
+    for(const m of geral.slice().reverse()){
+      const c = CONV.exec(m.x);
+      if(!c){ if(!soConv) fala(m.n, m.x); continue; }
+      if(ja.has(c[1])) continue; ja.add(c[1]);
+      const d = item(texto(''), bt('Entrar', () => { fechar(); window.entrarForja && window.entrarForja(c[1]); }));
+      d.style.cssText += ';padding:7px 8px;margin:4px 0;border:1px solid #d9a93f;border-radius:9px;background:#2b1a0c';
+      d.firstChild.append(el('b', 'color:#ffd54f;display:block', m.n + ' chama para a masmorra'), document.createTextNode(m.x.replace(CONV, '')));
+    }
+    if(soConv && !ja.size) item(texto('Nenhum convite agora. Eles somem depois de 2 minutos.'));
   }
-  function chat(){ abrir('chat', 'Chat global'); campo.placeholder = 'Mensagem para todos'; pintar(); }
+  const aG = bt('Global', () => { soConv = false; chat(); }), aC = bt('Convites', () => { soConv = true; chat(); });
+  topo.insertBefore(aC, titulo.nextSibling); topo.insertBefore(aG, aC);
+  function chat(){
+    abrir('chat', 'Chat'); campo.placeholder = 'Mensagem para todos'; aG.style.display = aC.style.display = '';
+    aG.style.background = soConv ? '#3a2410' : '#b8651a'; aC.style.background = soConv ? '#b8651a' : '#3a2410'; if(soConv) linha.style.display = 'none'; pintar();
+  }
   const E = (tag, cls, txt) => { const e = document.createElement(tag); if(cls) e.className = cls; if(txt !== undefined) e.textContent = txt; return e; };
   const figura = (src, cls) => { const i = E('img', cls); i.src = './assets/' + src; i.alt = ''; return i; };
   const classe = p => p.cls === 'archer' ? ['Arqueira', 'arqueira'] : ['Guerreira', 'guerreira'];
@@ -255,11 +270,15 @@ export function iniciarChat(api, root){
     ws.onmessage = e => {
       const m = JSON.parse(e.data);
       if(m.t === 'hist'){ geral.length = 0; for(const x of m.l) geral.push({...x, ts:Date.now() - (x.idade || 0)}); }
-      else if(m.t === 'g') geral.push({...m, ts:Date.now()});
+      else if(m.t === 'g'){
+        geral.push({...m, ts:Date.now()}); const c = CONV.exec(m.x);
+        if(c && window.conviteForja && !(modo === 'chat')) window.conviteForja(m.n, c[1], 'chat');
+      }
       pintar();
     };
     ws.onclose = () => setTimeout(ligar, 8000);
   }
+  window.mandaChatGlobal = x => { if(!ws || ws.readyState !== 1) return false; ws.send(JSON.stringify({t:'g', x, n:nome()})); return true; };
   window.verPerfil = perfil; window.addFriendById = adicionar;
   setInterval(() => {
     const srv = document.getElementById('mw_srv'), fora = !!(srv && srv.getClientRects().length);

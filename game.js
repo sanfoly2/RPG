@@ -3407,6 +3407,21 @@ function sorteiaRank(kind){
   for(let i = t.length - 1; i > 0; i--){ if(r < t[i]) return Object.keys(RANKS)[i]; r -= t[i]; }
   return 'b1';
 }
+// bau da masmorra: 1 equipamento aleatorio, com a mesma tabela de rank dos bichos comuns
+function abrirBauForja(){
+  const slot = ALL_SLOTS[Math.floor(Math.random() * ALL_SLOTS.length)], bId = sorteiaRank('common');
+  const tpl = SHOP_CATALOG.find(i => i.bracketId === bId && i.slot === slot);
+  if(!tpl) return null;
+  const item = {
+    id: 'drop_' + slot + '_' + Date.now() + '_' + Math.floor(Math.random()*1e6),
+    name: tpl.name, slot, tier: tpl.tier, bracketId: tpl.bracketId, bracketIdx: tpl.bracketIdx,
+    bracketLabel: tpl.bracketLabel, bracketName: tpl.bracketName, itemLevel: Math.max(1, save.level || 1), stars: 0,
+    price: { white: 1 + tpl.bracketIdx, green:0, yellow:0, red:0 },
+    stats: Object.assign({}, tpl.stats), sockets: {atk:0, def:0, hp:0, spd:0}, dropped: true
+  };
+  save.inventory.push(item); persist();
+  return { slot, bracketId: bId, rank: RANKS[bId], nome: getItemDisplayName(item) };
+}
 function dropEquip(e){
   if(e.isDuelRival || ['duel','brawl','arena'].includes(state.mode)) return;
   const kind = (e.isBoss || e.isTowerBoss || e.type === 'boss') ? 'boss' : (['orc','demon','puller'].includes(e.type) ? 'strong' : 'common');
@@ -10851,6 +10866,7 @@ function backToOnlineGrid(){
   document.querySelectorAll('#onlineSubView .tab-pane').forEach(p => p.classList.remove('active'));
 }
 function openOnlineSubView(tab){
+  if(tab === 'dungeon'){ closeModal('onlineModal'); closeModal('friendsModal'); if(window.abrirMasmorra) window.abrirMasmorra(); return; } // masmorra nova
   const grid = document.getElementById('onlineModeGrid');
   const sub = document.getElementById('onlineSubView');
   const back = document.getElementById('onlineBackBtn');
@@ -14200,6 +14216,11 @@ async function pollGlobalInvites(){
     _lastUnreadFriendMsgTotal = totalUnread;
     _lastFriendReqCount = reqCount;
     const list = (res.roomInvites || []).filter(i => !_dismissedInviteIds.has(i.id));
+    for(const inv of list) if(inv.type === 'dungeon'){ // convite da masmorra nova aparece dentro do mundo
+      _dismissedInviteIds.add(inv.id); fetch(ARENA_API_URL + '/online/invite/dismiss', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ playerId: getPlayerUniqueId(), inviteId: inv.id }) }).catch(()=>{});
+      if(String(inv.roomId).startsWith('FORJA-') && window.conviteForja) window.conviteForja(inv.fromName, inv.roomId.slice(6), 'amigo');
+    }
+    list.splice(0, list.length, ...list.filter(i => i.type !== 'dungeon'));
     const banner = document.getElementById('globalRoomInviteBanner');
     if(!banner) return;
     if(list.length === 0){
@@ -14238,9 +14259,7 @@ async function dismissGlobalRoomInvite(inviteId){
 async function acceptGlobalRoomInvite(inviteId, type, roomId){
   await dismissGlobalRoomInvite(inviteId);
   if(type === 'dungeon'){
-    openModal('onlineModal');
-    switchOnlineTab('dungeon');
-    await joinDungeonRoom(roomId);
+    if(window.entrarForja) window.entrarForja(String(roomId).replace('FORJA-', ''));
   } else {
     closeModal('onlineModal');
     if(typeof joinArenaRoom === 'function') await joinArenaRoom(roomId);
@@ -14369,6 +14388,7 @@ window.EPICOS_WORLD_API = {
     if (c === 'mage') { a.setGender?.(g); a.applySkin?.({ ...getEffectiveSkin(c, sk, g), key: sk }); }
     else syncArcher3DAppearance(a, g, sk, save.equippedWing || null, c); },
   ouro: (n) => { save.gold += n; persist(); },
+  bau: () => abrirBauForja(),
 drop: (boss, lvl) => { const n = dropEquip({ isBoss:boss, lvl, x:0, y:0 }); if(n) persist(); return n; },
 vestirDe: (a, p) => { if(p.c !== 'mage') syncArcher3DAppearance(a, p.g || 'female', p.sk || 'default', p.w || null, p.c); },
   stats: () => calcPlayerStats(save.cls),
@@ -15861,4 +15881,4 @@ function _simNao(f){
   d.querySelector('#sn_s').onclick=()=>{ d.remove(); window._ok=1; try{ f(); } finally{ window._ok=0; } };
   return false;
 }
-window.abrirMasmorra=()=>{ openOnlineModal(); switchOnlineTab('dungeon'); };
+
