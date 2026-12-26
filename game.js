@@ -28,6 +28,7 @@ limparCacheImagens();
 const ACCOUNTS_KEY = 'epicos_accounts_v18';
 (function wipeAllLocalAccountsOnce(){
   try {
+    try{if(localStorage.getItem('epicos_reset_s2')!=='1'){for(const k of Object.keys(localStorage))if(k==='epicos_accounts_v18'||k==='epicos_session'||k==='epicos_last_user'||k.startsWith('epicos_save_s1_')||k.startsWith('mundo4_'))localStorage.removeItem(k);localStorage.setItem('epicos_reset_s2','1')}}catch(e){}
     if(localStorage.getItem('epicos_wipe_2026_12_18_v1') !== '1'){
       const toDel = [];
       for(let i = 0; i < localStorage.length; i++){

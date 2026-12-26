@@ -301,9 +301,9 @@ function getFriendsListForPlayer(playerId, onlinePlayers, friendUnread) {
 const MAX_CLAN = 80;
 async function clanHttp(storage, rota, b, q, json, fail) {
   const s = v => String(v || '').trim().slice(0, 64);
-  const players = new Map([...(await storage.list({ prefix: 's1:p:' })).values()].map(p => [p.id, p]));
-  const clans = new Map([...(await storage.list({ prefix: 's1:c:' })).values()].map(c => [c.id, c]));
-  const salvar = c => storage.put('s1:c:' + c.id, c);
+  const players = new Map([...(await storage.list({ prefix: 's2:p:' })).values()].map(p => [p.id, p]));
+  const clans = new Map([...(await storage.list({ prefix: 's2:c:' })).values()].map(c => [c.id, c]));
+  const salvar = c => storage.put('s2:c:' + c.id, c);
   const doJogador = id => [...clans.values()].find(c => c.members.includes(id)) || null;
   const viceDe = c => c.viceLeaderIds || [];
   const gestor = (c, id) => c.leaderId === id || viceDe(c).includes(id);
@@ -322,7 +322,7 @@ async function clanHttp(storage, rota, b, q, json, fail) {
   const ranking = () => [...clans.values()].map(detalhes)
     .sort((x, y) => (y.totalPower - x.totalPower) || (y.memberCount - x.memberCount)).slice(0, 50);
   const pedidos = id => [...clans.values()].filter(c => (c.joinRequests || []).some(r => r.id === id)).map(c => c.id);
-  const convites = async id => ((await storage.get('s1:ci:' + id)) || []).filter(i => clans.has(i.clanId));
+  const convites = async id => ((await storage.get('s2:ci:' + id)) || []).filter(i => clans.has(i.clanId));
   const resposta = c => json({ ok: true, clan: c ? detalhes(c) : null, ranking: ranking() });
   const novo = (id, name, tag, leaderId, leaderName, members) => {
     const c = { id, name, tag, leaderId, leaderName, members, createdAt: Date.now() };
@@ -335,7 +335,7 @@ async function clanHttp(storage, rota, b, q, json, fail) {
   const tirar = async (c, id) => {
     c.members = c.members.filter(m => m !== id);
     c.viceLeaderIds = viceDe(c).filter(v => v !== id);
-    if (!c.members.length) { clans.delete(c.id); await storage.delete('s1:c:' + c.id); return; }
+    if (!c.members.length) { clans.delete(c.id); await storage.delete('s2:c:' + c.id); return; }
     if (c.leaderId === id) {
       c.leaderId = c.viceLeaderIds[0] || c.members[0];
       c.viceLeaderIds = c.viceLeaderIds.filter(v => v !== c.leaderId);
@@ -398,7 +398,7 @@ async function clanHttp(storage, rota, b, q, json, fail) {
   if (rota === 'respond') {
     if (!pid || !cid) return fail('Dados inválidos.');
     const lista = (await convites(pid)).filter(i => i.clanId !== cid);
-    await storage.put('s1:ci:' + pid, lista);
+    await storage.put('s2:ci:' + pid, lista);
     if (b.accept) {
       const c = clans.get(cid);
       if (doJogador(pid)) return fail('Você já está em um clã.');
@@ -433,7 +433,7 @@ async function clanHttp(storage, rota, b, q, json, fail) {
     if (doJogador(alvo)) return fail('Esse jogador já está em um clã.');
     const lista = (await convites(alvo)).filter(i => i.clanId !== c.id);
     lista.push({ clanId: c.id, clanName: c.name, clanTag: c.tag, fromName: s(b.fromName).slice(0, 24) || 'Líder', ts: Date.now() });
-    await storage.put('s1:ci:' + alvo, lista.slice(-10));
+    await storage.put('s2:ci:' + alvo, lista.slice(-10));
     return resposta(c);
   }
   if (!gestor(c, from)) return fail('Apenas o Líder ou Vice-Líder pode fazer isso.', 403);
@@ -471,9 +471,9 @@ async function socialHttp(storage, req) {
   const b = req.method === 'POST' ? ((await req.json().catch(() => null)) || {}) : {};
   const str = v => String(v || '').trim().slice(0, 64);
   const q = k => str(url.searchParams.get(k));
-  const get = id => storage.get('s1:p:' + id);
-  const put = p => storage.put('s1:p:' + p.id, p);
-  const all = async () => new Map([...(await storage.list({ prefix: 's1:p:' })).values()].map(p => [p.id, p]));
+  const get = id => storage.get('s2:p:' + id);
+  const put = p => storage.put('s2:p:' + p.id, p);
+  const all = async () => new Map([...(await storage.list({ prefix: 's2:p:' })).values()].map(p => [p.id, p]));
   const touch = async id => { const p = await get(id); if (p) { p.lastSeen = Date.now(); await put(p); } };
   const listas = async pid => {
     const players = await all();
@@ -494,12 +494,12 @@ async function socialHttp(storage, req) {
     const info = r.ok ? await r.json() : null;
     if (!info || !info.sub || info.aud !== '284078753071-vpqp5kf268i6cjg7oql7jkj40v52o4ni.apps.googleusercontent.com') return fail('Login Google inválido.', 401);
     const id = 'g_' + info.sub, session = crypto.randomUUID() + crypto.randomUUID();
-    await storage.put('s:' + id, session);
+    await storage.put('s2:s:' + id, session);
     return json({ ok: true, id, session });
   }
   if (path === 'save') {
     const [id, session] = String(req.headers.get('Authorization') || '').replace('Bearer ', '').split(':');
-    if (!id || !session || (await storage.get('s:' + id)) !== session) return fail('Sessão expirada.', 401);
+    if (!id || !session || (await storage.get('s2:s:' + id)) !== session) return fail('Sessão expirada.', 401);
     if (b.paymentId) {
       const pid = String(b.paymentId).replace(/\D/g, '');
       const r = await fetch('https://rpg-5fg.pages.dev/pix/' + pid);
@@ -513,7 +513,7 @@ async function socialHttp(storage, req) {
       await storage.put('cred:' + id, (Number(await storage.get('cred:' + id)) || 0) + (QTD[pg.item] || 0));
       return json({ ok: true, item: pg.item });
     }
-    const atual = await storage.get('s1:sv:' + id);
+    const atual = await storage.get('s2:sv:' + id);
     if (req.method === 'GET') return json({ ok: true, save: atual || null });
     const sv = b.save;
     if (sv && sv.season !== 1) return fail('Atualize o jogo.', 409);
@@ -532,7 +532,7 @@ async function socialHttp(storage, req) {
       await storage.put('cred:' + id, cred - pago);
       await storage.put('free:' + id, { dia, usado: usado + gratis });
     }
-    await storage.put('s1:sv:' + id, sv);
+    await storage.put('s2:sv:' + id, sv);
     return json({ ok: true });
   }
 
@@ -540,13 +540,13 @@ async function socialHttp(storage, req) {
     const id = str(b.id);
     if (!id) return fail('id obrigatório');
     const [uid, ses] = String(req.headers.get('Authorization') || '').replace('Bearer ', '').split(':');
-    if (uid !== id || !ses || (await storage.get('s:' + id)) !== ses) return fail('Sessão expirada.', 401);
-    if (!(await storage.get('s1:sv:' + id))) return json({ ok: true });
+    if (uid !== id || !ses || (await storage.get('s2:s:' + id)) !== ses) return fail('Sessão expirada.', 401);
+    if (!(await storage.get('s2:sv:' + id))) return json({ ok: true });
     const old = await get(id);
     let name = String(b.name || 'Herói').replace(/\s+/g, ' ').trim().slice(0, 24);
-    const owner = await storage.get('s1:n:' + name.toLowerCase());
+    const owner = await storage.get('s2:n:' + name.toLowerCase());
     if (owner && owner !== id) name = (old && old.name) || 'Herói_' + id.slice(-4);
-    else if (name.length >= 3) await storage.put('s1:n:' + name.toLowerCase(), id);
+    else if (name.length >= 3) await storage.put('s2:n:' + name.toLowerCase(), id);
     const n = v => Math.max(0, Number(v) || 0);
     await put({ ...(old || {}), id, name,
       cls: ['tank', 'archer', 'mage'].includes(b.cls) ? b.cls : 'tank',
