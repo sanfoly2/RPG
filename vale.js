@@ -101,6 +101,13 @@ export async function criarVale(url, aoProgredir) {
   const cheio = (x, z) => { const i = Math.floor((x + 90) / G), j = Math.floor((z + 90) / G); return i >= 0 && j >= 0 && i < N && j < N && grade[j * N + i] === 1; };
   const livre = (x, z, r = 0.35) => !(cheio(x, z) || cheio(x + r, z) || cheio(x - r, z) || cheio(x, z + r) || cheio(x, z - r));
   const tempo = { value: 0 };
+  for (const no of monstros.slice()) {
+    if (no.name.startsWith('colosso')) continue;
+    const c = no.clone(true);
+    c.position.x += 3.5; c.position.z += 3;
+    for (const j of juntos.slice()) if (j.position.distanceTo(no.position) < 0.5) { const k = j.clone(true); k.position.x += 3.5; k.position.z += 3; juntos.push(k); }
+    monstros.push(c);
+  }
   const lista = monstros.map((no, i) => {
     const tipo = no.name.match(MONSTROS)[1];
     const base = no.position.clone();

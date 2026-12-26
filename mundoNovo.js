@@ -197,13 +197,13 @@ function guiar(){if(s.q!=qa){if(auto)dx=dy=0;auto=guia=false;qa=s.q;}
  const l=Math.hypot(d.x-s.px,d.y-s.py),para=d.mob?(cls=='warrior'?80:190):d.npc?20:0;
  if(l>para){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l}else{dx=dy=0;if(d.npc){auto=false;falar()}else if(d.mob){const i=[2,1,0].find(i=>sk[i]<=0&&V.mp>=MP[i]);if(i!=null&&cd<=0){skill(i);cd=.6}else act()}}}
 function missao(){const q=Q[s.q];if(!q)return;const p=$('m');p.style.display='block';p.querySelector('span').textContent=q[2]}
-function bater(a,dano){const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
+function bater(a,dano){if(s.map=='vale')dano=Math.min(dano,a.max/(a.chefe?120:8));const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
  faisca(a.x,a.y,'#b06cff',22,200,4);anel(a.x,a.y,60,'#d9b8ff',.35);if(alvo==a)alvo=null;
  if((window.contarAbate?.(),a.boss||Math.random()<.02)){s.pot=(s.pot||0)+1;aviso='🧪 Poção';at=150}
  moedas.push({x:a.x,y:a.y,v:a.boss?100:Math.round(XP[M[s.map].mob]/4)});
  const item=api&&api.drop&&(api.drop(!!a.boss,s.l)||(Math.random()<.6&&api.drop(!!a.boss,s.l)));if(item){aviso='🎁 '+item;at=150}
  if(a.boss){mobs.splice(i,1);pronta();return}
- mobs[i]=s.map=='vale'?vNasce(a.i):spawn();hud();save();if(q&&!s.ok&&q[0]==(s.map=='vale'?'v_'+a.t:M[s.map].mob)){if(++s.k>=q[1])pronta();else{hud();save()}}}
+ if(s.map=='vale'){vMorre(a);mobs.splice(i,1)}else mobs[i]=spawn();hud();save();if(q&&!s.ok&&q[0]==(s.map=='vale'?'v_'+a.t:M[s.map].mob)){if(++s.k>=q[1])pronta();else{hud();save()}}}
 $('a').onpointerdown=e=>{e.preventDefault();act()};[0,1,2].forEach(i=>$('s'+i).onpointerdown=e=>{e.preventDefault();skill(i)});
 $('q').onclick=()=>s.ok?receber():missao();$('mok').onclick=()=>{$('m').style.display='none';guia=auto=true;qa=s.q};$('mno').onclick=()=>$('m').style.display='none';$('ds').onpointerdown=e=>{e.preventDefault();if(cdD<=0){cdD=3;dash=.18}};
 const mundo=e=>s.map=='vale'?valeToque(e):({x:e.clientX*dpr/cam0.z+cam0.x,y:e.clientY*dpr/cam0.z+cam0.y});
@@ -306,11 +306,17 @@ function vForca(t){if(!s.vref&&V.dmg>20&&V.max>200){s.vref=[V.dmg,V.max,V.def||0
 function vNasce(i){const e=vale.monstros[i],x=CX+e.casa.x*vS,y=CY+e.casa.z*vS,f=vForca(e.tipo);
   e.corpo.position.set(e.casa.x,vale.altura(e.casa.x,e.casa.z),e.casa.z);
   return{x,y,hx:x,hy:y,hp:f[0],b:f[0],max:f[0],dano:f[1],cd:1,t:e.tipo,i,chefe:e.chefe}}
-function valeMobs(){return vale?vale.monstros.map((e,i)=>vNasce(i)):[]}
+/*AJUSTE_VALE3*/let vMortos=[];
+function vDePe(e){e.corpo.visible=true;e.corpo.rotation.z=0;e.no.rotation.x=0;e.no.position.z=0}
+function valeMobs(){vMortos=[];return vale?vale.monstros.map((e,i)=>{vDePe(e);return vNasce(i)}):[]}
+function vMorre(a){vMortos.push({i:a.i,x:a.x,y:a.y,t:0,volta:a.chefe?90:14});faisca(a.x,a.y,'#ff7a2a',34,240,5);faisca(a.x,a.y,'#ffe9a0',18,150,3);anel(a.x,a.y,90,'#ff9b3d',.6)}
+function vCorpos(dt){vMortos=vMortos.filter(o=>{o.t+=dt;const e=vale.monstros[o.i],p=e.corpo.position;
+  if(o.t<1.6){e.anda.value=0;e.corpo.rotation.z=Math.min(1,o.t/.5)*1.5;if(o.t>.9)p.y-=dt*1.4}else e.corpo.visible=false;
+  if(o.t<o.volta)return true;vDePe(e);mobs.push(vNasce(o.i));return false})}
 function valeDestino(){const q=Q[s.q];if(!q||s.ok||!String(q[0]).startsWith('v_'))return s.map=='vale'?null:undefined;
   if(s.map!='vale')return null;const l=mobs.filter(a=>'v_'+a.t==q[0]).sort((a,b)=>dist(a)-dist(b))[0];return l?{x:l.x,y:l.y}:null}
 async function vCarregar(){if(vCarregando||vale)return;vCarregando=true;
-  try{const T=api.THREE,m=await import('./vale.js?v=4');
+  try{const T=api.THREE,m=await import('./vale.js?v=5');
     vale=await m.criarVale('./vale_das_cinzas_v2.glb',e=>{aviso='Carregando o Vale... '+Math.round(e.loaded/1e6)+' MB';at=30});
     vRen=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
     vRen.setPixelRatio(Math.min(devicePixelRatio,1.5));vRen.shadowMap.enabled=true;vRen.shadowMap.type=T.PCFSoftShadowMap;
@@ -329,7 +335,10 @@ function valeToque(e){if(!vale)return{x:s.px,y:s.py};const T=vale.THREE,r=new T.
   return{x:CX+p.x*vS,y:CY+p.z*vS}}
 function vTexto(t,px,py,alto,cor,tam){const p=vPonto(px,py,alto);x.font='bold '+(tam||13)*dpr+'px Georgia';x.textAlign='center';
   x.lineWidth=3*dpr;x.strokeStyle='#000';x.strokeText(t,p.x,p.y);x.fillStyle=cor||'#fff';x.fillText(t,p.x,p.y)}
-function vAnel(px,py,r,cor,alfa){x.globalAlpha=alfa;x.strokeStyle=cor;x.lineWidth=3*dpr;x.beginPath();
+function vChao(px,py){const p=vPonto(px,py,.05),a=vPonto(px+100,py,.05),b=vPonto(px,py+100,.05);x.setTransform((a.x-p.x)/100,0,0,(b.y-p.y)/100,p.x,p.y)}
+function vRaio(a,b,cor,w){x.strokeStyle=cor;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
+function vLuz(px,py,r,cor){x.fillStyle=cor;const al=x.globalAlpha;x.globalAlpha=al*.35;x.beginPath();x.arc(px,py,r,0,7);x.fill();x.globalAlpha=al;x.beginPath();x.arc(px,py,r*.4,0,7);x.fill()}
+function vAnel(px,py,r,cor,alfa,w){x.globalAlpha=alfa;x.strokeStyle=cor;x.lineWidth=(w||3)*dpr;x.beginPath();
   for(let i=0;i<=24;i++){const a=i/24*6.283,p=vPonto(px+Math.cos(a)*r,py+Math.sin(a)*r,.1);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.stroke();x.globalAlpha=1}
 function vPassa(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),ok=(u,w)=>vale.livre((u-CX)/vS,(w-CY)/vS);
   if(d<.01||!ok(ax,ay))return[bx,by];
@@ -341,7 +350,8 @@ function valeSai(){vUlt=null;if(vRen&&vRen.domElement.style.display!='none')vRen
 function valeQuadro(t,dt){
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
   if(!vale){vCarregar();x.fillStyle='#14100f';x.fillRect(0,0,c.width,c.height);x.fillStyle='#fff';x.font=16*dpr+'px Georgia';x.textAlign='center';x.fillText(aviso||'Carregando o Vale...',c.width/2,c.height/2);return}
-  if(!mobs.length||mobs[0].i===undefined)mobs=valeMobs();
+  if(mobs.length?mobs[0].i===undefined:!vMortos.length)mobs=valeMobs();
+  vCorpos(dt);
   if(vRen.domElement.style.display=='none')vRen.domElement.style.display='block';
   const larg=vRen.domElement.clientWidth,alt=vRen.domElement.clientHeight;
   if(vCam.userData.l!==larg+'x'+alt){vCam.userData.l=larg+'x'+alt;vRen.setSize(larg,alt,false);vCam.aspect=larg/alt;vCam.updateProjectionMatrix()}
@@ -357,8 +367,16 @@ function valeQuadro(t,dt){
   const tx=treme>0?(Math.random()-.5)*.3:0;treme-=dt;
   vCam.position.set(X+tx,Y+15,Z+13);vCam.lookAt(X+tx,Y+1,Z);vCam.updateMatrixWorld();
   zonas=zonas.filter(z=>{z.t-=dt;z.tick-=dt;const chuva=z.tipo=='rain',cor=chuva?'#ffb347':'#4ade80';
-    vAnel(z.x,z.y,z.r,cor,.8);const dentro=mobs.filter(a=>Math.hypot(a.x-z.x,a.y-z.y)<z.r);
-    if(!chuva)dentro.forEach(a=>a.lt=t+200);
+    vChao(z.x,z.y);x.globalCompositeOperation='lighter';
+    const g=x.createRadialGradient(0,0,0,0,0,z.r);g.addColorStop(0,cor+'11');g.addColorStop(.85,cor+'55');g.addColorStop(1,cor+'00');x.fillStyle=g;x.beginPath();x.arc(0,0,z.r,0,7);x.fill();
+    x.strokeStyle=cor;x.lineWidth=3;for(const [r,v] of [[.96,1],[.66,-1.6]]){x.setLineDash([22,14]);x.lineDashOffset=v*t/18;x.beginPath();x.arc(0,0,z.r*r,0,7);x.stroke()}x.setLineDash([]);
+    if(!chuva)for(let i=0;i<10;i++){const a=i*.628+t/900,r=z.r*.8;x.fillStyle='#86efac';x.beginPath();x.moveTo(Math.cos(a-.08)*r,Math.sin(a-.08)*r);x.lineTo(Math.cos(a)*r*.7,Math.sin(a)*r*.7);x.lineTo(Math.cos(a+.08)*r,Math.sin(a+.08)*r);x.lineTo(Math.cos(a)*(r+22),Math.sin(a)*(r+22));x.fill()}
+    x.setTransform(1,0,0,1,0,0);
+    if(chuva)for(let i=0;i<7;i++){const X=z.x+(Math.random()-.5)*z.r*1.8,Y=z.y+(Math.random()-.5)*z.r*1.2;
+      vRaio(vPonto(X-22,Y,5),vPonto(X,Y,.1),'#ff7a1a88',9);vRaio(vPonto(X-14,Y,3),vPonto(X,Y,.1),'#fff3b0',3);if(Math.random()<.3)faisca(X,Y,'#ffb347',3,90)}
+    else if(Math.random()<.5)faisca(z.x+(Math.random()-.5)*z.r,z.y+(Math.random()-.5)*z.r,'#86efac',1,40);
+    x.globalCompositeOperation='source-over';
+    const dentro=mobs.filter(a=>Math.hypot(a.x-z.x,a.y-z.y)<z.r);if(!chuva)dentro.forEach(a=>a.lt=t+200);
     if(z.tick<=0){z.tick=chuva?.4:1;dentro.forEach(a=>bater(a,V.dmg*(chuva?.9:.6)));if(chuva)treme=.12}return z.t>0});
   for(const a of mobs.slice()){
     const d=Math.hypot(s.px-a.x,s.py-a.y)||1,al=a.chefe?170:75,e=vale.monstros[a.i];
@@ -379,26 +397,29 @@ function valeQuadro(t,dt){
   }
   vRen.render(vale.cena,vCam);
   moedas=moedas.filter(o=>{if(Math.hypot(o.x-s.px,o.y-s.py)<95){api&&api.ouro&&api.ouro(o.v);aviso='+'+o.v+' ouro';at=90;return false}vTexto('●',o.x,o.y,.4,'#ffd23a',18);return true});
-  fx=fx.filter(f=>{f.t+=dt*5;const k=Math.min(1,f.t),j=Math.max(0,k-.18),A=vPonto(f.ax+(f.bx-f.ax)*j,f.ay+(f.by-f.ay)*j,.6),B=vPonto(f.ax+(f.bx-f.ax)*k,f.ay+(f.by-f.ay)*k,.6);
-    x.strokeStyle=f.cor;x.lineWidth=4*dpr;x.beginPath();x.moveTo(A.x,A.y);x.lineTo(B.x,B.y);x.stroke();return f.t<1});
-  aneis=aneis.filter(o=>{o.t-=dt;const p=1-o.t/o.T;vAnel(o.x,o.y,o.r*p+4,o.cor,Math.max(0,1-p));return o.t>0});
-  parts=[];
+  x.globalCompositeOperation='lighter';
+  fx=fx.filter(f=>{f.t+=dt*5;const k=Math.min(1,f.t),j=Math.max(0,k-.3),P=q=>vPonto(f.ax+(f.bx-f.ax)*q,f.ay+(f.by-f.ay)*q,.8),A=P(j),B=P(k);
+    vRaio(A,B,f.cor,8*dpr);vRaio(A,B,'#ffffff',3*dpr);vLuz(B.x,B.y,18*dpr,f.cor);return f.t<1});
+  aneis=aneis.filter(o=>{o.t-=dt;const p=1-o.t/o.T;vAnel(o.x,o.y,o.r*p+4,o.cor,Math.max(0,1-p),8*(1-p)+1);return o.t>0});
+  parts=parts.filter(o=>{o.t-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=220*dt;const q=vPonto(o.x,o.y,.8);x.globalAlpha=Math.max(0,Math.min(1,o.t*2.5));vLuz(q.x,q.y,(o.r*2+2)*dpr,o.cor);return o.t>0});
+  x.globalAlpha=1;x.globalCompositeOperation='source-over';
   nums=nums.filter(o=>{o.t-=dt;o.y-=45*dt;x.globalAlpha=Math.max(0,Math.min(1,o.t*2));vTexto(o.v,o.x,o.y,2,o.cor,15);x.globalAlpha=1;return o.t>0});
   if(at>0){at--;vTexto(aviso,s.px,s.py,4.2,'#ffe28a')}
   if(up){up--;vTexto('Subiu para o nível '+s.l+'!',s.px,s.py,5,'#ffe28a',18)}
 }
-{const b=document.createElement('button');b.id='mw_portal';
-  b.style.cssText='position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:12;padding:6px 12px;border:2px solid #d9a94a;border-radius:10px;background:#140e08dd;color:#ffe6b0;font:bold 12px Georgia';
-  b.style.cssText+=';position:fixed!important;z-index:1000000!important;top:12px!important;opacity:1!important;visibility:visible!important';document.body.appendChild(b);
-  const rotulo=()=>b.textContent=s.map=='vale'?'🏡 Vila Aurora':(s.l<20&&!s.vale?'🔒 Vale (nível 20)':'🌋 Vale das Cinzas');
-  rotulo();setInterval(()=>{rotulo();/*BOTAO_VALE_FIXO*/if(!b.isConnected)document.body.appendChild(b);
-    const p=document.getElementById('mw_srv'),e=p&&getComputedStyle(p),srv=e&&e.display!='none'&&e.visibility!='hidden'&&+e.opacity>.05,v=ativo&&root.style.display!='none'&&!srv;
-    b.style.setProperty('display',v?'block':'none','important')},500);
+{const b=document.createElement('div');b.id='mw_portal';let quer=false,txt='';
+  const base='position:fixed!important;left:50%;top:12px;transform:translateX(-50%);z-index:1000000!important;padding:8px 14px;border:2px solid #d9a94a;border-radius:10px;background:#140e08ee;color:#ffe6b0;font:bold 12px Georgia;white-space:nowrap;opacity:1!important;visibility:visible!important;pointer-events:auto!important;';
+  const aplica=()=>{const st=base+'display:'+(quer?'block':'none')+'!important';if(b.getAttribute('style')!==st)b.setAttribute('style',st);if(!b.isConnected)document.body.appendChild(b)};
+  const atualiza=()=>{const t=s.map=='vale'?'🏡 Vila Aurora':(s.l<20&&!s.vale?'🔒 Vale (nível 20)':'🌋 Vale das Cinzas');if(t!==txt)b.textContent=txt=t;
+    const p=document.getElementById('mw_srv'),e=p&&getComputedStyle(p),srv=e&&e.display!='none'&&e.visibility!='hidden'&&+e.opacity>.05;
+    quer=ativo&&root.style.display!='none'&&!srv;aplica()};
+  document.body.appendChild(b);atualiza();setInterval(atualiza,500);
+  new MutationObserver(aplica).observe(b,{attributes:true});new MutationObserver(aplica).observe(document.body,{childList:true});
   b.onclick=()=>{if(morto)return;if(s.map!='vale'&&s.l<20&&!s.vale){say('O Vale das Cinzas abre no nível 20.');return}
     moedas=[];fx=[];alvo=ir=null;auto=false;
     if(s.map=='vale'){s.map='vila';s.px=CX;s.py=CY+80;valeSai()}
     else{s.map='vale';s.vale=1;s.px=vPraca.x;s.py=vPraca.y;if(s.q<V0){s.q=V0;s.k=0;s.ok=0}}
-    build();rotulo()}}
+    build();atualiza()}}
 // ===== FIM VALE =====
 function loop(t){
  if(document.getElementById('game').classList.contains('in-battle')){saiu=true;fechar();return}
