@@ -10303,6 +10303,7 @@ function grantPurchasedItem(itemCode){
   save.diamonds = (Number(save.diamonds) || 0) + 5000;
   save.gold = (Number(save.gold) || 0) + 50000;
     if(typeof addAttrGem === "function") addAttrGem("atk", 3, 6);
+    premioArco();
   if(typeof persist === 'function') persist();
   if(typeof updateHUD === 'function') updateHUD();
   closeModal('firstRechargeModal');
@@ -15760,3 +15761,11 @@ setInterval(fix,500);
 
 ;/* eqLargo */
 (function(){var s=document.createElement('style');s.textContent='#equipModal #equipLeft>*,#equipModal #equipRight>*,.profile-modal-box .eqDoll .slot-col>*{width:64px!important;min-width:64px!important;padding-right:13px!important;box-sizing:border-box!important}';document.head.appendChild(s)})();
+
+function premioArco(){
+  const slot=LEFT_SLOTS[0], t=SHOP_CATALOG.find(i=>i.bracketId==='b40'&&i.slot===slot);
+  if(!t){ toast('Arco A+ nao encontrado no catalogo','#ff6b6b'); return; }
+  save.inventory.push({id:'fr_'+slot+'_'+Date.now(), name:t.name, slot, tier:t.tier, bracketId:t.bracketId, bracketIdx:t.bracketIdx,
+    bracketLabel:t.bracketLabel, bracketName:t.bracketName, itemLevel:Math.max(1,save.level||1), stars:0,
+    price:{white:1+t.bracketIdx,green:0,yellow:0,red:0}, stats:Object.assign({},t.stats), sockets:{atk:0,def:0,hp:0,spd:0}});
+}
