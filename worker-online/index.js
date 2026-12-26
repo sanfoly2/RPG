@@ -4,7 +4,7 @@ export class GameRoom {
     const pid = crypto.randomUUID().slice(0, 8);
     this.state.acceptWebSocket(server, [pid]);
     server.serializeAttachment({ pid, ts: 0 });
-    this.storage.get('chat').then(l => server.send(JSON.stringify({ t: 'hist', l: l || [] })));
+    this.storage.get('chat').then(l => server.send(JSON.stringify({ t: 'hist', l: (l || []).filter(m => Date.now() - m.ts < 120000).map(m => ({ ...m, idade: Date.now() - m.ts })) })));
     return new Response(null, { status: 101, webSocket: client });
   }
   async webSocketMessage(ws, data) {
@@ -14,7 +14,7 @@ export class GameRoom {
       if (!x || Date.now() - a.ts < 1500) return;
       ws.serializeAttachment({ pid: a.pid, ts: Date.now() });
       if (d.t === 'g') {
-        const msg = { t: 'g', pid: a.pid, n, x };
+        const msg = { t: 'g', pid: a.pid, n, x, ts: Date.now() };
         for (const s of this.state.getWebSockets()) { try { s.send(JSON.stringify(msg)); } catch (_) {} }
         const l = (await this.storage.get('chat')) || [];
         l.push(msg);

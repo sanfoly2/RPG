@@ -15862,3 +15862,6 @@ window.openRankingModal = openRankingModal; window.openFriendsModal = openFriend
 
 window.getMeuId = getPlayerUniqueId; window.addFriendById = addFriendById;
 window.verPerfil = async id => { try { await refreshOnlineData(); } catch(e){} openPlayerProfile(id); const x = document.getElementById('playerProfileModal'); if(x){ document.body.appendChild(x); x.style.zIndex = 1000005; } };
+
+window.getMeuId = getPlayerUniqueId; window.svgItem = buildTierClassEquipSVG;
+window.api2 = (rota, corpo) => fetch(ARENA_API_URL + '/online/' + rota, { method: corpo ? 'POST' : 'GET', headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + getSession() }, body: corpo ? JSON.stringify(corpo) : undefined }).then(r => r.json());
