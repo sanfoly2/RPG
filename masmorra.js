@@ -159,7 +159,7 @@ export function iniciarMasmorra(J) {
   // aviso de convite na tela (amigo ou chat)
   const noServidor = () => { const e = document.getElementById('mw_srv'); return !e || !!e.getClientRects().length; };
   function convite(nome, cod, origem) {
-    if (noServidor()) return;
+    if (noServidor() || J.s.map === 'forja') return;
     if (!/^[A-Z0-9]{5}$/.test(cod) || (R && (R.fase !== 'lobby' || R.cod === cod || R.ele))) return;
     root.querySelector('.fjav')?.remove(); const d = pare(E('div', 'fjav semfiltro fjfica'));
     d.append(E('span', '', String(nome).slice(0, 20) + (origem === 'chat' ? ' chama no chat: ' : ' convidou você: ') + NOME), bt('Entrar', () => { d.remove(); entrar(cod); }, 'ir'), bt('✕', () => d.remove())); root.append(d); setTimeout(() => d.remove(), origem === 'chat' ? 9000 : 25000);
@@ -300,7 +300,11 @@ export function iniciarMasmorra(J) {
   // ------------------------------------------------------------ mensagens da luta
   function luta(m) {
     if (m.t === 'p') { par.d = { ...par.d, x: +m.x || 0, y: +m.y || 0, r: +m.r || 0, m: m.m, a: m.a, hp: +m.hp, v: m.v }; if (Math.hypot(par.d.x - par.x, par.d.y - par.y) > 260) { par.x = par.d.x; par.y = par.d.y; } }
-    else if (m.t === 'z') J.zonas.push({ x: +m.x, y: +m.y, r: m.z ? 175 : 130, t: m.z ? 2.4 : 6, tipo: m.z ? 'rain' : 'trap', tick: 1e9, outro: 1 });
+    else if (m.t === 'z') { // habilidade do parceiro: nome, animacao e efeito
+      const g = R.ele.c === 'warrior', i = +m.z || 0, X = +m.x, Y = +m.y; par.fala = { t: agora(), x: (g ? ['Giro', 'Lama', 'Fúria'] : ['3 Flechas', 'Armadilha', 'Chuva'])[i] }; if (par.ator) par.ator.triggerAttack(() => { }, 'multiShot');
+      if (i) { J.zonas.push({ x: X, y: Y, r: i === 2 ? 175 : 130, t: i === 2 ? 2.4 : 6, tipo: i === 2 ? 'rain' : 'trap', tick: 1e9, outro: 1 }); J.anel(X, Y, i === 2 ? 200 : 150, i === 2 ? '#ffb347' : '#4ade80', .7); J.faisca(X, Y, i === 2 ? '#ffb347' : '#86efac', 24, 200); }
+      else { J.anel(X, Y, g ? 150 : 80, g ? '#ff8a50' : '#7dffb0'); J.faisca(X, Y - 30, g ? '#ffb070' : '#a8ffd0', 26, 220); }
+    }
     else if (m.t === 'f') { for (const q of m.l) J.fx.push({ ax: par.x, ay: par.y - 30, bx: q[0], by: q[1], t: 0, cor: q[2] ? '#7dffb0' : '#ffe9a0' }); }
     else if (m.t === 'd') { if (R.mando) for (const [i, v] of m.l) { const a = J.mobs.find(o => o.i === i); if (a) tira(a, Math.max(0, +v || 0)); } }
     else if (m.t === 'e') { if (!R.mando) executa(m); }
@@ -316,7 +320,7 @@ export function iniciarMasmorra(J) {
     if (R.mando) { if (agora() - envS > 160) { envS = agora(); manda({ t: 's', F: R.F, l: J.mobs.map(a => [a.i, a.tp, Math.round(a.x), Math.round(a.y), Math.round(a.hp), a.max, a.r, a.an === 'andar' ? 1 : 0]) }); } }
     else if (soma.size && agora() - envD > 110) { envD = agora(); manda({ t: 'd', l: [...soma] }); soma.clear(); }
   }
-  function skill(i, x, y) { if (R && i) manda({ t: 'z', x: Math.round(x), y: Math.round(y), z: i === 2 ? 1 : 0 }); }
+  function skill(i, x, y) { if (R) manda({ t: 'z', x: Math.round(x), y: Math.round(y), z: i }); }
   let fl = []; function flecha(a, i) { if (!fl.length) setTimeout(() => { manda({ t: 'f', l: fl }); fl = []; }, 30); fl.push([Math.round(a.x), Math.round(a.y), i ? 1 : 0]); }
 
   // ------------------------------------------------------------ queda, vitoria, derrota
@@ -375,7 +379,7 @@ export function iniciarMasmorra(J) {
     for (const q of tiros) if (q.e <= 0) { const a = P(q.x - Math.cos(q.g) * 34, q.y - Math.sin(q.g) * 34, 1.25), b = P(q.x, q.y, 1.25); if (q.fogo) { J.vRaio(a, b, '#ff6a1a88', 13 * D); J.vLuz(b.x, b.y, 22 * D, '#ff8a2a'); } else { J.vRaio(a, b, '#8fe9ffaa', 6 * D); J.vRaio(a, b, '#ffffff', 2.5 * D); J.vLuz(b.x, b.y, 11 * D, '#7fe3ff'); } } x.globalCompositeOperation = 'source-over';
     for (const z of J.zonas) J.efZona(z, t);
     for (const a of J.mobs) { if (Math.abs(a.y - s.py) > 700) continue; if (a === J.alvo) J.vAnel(a.x, a.y, a.boss ? 110 : 45, '#ff4d4d', 1); if (!a.boss && a.hp < a.max) { const q = P(a.x, a.y, a.alto), W = (a.tp === 3 ? 64 : 42) * D; x.fillStyle = '#000c'; x.fillRect(q.x - W / 2, q.y, W, 6 * D); x.fillStyle = '#e23b3b'; x.fillRect(q.x - W / 2 + D, q.y + D, (W - 2 * D) * Math.max(0, a.hp / a.max), 4 * D); } }
-    J.efVoo(dt); if (par && !R.sozinho) J.vTexto(R.ele.n, par.x, par.y, 3.3, '#a8ffc0'); if (J.morto && socorro > 0) J.vTexto('Levantando ' + Math.round(socorro / 3.5 * 100) + '%', s.px, s.py, 2, '#7dff9b', 15); if (par && !par.d.v && !R.sozinho && !J.morto) { J.vAnel(par.x, par.y, 100, '#7dff9b', .8, 3); J.vTexto('Chegue perto para levantar', par.x, par.y, 1.6, '#7dff9b'); }
+    J.efVoo(dt); if (par && !R.sozinho) { J.vTexto(R.ele.n, par.x, par.y, 3.3, '#a8ffc0'); if (par.fala && agora() - par.fala.t < 1300) J.vTexto(par.fala.x, par.x, par.y, 4.1, '#ffd54f', 15); } if (J.morto && socorro > 0) J.vTexto('Levantando ' + Math.round(socorro / 3.5 * 100) + '%', s.px, s.py, 2, '#7dff9b', 15); if (par && !par.d.v && !R.sozinho && !J.morto) { J.vAnel(par.x, par.y, 100, '#7dff9b', .8, 3); J.vTexto('Chegue perto para levantar', par.x, par.y, 1.6, '#7dff9b'); }
     // hud
     if (quad % 8 === 0 && hud) { const b = J.mobs.find(a => a.boss); hud.a.textContent = R.fase !== 'luta' ? NOME : R.F === 3 ? 'Guardião da Forja' + (J.mobs.length > 1 ? '  +' + (J.mobs.length - 1) : '') : R.F > 3 ? 'Vitória!' : SALAS[R.F] + ': ' + J.mobs.length + ' restantes'; hud.b.style.display = b ? '' : 'none'; if (b) hud.i.style.width = 100 * Math.max(0, b.hp / b.max) + '%'; ali.style.display = R.sozinho ? 'none' : ''; ali.i.style.width = 100 * (par ? par.d.hp : 0) + '%'; ali.a.textContent = R.ele.n + (par && !par.d.v ? ' (caído)' : ''); }
   }

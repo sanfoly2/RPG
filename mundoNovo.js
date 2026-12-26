@@ -182,7 +182,7 @@ function act(){if(morto||cd>0||falar()||(s.map=='forja'&&FJ.parado()))return;con
  if(g){anel(s.px+Math.sin(dir)*45,s.py+Math.cos(dir)*45,55,'#fff1c0',.22)}if(a){if(g)setTimeout(()=>{faisca(a.x,a.y,'#fff1c0',10);bater(a,V.dmg)},150);else flecha(a,380,V.dmg)}}
 function skill(i){if(morto||sk[i]>0||(s.map=='forja'&&FJ.parado()))return;if(V.mp<MP[i]){numero(s.px,s.py-90,'Sem mana','#7fc4ff');return}V.mp-=MP[i];
  const g=cls=='warrior',al=perto(g?320:420);mira(al[0]);sk[i]=CDS[i];ator&&ator.triggerAttack(()=>{},'multiShot');hit=16;atk++;const D=V.dmg;
- if(i==0){anel(s.px,s.py,g?150:80,g?'#ff8a50':'#7dffb0');faisca(s.px,s.py-30,g?'#ffb070':'#a8ffd0',26,220);
+ if(i==0){if(s.map=='forja')FJ.skill(0,s.px,s.py);anel(s.px,s.py,g?150:80,g?'#ff8a50':'#7dffb0');faisca(s.px,s.py-30,g?'#ffb070':'#a8ffd0',26,220);
   if(g)perto(140).forEach(a=>setTimeout(()=>bater(a,D*2),150));else for(let k=0;k<3;k++){const a=al[k]||{x:s.px+Math.sin(dir+(k-1)*.3)*260,y:s.py+Math.cos(dir+(k-1)*.3)*260};flecha(a,420,D*1.5,'#7dffb0')}}
  else{const c=al[0]||{x:s.px+Math.sin(dir)*140,y:s.py+Math.cos(dir)*140},X=g&&i==1?s.px:c.x,Y=g&&i==1?s.py:c.y;if(s.map=='forja')FJ.skill(i,X,Y);
   if(i==1){zonas.push({x:X,y:Y,r:130,t:6,tipo:'trap',tick:.3});anel(X,Y,150,'#4ade80',.6);faisca(X,Y,'#86efac',30,200)}
@@ -216,7 +216,7 @@ function rota(d){if(s.map!='vale'||!vale){_cam=[];return null}
  while(_cam.length&&Math.hypot(_cam[0].x-s.px,_cam[0].y-s.py)<22)_cam.shift();
  return _cam[0]||null}
 function mini(){const ag=performance.now();if(ag-_tMini<150)return;_tMini=ag;
- if(!_seta){import('./chat.js?v=8').then(c=>c.iniciarChat(api,root));_seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
+ if(!_seta){import('./chat.js?v=9').then(c=>c.iniciarChat(api,root));_seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
  const d=destino();
  if(d&&Math.hypot(d.x-s.px,d.y-s.py)>150){const w=rota(d)||d,a=Math.atan2(w.y-s.py,w.x-s.px);_seta.style.display='block';
   _seta.style.transform='translate(-50%,-50%) translate('+Math.cos(a)*85+'px,'+Math.sin(a)*65+'px) rotate('+a+'rad)'}else _seta.style.display='none'}
@@ -531,13 +531,13 @@ zonas=zonas.filter(z=>{z.t-=dt;z.tick-=dt;const chuva=z.tipo=='rain';
 // ===== FIM VALE =====
 // ===== MASMORRA (masmorra.js) =====
 let FJ=null;
-const JF={get s(){return s},get V(){return V},get mobs(){return mobs},get zonas(){return zonas},set zonas(v){zonas=v},get fx(){return fx},get alvo(){return alvo},set alvo(v){alvo=v},get dir(){return dir},set dir(v){dir=v},get dash(){return dash},get dx(){return dx},get dy(){return dy},get atk(){return atk},get morto(){return morto},get treme(){return treme},set treme(v){treme=v},get ator(){return ator},get cls(){return cls},api,root,c,x,dpr,
+const JF={cdAtk,get modulo(){return FJ},set modulo(v){FJ=v},get s(){return s},get V(){return V},get mobs(){return mobs},get zonas(){return zonas},set zonas(v){zonas=v},get fx(){return fx},get alvo(){return alvo},set alvo(v){alvo=v},get dir(){return dir},set dir(v){dir=v},get dash(){return dash},get dx(){return dx},get dy(){return dy},get atk(){return atk},get morto(){return morto},get treme(){return treme},set treme(v){treme=v},get ator(){return ator},get cls(){return cls},api,root,c,x,dpr,
  say,ferir,numero,faisca,anel,efZona,efVoo,vChao,vRaio,vLuz,vAnel,vTexto,criaPeer,ajusta,
  sairMapas(){vilaSai();valeSai()},redeOff(){fecharRede();sala=''},devolveHeroi(m){if(cena)cena.add(m)},
  limpa(){mobs=[];zonas=[];parts=[];nums=[];aneis=[];fx=[];moedas=[];alvo=ir=null;auto=guia=false;dx=dy=jx=jy=0;morto=0;stats()},
  revive(p){V.hp=V.max*p;V.mp=Math.max(V.mp,V.mmax*.5);morto=0;lh=null},
  volta(m){morto=0;zonas=[];parts=[];nums=[];aneis=[];fx=[];moedas=[];alvo=ir=null;dx=dy=jx=jy=0;V.hp=V.max;lh=null;sala='';s.map=m;if(m=='vale'){s.px=vPraca.x;s.py=vPraca.y}else{s.px=CX;s.py=CY+80}build()}};
-import('./masmorra.js?v=2').then(m=>{FJ=m.iniciarMasmorra(JF)}).catch(e=>console.error(e));
+import('./masmorra.js?v=3').then(m=>{FJ=m.iniciarMasmorra(JF);return import('./arena.js?v=1')}).then(m=>{m.iniciarArena(JF)}).catch(e=>console.error(e));
 function loop(t){
  if(document.getElementById('game').classList.contains('in-battle')){saiu=true;fechar();return}
  const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;cd-=dt;cdS-=dt;cdD-=dt;
@@ -615,6 +615,7 @@ if(!window._fs){window._fs=1;document.addEventListener('pointerup',()=>{if(!docu
 [['mochila','Mochila','openEquipFromLobby'],['loja','Loja','openShopFromLobby'],['online','1x1 Online','openOnlineModal']].forEach(a=>botao(atalhos,a));for(const b of atalhos.children)if(b.dataset.i!='online')b.style.display='none';
 {const b=document.createElement('button');b.textContent='🎁 DROP';b.style.cssText='right:240px;top:12px;padding:8px 12px;border:2px solid #ffe2a0;border-radius:10px;background:#3a2410;font-weight:900;z-index:12';b.onclick=()=>window.abrirDrops&&window.abrirDrops();root.appendChild(b)}
 {const b=document.createElement('button');b.innerHTML='\ud83d\udc79<br>Chef\u00e3o';b.style.cssText='position:absolute;right:70px;top:6px;width:62px;padding:4px 0;border:2px solid #d9a93f;border-radius:10px;background:#5a1414;color:#fff;font-weight:900;font-size:10px;z-index:12';b.onclick=()=>say('Chef\u00e3o: em breve');root.appendChild(b)}
+{const b=document.createElement('button');b.innerHTML='\ud83c\udff9<br>Arena';b.style.cssText='position:absolute;right:138px;top:46px;width:62px;padding:4px 0;border:2px solid #d9a93f;border-radius:10px;background:#143a5a;color:#fff;font-weight:900;font-size:10px;z-index:12';b.onclick=()=>window.abrirArena&&window.abrirArena();root.appendChild(b)}
 {const b=document.createElement('button');b.innerHTML='\u2694\uFE0F<br>Masmorra';b.style.cssText='position:absolute;right:138px;top:6px;width:62px;padding:4px 0;border:2px solid #d9a93f;border-radius:10px;background:#3a2410;color:#fff;font-weight:900;font-size:10px;z-index:12';b.onclick=()=>window.abrirMasmorra&&window.abrirMasmorra();root.appendChild(b)}
 {const st=document.createElement('style');st.textContent='#mw_q.ok{background:#146b2cf2;border-left-color:#7dff9b;animation:mwok .8s ease-in-out infinite alternate}#mw_q.ok small{color:#d8ffe0}@keyframes mwok{to{box-shadow:0 0 16px #7dff9b}}#mnRoot.sj #mw_joy{opacity:0}#mnRoot.sh #mw_a,#mnRoot.sh #mw_s0,#mnRoot.sh #mw_s1,#mnRoot.sh #mw_s2,#mnRoot.sh #mw_ds{visibility:hidden}';root.appendChild(st);
 let o={};try{o=JSON.parse(localStorage.getItem('mw_hud'))||{}}catch(e){}

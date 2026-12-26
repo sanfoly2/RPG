@@ -120,9 +120,9 @@ export function iniciarChat(api, root){
     if(!j.vivo()) return;
     const mostra = por => {
       j.abas.textContent = ''; j.corpo.textContent = '';
-      aba(j, 'Poder', por === 'power', () => mostra('power')); aba(j, 'Nível', por === 'level', () => mostra('level'));
-      const o = l.slice().sort((a, b) => (b[por] || 0) - (a[por] || 0) || (b.power || 0) - (a.power || 0));
-      const valor = p => por === 'power' ? poder(p.power) : E('div', 'epPoder', 'Nível ' + num(p.level));
+      aba(j, 'Poder', por === 'power', () => mostra('power')); aba(j, 'Nível', por === 'level', () => mostra('level')); aba(j, 'Arena', por === 'duelWins', () => mostra('duelWins'));
+      const o = l.filter(p => por !== 'duelWins' || p.duelWins > 0).sort((a, b) => (b[por] || 0) - (a[por] || 0) || (b.power || 0) - (a.power || 0));
+      const valor = p => por === 'power' ? poder(p.power) : por === 'duelWins' ? E('div', 'epPoder', num(p.duelWins) + (p.duelWins === 1 ? ' vitória' : ' vitórias')) : E('div', 'epPoder', 'Nível ' + num(p.level));
       if(!o.length){ j.corpo.append(E('div', 'epVazio', 'Ninguém no ranking ainda.')); return; }
       const podio = E('div', 'epPodio'), lado = E('div', 'epLado'), rol = E('div', 'epLista');
       for(const i of [1, 0, 2]){

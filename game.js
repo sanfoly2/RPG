@@ -10866,6 +10866,7 @@ function backToOnlineGrid(){
   document.querySelectorAll('#onlineSubView .tab-pane').forEach(p => p.classList.remove('active'));
 }
 function openOnlineSubView(tab){
+  if(tab === 'duel'){ closeModal('onlineModal'); closeModal('friendsModal'); if(window.abrirArena) window.abrirArena(); return; } // arena nova
   if(tab === 'dungeon'){ closeModal('onlineModal'); closeModal('friendsModal'); if(window.abrirMasmorra) window.abrirMasmorra(); return; } // masmorra nova
   const grid = document.getElementById('onlineModeGrid');
   const sub = document.getElementById('onlineSubView');
@@ -14389,6 +14390,8 @@ window.EPICOS_WORLD_API = {
     else syncArcher3DAppearance(a, g, sk, save.equippedWing || null, c); },
   ouro: (n) => { save.gold += n; persist(); },
   bau: () => abrirBauForja(),
+  fimArena: (ganhou) => { if(ganhou) save.duelWins = (save.duelWins || 0) + 1; persist(); scheduleOnlineRankSync(); },
+  skinsBot: () => Object.keys(SKINS).filter(k => SKINS[k].cls === 'archer' && SKINS[k].price),
 drop: (boss, lvl) => { const n = dropEquip({ isBoss:boss, lvl, x:0, y:0 }); if(n) persist(); return n; },
 vestirDe: (a, p) => { if(p.c !== 'mage') syncArcher3DAppearance(a, p.g || 'female', p.sk || 'default', p.w || null, p.c); },
   stats: () => calcPlayerStats(save.cls),
