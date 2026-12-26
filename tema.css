@@ -1,0 +1,28 @@
+/* TEMA UNICO: azul-noite e ouro em todas as telas */
+:root{--t-ouro:#f0c75e;--t-ouro2:#ffe9a8;--t-azul:#1b2845;--t-fundo:linear-gradient(165deg,rgba(36,54,92,.93),rgba(13,19,36,.95))}
+.modal{background:radial-gradient(circle at 50% 0,rgba(96,120,200,.55),rgba(14,20,42,.9) 65%)!important}
+.modal h1,.modal .shop-title{font-family:'Cinzel',Georgia,serif!important;background:linear-gradient(180deg,#fffbeb,#ffd54f 55%,#ea8a1c)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;filter:drop-shadow(0 2px 4px #000a)}
+.modal p,.modal .shop-subtitle{color:#dbe6ff!important}
+.modal .tab,.modal .tab-btn,#quickSkinWingModal .tab-btn{background:var(--t-azul)!important;border:1.5px solid #5b76a8!important;color:#fff!important;border-radius:12px!important}
+.modal .tab.active,.modal .tab-btn.active,#quickSkinWingModal .tab-btn.active{background:linear-gradient(180deg,#8a6420,#4a3410)!important;border-color:var(--t-ouro)!important;color:var(--t-ouro2)!important;box-shadow:0 0 12px #f0c75e88}
+.modal .shop-card,.modal .forge-card,.modal .socket-item-card,.modal .inv-item,.modal .checkin-card,#equipModal .bag-attrs-col,#equipModal .bag-items-col,#equipModal .char-center,#quickSkinWingModal,#sellConfirmModal>div,#buyConfirmModal>div{background:var(--t-fundo)!important;border:1.5px solid var(--t-ouro)!important;border-radius:14px!important;box-shadow:0 4px 14px #0008,inset 0 1px 0 #ffffff22!important;color:#fff}
+#equipModal .char-center{background:radial-gradient(circle at 50% 40%,#5a78c8,#1b2845 75%)!important}
+.modal .checkin-card.today{box-shadow:0 0 18px var(--t-ouro)!important;animation:tPulso 1.2s infinite alternate}
+.modal .btn-primary,.modal .equip-btn,.modal .fuse-btn,.modal .dia-btn{background:linear-gradient(180deg,#ffd86b,#e08a12)!important;border:1.5px solid #fff0b8!important;color:#3a1d00!important;text-shadow:none!important;box-shadow:0 3px 0 #8a4b05!important}
+.modal .btn-secondary,.modal .sell-btn,.modal-back-fixed{background:linear-gradient(180deg,#3d5a94,#22345c)!important;border:1.5px solid #8fb0e8!important;color:#fff!important}
+.modal button:disabled{filter:grayscale(.8) brightness(.7)}
+.modal button:active{transform:translateY(2px) scale(.97)}
+#equipModal .equip-slot h4{font-size:7px!important;letter-spacing:0;line-height:1}
+#equipModal .equip-slot .slot-pic{width:30px!important;height:30px!important}
+#sellConfirmModal.show,#buyConfirmModal.show{z-index:1000005!important;background:rgba(5,8,18,.6)!important}
+@keyframes tPulso{to{transform:scale(1.04)}}
+.t-festa{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.t-festa b{font:900 24px 'Cinzel',Georgia,serif;color:#fff;text-align:center;text-shadow:0 0 16px var(--c),0 2px 4px #000;animation:tNome 1.1s ease-out forwards}
+.t-festa i{position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c);animation:tFaisca .9s ease-out forwards}
+.t-festa::before{content:"";position:absolute;width:120px;height:120px;border-radius:50%;border:5px solid var(--c);animation:tAnel .7s ease-out forwards}
+@keyframes tNome{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.2);opacity:1}80%{transform:scale(1);opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+@keyframes tFaisca{to{transform:translate(var(--x),var(--y)) scale(.1);opacity:0}}
+@keyframes tAnel{to{transform:scale(3.5);opacity:0}}
+#equipModal,#forgeModal,#shopModal,#checkinModal,#sellConfirmModal,#buyConfirmModal{position:fixed!important}
+#toast{z-index:1000010!important}
+html body #equipModal.show,html body #forgeModal.show,html body #shopModal.show,html body #checkinModal.show{background:radial-gradient(circle at 50% 0,rgba(96,120,200,.6),rgba(14,20,42,.82) 65%)!important}

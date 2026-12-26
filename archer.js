@@ -1361,6 +1361,7 @@ export function createArcher(options = {}) {
     });
     pintarEspada();
     if (bowGroup) {
+      const sk = currentSkin || {}, key = sk.key || 'default';
       bowGroup.traverse((o) => {
         if (o.isMesh && o.material) {
           const mats = Array.isArray(o.material) ? o.material : [o.material];

@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261226';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261227';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -3368,6 +3368,7 @@ function addStar(main){
   main.stars = cur + 1;
   if(state.player) recalcPlayerStats();
   persist(); Audio.sfx.forge(); updateHUD(); renderForge();
+  festa('★'.repeat(main.stars || 1) + '<br>Estrela!');
   toast('⭐ ' + getItemDisplayName(main), '#ffd740');
 }
 function renderForgeStars(){
@@ -3504,6 +3505,7 @@ function enhanceEquipItem(itemRef, count){
       recalcPlayerStats();
     }
     if(typeof persist === 'function') persist();
+  festa('Evoluiu +' + (itemRef.enhance || 0), '#ff9f1c');
     playEnhanceSfx();
     if(typeof renderForgeEnhance === 'function') renderForgeEnhance(itemRef);
     if(typeof renderEquip === 'function') renderEquip();
@@ -3934,6 +3936,12 @@ function createEnemy(type, x, y, phase){
 /* UTILS */
 const rand = (a,b) => a + Math.random()*(b-a);
 const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+function festa(texto, cor = '#ffd54f'){
+  const d = document.createElement('div'); d.className = 't-festa'; d.style.setProperty('--c', cor);
+  d.innerHTML = '<b>' + texto + '</b>' + Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 6.283, r = 90 + Math.random() * 130; return `<i style="--x:${Math.cos(a) * r}px;--y:${Math.sin(a) * r}px"></i>`; }).join('');
+  document.body.appendChild(d); setTimeout(() => d.remove(), 1200);
+  try { Audio.sfx.phaseComplete(); navigator.vibrate?.(40); } catch(e) {}
+}
 function toast(m, color){ const el = document.getElementById('toast'); el.innerHTML = m; el.style.color = color || '#fff'; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(()=>{ el.classList.remove('show'); el.style.color = '#fff'; }, 2500); }
 function showWave(t){ const el = document.getElementById('wave'); el.textContent = t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 1800); }
 function flashScreen(){ const el = document.getElementById('wave-flash'); el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 200); }
@@ -9000,7 +9008,8 @@ function qswStage(){
     st = document.createElement('div'); st.id = 'qswStage';
     st.style.cssText = 'position:fixed;inset:0;z-index:9998;display:none;background:radial-gradient(circle at 22% 55%,#ffd98a 0,#7a5bc0 24%,#2b3f7a 55%,#121a38 100%)';
     st.innerHTML = '<canvas width="520" height="520" style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:min(44vw,96vh);height:min(44vw,96vh)"></canvas>';
-    document.body.appendChild(st);
+    const painel = document.getElementById('quickSkinWingModal');
+    painel.parentNode.insertBefore(st, painel);
   }
   st.style.display = 'block';
   try {
@@ -9793,6 +9802,7 @@ function equipItem(it){
   if(old) save.inventory.push(old);
   if(state.player) recalcPlayerStats();
   persist(); Audio.sfx.equip();
+  festa('Equipado!', '#7ce8ff');
   renderEquip(); toast('Equipado: ' + getItemDisplayName(it), '#8bd48b');
   updateHUD();
 }
@@ -9858,6 +9868,7 @@ function fuseAttrGem(type, level){
   bag[level] = count - 4;
   addAttrGem(type, level + 1, 1);
   persist();
+  festa('Gema Nv.' + (level + 1), ATTR_GEMS[type].color);
   Audio.sfx.forge();
   const info = ATTR_GEMS[type];
   toast(`Sintetizou ${info.icon} ${info.name} Nv.${level + 1}!`, info.color);
@@ -9880,6 +9891,7 @@ function socketGemOnItem(refType, refKey, gemType, gemLevel){
   slots[i] = { t: gemType, l: gemLevel };
   if(state.player) recalcPlayerStats();
   persist();
+  festa('Gema encaixada', ATTR_GEMS[gemType].color);
   Audio.sfx.forge();
   const info = ATTR_GEMS[gemType];
   toast(`Encaixou ${info.icon} ${info.short} Nv.${gemLevel} em ${getItemDisplayName(it)}!`, info.color);

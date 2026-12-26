@@ -308,7 +308,7 @@ const gira=()=>{$('gira').style.display=innerHeight>innerWidth?'flex':'none'};ad
 $('gira').onclick=async()=>{await tela();setTimeout(gira,500)};
 let visual='';
 const aparece=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>40&&r.height>40&&c.display!='none'&&c.visibility!='hidden'&&+c.opacity>.05};
-const cobre=()=>{const v=[...document.querySelectorAll('.modal.show:not(#modePicker),#quickSkinWingModal.show')].some(aparece)?'hidden':'';if(root.style.visibility!=v){root.style.visibility=v;if(v){ir=alvo=null;auto=false;dx=dy=0}}};
+const cobre=()=>{for(const i of ['equipModal','forgeModal','shopModal','checkinModal','sellConfirmModal','buyConfirmModal','toast']){const m=document.getElementById(i);if(m&&m.parentNode!==document.body)document.body.appendChild(m)}const v=[...document.querySelectorAll('.modal.show:not(#modePicker):not(#equipModal):not(#forgeModal):not(#shopModal):not(#checkinModal):not(#sellConfirmModal):not(#buyConfirmModal),#quickSkinWingModal.show')].some(aparece)?'hidden':'';if(root.style.visibility!=v){root.style.visibility=v;if(v){ir=alvo=null;auto=false;dx=dy=0}}};
 setInterval(()=>{if(ativo)cobre()},400);
 new MutationObserver(cobre).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 setInterval(()=>{if(!ativo)return;const v=api&&api.getSave&&api.getSave();if(!v)return;api.nivel&&api.nivel(s.l);const k=JSON.stringify([v.equippedSkin,v.equippedWing,v.gender,v.equipment,v.equippedMount,v.level]);if(visual&&k!=visual){criarHeroi();stats()}visual=k;
