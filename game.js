@@ -3386,8 +3386,7 @@ function renderForgeStars(){
     const have = starCopies(it).length, need = max ? 0 : STAR_COST[st];
     const card = document.createElement('div');
     card.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid rgba(245,158,11,.45);border-radius:11px;background:rgba(15,23,42,.88)';
-    card.innerHTML = `<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:#ffd740">${SLOT_INFO[it.slot].name} • ${getItemDisplayName(it)}</div>
-      <div style="font-size:15px;color:#ffd740">${'★'.repeat(st)}${'☆'.repeat(5 - st)}</div>
+    card.innerHTML = `<div style="flex:none;text-align:center"><div style="width:58px;height:58px;margin:auto">${eqPic(it,58)}</div><div style="font-size:12px;color:#ffd740;white-space:nowrap">${'★'.repeat(st)}${'☆'.repeat(5 - st)}</div></div><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:#ffd740">${SLOT_INFO[it.slot].name} • ${getItemDisplayName(it)}</div>
       <div style="font-size:10.5px;color:#cbd5e1">${statsToStr(getItemTotalStats(it))}</div></div>
       <button type="button" class="fuse-btn" ${max || have < need ? 'disabled' : ''}>${max ? 'MAX' : 'Forjar ' + have + '/' + need}</button>`;
     card.querySelector('button').onclick = () => addStar(it);
@@ -9763,6 +9762,7 @@ function renderEquip(){
       if (typeof buildTierClassEquipSVG === 'function') {
         const _ib = it.bracketId || (typeof getBracketForLevel === 'function' ? getBracketForLevel(it.levelMin || 1).id : 'b1');
         card.innerHTML = buildTierClassEquipSVG(it.slot, (save && save.cls) || 'tank', _ib, 32);
+ eqStar(card,it);
       }
       card.onclick = (ev) => {
         ev.preventDefault();
@@ -9782,6 +9782,7 @@ function renderEquip(){
       if (eq) {
         const bId = eq.bracketId || (typeof getBracketForLevel === 'function' ? getBracketForLevel(eq.levelMin || 1).id : 'b1');
         el.innerHTML = buildTierClassEquipSVG(sl, _eqCls, bId, 34);
+ eqStar(el,save.equipment[sl]);
       }
     });
     Array.from(rightEl.children).forEach((el, i) => {
@@ -9790,6 +9791,7 @@ function renderEquip(){
       if (eq) {
         const bId = eq.bracketId || (typeof getBracketForLevel === 'function' ? getBracketForLevel(eq.levelMin || 1).id : 'b1');
         el.innerHTML = buildTierClassEquipSVG(sl, _eqCls, bId, 34);
+ eqStar(el,save.equipment[sl]);
       }
     });
   }
@@ -15704,8 +15706,8 @@ setInterval(function(){
   var old=m.querySelector('.eqDoll');if(old)old.remove();
   var d=document.createElement('div');d.className='eqDoll';
   d.innerHTML='<div class="slot-col"></div><div class="eqMid">'+CV+'</div><div class="slot-col"></div>';
-  LEFT_SLOTS.forEach(function(s){d.firstChild.appendChild(renderSlotCard(s))});
-  RIGHT_SLOTS.forEach(function(s){d.lastChild.appendChild(renderSlotCard(s))});
+  LEFT_SLOTS.forEach(function(s){d.firstChild.appendChild(eqMini(s))});
+  RIGHT_SLOTS.forEach(function(s){d.lastChild.appendChild(eqMini(s))});
   d.children[1].appendChild(label());top.after(d);
  }
  open=vis;
@@ -15716,3 +15718,7 @@ var last=0;
  requestAnimationFrame(loop);
 })(0);
 })();
+
+function eqPic(it,n){try{const _ib=it.bracketId || (typeof getBracketForLevel === 'function' ? getBracketForLevel(it.levelMin || 1).id : 'b1');return buildTierClassEquipSVG(it.slot,save.cls||'tank',_ib,n)}catch(e){return equipSprite(it.slot,it.tier||'white',null,it.bracketIdx)}}
+function eqStar(el,it){const n=it&&it.stars||0;if(!el||!n)return;if(getComputedStyle(el).position==='static')el.style.position='relative';const s=document.createElement('span');s.textContent='★'.repeat(n);s.style.cssText='position:absolute;top:1px;right:2px;font-size:8px;line-height:10px;letter-spacing:-1px;color:#ffd740;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none;z-index:3';el.appendChild(s)}
+function eqMini(sl){const d=document.createElement('div'),it=save.equipment[sl];d.style.cssText='width:48px;height:48px;border-radius:10px;border:2px solid #3f6b46;background:#14241a;display:flex;align-items:center;justify-content:center;position:relative';if(it){d.innerHTML=eqPic(Object.assign({slot:sl},it),40);eqStar(d,it)}return d}
