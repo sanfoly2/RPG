@@ -375,42 +375,72 @@ async function vCarregar(){if(vCarregando||vale)return;vCarregando=true;
   vCarregando=false}
 function vPonto(px,py,alto){const X=(px-CX)/vS,Z=(py-CY)/vS,v=new vale.THREE.Vector3(X,vale.altura(X,Z)+(alto||0),Z).project(vCam);
   return{x:(v.x+1)/2*c.width,y:(1-v.y)/2*c.height}}
-var vila=null,vilaRen=null,vilaCam=null,vilaOn=false,vilaIni=0,vilaHer=null,vilaPos=null,vilaEsc=1,vilaUlt=null,vilaGente=new Map();
-async function vilaCarrega(){if(vilaIni)return;vilaIni=1;try{const T=api.THREE,mod=await import('./vila.js?v=1'),[ex,ey]=pos('E');
- const v=mod.criarVila({npcs:Object.values(npc).map(n=>({x:(n.x-CX)/vS,z:(n.y-CY)/vS,c:n.c})),saida:{x:(ex-CX)/vS,z:(ey-CY)/vS}});
+var vilaRen=null,vilaCam=null,vilaOn=false,vilaHer=null,vilaPos=null,vilaEsc=1,vilaUlt=null,vilaGente=new Map();
+var m3d={},m3Mods=null,m3Ini=0,m3Cur=null,m3Bichos=new Map();
+async function m3Carrega(){if(m3Ini)return;m3Ini=1;try{const T=api.THREE,mods=await Promise.all([import('./vila.js?v=1'),import('./mapas.js?v=1')]);
  vilaRen=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});vilaRen.setPixelRatio(Math.min(devicePixelRatio,1.5));vilaRen.shadowMap.enabled=true;vilaRen.shadowMap.type=T.PCFSoftShadowMap;vilaRen.toneMapping=T.ACESFilmicToneMapping;vilaRen.toneMappingExposure=1.1;
- vilaRen.domElement.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none';root.insertBefore(vilaRen.domElement,c);vilaCam=new T.PerspectiveCamera(42,1,1,120);vila=v}catch(e){console.warn(e);say('Vila 3D falhou: '+e.message)}}
+ vilaRen.domElement.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;z-index:-1;pointer-events:none;display:none';root.insertBefore(vilaRen.domElement,c);vilaCam=new T.PerspectiveCamera(42,1,1,120);m3Mods=mods}catch(e){console.warn(e);say('3D falhou: '+e.message)}}
+function m3Mundo(){if(m3d[s.map]===undefined){try{const saidas=Object.keys(M[s.map].ex).map(d=>{const [a,b]=pos(d);return{d,x:(a-CX)/vS,z:(b-CY)/vS}});
+ m3d[s.map]=s.map=='vila'?m3Mods[0].criarVila({npcs:Object.values(npc).map(n=>({x:(n.x-CX)/vS,z:(n.y-CY)/vS,c:n.c})),saida:saidas[0]}):m3Mods[1].criarMapa({tipo:s.map,saidas})}catch(e){console.warn(e);m3d[s.map]=0;say('3D falhou: '+e.message)}}return m3d[s.map]}
 function vilaP(px,py,alto){const v=new api.THREE.Vector3((px-CX)/vS,alto||0,(py-CY)/vS).project(vilaCam);return{x:(v.x+1)/2*c.width,y:(1-v.y)/2*c.height}}
 function vilaT(t,px,py,alto,cor){const p=vilaP(px,py,alto);x.font='bold '+13*dpr+'px Georgia';x.textAlign='center';x.lineWidth=3*dpr;x.strokeStyle='#000';x.strokeText(t,p.x,p.y);x.fillStyle=cor||'#fff';x.fillText(t,p.x,p.y)}
+function m3Anel(px,py,r,cor,larg){x.strokeStyle=cor;x.lineWidth=larg*dpr;x.beginPath();for(let i=0;i<=24;i++){const a=i*.2618,p=vilaP(px+Math.cos(a)*r,py+Math.sin(a)*r,.1);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.stroke()}
+function m3Linha(a,b,cor,larg){x.strokeStyle=cor;x.lineWidth=larg*dpr;x.lineCap='round';x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}
 function vilaToque(e){const T=api.THREE,r=new T.Raycaster(),p=new T.Vector3();r.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),vilaCam);if(!r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),p))return{x:s.px,y:s.py};return{x:CX+p.x*vS,y:CY+p.z*vS}}
 function vilaSai(){if(!vilaOn)return;vilaOn=false;vilaRen.domElement.style.display='none';if(vilaHer){vilaHer.position.copy(vilaPos);vilaHer.scale.setScalar(vilaEsc);cena.add(vilaHer);vilaHer=null}}
 function vilaQuadro(t,dt){
- if(!vila){vilaCarrega();return false}
+ if(!m3Mods){m3Carrega();return false}
  if(!ator||!ator.mesh)return false;
+ const w=m3Mundo();if(!w)return false;
+ const m=M[s.map],agora=performance.now();
  if(!vilaOn){valeSai();vilaOn=true;vilaUlt=null;vilaRen.domElement.style.display='block'}
+ if(w!==m3Cur){for(const b of m3Bichos.values())b.g.removeFromParent();m3Bichos.clear();vilaUlt=null;m3Cur=w}
  const larg=vilaRen.domElement.clientWidth,alt=vilaRen.domElement.clientHeight;
  if(vilaCam.userData.l!==larg+'x'+alt){vilaCam.userData.l=larg+'x'+alt;vilaRen.setSize(larg,alt,false);vilaCam.aspect=larg/alt;vilaCam.updateProjectionMatrix()}
- const L=(a,b)=>vila.livre((a-CX)/vS,(b-CY)/vS);
+ const L=(a,b)=>w.livre((a-CX)/vS,(b-CY)/vS);
  if(vilaUlt&&Math.hypot(s.px-vilaUlt[0],s.py-vilaUlt[1])<200&&!L(s.px,s.py)&&L(...vilaUlt)){if(L(s.px,vilaUlt[1]))s.py=vilaUlt[1];else if(L(vilaUlt[0],s.py))s.px=vilaUlt[0];else[s.px,s.py]=vilaUlt}
  vilaUlt=[s.px,s.py];
+ zonas=zonas.filter(z=>{z.t-=dt;z.tick-=dt;const chuva=z.tipo=='rain',dentro=mobs.filter(a=>Math.hypot(a.x-z.x,a.y-z.y)<z.r);if(!chuva)dentro.forEach(a=>a.lt=t+200);
+  if(z.tick<=0){z.tick=chuva?.4:1;dentro.forEach(a=>bater(a,V.dmg*(chuva?.9:.6)));if(chuva)treme=.12}return z.t>0});
+ mobs.forEach(a=>{const d=Math.hypot(s.px-a.x,s.py-a.y),al=a.boss?95:48;a.pisca-=dt;a.cd-=dt;a.m3=0;
+  if(a.bravo&&d>650){a.bravo=0;a.arma=0}
+  if(a.bravo&&d>al-8&&!morto){const v=(t-(a.lt||0)<0?.4:1)*(a.boss?1.6:2.1)*95*dt;a.x+=(s.px-a.x)/d*v;a.y+=(s.py-a.y)/d*v;a.m3=1}
+  if(a.bravo&&d<al&&!morto&&a.cd<=0&&!a.arma)a.arma=.8;
+  if(a.arma){a.arma-=dt;if(a.arma<=0){a.arma=0;a.cd=a.boss?1.2:1;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir(Math.max((FORCA[m.mob]||FORCA.aranha)[1]*(a.boss?5:3)*100/(100+(V.def||0)),V.max*(a.boss?.2:.08)))}}});
+ moedas=moedas.filter(o=>{if(Math.hypot(o.x-s.px,o.y-s.py)<95){api&&api.ouro(o.v);aviso='+'+o.v+' ouro';at=90;return false}return true});
+ const vivos=new Set(mobs);
+ for(const a of mobs){let b=m3Bichos.get(a);if(!b){b=m3Mods[1].criarBicho(m.mob,a.boss);m3Bichos.set(a,b);w.cena.add(b.g)}
+  b.g.position.set((a.x-CX)/vS,0,(a.y-CY)/vS);if(a.bravo)b.g.rotation.y=Math.atan2(s.px-a.x,s.py-a.y);b.anima(agora/1000,a.m3,a.arma||0)}
+ for(const [a,b] of m3Bichos)if(!vivos.has(a)){b.g.removeFromParent();m3Bichos.delete(a)}
  const X=(s.px-CX)/vS,Z=(s.py-CY)/vS,mv=!!(dx||dy)||dash>0;
- if(vilaHer!==ator.mesh){if(vilaHer)vila.cena.remove(vilaHer);vilaHer=ator.mesh;vilaPos=vilaHer.position.clone();vilaEsc=vilaHer.scale.x;vilaHer.scale.setScalar(vilaEsc*1.5)}
- if(vilaHer.parent!==vila.cena){vila.cena.add(vilaHer);vilaHer.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false}})}
+ if(vilaHer!==ator.mesh){if(vilaHer)vilaHer.removeFromParent();vilaHer=ator.mesh;vilaPos=vilaHer.position.clone();vilaEsc=vilaHer.scale.x;vilaHer.scale.setScalar(vilaEsc*1.5)}
+ if(vilaHer.parent!==w.cena){w.cena.add(vilaHer);vilaHer.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false}})}
  vilaHer.position.set(X,0.05,Z);vilaHer.rotation.y=dir;ator.update(dt,mv,false,mv?1:0);
- const agora=performance.now();
  for(const [id,p] of peers){if(agora-p.visto>4000){peers.delete(id);continue}if(p.ator===undefined)criaPeer(p);if(!p.ator)continue;
   const k=Math.min(1,dt*10),andou=Math.hypot(p.d.x-p.x,p.d.y-p.y)>6;p.x+=(p.d.x-p.x)*k;p.y+=(p.d.y-p.y)*k;
-  const me=p.ator.mesh;if(vilaGente.get(id)!==me){const v=vilaGente.get(id);if(v)vila.cena.remove(v);vilaGente.set(id,me);if(!me.userData.vila){me.userData.vila=1;me.scale.multiplyScalar(1.5)}vila.cena.add(me);ajusta(p.ator)}
+  const me=p.ator.mesh,velho=vilaGente.get(id);if(velho&&velho!==me)velho.removeFromParent();vilaGente.set(id,me);if(me.parent!==w.cena){if(!me.userData.vila){me.userData.vila=1;me.scale.multiplyScalar(1.5)}w.cena.add(me);ajusta(p.ator)}
   me.position.set((p.x-CX)/vS,0.05,(p.y-CY)/vS);me.rotation.y=+p.d.r||0;p.ator.update(dt,andou,false,andou?1:0)}
- for(const [id,me] of vilaGente)if(!peers.has(id)){vila.cena.remove(me);vilaGente.delete(id)}
- vila.quadro(dt,{x:X,z:Z});
- vilaCam.position.set(X,15,Z+13);vilaCam.lookAt(X,1,Z);vilaCam.updateMatrixWorld();vilaRen.render(vila.cena,vilaCam);
+ for(const [id,me] of vilaGente)if(!peers.has(id)){me.removeFromParent();vilaGente.delete(id)}
+ w.quadro(dt,{x:X,z:Z});
+ const tx=treme>0?(Math.random()-.5)*.3:0;treme-=dt;
+ vilaCam.position.set(X+tx,15,Z+13);vilaCam.lookAt(X+tx,1,Z);vilaCam.updateMatrixWorld();vilaRen.render(w.cena,vilaCam);
  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
- if(guia){const d=destino();if(d){const a=vilaP(s.px,s.py,.1),b=vilaP(d.x,d.y,.1);x.strokeStyle='#ffd54fdd';x.lineWidth=4*dpr;x.setLineDash([14,14]);x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke();x.setLineDash([])}}
- const q=Q[s.q];for(const id in npc){const n=npc[id];vilaT((q&&q[1]==id?'\u2757 ':'')+n.n,n.x,n.y,2.9,'#ffe9a8')}
+ if(guia){const d=destino();if(d){x.setLineDash([14,14]);m3Linha(vilaP(s.px,s.py,.1),vilaP(d.x,d.y,.1),'#ffd54fdd',4);x.setLineDash([])}}
+ for(const z of zonas){const chuva=z.tipo=='rain',cor=chuva?'#ffb347':'#4ade80';m3Anel(z.x,z.y,z.r,cor,3);m3Anel(z.x,z.y,z.r*.65,cor,2);
+  if(chuva)for(let i=0;i<7;i++){const a=z.x+(Math.random()-.5)*z.r*1.6,b=z.y+(Math.random()-.5)*z.r;m3Linha(vilaP(a-20,b,4),vilaP(a,b,.1),'#fff3b0',2)}}
+ for(const o of moedas){const p=vilaP(o.x,o.y,.3);x.fillStyle='#ffd23a';x.beginPath();x.arc(p.x,p.y,4*dpr,0,7);x.fill()}
+ for(const a of mobs){if(a.arma>0)m3Anel(a.x,a.y,(a.boss?95:48)+14,'#ff2a2a',3);if(a===alvo)m3Anel(a.x,a.y,a.boss?80:30,'#ff4d4d',2);
+  if(a.boss||a.hp<a.max){const p=vilaP(a.x,a.y,a.boss?4:m.mob=='esqueleto'?2.4:1.7),W2=(a.boss?100:40)*dpr;x.fillStyle='#000c';x.fillRect(p.x-W2/2,p.y,W2,6*dpr);x.fillStyle='#e23b3b';x.fillRect(p.x-W2/2+dpr,p.y+dpr,(W2-2*dpr)*Math.max(0,a.hp/a.max),4*dpr)}
+  if(a.boss)vilaT('Rainha Aranha',a.x,a.y,4.6,'#ff9d9d')}
+ fx=fx.filter(f=>{f.t+=dt*5;const p=Math.min(1,f.t),q=Math.max(0,p-.15);m3Linha(vilaP(f.ax+(f.bx-f.ax)*q,f.ay+(f.by-f.ay)*q,1.2),vilaP(f.ax+(f.bx-f.ax)*p,f.ay+(f.by-f.ay)*p,1.2),f.cor,4);return f.t<1});
+ aneis=aneis.filter(o=>{o.t-=dt;const p=1-o.t/o.T;x.globalAlpha=Math.max(0,Math.min(1,1-p));m3Anel(o.x,o.y,o.r*p+4,o.cor,3);x.globalAlpha=1;return o.t>0});
+ parts=parts.filter(o=>{o.t-=dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=220*dt;const p=vilaP(o.x,o.y,.8);x.fillStyle=o.cor;x.beginPath();x.arc(p.x,p.y,Math.max(1,o.r*dpr*.7),0,7);x.fill();return o.t>0});
+ nums=nums.filter(o=>{o.t-=dt;o.y-=45*dt;vilaT(o.v,o.x,o.y,1.6,o.cor);return o.t>0});
+ if(hit>0){hit--;x.fillStyle='#ff222222';x.fillRect(0,0,c.width,c.height)}
+ if(s.map=='vila'){const q=Q[s.q];for(const id in npc){const n=npc[id];vilaT((q&&q[1]==id?'\u2757 ':'')+n.n,n.x,n.y,2.9,'#ffe9a8')}}
  for(const [,p] of peers)vilaT(String(p.d.n||'Her\u00f3i').slice(0,20)+' \u00b7 Nv '+(+p.d.l||1),p.x,p.y,3.2);
  vilaT('Voc\u00ea',s.px,s.py,3.2,'#ffe9a8');
- for(const d in M.vila.ex){const [ex,ey]=pos(d),to=M.vila.ex[d];vilaT((open(to)?'\u27a1 ':'\ud83d\udd12 Nv '+LOCK[to][1]+' ')+M[to].n,ex,ey,2,'#c9b8ff')}
+ for(const d in m.ex){const [ex,ey]=pos(d),to=m.ex[d];vilaT((open(to)?'\u27a1 ':'\ud83d\udd12 Nv '+LOCK[to][1]+' ')+M[to].n,ex,ey,2,'#c9b8ff')}
  if(up){up--;vilaT('Subiu para o n\u00edvel '+s.l+'!',s.px,s.py,4,'#7dff9b')}
  if(at>0){at--;vilaT(aviso,s.px,s.py,4.6)}
  return true}
@@ -521,7 +551,7 @@ $('ds').style.opacity=cdD>0?.4:1;
  const m=M[s.map];
  for(const d in m.ex){const [ex,ey]=pos(d);if(Math.hypot(s.px-ex,s.py-ey)<60){const to=m.ex[d];if(!open(to)){s.px+=d=='W'?30:d=='E'?-30:0;s.py+=d=='N'?30:d=='S'?-30:0;if(t>warn){warn=t+2000;say(`🔒 ${M[to].n}: avance na história e chegue ao nível ${LOCK[to][1]}.`)}break}s.map=to;moedas=[];fx=[];
   if(d=='E')s.px=110;if(d=='W')s.px=W-110;if(d=='N')s.py=H-110;if(d=='S')s.py=110;build();return requestAnimationFrame(loop)}}
- if(s.map=='vila'&&vilaQuadro(t,dt)){requestAnimationFrame(loop);return}vilaSai();if(s.map=='vale'){valeQuadro(t,dt);requestAnimationFrame(loop);return}
+ if(s.map!='vale'&&vilaQuadro(t,dt)){requestAnimationFrame(loop);return}vilaSai();if(s.map=='vale'){valeQuadro(t,dt);requestAnimationFrame(loop);return}
  valeSai();
  const z=Math.min(1,Math.max(.55,innerHeight/520))*dpr,cx=Math.max(0,Math.min(W-c.width/z,s.px-c.width/z/2)),cy=Math.max(0,Math.min(H-c.height/z,s.py-c.height/z/2));
  cam0={x:cx,y:cy,z};const tx=treme>0?(Math.random()-.5)*14*z:0,ty=treme>0?(Math.random()-.5)*14*z:0;treme-=dt;
