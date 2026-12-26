@@ -147,7 +147,7 @@ function build(){
 const pos=d=>({N:[CX,0],S:[CX,H],E:[W,CY],W:[0,CY]})[d];
 function spawn(){let a,b;do{a=Math.random()*(W-200)+100;b=Math.random()*(H-200)+100}while(Math.hypot(a-s.px,b-s.py)<320);const h=vidaMob();return{x:a,y:b,hp:h,max:h,cd:1}}
 let fila=[];const show=()=>{const t=fila.shift();$('d').textContent=t?t+' ▸':'';$('d').style.display=t?'block':'none'};const say=t=>{fila=t.split('|');show()};$('d').onclick=show;
-function barras(){const set=(i,v)=>{const e=$(i);if(e.textContent!=v)e.textContent=v};
+let poderT=0;function barras(){if(performance.now()>poderT){poderT=performance.now()+1000;let p=document.getElementById('mw_poder');const o=document.getElementById('mw_ouro');if(!p&&o){p=document.createElement('div');p.id='mw_poder';p.style.cssText='color:#7ce8ff;font-weight:900;margin-top:3px;text-shadow:0 1px 3px #000';o.parentNode.after(p)}if(p&&api.poder)p.textContent='⚡ Poder '+api.poder().toLocaleString('pt-BR')}const set=(i,v)=>{const e=$(i);if(e.textContent!=v)e.textContent=v};
  $('hpb').style.width=100*V.hp/V.max+'%';$('mpb').style.width=100*V.mp/V.mmax+'%';$('xpb').style.width=Math.min(100,100*s.xp/need(s.l))+'%';
  set('hpt',Math.ceil(V.hp)+' / '+V.max);set('mpt',Math.floor(V.mp)+' / '+V.mmax);set('nv',s.l);
  const v=api&&api.getSave&&api.getSave();if(v){set('ouro',(v.gold||0).toLocaleString('pt-BR'));set('dia',(v.diamonds||0).toLocaleString('pt-BR'));set('nome',v.charName||v.playerName||'Herói')}

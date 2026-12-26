@@ -3845,6 +3845,11 @@ function getOwnedWingsBonus(){
   const w = WINGS[save.equippedWing];
   return modaBonus(w && (!w.cls || w.cls === save.cls) ? modaPctAsa(w) : 0);
 }
+function comprasModa(){
+  const m = new Set((save.ownedSkins || []).filter(k => SKINS[k] && SKINS[k].statBonus));
+  const a = new Set((save.ownedWings || []).filter(k => WINGS[k]));
+  return m.size + a.size;
+}
 function calcPlayerStats(cls){
   const base = CLASSES[cls] || CLASSES.archer, lvl = save.level, eq = getEquipBonus();
   const mt = getActiveMount();
@@ -3852,11 +3857,12 @@ function calcPlayerStats(cls){
   const sb = getOwnedSkinsBonus();
   const wb = getOwnedWingsBonus();
   const atkSpd = (eq.atkSpd || 0) + (sb.atkSpd || 0) + (wb.atkSpd || 0);
+  const k = 1 + 0.12 * comprasModa(); // +12% por moda/asa comprada
   return {
-    hpMax: Math.round(base.hp * playerScaleFactor(lvl) + eq.hp + mb.hp + sb.hp + wb.hp),
+    hpMax: Math.round((base.hp * playerScaleFactor(lvl) + eq.hp + mb.hp + sb.hp + wb.hp) * k),
     mpMax: Math.round(base.mp * playerScaleFactor(lvl) + eq.mp),
-    dmg: base.dmg * playerScaleDamage(lvl) + eq.dmg + mb.dmg + sb.dmg + wb.dmg,
-    def: base.def + (lvl-1)*0.5 + eq.def + mb.def + sb.def + wb.def,
+    dmg: (base.dmg * playerScaleDamage(lvl) + eq.dmg + mb.dmg + sb.dmg + wb.dmg) * k,
+    def: (base.def + (lvl-1)*0.5 + eq.def + mb.def + sb.def + wb.def) * k,
     atkSpd,
     range: base.range, speed: Math.round(base.speed * (1 + (mt ? mt.speedBonus : 0))),
     atkCd: Math.max(0.10, base.atkCd / (1 + atkSpd / 100))
@@ -9585,7 +9591,10 @@ function garantirClasse(){
 function renderEquip(){
   garantirClasse();
   const banner = document.getElementById('equipPowerBanner');
-  if(banner) banner.textContent = '⚡ Poder Total: ' + calcPlayerPower().toLocaleString('pt-BR');
+  if(banner) {
+    let pot = 5; try { pot = JSON.parse(localStorage.getItem('mundo4_s2')).pot ?? 5; } catch(e) {}
+    banner.textContent = '⚡ Poder Total: ' + calcPlayerPower().toLocaleString('pt-BR') + '  •  🧪 Poções: ' + pot;
+  }
 
   const leftEl = document.getElementById('equipLeft');
   const rightEl = document.getElementById('equipRight');
@@ -14324,6 +14333,7 @@ window.EPICOS_WORLD_API = {
 drop: (boss, lvl) => { const n = dropEquip({ isBoss:boss, lvl, x:0, y:0 }); if(n) persist(); return n; },
 vestirDe: (a, p) => { if(p.c !== 'mage') syncArcher3DAppearance(a, p.g || 'female', p.sk || 'default', p.w || null, p.c); },
   stats: () => calcPlayerStats(save.cls),
+  poder: () => calcPlayerPower(),
   createArcher: (typeof createArcher === 'function') ? createArcher : null,
   createArrow3DModel: (typeof createArrow3DModel === 'function') ? createArrow3DModel : null,
   createGreatSword3DModel: (typeof createGreatSword3DModel === 'function') ? createGreatSword3DModel : null,
