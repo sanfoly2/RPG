@@ -387,7 +387,7 @@ zonas=zonas.filter(z=>{z.t-=dt;z.tick-=dt;const chuva=z.tipo=='rain',cor=chuva?'
     else if(!a.bravo&&Math.hypot(a.hx-a.x,a.hy-a.y)>10){mx=a.hx-a.x;my=a.hy-a.y;vel=80;a.hp=a.max}
     const n=Math.hypot(mx,my)||1;if(vel)[a.x,a.y]=vPassa(a.x,a.y,a.x+mx/n*vel*dt,a.y+my/n*vel*dt);
     if(a.bravo&&d<al&&!morto&&a.cd<=0&&!a.arma){a.arma=.8;a.al=al}
-    if(a.arma){a.arma-=dt;if(a.arma<=0){a.arma=0;a.cd=1.2;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir(a.dano*100/(100+(V.def||0)))}}
+    if(a.arma){a.arma-=dt;if(a.arma<=0){a.arma=0;a.cd=1.2;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir(Math.max(a.dano*100/(100+(V.def||0)),V.max*(a.chefe?.2:.08)))}}
     const p=e.corpo.position,wx=(a.x-CX)/vS,wz=(a.y-CY)/vS;p.set(wx,vale.altura(wx,wz),wz);
     if(vel||a.bravo)e.corpo.rotation.y=Math.atan2(a.bravo?s.px-a.x:mx,a.bravo?s.py-a.y:my);
     e.anda.value+=((vel?1:0)-e.anda.value)*Math.min(1,dt*8);
@@ -460,7 +460,7 @@ $('ds').style.opacity=cdD>0?.4:1;
   if(a.bravo&&d>650){a.bravo=0;a.arma=0}
   if(a.bravo&&d>al-8&&!morto){const v=(t-(a.lt||0)<0?.4:1)*(a.boss?1.6:2.1)*95*dt;a.x+=(s.px-a.x)/d*v;a.y+=(s.py-a.y)/d*v}
   if(a.bravo&&d<al&&!morto){if(a.cd<=0&&!a.arma){a.arma=.8}}
-  if(a.arma){a.arma-=dt;x.globalAlpha=.3;el(x,a.x,a.y+8,al,al*.55,'#ff2a2a');x.globalAlpha=1;if(a.arma<=0){a.arma=0;a.cd=a.boss?1.2:1;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir((FORCA[m.mob]||FORCA.aranha)[1]*(a.boss?5:3)*100/(100+(V.def||0)))}}
+  if(a.arma){a.arma-=dt;x.globalAlpha=.3;el(x,a.x,a.y+8,al,al*.55,'#ff2a2a');x.globalAlpha=1;if(a.arma<=0){a.arma=0;a.cd=a.boss?1.2:1;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir(Math.max((FORCA[m.mob]||FORCA.aranha)[1]*(a.boss?5:3)*100/(100+(V.def||0)),V.max*(a.boss?.2:.08)))}}
   if(a==alvo){x.strokeStyle='#ff4d4d';x.lineWidth=3;x.beginPath();x.ellipse(a.x,a.y+12,a.boss?80:30,a.boss?34:13,0,0,7);x.stroke()}
   if(!a.boss&&a.hp<a.max)D.push([a.y+1,()=>{x.fillStyle='#000c';x.fillRect(a.x-22,a.y-42,44,6);x.fillStyle='#e23b3b';x.fillRect(a.x-21,a.y-41,42*Math.max(0,a.hp/a.max),4)}]);
   D.push([a.y,()=>{if(!a.boss)return mob(a,m.mob,t);x.save();x.translate(a.x,a.y);x.scale(2.8,2.8);mob({x:0,y:0,pisca:a.pisca},m.mob,t);x.restore();x.fillStyle='#000';x.fillRect(a.x-50,a.y-70,100,8);x.fillStyle='#d33';x.fillRect(a.x-50,a.y-70,a.hp/a.max*100,8);label('Rainha Aranha',a.x,a.y-78)}])});
