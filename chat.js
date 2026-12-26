@@ -24,8 +24,12 @@ export function iniciarChat(api, root){
     const b = el('button', 'position:fixed;left:42px;top:' + topoPct + '%;width:42px;height:38px;z-index:999998;border:2px solid #d9a93f;border-radius:10px;background:#1b120acc;color:#fff;font-size:18px', ico);
     b.onpointerdown = e => e.stopPropagation(); b.onclick = f; root.append(b); return b;
   });
-  function abrir(m, t){ modo = m; titulo.textContent = t; painel.style.display = 'flex'; linha.style.display = (m === 'chat' || m === 'pm') ? 'flex' : 'none'; lista.textContent = ''; }
-  function fechar(){ modo = ''; painel.style.display = 'none'; campo.blur(); }
+  let tela = null, parar = null;
+  const xis = el('button', 'position:fixed;left:306px;top:10px;width:36px;height:32px;z-index:1000000;display:none;border:1px solid #d9a93f;border-radius:8px;background:#7a2020;color:#fff;font-size:18px', '\u2715');
+  xis.onpointerdown = e => e.stopPropagation(); xis.onclick = () => fechar(); root.append(xis);
+  function fecharTela(){ if(parar) parar(); parar = null; if(tela) tela.remove(); tela = null; }
+  function abrir(m, t){ fecharTela(); xis.style.display = 'block'; painel.style.paddingTop = '44px'; modo = m; titulo.textContent = t; painel.style.display = 'flex'; linha.style.display = (m === 'chat' || m === 'pm') ? 'flex' : 'none'; lista.textContent = ''; }
+  function fechar(){ fecharTela(); xis.style.display = 'none'; modo = ''; painel.style.display = 'none'; campo.blur(); }
   const item = (...filhos) => { const d = el('div', 'display:flex;gap:5px;align-items:center;padding:4px 0;border-bottom:1px solid #fff2'); d.append(...filhos); lista.append(d); return d; };
   const texto = t => el('span', 'flex:1', t);
   const fala = (quem, x) => { const d = el('div', 'padding:3px 0;border-bottom:1px solid #fff2'); d.append(el('b', 'color:#ffd54f', quem + ': '), document.createTextNode(x)); lista.append(d); };
@@ -46,30 +50,62 @@ export function iniciarChat(api, root){
     } catch(e){ titulo.textContent = 'Sem conex\u00E3o'; }
   }
   async function perfil(id){
-    abrir('perfil', 'Perfil'); item(texto('Carregando...'));
+    fechar(); modo = 'perfil';
+    const t = tela = el('div', 'position:fixed;inset:0;z-index:1000000;background:radial-gradient(circle,#24304f,#070a14 75%);color:#fff;font:13px sans-serif;display:flex;flex-direction:column;align-items:center;padding:8px;overflow:auto');
+    for(const ev of ['pointerdown','touchstart']) t.addEventListener(ev, e => e.stopPropagation());
+    const nomeP = el('div', 'font:700 18px serif;color:#ffd54f', 'Carregando...');
+    const x = bt('\u2715', fechar); x.style.cssText += ';position:absolute;top:8px;right:14px;font-size:20px;display:block!important';
+    t.append(nomeP, x); root.append(t);
     try {
-      const p = ((await window.api2('ranking')).players || []).find(x => x.id === id);
-      if(modo !== 'perfil') return;
-      lista.textContent = '';
-      if(!p){ item(texto('Jogador ainda sem perfil salvo.')); return; }
-      titulo.textContent = p.name;
-      item(texto('N\u00EDvel ' + num(p.level) + '   \u26A1 Poder ' + num(p.power)));
-      if(p.atrib) item(texto('Vida ' + num(p.atrib.hp) + '   Ataque ' + num(p.atrib.dmg) + '   Defesa ' + num(p.atrib.def) + '   Mana ' + num(p.atrib.mp)));
-      const eq = el('div', 'display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px 0');
-      for(const x of p.equip || []){
-        const c = el('div', 'text-align:center;font-size:11px');
-        c.innerHTML = window.svgItem(x.s, p.cls, x.b, 56) + '<br>' + '\u2605'.repeat(Math.min(5, Number(x.st) || 0)) + (Number(x.e) ? ' +' + Number(x.e) : '');
-        eq.append(c);
+      const p = ((await window.api2('ranking')).players || []).find(v => v.id === id);
+      if(tela !== t) return;
+      if(!p){ nomeP.textContent = 'Jogador ainda sem perfil salvo.'; return; }
+      nomeP.textContent = p.name;
+      t.append(el('div', '', 'N\u00EDvel ' + num(p.level) + '  \u26A1 ' + num(p.power)));
+      const meio = el('div', 'flex:1;display:flex;align-items:center;justify-content:center;gap:10px;width:100%');
+      const col = () => el('div', 'display:flex;flex-direction:column;gap:6px;min-width:90px;align-items:center');
+      const esq = col(), dir = col(), palco = el('div', 'width:240px;height:250px;display:flex;align-items:center;justify-content:center;font-size:90px');
+      (p.equip || []).forEach((v, i) => {
+        const d = el('div', 'text-align:center;font-size:11px;color:#ffd54f;background:#0008;border:1px solid #d9a93f;border-radius:10px;padding:3px 8px');
+        d.innerHTML = window.svgItem(v.s, p.cls, v.b, 52) + '<br>' + '\u2605'.repeat(Math.min(5, Number(v.st) || 0)) + (Number(v.e) ? ' +' + Number(v.e) : '');
+        (i < 3 ? esq : dir).append(d);
+      });
+      meio.append(esq, palco, dir); t.append(meio);
+      const a = p.atrib;
+      if(a) t.append(el('div', 'padding:4px', 'Vida ' + num(a.hp) + '   Ataque ' + num(a.dmg) + '   Defesa ' + num(a.def) + '   Mana ' + num(a.mana ?? a.mp)));
+      if(id !== eu()){
+        const add = bt('Adicionar amigo', async () => {
+          try { const r = await window.api2('friends/add', {playerId:eu(), targetId:id}); add.textContent = !r.ok ? r.error : r.status === 'requested' ? 'Pedido enviado' : 'Voc\u00EAs s\u00E3o amigos'; }
+          catch(e){ add.textContent = 'Sem conex\u00E3o'; }
+        });
+        add.style.cssText += ';display:block!important'; t.append(add);
       }
-      lista.append(eq);
-      if(id !== eu()) item(bt('Adicionar amigo', () => adicionar(id)));
-    } catch(e){ titulo.textContent = 'Sem conex\u00E3o'; }
+      try { boneco(palco, p.cls === 'warrior' ? 'warrior' : 'archer'); }
+      catch(e){ console.warn(e); palco.textContent = '\u{1F9DD}'; }
+    } catch(e){ console.warn(e); nomeP.textContent = 'Erro ao abrir o perfil'; }
+  }
+  function boneco(palco, classe){
+    const T = api.THREE, a = api.createArcher({characterClass:classe});
+    const r = new T.WebGLRenderer({alpha:true, antialias:true}); r.setSize(240, 250);
+    const cena = new T.Scene(), cam = new T.PerspectiveCamera(35, 240/250, 0.1, 5000);
+    const sol = new T.DirectionalLight(0xffffff, 1.3); sol.position.set(2, 4, 3);
+    cena.add(new T.HemisphereLight(0xffffff, 0x445566, 1.4), sol, a.mesh); palco.append(r.domElement);
+    let id = 0, antes = performance.now();
+    const roda = agora => {
+      id = requestAnimationFrame(roda);
+      if(a.update) a.update((agora - antes) / 1000); antes = agora;
+      const cx = new T.Box3().setFromObject(a.mesh);
+      if(!cx.isEmpty()){ const h = cx.max.y - cx.min.y, o = cx.getCenter(new T.Vector3()); cam.position.set(o.x, o.y, o.z + h * 1.9); cam.lookAt(o); }
+      r.render(cena, cam);
+    };
+    id = requestAnimationFrame(roda);
+    parar = () => { cancelAnimationFrame(id); r.dispose(); r.forceContextLoss(); };
   }
   async function adicionar(id){
     if(!modo) abrir('perfil', 'Amizade');
     try {
       const r = await window.api2('friends/add', {playerId:eu(), targetId:id});
-      titulo.textContent = !r.ok ? r.error : r.status === 'requested' ? 'Pedido enviado' : 'Voc\u00EAs s\u00E3o amigos';
+      lista.textContent = titulo.textContent = !r.ok ? r.error : r.status === 'requested' ? 'Pedido enviado' : 'Voc\u00EAs s\u00E3o amigos';
     } catch(e){ titulo.textContent = 'Sem conex\u00E3o'; }
   }
   async function amigos(){
