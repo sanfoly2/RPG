@@ -480,7 +480,7 @@ function loadGLBRaw(file, baseDir = ASSET_BASE) {
 
 function ensureBowModel() {
   if (_shared.bowPromise) return _shared.bowPromise;
-  _shared.bowPromise = loadGLBRaw('arco_realista.glb')
+  _shared.bowPromise = loadGLBRaw('arco_elfico.glb','./assets/weapons/')
     .then((glb) => {
       glb.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(glb);
@@ -1370,9 +1370,9 @@ export function createArcher(options = {}) {
             if (bm._origBowColor && bm.color) bm.color.copy(bm._origBowColor);
             bm.metalness = 0; // sem mapa de ambiente, metal fica preto
             if (bm.emissive) {
-              bm.emissive.set(key !== 'default' && sk.theme ? sk.theme : (bm.map ? '#ffffff' : '#c98f3a'));
-              bm.emissiveMap = key !== 'default' ? null : (bm.map || null);
-              bm.emissiveIntensity = 0.75;
+              bm.emissive.set(bm.map ? '#ffffff' : bm.color);
+              bm.emissiveMap = bm.map || null;
+              bm.emissiveIntensity = bm.map ? 0.75 : 0.35;
               bm.needsUpdate = true;
             }
           });
@@ -1380,6 +1380,15 @@ export function createArcher(options = {}) {
       });
     }
   }
+
+  function carregaArco(n){_shared.arcos=_shared.arcos||{};return _shared.arcos[n]||(_shared.arcos[n]=loadGLBRaw(n+'.glb','./assets/weapons/').then(g=>{g.updateMatrixWorld(true);const V=THREE.Vector3,bx=new THREE.Box3().setFromObject(g),s=bx.getSize(new V()),c=bx.getCenter(new V());g.position.sub(c);const giro=new THREE.Group();giro.add(g);
+    const [L,M,T]=[0,1,2].sort((a,b)=>s.getComponent(b)-s.getComponent(a)),img=[];img[M]=new V(1,0,0);img[L]=new V(0,1,0);img[T]=new V(0,0,1);const m=new THREE.Matrix4().makeBasis(img[0],img[1],img[2]);if(m.determinant()<0){img[T].negate();m.makeBasis(img[0],img[1],img[2])}
+    giro.quaternion.setFromRotationMatrix(m);giro.scale.setScalar(1/s.getComponent(L));
+    const meio=()=>{giro.updateMatrixWorld(true);let soma=0,q=0;const p=new V();giro.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(Math.abs(p.y)<.1){soma+=p.x;q++}}});return q?soma/q:0};
+    let x=meio();if(x<0){giro.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI));x=meio()}
+    const meioG=new THREE.Group();meioG.position.x=-x;meioG.add(giro);const fora=new THREE.Group();fora.add(meioG);return fora}))}
+  function trocaArco(){const sk=currentSkin||{},r=/weapons\/(arco_\w+)\.png/.exec(sk.icon||''),n=r?r[1]:(/^arco_/.test(sk.key||'')?sk.key:'arco_elfico'),g=bowGroup;if(!g||g._nome===n)return;g._nome=n;
+    carregaArco(n).then(t=>{if(bowGroup!==g||g._nome!==n)return;const velho=g._clone||g.children[0];if(velho)g.remove(velho);const c=t.clone(true),ib=_shared.baseScale>0?1/_shared.baseScale:100;c.scale.setScalar(TARGET_BOW_LENGTH*ib);c.traverse(o=>{if(o.isMesh&&o.material){o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(q=>q.clone()):o.material.clone()}});g.add(c);g._clone=c;applySkinToMaterials()}).catch(e=>{delete _shared.arcos[n];try{window.toast('Erro no arco '+n+': '+e.message,'#ff5252')}catch(_){}})}
 
   function pintarEspada() {
     if (!swordGroup) return;
@@ -2454,7 +2463,7 @@ function applyWing(wingObj) {
       const desiredWorldQuat = rigWorldQuat.clone().multiply(desiredLocalToRig);
       bowGroup.quaternion.copy(handWorldQuat).invert().multiply(desiredWorldQuat);
       {const hs=new THREE.Vector3(),rs=new THREE.Vector3();leftHandBone.getWorldScale(hs);rigWrapper.getWorldScale(rs);const ib=_shared.baseScale>0?1/_shared.baseScale:100;if(hs.x>0)bowGroup.scale.setScalar(rs.x/hs.x/ib);
-      if(!window._arcoInfo){window._arcoInfo=1;setTimeout(()=>{if(!bowGroup)return;let n=0;bowGroup.traverse(o=>{if(o.isMesh)n++});const t=new THREE.Box3().setFromObject(bowGroup).getSize(new THREE.Vector3());const d=document.createElement('div');d.textContent='ARCO pecas='+n+' tam='+t.x.toFixed(2)+','+t.y.toFixed(2)+','+t.z.toFixed(2)+' base='+Number(_shared.baseScale).toFixed(4);d.style.cssText='position:fixed;left:8px;top:8px;z-index:2147483647;background:#000;color:#0f0;padding:6px;font:12px monospace';document.body.appendChild(d);setTimeout(()=>d.remove(),15000)},3000)}}
+      trocaArco();}
     }
 
     if (spineBone && modelRoot) {
