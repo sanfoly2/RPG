@@ -15686,15 +15686,15 @@ function draw(cv){
  window._usingLobbyPreview=old;
 }
 function label(){var d=document.createElement('div');d.className='eqName';d.textContent=(save.charName||save.playerName||'Herói')+' • Lv '+save.level;return d}
-var orig=renderEquip;
-renderEquip=function(){
- orig.apply(this,arguments);
+window.__eqDoll=1;
+setInterval(function(){
  var c=document.getElementById('charCenter'),p=c&&c.querySelector('.char-portrait');
+ if(!p||p.dataset.ok)return;p.dataset.ok=1;
  if(p&&is3DHeroClass(save.cls||'tank')){p.innerHTML=CV;draw(p.firstChild)}
  if(p){Array.from(c.children).forEach(function(e){if(e!==p)e.style.display='none'});c.appendChild(label())}
  var inv=document.getElementById('invList');
- if(inv)Array.from(inv.children).forEach(function(e){if(e.textContent.trim()==='x0')e.style.display='none'});
-};
+ if(inv)Array.from(inv.children).forEach(function(e){if(e.textContent.trim().endsWith('x0'))e.style.display='none'});
+},200);
 var open=false;
 setInterval(function(){
  var m=document.getElementById('myProfileModal');if(!m)return;
