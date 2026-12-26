@@ -82,7 +82,7 @@ Q.push(
 ['esqueleto',35,'Enfrente o exército de Vorgan','O Ancião fecha o portal por dentro e paga sua dívida. Vorgan cai.'],
 ['talk','mira','Volte para casa','A Vila Aurora está salva. Além das montanhas, outro cristal começou a cantar...']);
 Q.forEach(q=>{if(q[0]!='talk'&&q[0]!='chefe')q[1]*=3});
-{const peso=q=>q[0]=='talk'?1:q[0]=='chefe'?5:1+q[1]/15;let soma=0,total=0;Q.forEach(q=>soma+=peso(q));for(let l=1;l<20;l++)total+=Math.round(100*Math.pow(l,1.6));Q.forEach(q=>q.xp=Math.ceil(total*peso(q)/soma));}
+{const peso=q=>q[0]=='talk'?1:q[0]=='chefe'?5:1+q[1]/15,f=l=>Math.round(100*Math.pow(l,1.6));let soma=0,cum=0,ant=0;Q.forEach(q=>soma+=peso(q));Q.forEach(q=>{cum+=peso(q);const L=1+19*cum/soma;let t=0;for(let l=1;l<Math.floor(L);l++)t+=f(l);if(L<20)t+=(L%1)*f(Math.floor(L));t=Math.round(t);q.xp=t-ant;ant=t})}
 for(let i=0;i<300;i++){const m=['aranha','morcego','sapo','esqueleto'][i%4],q=[m,40,'Caçada da guarda '+(i+1),'Caçada concluída. O XP fica guardado para o próximo mapa.'];q.xp=600;Q.push(q)}
 const F={0:'Ancião: Você acordou, enfim. Sentiu o tremor esta noite?|Você: Senti. O que aconteceu?',
 1:'Mira: O Ancião te mandou? Então é sério.|Você: Conte o que você viu.',
@@ -110,6 +110,7 @@ let up=0,warn=0;
 const npc={anciao:{x:CX-170,y:CY-90,c:'#4d3a78',n:'Ancião Toren'},mira:{x:CX+200,y:CY-110,c:'#8a3b2c',n:'Mira'},bram:{x:CX-230,y:CY+120,c:'#3d5a4a',n:'Capitão Bram'}};
 let s={q:0,k:0,l:1,xp:0,map:'vila',px:CX,py:CY+80};
 try{Object.assign(s,JSON.parse(localStorage.getItem('mundo4_s2')))}catch(e){}
+{let t=0;for(let i=0;i<s.q&&i<Q.length;i++)t+=Q[i].xp;s.l=1;while(s.l<20&&t>=need(s.l)){t-=need(s.l);s.l++}s.xp=t}
 const save=()=>{try{localStorage.setItem('mundo4_s2',JSON.stringify(s))}catch(e){}};
 let bg,trees=[],mobs=[],dx=0,dy=0,hit=0;
 let seed=1;const R=(a=0,b=1)=>(seed=seed*16807%2147483647,a+seed/2147483647*(b-a));
@@ -202,7 +203,7 @@ function toque(e,novo){if(morto)return;const p=mundo(e);auto=false;
  if(!alvo)ir=p}
 c.onpointerdown=e=>{e.preventDefault();segura=true;c.setPointerCapture(e.pointerId);toque(e,true)};c.onpointermove=e=>{if(segura)toque(e,false)};c.onpointerup=c.onpointercancel=()=>{segura=false};
 let jx=0,jy=0;
-{const st=document.createElement('style');st.textContent='#mw_a{translate:-18px 0}#mw_s0,#mw_s1,#mw_s2{translate:-18px 0;scale:.85}#mw_ds{translate:-30px 0;scale:.85}#mw_joy{position:absolute;left:34px;bottom:30px;width:116px;height:116px;border-radius:50%;background:#0008;border:2px solid #d9a94a;touch-action:none;z-index:12}#mw_joy i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#d9a94a;pointer-events:none}';root.appendChild(st);
+{const st=document.createElement('style');st.textContent='#mw_a{translate:-18px 0}#mw_s0,#mw_s1,#mw_s2{translate:-18px 0;scale:.85}#mw_ds{translate:-30px 0;scale:.85}#mw_joy{position:absolute;left:34px;bottom:30px;width:116px;height:116px;border-radius:50%;background:#0008;border:2px solid #d9a94a;touch-action:none;z-index:12}#mw_d{z-index:13}#mw_joy i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#d9a94a;pointer-events:none}';root.appendChild(st);
 const j=document.createElement('div');j.id='mw_joy';j.innerHTML='<i></i>';root.appendChild(j);const k=j.firstChild;let pid=null;
 const mv=e=>{if(e.pointerId!==pid)return;const r=j.getBoundingClientRect();let X=e.clientX-r.left-r.width/2,Y=e.clientY-r.top-r.height/2;const l=Math.hypot(X,Y),m=r.width*.4;if(l>m){X*=m/l;Y*=m/l}k.style.translate=X+'px '+Y+'px';jx=l>8?X/m:0;jy=l>8?Y/m:0};
 const fim=e=>{if(e.pointerId!==pid)return;pid=null;jx=jy=dx=dy=0;k.style.translate='0 0'};

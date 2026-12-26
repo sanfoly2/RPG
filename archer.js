@@ -1372,7 +1372,7 @@ export function createArcher(options = {}) {
             if (bm.emissive) {
               bm.emissive.set(bm.map ? '#ffffff' : bm.color);
               bm.emissiveMap = bm.map || null;
-              bm.emissiveIntensity = bm.map ? 0.75 : 0.35;
+              bm.emissiveIntensity = (bm.map ? 0.75 : 0.35) * (key !== 'default' ? 1.5 : 1);
               bm.needsUpdate = true;
             }
           });
@@ -1384,11 +1384,14 @@ export function createArcher(options = {}) {
   function carregaArco(n){_shared.arcos=_shared.arcos||{};return _shared.arcos[n]||(_shared.arcos[n]=loadGLBRaw(n+'.glb','./assets/weapons/').then(g=>{g.updateMatrixWorld(true);const V=THREE.Vector3,bx=new THREE.Box3().setFromObject(g),s=bx.getSize(new V()),c=bx.getCenter(new V());g.position.sub(c);const giro=new THREE.Group();giro.add(g);
     const [L,M,T]=[0,1,2].sort((a,b)=>s.getComponent(b)-s.getComponent(a)),img=[];img[M]=new V(1,0,0);img[L]=new V(0,1,0);img[T]=new V(0,0,1);const m=new THREE.Matrix4().makeBasis(img[0],img[1],img[2]);if(m.determinant()<0){img[T].negate();m.makeBasis(img[0],img[1],img[2])}
     giro.quaternion.setFromRotationMatrix(m);giro.scale.setScalar(1/s.getComponent(L));
-    const meio=()=>{giro.updateMatrixWorld(true);let soma=0,q=0;const p=new V();giro.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(Math.abs(p.y)<.1){soma+=p.x;q++}}});return q?soma/q:0};
-    let x=meio();if(x<0){giro.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI));x=meio()}
+    const meio=(f=y=>Math.abs(y)<.1)=>{giro.updateMatrixWorld(true);let soma=0,q=0;const p=new V();giro.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);if(f(p.y)){soma+=p.x;q++}}});return q?soma/q:0};
+    let x=meio();if(meio(y=>Math.abs(y)>.47)>x){giro.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new V(0,1,0),Math.PI));x=meio()}
     const meioG=new THREE.Group();meioG.position.x=-x;meioG.add(giro);const fora=new THREE.Group();fora.add(meioG);return fora}))}
+  function brilhoArco(c,cor){if(!_shared.halo){const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#ffffff');gr.addColorStop(.35,'#ffffff88');gr.addColorStop(1,'#ffffff00');x.fillStyle=gr;x.fillRect(0,0,64,64);_shared.halo=new THREE.CanvasTexture(cv)}
+    c.updateMatrixWorld(true);const inv=c.matrixWorld.clone().invert(),pts=[];c.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position,m=inv.clone().multiply(o.matrixWorld);for(let i=0;i<a.count;i++)pts.push(new THREE.Vector3().fromBufferAttribute(a,i).applyMatrix4(m))});if(!pts.length)return;pts.sort((a,b)=>a.y-b.y);
+    for(let i=0;i<12;i++){const mat=new THREE.SpriteMaterial({map:_shared.halo,color:cor,transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false}),s=new THREE.Sprite(mat);s.position.copy(pts[Math.floor((i+.5)*pts.length/12)]);s.scale.setScalar(i%3?.13:.22);s.onBeforeRender=()=>{mat.opacity=.3+.45*Math.abs(Math.sin(performance.now()/220+i*1.7))};c.add(s)}}
   function trocaArco(){const sk=currentSkin||{},r=/weapons\/(arco_\w+)\.png/.exec(sk.icon||''),n=r?r[1]:(/^arco_/.test(sk.key||'')?sk.key:'arco_elfico'),g=bowGroup;if(!g||g._nome===n)return;g._nome=n;
-    carregaArco(n).then(t=>{if(bowGroup!==g||g._nome!==n)return;const velho=g._clone||g.children[0];if(velho)g.remove(velho);const c=t.clone(true),ib=_shared.baseScale>0?1/_shared.baseScale:100;c.scale.setScalar(TARGET_BOW_LENGTH*ib);c.traverse(o=>{if(o.isMesh&&o.material){o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(q=>q.clone()):o.material.clone()}});g.add(c);g._clone=c;applySkinToMaterials()}).catch(e=>{delete _shared.arcos[n];try{window.toast('Erro no arco '+n+': '+e.message,'#ff5252')}catch(_){}})}
+    carregaArco(n).then(t=>{if(bowGroup!==g||g._nome!==n)return;const velho=g._clone||g.children[0];if(velho)g.remove(velho);const c=t.clone(true),ib=_shared.baseScale>0?1/_shared.baseScale:100;c.scale.setScalar(TARGET_BOW_LENGTH*ib);c.traverse(o=>{if(o.isMesh&&o.material){o.frustumCulled=false;o.material=Array.isArray(o.material)?o.material.map(q=>q.clone()):o.material.clone()}});g.add(c);g._clone=c;if(n!=='arco_elfico')brilhoArco(c,sk.theme||'#ffffff');applySkinToMaterials()}).catch(e=>{delete _shared.arcos[n];try{window.toast('Erro no arco '+n+': '+e.message,'#ff5252')}catch(_){}})}
 
   function pintarEspada() {
     if (!swordGroup) return;
