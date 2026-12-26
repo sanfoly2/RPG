@@ -10,6 +10,10 @@ export class GameRoom {
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     server.accept();
+    if (room.startsWith('mundo_') && !this.sessions.has(id) && this.sessions.size >= 30) {
+      server.send('{"t":"cheio"}'); server.close(1000, 'cheio');
+      return new Response(null, { status: 101, webSocket: client });
+    }
     this.sessions.set(id, server);
     const need = room === 'queue_1v1' ? 2 : (room === 'queue_3v3' ? 6 : 0);
 

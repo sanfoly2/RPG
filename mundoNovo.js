@@ -290,17 +290,18 @@ const glow=(X,Y,r,col)=>{const g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorS
 const label=(t,X,Y)=>{x.font='bold 15px Georgia';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#000';x.strokeText(t,X,Y);x.fillStyle='#f0d999';x.fillText(t,X,Y)};
 let ws=null,sala='',ligado=false,atk=0,envT=0,ultT=0,ult='',saiuEm=0;
 const peers=new Map(),meuId='p_'+Math.random().toString(36).slice(2,10);
-function ligar(ok,erro){sala='mundo_s1_'+s.map;peers.clear();let w;try{w=new WebSocket(api.getWsUrl()+'?room='+sala+'&id='+meuId)}catch(e){erro&&erro();return}
+let canal=1;
+function ligar(ok,erro){sala='mundo_s1_'+s.map+'_c'+canal;peers.clear();let w;try{w=new WebSocket(api.getWsUrl()+'?room='+sala+'&id='+meuId)}catch(e){erro&&erro();return}
  ws=w;let abriu=false;const to=setTimeout(()=>w.close(),8000);
  w.onopen=()=>{clearTimeout(to);abriu=true;ult='';ok&&ok()};
- w.onmessage=e=>{if(w!==ws)return;try{const d=JSON.parse(e.data);if(d.t=='leave'){peers.delete(d.id);return}if(d.t!='pos'||d.id==meuId||!isFinite(d.x)||!isFinite(d.y))return;
+ w.onmessage=e=>{if(w!==ws)return;try{const d=JSON.parse(e.data);if(d.t=='cheio'){canal=canal%50+1;fecharRede();ligar();return}if(d.t=='leave'){peers.delete(d.id);return}if(d.t!='pos'||d.id==meuId||!isFinite(d.x)||!isFinite(d.y))return;
   let p=peers.get(d.id);if(!p){if(peers.size>=30)return;p={x:+d.x,y:+d.y,a:d.a};peers.set(d.id,p);ult=''}p.d=d;p.visto=performance.now()}catch(_){}};
  w.onclose=()=>{clearTimeout(to);if(w!==ws)return;ws=null;peers.clear();if(!abriu&&erro)erro();else if(ligado)setTimeout(()=>{if(ligado&&!ws)ligar()},2000)}}
 function fecharRede(){const w=ws;ws=null;peers.clear();if(w)w.close()}
-function rede(t){if(!ligado)return;if(sala!='mundo_s1_'+s.map){fecharRede();ligar();return}
- if(!ws||ws.readyState!==1||t-envT<100)return;const v=(api.getSave&&api.getSave())||{};
+function rede(t){if(!ligado)return;if(!sala.startsWith('mundo_s1_'+s.map+'_c')){canal=1;fecharRede();ligar();return}
+ if(!ws||ws.readyState!==1||t-envT<(peers.size?300:3000))return;const v=(api.getSave&&api.getSave())||{};
  const o=JSON.stringify({t:'pos',x:Math.round(s.px),y:Math.round(s.py),r:+dir.toFixed(2),m:dx||dy?1:0,a:atk,c:cls,l:s.l,n:String(v.charName||v.playerName||'Herói').slice(0,20),sk:v.equippedSkin,w:v.equippedWing,g:v.gender});
- if(o!=ult||t-ultT>1000){ws.send(o);ult=o;envT=t;ultT=t}}
+ if(o!=ult||t-ultT>3000){ws.send(o);ult=o;envT=t;ultT=t}}
 function ajusta(a){let ok=false;a.mesh.traverse(n=>{if(n.isSkinnedMesh){ok=true;if(!a._luz)for(const q of [].concat(n.material)){q.metalness=0;q.roughness=.8;if(q.map){q.emissive.set(0xffffff);q.emissiveMap=q.map;q.emissiveIntensity=.6}q.needsUpdate=true}}});if(ok)a._luz=1;return ok}
 function criaPeer(p){p.ator=null;if(!api.createArcher||!ren)return;try{const T=api.THREE,c=p.d.c=='warrior'?'warrior':'archer';p.cena=new T.Scene();p.cena.add(new T.HemisphereLight(0xffffff,0x556044,2.2));
  p.ator=api.createArcher({characterClass:c});p.cena.add(p.ator.mesh);api.vestirDe(p.ator,{...p.d,c})}catch(e){console.warn(e)}}
