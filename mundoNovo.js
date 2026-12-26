@@ -179,7 +179,13 @@ function toque(e,novo){if(morto)return;const p=mundo(e);auto=false;
   const n=s.map=='vila'&&Object.values(npc).find(n=>Math.hypot(n.x-p.x,n.y-20-p.y)<55);if(n){ir={x:n.x,y:n.y+55,npc:1};return}anel(p.x,p.y,26,'#ffe28a',.35)}
  if(!alvo)ir=p}
 c.onpointerdown=e=>{e.preventDefault();segura=true;c.setPointerCapture(e.pointerId);toque(e,true)};c.onpointermove=e=>{if(segura)toque(e,false)};c.onpointerup=c.onpointercancel=()=>{segura=false};
-function andar(){if(auto||morto)return;let d=ir;if(alvo){if(!mobs.includes(alvo))alvo=null;else d=alvo}
+let jx=0,jy=0;
+{const st=document.createElement('style');st.textContent='#mw_a{translate:-18px 0}#mw_s0,#mw_s1,#mw_s2{translate:-18px 0;scale:.85}#mw_ds{translate:-30px 0;scale:.85}#mw_joy{position:absolute;left:34px;bottom:30px;width:116px;height:116px;border-radius:50%;background:#0008;border:2px solid #d9a94a;touch-action:none;z-index:12}#mw_joy i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#d9a94a;pointer-events:none}';root.appendChild(st);
+const j=document.createElement('div');j.id='mw_joy';j.innerHTML='<i></i>';root.appendChild(j);const k=j.firstChild;let pid=null;
+const mv=e=>{if(e.pointerId!==pid)return;const r=j.getBoundingClientRect();let X=e.clientX-r.left-r.width/2,Y=e.clientY-r.top-r.height/2;const l=Math.hypot(X,Y),m=r.width*.4;if(l>m){X*=m/l;Y*=m/l}k.style.translate=X+'px '+Y+'px';jx=l>8?X/m:0;jy=l>8?Y/m:0};
+const fim=e=>{if(e.pointerId!==pid)return;pid=null;jx=jy=dx=dy=0;k.style.translate='0 0'};
+j.onpointerdown=e=>{e.preventDefault();pid=e.pointerId;j.setPointerCapture(pid);mv(e)};j.onpointermove=mv;j.onpointerup=j.onpointercancel=fim}
+function andar(){if(morto)return;for(const a of mobs)if(dist(a)<230)a.bravo=1;if(jx||jy){auto=false;ir=alvo=null;dx=jx;dy=jy;return}if(auto)return;let d=ir;if(alvo){if(!mobs.includes(alvo))alvo=null;else d=alvo}
  if(!d){dx=dy=0;return}const l=Math.hypot(d.x-s.px,d.y-s.py),para=alvo?(cls=='warrior'?70:200):6;
  if(l>para){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l}else{dx=dy=0;if(alvo){mira(alvo);act()}else{if(d.npc)falar();ir=null}}}
 const dpr=Math.min(2,devicePixelRatio||1),size=()=>{c.width=innerWidth*dpr;c.height=innerHeight*dpr;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px'};addEventListener('resize',size);size();
