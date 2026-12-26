@@ -116,7 +116,7 @@ const npc={anciao:{x:CX-170,y:CY-90,c:'#4d3a78',n:'Ancião Toren'},mira:{x:CX+20
 let s={q:0,k:0,l:1,xp:0,map:'vila',px:CX,py:CY+80};
 try{Object.assign(s,JSON.parse(localStorage.getItem('mundo4_s2')))}catch(e){}
 if(s.v!==2){s.q=desloca(s.q);s.v=2}
-{let t=0;for(let i=0;i<s.q&&i<Q.length;i++)t+=Q[i].xp;s.l=1;while(s.l<20&&t>=need(s.l)){t-=need(s.l);s.l++}s.xp=t}
+{const L0=s.l,X0=s.xp;{let t=0;for(let i=0;i<s.q&&i<Q.length;i++)t+=Q[i].xp;s.l=1;while(s.l<20&&t>=need(s.l)){t-=need(s.l);s.l++}s.xp=t}if(L0>=s.l){s.l=L0;s.xp=X0}}
 const save=()=>{try{localStorage.setItem('mundo4_s2',JSON.stringify(s))}catch(e){}};
 let bg,trees=[],mobs=[],dx=0,dy=0,hit=0;
 let seed=1;const R=(a=0,b=1)=>(seed=seed*16807%2147483647,a+seed/2147483647*(b-a));
