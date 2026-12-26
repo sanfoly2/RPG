@@ -366,7 +366,8 @@ function valeQuadro(t,dt){
     const mv=!!(dx||dy)||dash>0;ator.mesh.position.set(X,Y,Z);ator.mesh.rotation.y=dir;ator.update(dt,mv,false,mv?1:0)}
   const tx=treme>0?(Math.random()-.5)*.3:0;treme-=dt;
   vCam.position.set(X+tx,Y+15,Z+13);vCam.lookAt(X+tx,Y+1,Z);vCam.updateMatrixWorld();
-  zonas=zonas.filter(z=>{z.t-=dt;z.tick-=dt;const chuva=z.tipo=='rain',cor=chuva?'#ffb347':'#4ade80';
+  for(const a of mobs)if(a.arma>0&&a.al){const r=a.al+14;x.save();vChao(a.x,a.y);el(x,0,0,r,r,'rgba(255,30,30,.22)');el(x,0,0,r*Math.max(0,1-a.arma/.8),r*Math.max(0,1-a.arma/.8),'rgba(255,30,30,.35)');x.strokeStyle='#ff2a2a';x.lineWidth=4;x.beginPath();x.arc(0,0,r,0,7);x.stroke();x.restore()}
+zonas=zonas.filter(z=>{z.t-=dt;z.tick-=dt;const chuva=z.tipo=='rain',cor=chuva?'#ffb347':'#4ade80';
     vChao(z.x,z.y);x.globalCompositeOperation='lighter';
     const g=x.createRadialGradient(0,0,0,0,0,z.r);g.addColorStop(0,cor+'11');g.addColorStop(.85,cor+'55');g.addColorStop(1,cor+'00');x.fillStyle=g;x.beginPath();x.arc(0,0,z.r,0,7);x.fill();
     x.strokeStyle=cor;x.lineWidth=3;for(const [r,v] of [[.96,1],[.66,-1.6]]){x.setLineDash([22,14]);x.lineDashOffset=v*t/18;x.beginPath();x.arc(0,0,z.r*r,0,7);x.stroke()}x.setLineDash([]);
@@ -385,7 +386,7 @@ function valeQuadro(t,dt){
     if(a.bravo&&d>al-8&&!morto){mx=s.px-a.x;my=s.py-a.y;vel=(t-(a.lt||0)<0?.4:1)*(a.chefe?110:150)}
     else if(!a.bravo&&Math.hypot(a.hx-a.x,a.hy-a.y)>10){mx=a.hx-a.x;my=a.hy-a.y;vel=80;a.hp=a.max}
     const n=Math.hypot(mx,my)||1;if(vel)[a.x,a.y]=vPassa(a.x,a.y,a.x+mx/n*vel*dt,a.y+my/n*vel*dt);
-    if(a.bravo&&d<al&&!morto&&a.cd<=0&&!a.arma){a.arma=.45}
+    if(a.bravo&&d<al&&!morto&&a.cd<=0&&!a.arma){a.arma=.8;a.al=al}
     if(a.arma){a.arma-=dt;if(a.arma<=0){a.arma=0;a.cd=1.2;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir(a.dano*100/(100+(V.def||0)))}}
     const p=e.corpo.position,wx=(a.x-CX)/vS,wz=(a.y-CY)/vS;p.set(wx,vale.altura(wx,wz),wz);
     if(vel||a.bravo)e.corpo.rotation.y=Math.atan2(a.bravo?s.px-a.x:mx,a.bravo?s.py-a.y:my);
@@ -458,7 +459,7 @@ $('ds').style.opacity=cdD>0?.4:1;
  mobs.forEach(a=>{const d=Math.hypot(s.px-a.x,s.py-a.y),al=a.boss?95:48;a.pisca-=dt;a.cd-=dt;
   if(a.bravo&&d>650){a.bravo=0;a.arma=0}
   if(a.bravo&&d>al-8&&!morto){const v=(t-(a.lt||0)<0?.4:1)*(a.boss?1.6:2.1)*95*dt;a.x+=(s.px-a.x)/d*v;a.y+=(s.py-a.y)/d*v}
-  if(a.bravo&&d<al&&!morto){if(a.cd<=0&&!a.arma){a.arma=.45}}
+  if(a.bravo&&d<al&&!morto){if(a.cd<=0&&!a.arma){a.arma=.8}}
   if(a.arma){a.arma-=dt;x.globalAlpha=.3;el(x,a.x,a.y+8,al,al*.55,'#ff2a2a');x.globalAlpha=1;if(a.arma<=0){a.arma=0;a.cd=a.boss?1.2:1;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir((FORCA[m.mob]||FORCA.aranha)[1]*(a.boss?5:3)*100/(100+(V.def||0)))}}
   if(a==alvo){x.strokeStyle='#ff4d4d';x.lineWidth=3;x.beginPath();x.ellipse(a.x,a.y+12,a.boss?80:30,a.boss?34:13,0,0,7);x.stroke()}
   if(!a.boss&&a.hp<a.max)D.push([a.y+1,()=>{x.fillStyle='#000c';x.fillRect(a.x-22,a.y-42,44,6);x.fillStyle='#e23b3b';x.fillRect(a.x-21,a.y-41,42*Math.max(0,a.hp/a.max),4)}]);

@@ -1,4 +1,4 @@
-const SW_APP_VERSION = 'epicos-core-v294';
+const SW_APP_VERSION = 'epicos-core-v295';
 const MODEL_CACHE = 'epicos-7d-models-v5';
 
 self.addEventListener('install', (event) => {
