@@ -2453,6 +2453,8 @@ function applyWing(wingObj) {
       );
       const desiredWorldQuat = rigWorldQuat.clone().multiply(desiredLocalToRig);
       bowGroup.quaternion.copy(handWorldQuat).invert().multiply(desiredWorldQuat);
+      {const hs=new THREE.Vector3(),rs=new THREE.Vector3();leftHandBone.getWorldScale(hs);rigWrapper.getWorldScale(rs);const ib=_shared.baseScale>0?1/_shared.baseScale:100;if(hs.x>0)bowGroup.scale.setScalar(rs.x/hs.x/ib);
+      if(!window._arcoInfo){window._arcoInfo=1;setTimeout(()=>{if(!bowGroup)return;let n=0;bowGroup.traverse(o=>{if(o.isMesh)n++});const t=new THREE.Box3().setFromObject(bowGroup).getSize(new THREE.Vector3());const d=document.createElement('div');d.textContent='ARCO pecas='+n+' tam='+t.x.toFixed(2)+','+t.y.toFixed(2)+','+t.z.toFixed(2)+' base='+Number(_shared.baseScale).toFixed(4);d.style.cssText='position:fixed;left:8px;top:8px;z-index:2147483647;background:#000;color:#0f0;padding:6px;font:12px monospace';document.body.appendChild(d);setTimeout(()=>d.remove(),15000)},3000)}}
     }
 
     if (spineBone && modelRoot) {
