@@ -15657,6 +15657,7 @@ window.getEquippedSkin = () => save.equippedSkin;
   const R = [['C','C','#3ddc6f',0,0],['B','B','#38a8ff',.35,0],['A','A','#b060ff',.55,0],['Ap','A+','#c77dff',.7,0],['S','S','#ffd23a',.8,4],['SS','SS','#ff8b2b',.9,7],['SSS','SSS','#ff3b4f',1,11]];
   for(const [id, t, cor, forca, n] of R){
     const camadas = [letra(t, t === 'A+' ? '#b060ff' : cor, t === 'A+' ? '#fff' : '#000')];
+    camadas.push('var(--foto,none)');
     if(n) camadas.push(fagulhas(n, n > 8 ? '#fff2a8' : '#fff'));
     if(forca) camadas.push('radial-gradient(circle,' + cor + Math.round(forca * 220).toString(16).padStart(2, '0') + ' 0,' + cor + '33 45%,transparent 72%)');
     css += 'img.rk-' + id + '{background-image:' + camadas.join(',') + '}';
@@ -15664,6 +15665,9 @@ window.getEquippedSkin = () => save.equippedSkin;
     if(n) css += 'img.rk-' + id + '{animation:rkp' + id + ' 1.4s ease-in-out infinite alternate}@keyframes rkp' + id + '{to{box-shadow:inset 0 0 0 2px #fff,inset 0 0 18px ' + cor + '}}';
   }
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const porFoto = i => { if(i.tagName !== 'IMG' || !i.classList.contains('rk')) return; i.style.setProperty('--foto', 'url("' + i.src.replace(/"/g, '%22') + '")'); i.style.objectPosition = '-999px 0'; };
+  document.addEventListener('load', e => porFoto(e.target), true);
+  document.querySelectorAll('img.rk').forEach(i => i.complete && porFoto(i));
   const pct = v => (v >= 1 ? +v.toFixed(1) : +v.toFixed(3)).toString().replace('.', ',') + '%';
   window.abrirDrops = () => {
     document.getElementById('dropBox')?.remove();
