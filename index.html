@@ -1438,10 +1438,10 @@ window._ensurePhaseAssetsReady = function(){
 <script src="./modules/arrows3d.js?v=6"></script>
 <script src="./gameKeyboard.js?v=7"></script>
 <script type="module">import "./src/systems/rpgGateBridge.js";</script>
-<script type="module" src="./game.js?v=235"></script>
+<script type="module" src="./game.js?v=236"></script>
 <script type="module" src="./modasWings3D.js?v=202612250634"></script>
 </html>
-<script src="mundoNovo.js?v=14"></script>
+<script src="mundoNovo.js?v=15"></script>
 
 <style id="epicos-hud-clean">
 /* EPICOS_HUD_CLEAN_V1 */
@@ -1454,6 +1454,16 @@ body:not(.menu-open) .top-hud-actions .hud-btn:not([data-menu-toggle="1"]) { dis
 [id*="evento" i], [id*="ajuste" i], [id*="vila" i], [id*="fullscreen" i], [id*="tela-cheia" i] {
   display: none !important;
 }
+/* Forja: gemas */
+#forgeModal .gf-pick{display:flex;gap:6px;overflow-x:auto;padding:4px}
+#forgeModal .gf-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+#forgeModal .gf-col{background:linear-gradient(160deg,#24365c,#141d33);border:1px solid #f0c75e;border-radius:12px;padding:8px;color:#fff;font-size:12px}
+#forgeModal .gf-stats{font-size:10px;color:#ffe9a8;margin:3px 0 6px}
+#forgeModal .gf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+#forgeModal .gf-item,#forgeModal .gf-gem{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:4px;border-radius:10px;border:1.5px solid #5b76a8;background:#1b2845;color:#fff;font-size:9px}
+#forgeModal .gf-item{flex:0 0 60px}
+#forgeModal .gf-item img,#forgeModal .gf-item svg{width:30px;height:30px;object-fit:contain}
+#forgeModal .gf-item.on,#forgeModal .gf-gem.on{border-color:#ffd54f;box-shadow:0 0 10px #ffd54f99}
 /* Mochila: slots com icone inteiro e mais brilho */
 #equipModal .slot-col .equip-slot{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px!important;overflow:hidden;text-align:center;border-color:#f0c75e!important;background:radial-gradient(circle at 50% 35%,#35507a,#16213a)!important;box-shadow:0 0 10px rgba(240,199,94,.35)}
 #equipModal .equip-slot .slot-pic{width:34px!important;height:34px!important;flex:none;margin:0!important}

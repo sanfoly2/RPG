@@ -3301,11 +3301,23 @@ const ATTR_GEMS = {
   spd: { key:'spd', name:'Gema de Vel. Atk', short:'Vel. Atk', get icon(){ return attrGemSVG('spd', 14); }, color:'#ffd740', stat:'atkSpd', label:'⚡' },
 };
 const ATTR_GEM_ORDER = ['atk','def','hp','spd'];
+const GEM_SLOTS = 4;
+function itemGems(it){
+  if(!it) return [];
+  if(!Array.isArray(it.sockets)){
+    const old = it.sockets || {};
+    it.sockets = ATTR_GEM_ORDER.filter(t => old[t] > 0).map(t => ({ t, l: old[t] }));
+  }
+  while(it.sockets.length < GEM_SLOTS) it.sockets.push(null);
+  return it.sockets;
+}
+const hasGems = it => itemGems(it).some(Boolean);
 
 function getAttrGemBonus(type, level){
   if(!level || level <= 0) return 0;
   const lvl = Math.min(MAX_GEM_LEVEL, level);
-  const base = { atk: 4, def: 3, hp: 30, spd: 2 }[type] || 10;
+  if(type === 'spd') return lvl; // velocidade sobe pouco: +1% por nivel
+  const base = { atk: 4, def: 3, hp: 30 }[type] || 10;
   return Math.round(base * Math.pow(1.6, lvl - 1));
 }
 
@@ -3343,7 +3355,7 @@ const STAR_BONUS = 0.08;
 function starKey(it){ return it.slot + '|' + (it.bracketId || 'b1') + '|' + (it.tier || 'white'); }
 function starCopies(main){
   return (save.inventory || []).filter(i => i !== main && starKey(i) === starKey(main) && !i.stars && !i.enhance
-    && !ATTR_GEM_ORDER.some(t => i.sockets && i.sockets[t] > 0));
+    && !hasGems(i));
 }
 function addStar(main){
   const cur = main.stars || 0;
@@ -3604,15 +3616,7 @@ function getItemTotalStats(item){
   const res = { dmg:0, def:0, mp:0, hp:0, atkSpd:0 };
   if(!item) return res;
   for(const k in res) res[k] = Math.round(((item.stats && item.stats[k]) || 0) * (1 + STAR_BONUS * (item.stars || 0)));
-  if(item.sockets){
-    for(const t of ATTR_GEM_ORDER){
-      const lvl = item.sockets[t] || 0;
-      if(lvl > 0){
-        const st = ATTR_GEMS[t].stat;
-        res[st] += getAttrGemBonus(t, lvl);
-      }
-    }
-  }
+  for(const g of itemGems(item)) if(g) res[ATTR_GEMS[g.t].stat] += getAttrGemBonus(g.t, g.l);
   applyItemEnhanceBonus(item, res);
   return res;
 }
@@ -9504,11 +9508,7 @@ function equipSkin(key){
 /* EQUIPAMENTOS & MOCHILA (6 SLOTS + FOTO DO PERSONAGEM NO CENTRO) */
 function socketSummary(it){
   if(!it || !it.sockets) return '';
-  const parts = [];
-  for(const t of ATTR_GEM_ORDER){
-    const lvl = it.sockets[t] || 0;
-    if(lvl > 0) parts.push(`${ATTR_GEMS[t].icon}Nv${lvl}`);
-  }
+  const parts = itemGems(it).filter(Boolean).map(g => `${ATTR_GEMS[g.t].icon}Nv${g.l}`);
   return parts.length ? parts.join(' ') : '<span style="color:#666">Sem gemas</span>';
 }
 function renderSlotCard(slot){
@@ -9749,15 +9749,7 @@ function equipItem(it){
   const slot = it.slot;
   if(!slot){ toast('Slot inválido', '#ff6b6b'); return; }
   const old = save.equipment[slot];
-  if(old && old.sockets){
-    if(!it.sockets) it.sockets = {atk:0, def:0, hp:0, spd:0};
-    for(const t of ATTR_GEM_ORDER){
-      if((it.sockets[t] || 0) === 0 && (old.sockets[t] || 0) > 0){
-        it.sockets[t] = old.sockets[t];
-        old.sockets[t] = 0;
-      }
-    }
-  }
+  if(old && hasGems(old) && !hasGems(it)){ const a = itemGems(it); it.sockets = itemGems(old); old.sockets = a; }
   save.equipment[slot] = it;
   save.inventory = save.inventory.filter(i => i !== it);
   if(old) save.inventory.push(old);
@@ -9769,7 +9761,7 @@ function equipItem(it){
 let _pendingSellItem = null;
 function sellItem(it){
   if(!it) return;
-  const hasGem = it.sockets && ATTR_GEM_ORDER.some(t => (it.sockets[t] || 0) > 0);
+  const hasGem = hasGems(it);
   if(hasGem){
     toast('⚠️ Retire as gemas deste equipamento no Ferreiro antes de vendê-lo!', '#ffd54f');
     return;
@@ -9793,7 +9785,7 @@ function confirmSellItem(){
   _pendingSellItem = null;
   closeModal('sellConfirmModal');
   if(!it) return;
-  const hasGem = it.sockets && ATTR_GEM_ORDER.some(t => (it.sockets[t] || 0) > 0);
+  const hasGem = hasGems(it);
   if(hasGem){
     toast('⚠️ Retire as gemas deste equipamento no Ferreiro antes de vendê-lo!', '#ffd54f');
     return;
@@ -9838,16 +9830,16 @@ function getItemByRef(refType, refKey){
   if(refType === 'eq') return save.equipment[refKey];
   return save.inventory[Number(refKey)];
 }
+let forgeGemItem = null;
 function socketGemOnItem(refType, refKey, gemType, gemLevel){
   const it = getItemByRef(refType, refKey);
   if(!it) return;
-  if(!it.sockets) it.sockets = {atk:0, def:0, hp:0, spd:0};
+  const slots = itemGems(it), i = slots.findIndex(g => !g);
+  if(i < 0){ toast('4 encaixes cheios: toque numa gema para tirar', '#ffd54f'); return; }
   const bag = save.attrGems[gemType] || {};
   if((bag[gemLevel] || 0) <= 0){ toast('Sem gema disponível', '#ff6b6b'); return; }
-  const oldLevel = it.sockets[gemType] || 0;
-  if(oldLevel > 0) addAttrGem(gemType, oldLevel, 1);
   bag[gemLevel] -= 1;
-  it.sockets[gemType] = gemLevel;
+  slots[i] = { t: gemType, l: gemLevel };
   if(state.player) recalcPlayerStats();
   persist();
   Audio.sfx.forge();
@@ -9856,13 +9848,13 @@ function socketGemOnItem(refType, refKey, gemType, gemLevel){
   renderForge();
   updateHUD();
 }
-function removeGemFromItem(refType, refKey, gemType){
+function removeGemFromItem(refType, refKey, index){
   const it = getItemByRef(refType, refKey);
-  if(!it || !it.sockets) return;
-  const oldLevel = it.sockets[gemType] || 0;
-  if(oldLevel <= 0) return;
-  it.sockets[gemType] = 0;
-  addAttrGem(gemType, oldLevel, 1);
+  if(!it) return;
+  const slots = itemGems(it), g = slots[index];
+  if(!g) return;
+  slots[index] = null;
+  addAttrGem(g.t, g.l, 1);
   if(state.player) recalcPlayerStats();
   persist();
   Audio.sfx.equip();
@@ -9971,45 +9963,31 @@ function renderForge(){
       return;
     }
 
-    for(const entry of allItems){
-      const it = entry.item;
-      if(!it.sockets) it.sockets = {atk:0, def:0, hp:0, spd:0};
-      const card = document.createElement('div');
-      card.className = 'socket-item-card';
-      let slotsHtml = '';
-      for(const type of ATTR_GEM_ORDER){
-        const info = ATTR_GEMS[type];
-        const eqLvl = it.sockets[type] || 0;
-        const bag = save.attrGems[type] || {};
-        const availLevels = Object.keys(bag).map(Number).filter(l => bag[l] > 0).sort((a,b)=>a-b);
-        let btns = '';
-        if(eqLvl > 0){
-          btns += `<button class="socket-btn remove" onclick="removeGemFromItem('${entry.refType}','${entry.refKey}','${type}')">Remover</button>`;
-        }
-        for(const lvl of availLevels){
-          if(lvl !== eqLvl){
-            btns += `<button class="socket-btn" onclick="socketGemOnItem('${entry.refType}','${entry.refKey}','${type}',${lvl})">${eqLvl>0?'Trocar':'Colocar'} Nv.${lvl} (${bag[lvl]})</button>`;
-          }
-        }
-        slotsHtml += `
-          <div class="socket-slot">
-            <div class="socket-slot-title" style="color:${info.color}">${info.icon} Slot ${info.short}</div>
-            <div>${eqLvl > 0 ? `<b>Nv.${eqLvl}</b> (${info.label} +${getAttrGemBonus(type, eqLvl)}${type==='spd'?'%':''})` : '<span style="color:#777">Vazio</span>'}</div>
-            <div class="socket-actions">${btns || '<span style="color:#555;font-size:9px">Sem gemas na bolsa</span>'}</div>
-          </div>`;
-      }
-      card.innerHTML = `
-        <div class="socket-item-head">
-          <div class="inv-pic">${equipSprite(it.slot, it.tier || 'white')}</div>
-          <div>
-            <div style="font-size:9px;color:#8bd48b;font-weight:800">${entry.label} • ${SLOT_INFO[it.slot].name.toUpperCase()}</div>
-            <div style="font-size:13px;font-weight:800">${getItemDisplayName(it)}</div>
-            <div style="font-size:10px;color:#ffd54f;font-weight:700">⚡ Poder: ${calcItemPower(it)} • ${statsToStr(getItemTotalStats(it))}</div>
-          </div>
-        </div>
-        <div class="socket-slots">${slotsHtml}</div>`;
-      sockList.appendChild(card);
+    const sel = allItems.find(e => e.item === forgeGemItem) || allItems[0];
+    forgeGemItem = sel.item;
+    const el = (tag, cls, html, onclick) => { const d = document.createElement(tag); d.className = cls; d.innerHTML = html; if(onclick) d.onclick = onclick; return d; };
+    const pick = el('div', 'gf-pick', '');
+    for(const e of allItems) pick.appendChild(el('button', 'gf-item' + (e === sel ? ' on' : ''),
+      equipSprite(e.item.slot, e.item.tier || 'white') + `<small>${e.refType === 'eq' ? '✔ ' : ''}${SLOT_INFO[e.item.slot].name}</small>`,
+      () => { forgeGemItem = e.item; renderForge(); }));
+    const it = sel.item, left = el('div', 'gf-col', `<b>${getItemDisplayName(it)}</b><div class="gf-stats">⚡ ${calcItemPower(it)} • ${statsToStr(getItemTotalStats(it))}</div>`);
+    const holes = el('div', 'gf-grid', '');
+    itemGems(it).forEach((g, i) => holes.appendChild(el('button', 'gf-gem' + (g ? ' on' : ''),
+      g ? `${ATTR_GEMS[g.t].icon}<small>${ATTR_GEMS[g.t].short} Nv.${g.l}<br>+${getAttrGemBonus(g.t, g.l)}${g.t === 'spd' ? '%' : ''}</small>` : '<span>＋</span><small>Vazio</small>',
+      () => removeGemFromItem(sel.refType, sel.refKey, i))));
+    left.appendChild(holes);
+    const right = el('div', 'gf-col', '<b>💎 Minhas gemas</b><div class="gf-stats">Toque para encaixar. Toque no encaixe para tirar.</div>');
+    const grid = el('div', 'gf-grid', '');
+    for(const type of ATTR_GEM_ORDER){
+      const bag = save.attrGems[type] || {};
+      for(const lvl of Object.keys(bag).map(Number).filter(l => bag[l] > 0).sort((x, y) => y - x))
+        grid.appendChild(el('button', 'gf-gem', `${ATTR_GEMS[type].icon}<small>${ATTR_GEMS[type].short} Nv.${lvl}<br>x${bag[lvl]}</small>`,
+          () => socketGemOnItem(sel.refType, sel.refKey, type, lvl)));
     }
+    if(!grid.children.length) grid.innerHTML = '<small style="grid-column:1/-1;color:#cbd5e1">Sem gemas ainda. Derrote inimigos.</small>';
+    right.appendChild(grid);
+    const cols = el('div', 'gf-cols', ''); cols.append(left, right);
+    sockList.append(pick, cols);
   }
 }
 

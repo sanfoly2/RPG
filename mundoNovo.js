@@ -316,8 +316,7 @@ setInterval(()=>{if(!ativo)return;const v=api&&api.getSave&&api.getSave();if(!v)
 
  function desenha(dt){
   if(!ator||!ren)return false;
-  let pronto=false;ator.mesh.traverse(n=>{if(n.isSkinnedMesh){pronto=true;if(!ator._luz)for(const m of [].concat(n.material)){m.metalness=0;m.roughness=.8;if(m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.6}m.needsUpdate=true}}});
-  if(pronto)ator._luz=1;
+  let pronto=false;ator.mesh.traverse(n=>{if(n.isSkinnedMesh)pronto=true;if(n.isMesh&&!n.userData.luz){n.userData.luz=1;for(const m of [].concat(n.material)){m.metalness=0;m.roughness=.8;if(m.map){m.emissive.set(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.6}m.needsUpdate=true}}});
   ator.mesh.rotation.y=dir;const mv=!!(dx||dy)||dash>0;ator.update(dt,mv,false,mv?1:0);ren.render(cena,cam);
   if(pronto)x.drawImage(ren.domElement,s.px-73,s.py+18-105,147,147);
   return pronto}
