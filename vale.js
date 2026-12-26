@@ -29,6 +29,7 @@ export async function criarVale(url, aoProgredir) {
 
   for (const no of [...gltf.scene.children]) {
     const nome = no.name || '';
+    if (/^heroi/.test(nome)) continue; // sem bonecos na praca
     if (MONSTROS.test(nome)) { monstros.push(no); continue; }
     if (JUNTO.test(nome)) { juntos.push(no); continue; }
     no.traverse(m => {
