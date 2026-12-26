@@ -15683,9 +15683,18 @@ document.head.appendChild(st);
 var CV='<canvas class="eqIdle" width="260" height="340"></canvas>';
 function draw(cv){
  var cls=save.cls||'tank';if(!is3DHeroClass(cls))return;
- var g=cv.getContext('2d'),old=window._usingLobbyPreview;window._usingLobbyPreview=true;
- try{g.clearRect(0,0,cv.width,cv.height);drawArcher3DPreview(g,cv.width*.5,cv.height*.56,320,{cls:cls,gender:save.gender||'female',skinKey:save.equippedSkin||'default',wingKey:save.equippedWing||null,isMounted:!!getActiveMount(),yaw:.18})}catch(e){}
+ var o=window.__eqOff||(window.__eqOff=document.createElement('canvas'));o.width=600;o.height=700;
+ var q=o.getContext('2d',{willReadFrequently:true}),old=window._usingLobbyPreview;window._usingLobbyPreview=true;
+ try{drawArcher3DPreview(q,300,400,320,{cls:cls,gender:save.gender||'female',skinKey:save.equippedSkin||'default',wingKey:save.equippedWing||null,isMounted:!!getActiveMount(),yaw:.18})}catch(e){}
  window._usingLobbyPreview=old;
+ var key=save.equippedSkin+'|'+save.equippedWing;if(cv._k!==key){cv._k=key;cv._b=null;cv._n=0}
+ if(!cv._b||cv._n++%10===0){var d=q.getImageData(0,0,600,700).data,b=cv._b||[600,700,0,0];
+  for(var y=0;y<700;y+=4)for(var x=0;x<600;x+=4)if(d[(y*600+x)*4+3]>40){b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]}
+  if(b[2]>b[0])cv._b=b}
+ var r=cv._b;if(!r)return;
+ if(cv.width!==440){cv.width=440;cv.height=600}
+ var c=cv.getContext('2d'),w=r[2]-r[0]+8,h=r[3]-r[1]+8,k=Math.min(440/w,600/h);
+ c.clearRect(0,0,440,600);c.drawImage(o,r[0]-4,r[1]-4,w,h,(440-w*k)/2,600-h*k,w*k,h*k);
 }
 function label(){var d=document.createElement('div');d.className='eqName';d.textContent=(save.charName||save.playerName||'Herói')+' • Lv '+save.level;return d}
 window.__eqDoll=1;
@@ -15722,3 +15731,25 @@ var last=0;
 function eqPic(it,n){try{const _ib=it.bracketId || (typeof getBracketForLevel === 'function' ? getBracketForLevel(it.levelMin || 1).id : 'b1');return buildTierClassEquipSVG(it.slot,save.cls||'tank',_ib,n)}catch(e){return equipSprite(it.slot,it.tier||'white',null,it.bracketIdx)}}
 function eqStar(el,it){const n=it&&it.stars||0;if(!el||!n)return;if(getComputedStyle(el).position==='static')el.style.position='relative';const s=document.createElement('span');s.textContent='★'.repeat(n);s.style.cssText='position:absolute;top:1px;right:2px;font-size:8px;line-height:10px;letter-spacing:-1px;color:#ffd740;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none;z-index:3';el.appendChild(s)}
 function eqMini(sl){const d=document.createElement('div'),it=save.equipment[sl];d.style.cssText='width:48px;height:48px;border-radius:10px;border:2px solid #3f6b46;background:#14241a;display:flex;align-items:center;justify-content:center;position:relative';if(it){d.innerHTML=eqPic(Object.assign({slot:sl},it),40);eqStar(d,it)}return d}
+
+;/* eqBig */
+(function(){
+var st=document.createElement('style');
+st.textContent='#equipModal .paperdoll,.profile-modal-box .eqDoll{justify-content:center!important;gap:6px!important;border-color:#a67be0!important;background:radial-gradient(circle at 50% 45%,#6b478f,#1b0d2b 78%)!important}#equipModal .paperdoll .slot-col,.profile-modal-box .eqDoll .slot-col{flex:0 0 auto!important;width:auto!important;justify-content:space-around;gap:10px!important}#equipModal .paperdoll #charCenter,.profile-modal-box .eqDoll .eqMid{flex:0 0 auto!important;width:36vh!important}#equipModal .eqIdle,.eqDoll .eqIdle{width:36vh!important;height:52vh!important;max-width:100%}';
+document.head.appendChild(st);
+setInterval(function(){
+ [['equipLeft',LEFT_SLOTS],['equipRight',RIGHT_SLOTS]].forEach(function(p){
+  var col=document.getElementById(p[0]);if(!col)return;
+  Array.from(col.children).forEach(function(el,i){
+   var it=save.equipment[p[1][i]],n=it&&it.stars||0;if(!n||el.textContent.indexOf('★')>=0)return;
+   el.style.position='relative';
+   var s=document.createElement('span');s.textContent='★'.repeat(n);
+   s.style.cssText='position:absolute;top:2px;right:3px;font-size:9px;letter-spacing:-1px;color:#ffd740;text-shadow:0 0 3px #000,0 0 2px #000;pointer-events:none;z-index:5';
+   el.appendChild(s);
+  });
+ });
+ document.querySelectorAll('#equipModal *').forEach(function(e){
+  if(!e.children.length&&e.textContent.trim()==='x0'){var c=e.closest('.inv-item')||e.parentElement;c.style.display='none'}
+ });
+},300);
+})();
