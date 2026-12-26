@@ -81,7 +81,7 @@ const F={0:'Ancião: Você acordou, enfim. Sentiu o tremor esta noite?|Você: Se
 const CAP=[[0,'O cristal partido'],[6,'Vozes na caverna'],[12,'O pântano'],[19,'As ruínas'],[25,'O sétimo fragmento']];
 const LOCK={floresta:[2,2],caverna:[6,5],pantano:[12,9],ruinas:[19,14]};
 const XP={aranha:10,morcego:14,sapo:18,esqueleto:24};
-const need=l=>60+20*l;
+const need=l=>Math.round(100*Math.pow(l,1.6));
 function gain(v){s.xp+=v;while(s.xp>=need(s.l)){s.xp-=need(s.l);s.l++;up=150}}
 const open=id=>{const k=LOCK[id];return !k||(s.q>=k[0]&&s.l>=k[1])};
 let up=0,warn=0;
@@ -311,7 +311,7 @@ const aparece=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return
 const cobre=()=>{const v=[...document.querySelectorAll('.modal.show:not(#modePicker),#quickSkinWingModal.show')].some(aparece)?'hidden':'';if(root.style.visibility!=v){root.style.visibility=v;if(v){ir=alvo=null;auto=false;dx=dy=0}}};
 setInterval(()=>{if(ativo)cobre()},400);
 new MutationObserver(cobre).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
-setInterval(()=>{if(!ativo)return;const v=api&&api.getSave&&api.getSave();if(!v)return;const k=JSON.stringify([v.equippedSkin,v.equippedWing,v.gender,v.equipment,v.equippedMount,v.level]);if(visual&&k!=visual){criarHeroi();stats()}visual=k;
+setInterval(()=>{if(!ativo)return;const v=api&&api.getSave&&api.getSave();if(!v)return;api.nivel&&api.nivel(s.l);const k=JSON.stringify([v.equippedSkin,v.equippedWing,v.gender,v.equipment,v.equippedMount,v.level]);if(visual&&k!=visual){criarHeroi();stats()}visual=k;
  const ev=atalhos.querySelector('[data-i=online] span'),vivo=window.eventSchedule&&window.eventSchedule.getStatus().state==='live';ev.textContent=vivo?'AO VIVO':'1x1 Online';ev.style.color=vivo?'#ff6b6b':''},1000);
 
  function desenha(dt){

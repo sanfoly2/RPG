@@ -1438,10 +1438,10 @@ window._ensurePhaseAssetsReady = function(){
 <script src="./modules/arrows3d.js?v=6"></script>
 <script src="./gameKeyboard.js?v=7"></script>
 <script type="module">import "./src/systems/rpgGateBridge.js";</script>
-<script type="module" src="./game.js?v=234-mapa"></script>
+<script type="module" src="./game.js?v=235"></script>
 <script type="module" src="./modasWings3D.js?v=202612250634"></script>
 </html>
-<script src="mundoNovo.js?v=13-mapa"></script>
+<script src="mundoNovo.js?v=14"></script>
 
 <style id="epicos-hud-clean">
 /* EPICOS_HUD_CLEAN_V1 */
@@ -1454,15 +1454,13 @@ body:not(.menu-open) .top-hud-actions .hud-btn:not([data-menu-toggle="1"]) { dis
 [id*="evento" i], [id*="ajuste" i], [id*="vila" i], [id*="fullscreen" i], [id*="tela-cheia" i] {
   display: none !important;
 }
-#epicos-skin-preview-box {
-  position: fixed; left: 50%; top: 54%; transform: translate(-50%, -50%);
-  width: min(360px, 88vw); height: min(320px, 46vh); z-index: 99999;
-  display: none; flex-direction: column; align-items: center; justify-content: space-between;
-  padding: 12px; border-radius: 14px; background: rgba(16,14,12,.94);
-  border: 1px solid rgba(235,195,110,.55); color: #f6e7c1;
-}
-#epicos-skin-preview-box.open { display: flex; }
-#epicos-skin-preview-canvas { width: 100%; height: 80%; border-radius: 10px; background: radial-gradient(circle at 50% 35%, rgba(255,215,120,.16), rgba(10,10,12,.95)); }
+/* Mochila: slots com icone inteiro e mais brilho */
+#equipModal .slot-col .equip-slot{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px!important;overflow:hidden;text-align:center;border-color:#f0c75e!important;background:radial-gradient(circle at 50% 35%,#35507a,#16213a)!important;box-shadow:0 0 10px rgba(240,199,94,.35)}
+#equipModal .equip-slot .slot-pic{width:34px!important;height:34px!important;flex:none;margin:0!important}
+#equipModal .equip-slot .slot-pic[style]{opacity:.55!important}
+#equipModal .equip-slot .slot-pic img,#equipModal .equip-slot .slot-pic svg{width:100%!important;height:100%!important;object-fit:contain}
+#equipModal .equip-slot h4{font-size:8px!important;color:#ffe9a8!important;margin:0}
+#equipModal .equip-slot h4+div{display:none}
 </style>
 <script id="epicos-hud-clean-js">
 (function(){
@@ -1473,7 +1471,6 @@ body:not(.menu-open) .top-hud-actions .hud-btn:not([data-menu-toggle="1"]) { dis
     const isOpen = !!(menu && getComputedStyle(menu).display !== 'none' && getComputedStyle(menu).visibility !== 'hidden');
     document.body.classList.toggle('menu-open', isOpen);
     document.querySelectorAll('button, a, div, li').forEach(el => {
-      if (el.closest('#epicos-skin-preview-box')) return;
       const t = (el.textContent || '').trim();
       if (!t || t.length > 28) return;
       if (HIDE.test(t) && el.children.length <= 2) el.style.setProperty('display', 'none', 'important');
@@ -1487,48 +1484,10 @@ body:not(.menu-open) .top-hud-actions .hud-btn:not([data-menu-toggle="1"]) { dis
       if (/mochila|loja|ao vivo|live/i.test(txt)) b.setAttribute('data-hud-top', '1');
     });
   }
-  function ensurePreview(){
-    if (document.getElementById('epicos-skin-preview-box')) return;
-    const box = document.createElement('div');
-    box.id = 'epicos-skin-preview-box';
-    box.innerHTML = '<div style="display:flex;width:100%;justify-content:space-between;align-items:center;font-weight:700"><span>Preview do Personagem</span><button id="epicos-skin-close" type="button">Fechar</button></div><canvas id="epicos-skin-preview-canvas" width="320" height="240"></canvas>';
-    document.body.appendChild(box);
-    box.querySelector('#epicos-skin-close').onclick = () => box.classList.remove('open');
-  }
-  function drawPreview(){
-    const c = document.getElementById('epicos-skin-preview-canvas');
-    if (!c) return;
-    const ctx = c.getContext('2d');
-    ctx.clearRect(0,0,c.width,c.height);
-    ctx.fillStyle = '#e8c474';
-    ctx.font = 'bold 14px sans-serif';
-    ctx.fillText('San (Nv. 13) - Skin/Asa ao vivo', 14, 24);
-    const save = JSON.parse(localStorage.getItem('epicos_save') || '{}');
-    const skinName = (save.equippedSkin || save.skin || 'Arco Fenix');
-    const wingName = (save.equippedWing || save.wing || 'Asa Ativa');
-    ctx.fillStyle = '#9be7ff';
-    ctx.fillRect(115, 95, 90, 95);
-    ctx.fillStyle = '#ffd166';
-    ctx.fillRect(55, 105, 52, 58);
-    ctx.fillRect(213, 105, 52, 58);
-    ctx.strokeStyle = '#ff9f1c';
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(212, 130); ctx.lineTo(276, 110); ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = '12px sans-serif';
-    ctx.fillText('Arma: ' + skinName, 14, 214);
-    ctx.fillText('Asa: ' + wingName, 14, 232);
-  }
-  document.addEventListener('click', (e) => {
-    const t = e.target.closest('button, div, a');
-    if (t && /asas e skins|skins|asas/i.test((t.textContent || '').trim())) {
-      ensurePreview();
-      drawPreview();
-      document.getElementById('epicos-skin-preview-box').classList.add('open');
-    }
+  document.addEventListener('click', () => {
     setTimeout(cleanMenu, 60);
   }, true);
   setInterval(cleanMenu, 800);
-  window.addEventListener('DOMContentLoaded', () => { ensurePreview(); cleanMenu(); });
+  window.addEventListener('DOMContentLoaded', () => { cleanMenu(); });
 })();
 </script>

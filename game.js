@@ -9532,7 +9532,11 @@ function renderSlotCard(slot){
   }
   return div;
 }
+function garantirClasse(){
+  if(save && !CLASSES[save.cls]){ save.cls = 'archer'; save.gender = save.gender || 'female'; persist(); }
+}
 function renderEquip(){
+  garantirClasse();
   const banner = document.getElementById('equipPowerBanner');
   if(banner) banner.textContent = '⚡ Poder Total: ' + calcPlayerPower().toLocaleString('pt-BR');
 
@@ -14286,7 +14290,8 @@ function handleSanctuaryMobKill(e){
 window.EPICOS_WORLD_API = {
   THREE,
   createController: createArcherMobileController,
-  vestir: (a) => { const c = save.cls, sk = save.equippedSkin || 'default', g = save.gender || 'female';
+  nivel: (l) => { if(l > (save.level || 1)){ save.level = l; persist(); } },
+  vestir: (a) => { garantirClasse(); const c = save.cls, sk = save.equippedSkin || 'default', g = save.gender || 'female';
     if (c === 'mage') { a.setGender?.(g); a.applySkin?.({ ...getEffectiveSkin(c, sk, g), key: sk }); }
     else syncArcher3DAppearance(a, g, sk, save.equippedWing || null, c); },
   ouro: (n) => { save.gold += n; persist(); },
