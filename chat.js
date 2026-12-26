@@ -10,7 +10,7 @@ export function iniciarChat(api, root){
   const bg = bt('Global', () => { aba = 'g'; pintar(); }), bp = bt('PM', () => { aba = 'p'; novas = 0; pintar(); });
   const tela = f => () => { abrir(false); for(const i of ['rankingModal','friendsModal','playerProfileModal']){ const x = document.getElementById(i); if(x){ document.body.appendChild(x); x.style.zIndex = 1000005; } } if(window[f]) window[f](); };
   topo.style.flexWrap = 'wrap';
-  topo.append(bg, bp, bt('\u{1F3C6}', tela('openRankingModal')), bt('\u{1F465}', tela('openFriendsModal')), bt('\u25C0', () => abrir(false)));
+  topo.append(el('b','flex:1;color:#ffd54f','Chat global'), bt('\u25C0', () => abrir(false)));
   const campo = el('input', 'flex:1;min-width:0;padding:6px;border-radius:8px;border:1px solid #d9a93f;background:#000;color:#fff;user-select:text');
   campo.maxLength = 200;
   const enviar = () => {
@@ -27,6 +27,12 @@ export function iniciarChat(api, root){
   botao.onpointerdown = e => e.stopPropagation();
   botao.onclick = () => abrir(true);
   root.append(botao, painel);
+  painel.className = 'cx';
+  root.append(el('style','','.cx button{position:static!important;inset:auto!important;width:auto!important;height:auto!important;margin:0!important;transform:none!important;opacity:1!important}'));
+  for(const [ico, f, esq] of [['\u{1F3C6}','openRankingModal',52], ['\u{1F465}','openFriendsModal',104]]){
+    const b = el('button', botao.style.cssText, ico); b.style.left = esq + 'px'; b.style.borderLeft = '2px solid #d9a93f'; b.style.borderRadius = '12px';
+    b.onpointerdown = e => e.stopPropagation(); b.onclick = tela(f); root.append(b);
+  }
   const nome = () => { const v = (api.getSave && api.getSave()) || {}; return String(v.charName || v.playerName || 'Heroi').slice(0, 20); };
   function abrir(v){ aberto = v; painel.style.transform = v ? 'none' : 'translateX(-105%)'; pintar(); }
   function pintar(){
@@ -38,7 +44,7 @@ export function iniciarChat(api, root){
     for(const m of (aba === 'g' ? geral : privadas).slice().reverse()){
       const d = el('div', 'padding:3px 0;border-bottom:1px solid #fff2');
       const quem = el('b', 'color:#ffd54f', (m.eu ? 'Eu para ' + m.outro : m.n) + ': ');
-      if(!m.eu && m.pid) quem.onclick = () => { alvo = {pid:m.pid, n:m.n}; aba = 'p'; pintar(); };
+      
       d.append(quem, document.createTextNode(m.x));
       lista.append(d);
     }

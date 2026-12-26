@@ -15859,3 +15859,6 @@ window.contarAbate=function(){
 };
 
 window.openRankingModal = openRankingModal; window.openFriendsModal = openFriendsModal;
+
+window.getMeuId = getPlayerUniqueId; window.addFriendById = addFriendById;
+window.verPerfil = async id => { try { await refreshOnlineData(); } catch(e){} openPlayerProfile(id); const x = document.getElementById('playerProfileModal'); if(x){ document.body.appendChild(x); x.style.zIndex = 1000005; } };
