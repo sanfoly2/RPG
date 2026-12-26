@@ -196,7 +196,7 @@ function guiar(){if(s.q!=qa){if(auto)dx=dy=0;auto=guia=false;qa=s.q;}
 function missao(){const q=Q[s.q];if(!q)return;const p=$('m');p.style.display='block';p.querySelector('span').textContent=q[2]}
 function bater(a,dano){const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
  faisca(a.x,a.y,'#b06cff',22,200,4);anel(a.x,a.y,60,'#d9b8ff',.35);if(alvo==a)alvo=null;
- if(a.boss||Math.random()<.1){s.pot=(s.pot||0)+1;aviso='🧪 Poção';at=150}
+ if(a.boss||Math.random()<.07){s.pot=(s.pot||0)+1;aviso='🧪 Poção';at=150}
  moedas.push({x:a.x,y:a.y,v:a.boss?100:Math.round(XP[M[s.map].mob]/4)});
  const item=api&&api.drop&&(api.drop(!!a.boss,s.l)||(Math.random()<.6&&api.drop(!!a.boss,s.l)));if(item){aviso='🎁 '+item;at=150}
  if(a.boss){mobs.splice(i,1);next();return}
@@ -343,6 +343,7 @@ const tela=async()=>{try{if(!document.fullscreenElement)await document.documentE
 ['online','1x1 e 3x3','openOnlineModal'],['torre','Torre','openTowerModal'],['chefe','Chefe Diário','startDailyBoss'],['cla','Clã','openClanModal'],['amigos','Amigos','openFriendsModal'],['rank','Ranking','openRankingModal'],
 ['checkin','Check-in','openCheckinFromLobby'],['eventos','Eventos','openEventsFromLobby'],['config','Ajustes','openCfgModal'],['vila','Ir à Vila',()=>{s.map='vila';s.px=CX;s.py=CY+80;moedas=[];fx=[];build()}],['tela','Tela cheia',tela]].forEach(a=>botao(grade,a));
 [['mochila','Mochila','openEquipFromLobby'],['loja','Loja','openShopFromLobby'],['online','1x1 Online','openOnlineModal']].forEach(a=>botao(atalhos,a));
+{const b=document.createElement('button');b.textContent='🎁 DROP';b.style.cssText='right:200px;top:12px;padding:8px 12px;border:2px solid #ffe2a0;border-radius:10px;background:#3a2410;font-weight:900;z-index:12';b.onclick=()=>window.abrirDrops&&window.abrirDrops();root.appendChild(b)}
 $('mn').innerHTML=img('menu');$('mn').onclick=()=>painel.classList.toggle('on');$('x').onclick=()=>painel.classList.remove('on');
 root.addEventListener('pointerup',()=>{if(!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches)tela()});
 const gira=()=>{$('gira').style.display=innerHeight>innerWidth?'flex':'none'};addEventListener('resize',gira);gira();

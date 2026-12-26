@@ -3397,13 +3397,24 @@ function renderForgeStars(){
 
 /* === DROP DE EQUIPAMENTO (so dos monstros) === */
 const EQUIP_DROP = { common:0.02, strong:0.10, boss:0.40 };
+const DROP_RANK = {
+  common: [88, 10, 1.7, 0.25, 0.04, 0.009, 0.001],
+  strong: [78, 17, 4, 0.8, 0.15, 0.04, 0.01],
+  boss:   [55, 30, 11, 3, 0.8, 0.18, 0.02],
+};
+function sorteiaRank(kind){
+  let r = Math.random() * 100;
+  const t = DROP_RANK[kind];
+  for(let i = t.length - 1; i > 0; i--){ if(r < t[i]) return Object.keys(RANKS)[i]; r -= t[i]; }
+  return 'b1';
+}
 function dropEquip(e){
   if(e.isDuelRival || ['duel','brawl','arena'].includes(state.mode)) return;
   const kind = (e.isBoss || e.isTowerBoss || e.type === 'boss') ? 'boss' : (['orc','demon','puller'].includes(e.type) ? 'strong' : 'common');
   if(Math.random() >= EQUIP_DROP[kind]) return;
   const slot = ALL_SLOTS[Math.floor(Math.random() * ALL_SLOTS.length)];
   const lvl = e.lvl || save.level || 1;
-  const bId = getBracketForLevel(lvl).id;
+  const bId = sorteiaRank(kind);
   const tpl = SHOP_CATALOG.find(i => i.bracketId === bId && i.slot === slot);
   if(!tpl) return;
   const item = {
@@ -3619,6 +3630,7 @@ function getItemTotalStats(item){
   for(const k in res) res[k] = Math.round(((item.stats && item.stats[k]) || 0) * (1 + STAR_BONUS * (item.stars || 0)));
   for(const g of itemGems(item)) if(g) res[ATTR_GEMS[g.t].stat] += getAttrGemBonus(g.t, g.l);
   applyItemEnhanceBonus(item, res);
+  for(const k of ['dmg','def','mp','hp']) res[k] *= 2;
   return res;
 }
 function calcItemPower(item){
@@ -3637,8 +3649,14 @@ function calcPlayerPower(){
 function getItemDisplayName(item){
   return getItemBaseName(item) + (item && item.stars ? ' ' + '★'.repeat(item.stars) : '');
 }
+const RANKS = { b1:'C', b20:'B', b30:'A', b40:'A+', b50:'S', b60:'SS', b70:'SSS' };
 function getItemBaseName(item){
   if(!item) return '';
+  if(RANKS[item.bracketId] && item.slot){
+    const n = getBracketById(item.bracketId).name;
+    const base = item.slot === 'weapon' ? getWeaponDisplay(save.cls || 'tank', n).name : SLOT_INFO[item.slot].name + ' ' + n;
+    return base + ' [' + RANKS[item.bracketId] + ']' + (item.enhance > 0 ? ` +${item.enhance}` : '');
+  }
   const bTag = item.bracketLabel ? ` (${item.bracketLabel})` : '';
   if(item.slot === 'weapon'){
     const tName = (TIERS[item.tier] || TIERS.white).name;
@@ -3651,13 +3669,13 @@ function getItemBaseName(item){
 
 
 const BRACKET_VISUALS = {
-  b1:  { colorName:'Branco',   color:'#e5e7eb', colorLight:'#ffffff', colorDark:'#6b7280', badge:'◆' },
-  b20: { colorName:'Preto',    color:'#1f2937', colorLight:'#64748b', colorDark:'#030712', badge:'◈' },
-  b30: { colorName:'Azul',     color:'#38bdf8', colorLight:'#bae6fd', colorDark:'#0369a1', badge:'✦' },
-  b40: { colorName:'Verde',    color:'#4dff88', colorLight:'#a8ffc8', colorDark:'#157a3a', badge:'❖' },
-  b50: { colorName:'Roxo',     color:'#c77dff', colorLight:'#e9c4ff', colorDark:'#5a189a', badge:'✧' },
-  b60: { colorName:'Roxo',     color:'#a855f7', colorLight:'#e9d5ff', colorDark:'#4c1d95', badge:'❂' },
-  b70: { colorName:'Amarelo',  color:'#ffd700', colorLight:'#ffffa8', colorDark:'#9a7500', badge:'♛' },
+  b1:  { colorName:'Branco',   color:'#3ddc6f', colorLight:'#a8ffc8', colorDark:'#157a3a', badge:'◆' },
+  b20: { colorName:'Preto',    color:'#38a8ff', colorLight:'#bae6fd', colorDark:'#0369a1', badge:'◈' },
+  b30: { colorName:'Azul',     color:'#b060ff', colorLight:'#e9c4ff', colorDark:'#5a189a', badge:'✦' },
+  b40: { colorName:'Verde',    color:'#c77dff', colorLight:'#f3e8ff', colorDark:'#4c1d95', badge:'❖' },
+  b50: { colorName:'Roxo',     color:'#ffd23a', colorLight:'#ffffa8', colorDark:'#9a7500', badge:'✧' },
+  b60: { colorName:'Roxo',     color:'#ff8b2b', colorLight:'#ffc088', colorDark:'#9a3f00', badge:'❂' },
+  b70: { colorName:'Amarelo',  color:'#ff3b4f', colorLight:'#ffb3ba', colorDark:'#8a0000', badge:'♛' },
   b80: { colorName:'Vermelho', color:'#ff4444', colorLight:'#ffaaaa', colorDark:'#8a0000', badge:'✪' }
 };
 function getBracketVisual(bId){
@@ -3670,8 +3688,12 @@ function buildTierClassEquipSVG(slot, cls, bId, size){
   const _safeB = String(bId || "b1").replace(/[^a-z0-9_]/gi, "");
   const _safeC = String(cls || "archer").replace(/[^a-z0-9_]/gi, "");
   const _safeS = String(slot || "weapon").replace(/[^a-z0-9_]/gi, "");
-  const _imgPath = (_safeS === "weapon" && _safeC !== "archer") ? ("assets/equip/" + _safeB + "_" + _safeC + "_weapon.webp") : ("assets/equip/" + _safeB + "_" + _safeS + ".webp");
-  return "<img src=\"" + _imgPath + "\" alt=\"\" decoding=\"async\" style=\"width:" + _imgSz + "px;height:" + _imgSz + "px;object-fit:contain;display:block;\">";
+  const _ART = { b1:'b20', b20:'b30', b30:'b40', b40:'b40', b50:'b50', b60:'b60', b70:'b70' }[_safeB] || 'b70';
+  // os arquivos b60 estao com os nomes trocados
+  const _S60 = { weapon:'ring', armor:'weapon', helmet:'armor', necklace:'helmet', ornament:'necklace', ring:'ornament' };
+  const _file = (_ART === 'b60' && !(_safeS === 'weapon' && _safeC !== 'archer')) ? _S60[_safeS] : _safeS;
+  const _imgPath = (_safeS === "weapon" && _safeC !== "archer") ? ("assets/equip/" + _ART + "_" + _safeC + "_weapon.webp") : ("assets/equip/" + _ART + "_" + _file + ".webp");
+  return "<img class=\"rk rk-" + (RANKS[_safeB] || 'C').replace('+', 'p') + "\" src=\"" + _imgPath + "\" alt=\"\" decoding=\"async\" style=\"width:" + _imgSz + "px;height:" + _imgSz + "px;object-fit:contain;display:block;\">";
 }
 const SLOT_SHARE = {
   weapon:   { dmg:.60, atkSpd:.40 },
@@ -9282,11 +9304,11 @@ function renderShop(){
   const bTabs = document.getElementById('bracketTabs');
   if(bTabs){
     bTabs.innerHTML = '';
-    for(const br of LEVEL_BRACKETS){
+    for(const br of LEVEL_BRACKETS.slice(0, 2)){
       const bt = document.createElement('div');
       const isLockedB = save.level < br.levelMin;
       bt.className = 'bracket-tab' + (state.bracketFilter === br.id ? ' active' : '') + (isLockedB ? ' locked-b' : '');
-      bt.textContent = (isLockedB ? '🔒 ' : '') + br.label;
+      bt.textContent = (isLockedB ? '🔒 ' : '') + 'Rank ' + RANKS[br.id];
       bt.onclick = () => { state.bracketFilter = br.id; renderShop(); };
       bTabs.appendChild(bt);
     }
@@ -9306,7 +9328,7 @@ function renderShop(){
   const list = document.getElementById('equipShopList');
   list.innerHTML = '';
   const tier = state.tierFilter;
-  const bId = state.bracketFilter || 'b1';
+  const bId = state.bracketFilter === 'b20' ? 'b20' : 'b1';
   const items = SHOP_CATALOG.filter(i => i.tier === tier && i.bracketId === bId);
   for(const item of items){
     const card = document.createElement('div');
@@ -9333,7 +9355,7 @@ function renderShop(){
         <div class="swatch" style="color:${TIERS[tier].color}">${equipSprite(item.slot, tier, null, item.bracketIdx)}</div>
         <h4 style="color:${TIERS[tier].colorLight}">${dispName}</h4>
         <div class="card-power">⚡ +${pwr} Poder</div>
-        <div class="card-stats">${statsToStr(item.stats)}</div>
+        <div class="card-stats">${statsToStr(getItemTotalStats(item))}</div>
       </div>
       <div>
         <div class="price">${priceStr}</div>
@@ -9571,7 +9593,7 @@ function renderSlotCard(slot){
   if(it){
     const tot = getItemTotalStats(it);
     div.innerHTML = `
-      <div class="slot-pic">${equipSprite(slot, it.tier || 'white')}</div>
+      <div class="slot-pic">${equipSprite(slot, it.tier || 'white', null, it.bracketIdx)}</div>
       <div style="min-width:0">
         <h4>${SLOT_INFO[slot].name} • ⚡${calcItemPower(it)}</h4>
         <div class="item-name">${getItemDisplayName(it)}</div>
@@ -9802,7 +9824,7 @@ function renderEquip(){
     const tot = getItemTotalStats(it);
     div.innerHTML = `
       <div class="inv-top">
-        <div class="inv-pic">${equipSprite(it.slot, it.tier || 'white')}</div>
+        <div class="inv-pic">${equipSprite(it.slot, it.tier || 'white', null, it.bracketIdx)}</div>
         <div>
           <h4>${getItemDisplayName(it)}</h4>
           <div style="font-size:10px;color:#ffd54f;font-weight:700">⚡ +${calcItemPower(it)} Poder</div>
@@ -10051,7 +10073,7 @@ function renderForge(){
     const el = (tag, cls, html, onclick) => { const d = document.createElement(tag); d.className = cls; d.innerHTML = html; if(onclick) d.onclick = onclick; return d; };
     const pick = el('div', 'gf-pick', '');
     for(const e of allItems) pick.appendChild(el('button', 'gf-item' + (e === sel ? ' on' : ''),
-      equipSprite(e.item.slot, e.item.tier || 'white') + `<small>${e.refType === 'eq' ? '✔ ' : ''}${SLOT_INFO[e.item.slot].name}</small>`,
+      equipSprite(e.item.slot, e.item.tier || 'white', null, e.item.bracketIdx) + `<small>${e.refType === 'eq' ? '✔ ' : ''}${SLOT_INFO[e.item.slot].name}</small>`,
       () => { forgeGemItem = e.item; renderForge(); }));
     const it = sel.item, left = el('div', 'gf-col', `<b>${getItemDisplayName(it)}</b><div class="gf-stats">⚡ ${calcItemPower(it)} • ${statsToStr(getItemTotalStats(it))}</div>`);
     const holes = el('div', 'gf-grid', '');
@@ -15617,4 +15639,36 @@ window.getEquippedSkin = () => save.equippedSkin;
 ;(()=>{
   if(!document.querySelector('link[href*="tema.css"]')){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './tema.css?v=2'; document.head.appendChild(l); }
   const s = document.createElement('style'); s.textContent = '#forgeModal .gf-pick{display:flex;gap:6px;overflow-x:auto;padding:4px}#forgeModal .gf-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#forgeModal .gf-col{background:linear-gradient(160deg,#24365c,#141d33);border:1px solid #f0c75e;border-radius:12px;padding:8px;color:#fff;font-size:12px}#forgeModal .gf-stats{font-size:10px;color:#ffe9a8;margin:3px 0 6px}#forgeModal .gf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}#forgeModal .gf-item,#forgeModal .gf-gem{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:4px;border-radius:10px;border:1.5px solid #5b76a8;background:#1b2845;color:#fff;font-size:9px}#forgeModal .gf-item{flex:0 0 60px}#forgeModal .gf-item img,#forgeModal .gf-item svg{width:30px;height:30px;object-fit:contain}#forgeModal .gf-item.on,#forgeModal .gf-gem.on{border-color:#ffd54f;box-shadow:0 0 10px #ffd54f99}#equipModal #invList>[data-qtd]{position:relative}#equipModal #invList>[data-qtd]::after{content:attr(data-qtd);position:absolute;right:2px;bottom:1px;padding:0 4px;border-radius:6px;background:#000c;color:#ffe9a8;font:900 11px/14px sans-serif!important}#epicos-skin-preview-box{display:none!important}'; document.head.appendChild(s);
+})();
+
+;(()=>{
+  const svg = s => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">' + s + '</svg>') + '")';
+  const letra = (t, cor, borda) => svg('<text x="3" y="19" font-family="Arial" font-weight="900" font-size="' + (t.length > 2 ? 17 : 20) + '" fill="' + cor + '" stroke="' + borda + '" stroke-width="3.5" paint-order="stroke">' + t + '</text>');
+  const fagulhas = (n, cor) => svg(Array.from({length:n}, (_, i) => {
+    const x = 6 + (i * 23) % 49, d = (1.2 + (i % 4) * 0.35).toFixed(2), a = ' dur="' + d + 's" begin="-' + (i * 0.37).toFixed(2) + 's" repeatCount="indefinite"/>';
+    return '<path d="M0 -4L1.3 -1.3L4 0L1.3 1.3L0 4L-1.3 1.3L-4 0L-1.3 -1.3Z" fill="' + cor + '" transform="translate(' + x + ' 50)"><animateTransform attributeName="transform" type="translate" values="' + x + ' 56;' + (x + 3) + ' 6"' + a + '<animate attributeName="opacity" values="0;1;0"' + a + '</path>';
+  }).join(''));
+  let css = 'img.rk{border-radius:9px;background-repeat:no-repeat;background-position:0 0;background-size:100% 100%}';
+  const R = [['C','C','#3ddc6f',0,0],['B','B','#38a8ff',.35,0],['A','A','#b060ff',.55,0],['Ap','A+','#c77dff',.7,0],['S','S','#ffd23a',.8,4],['SS','SS','#ff8b2b',.9,7],['SSS','SSS','#ff3b4f',1,11]];
+  for(const [id, t, cor, forca, n] of R){
+    const camadas = [letra(t, t === 'A+' ? '#b060ff' : cor, t === 'A+' ? '#fff' : '#000')];
+    if(n) camadas.push(fagulhas(n, n > 8 ? '#fff2a8' : '#fff'));
+    if(forca) camadas.push('radial-gradient(circle,' + cor + Math.round(forca * 220).toString(16).padStart(2, '0') + ' 0,' + cor + '33 45%,transparent 72%)');
+    css += 'img.rk-' + id + '{background-image:' + camadas.join(',') + '}';
+    if(forca >= .7) css += 'img.rk-' + id + '{box-shadow:inset 0 0 0 1.5px ' + cor + ',inset 0 0 10px ' + cor + '}';
+    if(n) css += 'img.rk-' + id + '{animation:rkp' + id + ' 1.4s ease-in-out infinite alternate}@keyframes rkp' + id + '{to{box-shadow:inset 0 0 0 2px #fff,inset 0 0 18px ' + cor + '}}';
+  }
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const pct = v => (v >= 1 ? +v.toFixed(1) : +v.toFixed(3)).toString().replace('.', ',') + '%';
+  window.abrirDrops = () => {
+    document.getElementById('dropBox')?.remove();
+    const cls = save.cls || 'archer', d = document.createElement('div');
+    d.id = 'dropBox';
+    d.style.cssText = 'position:fixed;inset:0;z-index:1000002;overflow:auto;background:#0b1020f2;color:#fff;padding:12px;text-align:center;font:12px sans-serif;touch-action:pan-y';
+    d.innerHTML = '<button type="button" style="padding:8px 22px;font-weight:900;border-radius:9px">Fechar</button><h3 style="margin:8px">O que os monstros podem dropar</h3>'
+      + Object.keys(RANKS).map((b, i) => '<div style="margin:8px auto;max-width:520px;border:1px solid ' + getBracketVisual(b).color + ';border-radius:10px;padding:6px"><b style="color:' + getBracketVisual(b).color + '">Rank ' + RANKS[b] + ' • ' + getBracketById(b).name + '</b><div style="display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin:4px 0">'
+      + ALL_SLOTS.map(s => buildTierClassEquipSVG(s, cls, b, 56)).join('') + '</div>Se cair equipamento: monstro ' + pct(DROP_RANK.common[i]) + ' • chefe ' + pct(DROP_RANK.boss[i]) + '</div>').join('');
+    d.querySelector('button').onclick = () => d.remove();
+    document.body.appendChild(d);
+  };
 })();
