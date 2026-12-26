@@ -108,7 +108,7 @@ const CAP=[[0,'O cristal partido'],[6,'Vozes na caverna'],[12,'O pântano'],[19,
 const LOCK={floresta:[2,1],caverna:[6,1],pantano:[12,1],ruinas:[19,1]};
 {const F2={};for(const k in F){F2[desloca(+k)]=F[k];delete F[k]}Object.assign(F,F2);CAP.forEach(c=>c[0]=desloca(c[0]));for(const k in LOCK)LOCK[k][0]=desloca(LOCK[k][0])}
 const XP={aranha:10,morcego:14,sapo:18,esqueleto:24};
-const need=l=>Math.round(100*Math.pow(l,1.6));
+const need=l=>Math.round((l>=20?300:100)*Math.pow(l,1.6));
 function gain(v){s.xp+=v;while(s.l<40&&s.xp>=need(s.l)){s.xp-=need(s.l);s.l++;up=150}}
 const open=id=>{const k=LOCK[id];return !k||(s.q>=k[0]&&s.l>=k[1])};
 let up=0,warn=0;
@@ -277,7 +277,7 @@ function portal(){ligado=false;fecharRede();let p=$('srv');if(!p){p=document.cre
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saiuEm=Date.now();else if(saiuEm&&Date.now()-saiuEm>60000)portal()});
 // ===== VALE DAS CINZAS (mapa 2) =====
 const vS=35,vPraca={x:CX,y:CY+7*vS},vFORCA={aranha:[5000,260],cao:[6500,320],golem:[10000,380],escorpiao:[14000,450],cavaleiro:[19000,540],ogro:[26000,620],colosso:[150000,900]};
-let vale=null,vRen=null,vCam=null,vCarregando=false,vHeroi=null,vPos=null;
+let vale=null,vRen=null,vCam=null,vCarregando=false,vHeroi=null,vPos=null,vEsc=1,vUlt=null;
 M.vale={n:'Vale das Cinzas',g:'#2a2226',ex:{},mob:'cinza',tr:0};
 FORCA.cinza=vFORCA.aranha;XP.cinza=200;
 ['aranha','golem','cao','escorpiao','cavaleiro','ogro','colosso'].forEach(k=>M['v_'+k]={n:'Vale das Cinzas',g:'#2a2226',ex:{},mob:'v_'+k,tr:0});
@@ -291,17 +291,26 @@ const V0=Q.length;CAP.push([V0,'Vale das Cinzas']);
 ['colosso',1,'O Colosso'],['colosso',2,'A última cinza']].forEach(([t,n,titulo],i)=>{
   const nomes={aranha:'aranhas',golem:'golems',cao:'cães de brasa',escorpiao:'escorpiões',cavaleiro:'cavaleiros',ogro:'ogros',colosso:'o Colosso'};
   const q=['v_'+t,n,titulo,'Derrote '+(t=='colosso'?nomes[t]+(n>1?' duas vezes':''):n+' '+nomes[t])+' no Vale das Cinzas.'];
-  q.xp=Math.round(100*Math.pow(20+i,1.6));Q.push(q)});
+  Q.push(q)});
+for(let j=20;j<60;j++){const t=['aranha','cao','golem','escorpiao','cavaleiro','ogro'][j%6],n=15+Math.floor((j-20)/4);
+  const nome={aranha:'aranhas',golem:'golems',cao:'cães de brasa',escorpiao:'escorpiões',cavaleiro:'cavaleiros',ogro:'ogros'}[t];
+  Q.push(['v_'+t,n,'Caçada nas cinzas','Derrote '+n+' '+nome+' no Vale das Cinzas.'])}
+for(let i=0;i<60;i++)Q[V0+i].xp=Math.round(100*Math.pow(20+Math.floor(i/3),1.6));
+/*AJUSTE_VALE2*/if(!s.aj1){if(s.l>=20){s.l=20;s.xp=0;delete s.vref}s.aj1=1}
 if(s.vale){s.map='vale';s.px=vPraca.x;s.py=vPraca.y}
 const vLim=(v,c)=>Math.max(c-85*vS,Math.min(c+85*vS,v));
-function vNasce(i){const e=vale.monstros[i],x=CX+e.casa.x*vS,y=CY+e.casa.z*vS,f=vFORCA[e.tipo];
+function vForca(t){if(!s.vref&&V.dmg>20&&V.max>200){s.vref=[V.dmg,V.max,V.def||0];save()}
+  const [d,h,df]=s.vref||[V.dmg,V.max,V.def||0];
+  const [golpes,pct]={aranha:[14,.06],cao:[18,.07],golem:[28,.1],escorpiao:[32,.11],cavaleiro:[40,.13],ogro:[55,.16],colosso:[350,.28]}[t];
+  return[Math.round(d*golpes),h*pct*(100+df)/100]}
+function vNasce(i){const e=vale.monstros[i],x=CX+e.casa.x*vS,y=CY+e.casa.z*vS,f=vForca(e.tipo);
   e.corpo.position.set(e.casa.x,vale.altura(e.casa.x,e.casa.z),e.casa.z);
   return{x,y,hx:x,hy:y,hp:f[0],b:f[0],max:f[0],dano:f[1],cd:1,t:e.tipo,i,chefe:e.chefe}}
 function valeMobs(){return vale?vale.monstros.map((e,i)=>vNasce(i)):[]}
 function valeDestino(){const q=Q[s.q];if(!q||s.ok||!String(q[0]).startsWith('v_'))return s.map=='vale'?null:undefined;
   if(s.map!='vale')return null;const l=mobs.filter(a=>'v_'+a.t==q[0]).sort((a,b)=>dist(a)-dist(b))[0];return l?{x:l.x,y:l.y}:null}
 async function vCarregar(){if(vCarregando||vale)return;vCarregando=true;
-  try{const T=api.THREE,m=await import('./vale.js?v=3');
+  try{const T=api.THREE,m=await import('./vale.js?v=4');
     vale=await m.criarVale('./vale_das_cinzas_v2.glb',e=>{aviso='Carregando o Vale... '+Math.round(e.loaded/1e6)+' MB';at=30});
     vRen=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
     vRen.setPixelRatio(Math.min(devicePixelRatio,1.5));vRen.shadowMap.enabled=true;vRen.shadowMap.type=T.PCFSoftShadowMap;
@@ -322,8 +331,13 @@ function vTexto(t,px,py,alto,cor,tam){const p=vPonto(px,py,alto);x.font='bold '+
   x.lineWidth=3*dpr;x.strokeStyle='#000';x.strokeText(t,p.x,p.y);x.fillStyle=cor||'#fff';x.fillText(t,p.x,p.y)}
 function vAnel(px,py,r,cor,alfa){x.globalAlpha=alfa;x.strokeStyle=cor;x.lineWidth=3*dpr;x.beginPath();
   for(let i=0;i<=24;i++){const a=i/24*6.283,p=vPonto(px+Math.cos(a)*r,py+Math.sin(a)*r,.1);i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y)}x.stroke();x.globalAlpha=1}
-function valeSai(){if(vRen&&vRen.domElement.style.display!='none')vRen.domElement.style.display='none';
-  if(cena&&ator&&ator.mesh&&ator.mesh.parent!==cena){if(vPos&&ator.mesh===vHeroi)ator.mesh.position.copy(vPos);cena.add(ator.mesh)}}
+function vPassa(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),ok=(u,w)=>vale.livre((u-CX)/vS,(w-CY)/vS);
+  if(d<.01||!ok(ax,ay))return[bx,by];
+  const n=Math.ceil(d/8),p=d/n,g=Math.atan2(by-ay,bx-ax);let u=ax,w=ay;
+  for(let k=0;k<n;k++){let andou=false;for(const o of [0,.5,-.5,1,-1,1.45,-1.45]){const nu=u+Math.cos(g+o)*p,nw=w+Math.sin(g+o)*p;if(ok(nu,nw)){u=nu;w=nw;andou=true;break}}if(!andou)break}
+  return[u,w]}
+function valeSai(){vUlt=null;if(vRen&&vRen.domElement.style.display!='none')vRen.domElement.style.display='none';
+  if(cena&&ator&&ator.mesh&&ator.mesh.parent!==cena){if(vPos&&ator.mesh===vHeroi)ator.mesh.position.copy(vPos);if(ator.mesh===vHeroi){ator.mesh.scale.setScalar(vEsc);vHeroi=null}cena.add(ator.mesh)}}
 function valeQuadro(t,dt){
   x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);
   if(!vale){vCarregar();x.fillStyle='#14100f';x.fillRect(0,0,c.width,c.height);x.fillStyle='#fff';x.font=16*dpr+'px Georgia';x.textAlign='center';x.fillText(aviso||'Carregando o Vale...',c.width/2,c.height/2);return}
@@ -331,11 +345,13 @@ function valeQuadro(t,dt){
   if(vRen.domElement.style.display=='none')vRen.domElement.style.display='block';
   const larg=vRen.domElement.clientWidth,alt=vRen.domElement.clientHeight;
   if(vCam.userData.l!==larg+'x'+alt){vCam.userData.l=larg+'x'+alt;vRen.setSize(larg,alt,false);vCam.aspect=larg/alt;vCam.updateProjectionMatrix()}
+  if(vUlt&&Math.hypot(s.px-vUlt[0],s.py-vUlt[1])<200)[s.px,s.py]=vPassa(vUlt[0],vUlt[1],s.px,s.py);
+  vUlt=[s.px,s.py];
   const X=(s.px-CX)/vS,Z=(s.py-CY)/vS,Y=vale.altura(X,Z),seguro=Math.hypot(X,Z)<24;
   if(seguro&&!morto){V.hp=Math.min(V.max,V.hp+V.max*.2*dt);V.mp=Math.min(V.mmax,V.mp+V.mmax*.2*dt)}
   vale.quadro(dt,{x:X,z:Z});
   if(ator&&ator.mesh){
-    if(vHeroi!==ator.mesh){if(vHeroi)vale.cena.remove(vHeroi);vHeroi=ator.mesh;vPos=ator.mesh.position.clone()}
+    if(vHeroi!==ator.mesh){if(vHeroi)vale.cena.remove(vHeroi);vHeroi=ator.mesh;vPos=ator.mesh.position.clone();vEsc=ator.mesh.scale.x;ator.mesh.scale.setScalar(vEsc*1.5)}
     if(ator.mesh.parent!==vale.cena){vale.cena.add(ator.mesh);ator.mesh.traverse(n=>{if(n.isMesh){n.castShadow=true;n.frustumCulled=false}})}
     const mv=!!(dx||dy)||dash>0;ator.mesh.position.set(X,Y,Z);ator.mesh.rotation.y=dir;ator.update(dt,mv,false,mv?1:0)}
   const tx=treme>0?(Math.random()-.5)*.3:0;treme-=dt;
@@ -350,7 +366,7 @@ function valeQuadro(t,dt){
     let mx=0,my=0,vel=0;
     if(a.bravo&&d>al-8&&!morto){mx=s.px-a.x;my=s.py-a.y;vel=(t-(a.lt||0)<0?.4:1)*(a.chefe?110:150)}
     else if(!a.bravo&&Math.hypot(a.hx-a.x,a.hy-a.y)>10){mx=a.hx-a.x;my=a.hy-a.y;vel=80;a.hp=a.max}
-    const n=Math.hypot(mx,my)||1;a.x+=mx/n*vel*dt;a.y+=my/n*vel*dt;
+    const n=Math.hypot(mx,my)||1;if(vel)[a.x,a.y]=vPassa(a.x,a.y,a.x+mx/n*vel*dt,a.y+my/n*vel*dt);
     if(a.bravo&&d<al&&!morto&&a.cd<=0&&!a.arma){a.arma=.45}
     if(a.arma){a.arma-=dt;if(a.arma<=0){a.arma=0;a.cd=1.2;if(Math.hypot(s.px-a.x,s.py-a.y)<al+14)ferir(a.dano*100/(100+(V.def||0)))}}
     const p=e.corpo.position,wx=(a.x-CX)/vS,wz=(a.y-CY)/vS;p.set(wx,vale.altura(wx,wz),wz);
@@ -358,7 +374,7 @@ function valeQuadro(t,dt){
     e.anda.value+=((vel?1:0)-e.anda.value)*Math.min(1,dt*8);
     const bote=a.arma?Math.sin((1-a.arma/.45)*Math.PI):0;e.no.position.z=bote*(a.chefe?1.6:.8);e.no.rotation.x=bote*.3;
     if(a===alvo)vAnel(a.x,a.y,a.chefe?110:45,'#ff4d4d',1);
-    if(d<600&&(a.hp<a.max||a.bravo)){const q=vPonto(a.x,a.y,a.chefe?9:3.2),w=(a.chefe?90:44)*dpr;
+    if(d<600&&(a.hp<a.max||a.bravo)){const q=vPonto(a.x,a.y,e.alto+.5),w=(a.chefe?90:44)*dpr;
       x.fillStyle='#000c';x.fillRect(q.x-w/2,q.y,w,6*dpr);x.fillStyle='#e23b3b';x.fillRect(q.x-w/2+dpr,q.y+dpr,(w-2*dpr)*Math.max(0,a.hp/a.max),4*dpr)}
   }
   vRen.render(vale.cena,vCam);

@@ -25,6 +25,7 @@ export async function criarVale(url, aoProgredir) {
   const monstros = [], lotes = new Map(), juntos = [];
   const liso = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   let chao = null;
+  const solidos = [];
 
   for (const no of [...gltf.scene.children]) {
     const nome = no.name || '';
@@ -47,6 +48,7 @@ export async function criarVale(url, aoProgredir) {
         geo.setAttribute('color', new THREE.BufferAttribute(cor, 3));
         for (const a of Object.keys(geo.attributes)) if (!['position', 'normal', 'color'].includes(a)) geo.deleteAttribute(a);
       }
+      if (!/^(terrain|praca|grass|agua|lava|texto|placa)/.test(nome) && !/leaf|grass/i.test(mat.name)) solidos.push(geo);
       geo.computeBoundingBox();
       const c = geo.boundingBox.getCenter(new THREE.Vector3());
       const grande = geo.boundingBox.getSize(new THREE.Vector3()).x > 60;
@@ -77,6 +79,27 @@ export async function criarVale(url, aoProgredir) {
   }
   const altura = (x, z) => alturas.get(Math.round(x / P) + ',' + Math.round(z / P)) || 0;
 
+  // grade de colisao: marca tudo que fica entre o joelho e a cabeca
+  const G = 0.5, N = 360, grade = new Uint8Array(N * N);
+  const marca = (x, y, z) => {
+    const h = y - altura(x, z);
+    if (h < 0.7 || h > 2.2) return;
+    const i = Math.floor((x + 90) / G), j = Math.floor((z + 90) / G);
+    if (i >= 0 && j >= 0 && i < N && j < N) grade[j * N + i] = 1;
+  };
+  for (const geo of solidos) {
+    const p = geo.attributes.position;
+    for (let t = 0; t + 2 < p.count; t += 3) {
+      const ax = p.getX(t), ay = p.getY(t), az = p.getZ(t);
+      const bx = p.getX(t + 1) - ax, by = p.getY(t + 1) - ay, bz = p.getZ(t + 1) - az;
+      const cx = p.getX(t + 2) - ax, cy = p.getY(t + 2) - ay, cz = p.getZ(t + 2) - az;
+      const n = Math.min(40, Math.max(1, Math.ceil(Math.max(Math.hypot(bx, by, bz), Math.hypot(cx, cy, cz)) / 0.3)));
+      for (let u = 0; u <= n; u++) for (let w = 0; w <= n - u; w++)
+        marca(ax + (bx * u + cx * w) / n, ay + (by * u + cy * w) / n, az + (bz * u + cz * w) / n);
+    }
+  }
+  const cheio = (x, z) => { const i = Math.floor((x + 90) / G), j = Math.floor((z + 90) / G); return i >= 0 && j >= 0 && i < N && j < N && grade[j * N + i] === 1; };
+  const livre = (x, z, r = 0.35) => !(cheio(x, z) || cheio(x + r, z) || cheio(x - r, z) || cheio(x, z + r) || cheio(x, z - r));
   const tempo = { value: 0 };
   const lista = monstros.map((no, i) => {
     const tipo = no.name.match(MONSTROS)[1];
@@ -105,8 +128,10 @@ export async function criarVale(url, aoProgredir) {
     no.position.set(0, -caixa.min.y * no.scale.y, 0);
     no.rotation.set(0, 0, 0);
     corpo.position.set(base.x, altura(base.x, base.z), base.z);
+    const alto = { aranha: 1.2, cao: 1.3, golem: 2.4, escorpiao: 1.4, cavaleiro: 2.3, ogro: 2.8, colosso: 5 }[tipo];
+    corpo.scale.setScalar(Math.min(1, alto / (h * no.scale.y)));
     cena.add(corpo);
-    return { tipo, corpo, no, anda, casa: base, alvo: base.clone(), ataque: 0, espera: i % 3, chefe: tipo === 'colosso' };
+    return { alto, tipo, corpo, no, anda, casa: base, alvo: base.clone(), ataque: 0, espera: i % 3, chefe: tipo === 'colosso' };
   });
 
   function atualizar(dt, heroi) {
@@ -146,5 +171,5 @@ export async function criarVale(url, aoProgredir) {
     sol.position.set(heroi.x + 18, 30, heroi.z + 12);
     sol.target.position.set(heroi.x, 0, heroi.z);
   }
-  return { cena, atualizar, quadro, altura, monstros: lista, THREE };
+  return { livre, cena, atualizar, quadro, altura, monstros: lista, THREE };
 }
