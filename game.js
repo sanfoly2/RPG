@@ -15801,3 +15801,39 @@ function escolherPremio(){
   }
   document.body.appendChild(f);
 }
+
+;/* selos */
+(function(){
+function premios(lista,selos,ouro){lista.forEach(function(ev,i){var n=selos(ev,i),o=ouro(ev,i);ev.desc='🔶 '+n+' Selos Épicos • '+o.toLocaleString('pt-BR')+' Ouro';ev.give=function(){save.selos=(save.selos||0)+n;save.gold+=o}})}
+premios(KILL_EVENTS,function(e,i){return [20,35,50,70,100][i]||100},function(e,i){return [200,300,400,600,800][i]||800});
+premios(RECHARGE_EVENTS,function(e,i){return [40,100,220,450,900][i]||900},function(e,i){return [300,500,700,900,1000][i]||1000});
+premios(CONSUME_EVENTS,function(e){return Math.round(e.goal/100)},function(e,i){return Math.min(1000,300+100*i)});
+premios(LEVEL_EVENTS,function(e,i){return 10+10*i},function(e,i){return Math.min(1000,200+100*i)});
+premios(POWER_EVENTS,function(e,i){return 20+20*i},function(e,i){return Math.min(1000,300+100*i)});
+var st=document.createElement('style');
+st.textContent='#eventsModal{text-align:center}#eventsModal .tabs{justify-content:center!important;flex-wrap:wrap}#eventsModal .tab-pane,#eventsModal .event-list{width:100%!important;max-width:720px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}#eventsModal .event-card{width:100%!important;box-sizing:border-box;margin-left:auto!important;margin-right:auto!important;text-align:left}.tr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0;padding:10px 12px;border:1px solid #c9a25a;border-radius:12px;background:#14201a;color:#fff;font:700 12px sans-serif;text-align:left}.tr button{padding:8px 12px;border-radius:9px;border:1px solid #e8c15a;background:#5a3b08;color:#ffe9a8;font:800 12px sans-serif}.tr button:disabled{opacity:.4}';
+document.head.appendChild(st);
+var modal=document.getElementById('eventsModal'),tabs=modal&&modal.querySelector('.tabs'),kills=document.getElementById('etab-kills');
+if(!tabs||!kills)return;
+var tab=document.createElement('div');tab.className='tab';tab.dataset.etab='troca';tab.textContent='🔶 Trocas';
+var pane=document.createElement('div');pane.className='tab-pane';pane.id='etab-troca';
+tabs.appendChild(tab);kills.parentNode.appendChild(pane);
+tab.onclick=function(){switchEventTab('troca');pinta()};
+function pagar(c,dar){if((save.selos||0)<c){toast('Selos insuficientes','#ff6b6b');return}save.selos-=c;dar();persist();updateHUD();pinta();toast('Troca realizada!','#ffd740')}
+function darEquip(slot,br){var t=SHOP_CATALOG.find(function(i){return i.bracketId===br&&i.slot===slot});save.inventory.push({id:'tr_'+slot+'_'+Date.now(),name:t.name,slot:slot,tier:t.tier,bracketId:t.bracketId,bracketIdx:t.bracketIdx,bracketLabel:t.bracketLabel,bracketName:t.bracketName,itemLevel:Math.max(1,save.level||1),stars:0,price:{white:1+t.bracketIdx,green:0,yellow:0,red:0},stats:Object.assign({},t.stats),sockets:{atk:0,def:0,hp:0,spd:0}})}
+function escolher(titulo,ops){
+ var f=document.createElement('div');f.style.cssText='position:fixed;inset:0;z-index:2147483200;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#ffd740;font:800 15px sans-serif';
+ f.innerHTML='<div></div><div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:340px"></div><small style="color:#aaa">Toque fora para cancelar</small>';
+ f.firstChild.textContent=titulo;f.onclick=function(e){if(e.target===f)f.remove()};
+ ops.forEach(function(o){var b=document.createElement('button');b.style.cssText='width:100px;padding:8px;border-radius:12px;border:2px solid #e8c15a;background:#1e1233;color:#fff;font:700 11px sans-serif';b.innerHTML=o.html;b.onclick=function(){f.remove();o.ok()};f.children[1].appendChild(b)});
+ document.body.appendChild(f);
+}
+function pinta(){
+ var tem=save.selos||0;pane.innerHTML='<div style="color:#ffb13b;font:900 15px sans-serif">🔶 Seus Selos Épicos: '+tem+'</div>';
+ function linha(nome,c,abrir){var d=document.createElement('div');d.className='tr';d.innerHTML='<span>'+nome+'</span><button>🔶 '+c+'</button>';var b=d.lastChild;b.disabled=tem<c;b.onclick=abrir;pane.appendChild(d)}
+ linha('2 gemas Nv1 à escolha',30,function(){escolher('Escolha a gema',['atk','def','hp','spd'].map(function(t){return {html:ATTR_GEMS[t].name,ok:function(){pagar(30,function(){addAttrGem(t,1,2)})}}}))});
+ [['Equipamento A','b30',150],['Equipamento A+','b40',350],['Equipamento S (lendário)','b50',1000]].forEach(function(x){
+  linha(x[0]+' à escolha',x[2],function(){escolher(x[0],ALL_SLOTS.filter(function(s){return SHOP_CATALOG.some(function(i){return i.bracketId===x[1]&&i.slot===s})}).map(function(s){var t=SHOP_CATALOG.find(function(i){return i.bracketId===x[1]&&i.slot===s});return {html:'<div style="width:56px;height:56px;margin:auto">'+eqPic(Object.assign({},t,{slot:s}),56)+'</div>'+SLOT_INFO[s].name,ok:function(){pagar(x[2],function(){darEquip(s,x[1])})}}}))});
+ });
+}
+})();
