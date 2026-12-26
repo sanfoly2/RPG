@@ -1438,7 +1438,7 @@ window._ensurePhaseAssetsReady = function(){
 <script src="./modules/arrows3d.js?v=6"></script>
 <script src="./gameKeyboard.js?v=7"></script>
 <script type="module">import "./src/systems/rpgGateBridge.js";</script>
-<script type="module" src="./game.js?v=236"></script>
+<script type="module" src="./game.js?v=237"></script>
 <script type="module" src="./modasWings3D.js?v=202612250634"></script>
 </html>
 <script src="mundoNovo.js?v=15"></script>
@@ -1450,7 +1450,7 @@ body:not(.menu-open) .top-hud-actions .hud-btn:not([data-menu-toggle="1"]) { dis
 [id*="montar" i], [class*="montar" i],
 [id*="1x1" i], [id*="3x3" i], [data-action*="1x1" i], [data-action*="3x3" i],
 [id*="torre" i], [id*="chefe" i], [id*="cla" i], [id*="clã" i],
-[id*="amigo" i], [id*="rank" i], [id*="checkin" i], [id*="check-in" i],
+[id*="amigo" i], [id*="rank" i],
 [id*="evento" i], [id*="ajuste" i], [id*="vila" i], [id*="fullscreen" i], [id*="tela-cheia" i] {
   display: none !important;
 }
@@ -1475,7 +1475,7 @@ body:not(.menu-open) .top-hud-actions .hud-btn:not([data-menu-toggle="1"]) { dis
 <script id="epicos-hud-clean-js">
 (function(){
   const KEEP = /(mochila|loja|asas|skins|forja|ferreiro)/i;
-  const HIDE = /(montar|1x1|3x3|torre|chefe|cl[aã]|amigo|rank|check.?in|evento|ajuste|vila|tela.?cheia|fullscreen)/i;
+  const HIDE = /(montar|1x1|3x3|torre|chefe|cl[aã]|amigo|rank|evento|ajuste|vila|tela.?cheia|fullscreen)/i;
   function cleanMenu(){
     const menu = document.querySelector('#menu, .menu-overlay, [class*="menu-modal"], [id*="menuOverlay"]');
     const isOpen = !!(menu && getComputedStyle(menu).display !== 'none' && getComputedStyle(menu).visibility !== 'hidden');

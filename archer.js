@@ -1366,7 +1366,13 @@ export function createArcher(options = {}) {
           const mats = Array.isArray(o.material) ? o.material : [o.material];
           mats.forEach((bm) => {
             if (bm._origBowColor && bm.color) bm.color.copy(bm._origBowColor);
-            if (bm.emissive) { bm.emissive.setHex(0x000000); bm.emissiveIntensity = 0; }
+            bm.metalness = 0; // sem mapa de ambiente, metal fica preto
+            if (bm.emissive) {
+              bm.emissive.set(key !== 'default' && sk.theme ? sk.theme : (bm.map ? '#ffffff' : '#c98f3a'));
+              bm.emissiveMap = key !== 'default' ? null : (bm.map || null);
+              bm.emissiveIntensity = 0.75;
+              bm.needsUpdate = true;
+            }
           });
         }
       });
@@ -1428,6 +1434,8 @@ export function createArcher(options = {}) {
       const bowClone = bowTemplate.clone(true);
       bowClone.scale.setScalar(_shared.bowNormScale * invBase);
       bowClone.rotation.set(0, 0, 0);
+      bowClone.scale.z *= 1.8; // um pouco mais grosso para aparecer de longe
+      bowClone.traverse((o) => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone(); });
       // Desloca o arco levemente para trás no eixo X para a empunhadura de madeira ficar no centro da palma
       bowClone.position.set(-0.035 * invBase, 0, 0);
       bowGroup.add(bowClone);

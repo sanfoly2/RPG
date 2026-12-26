@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261225064327';
+import { createArcher, createArrow3DModel, createGreatSword3DModel, createMountThumbnailDataURL, preloadArcherBase, preloadWarriorBase, preloadMageBase, preloadClassAssets, isClassAssetsReady, areCore3DModelsReady, get3DDownloadStats } from './archer.js?v=20261226';
 import { createArcherMobileController } from './archerMobileController.js';
 
 /* CONFIG */
@@ -3351,7 +3351,7 @@ function getItemMaxEnhance(item){
 
 /* === ESTRELAS: consome copias iguais === */
 const STAR_COST = [1,2,3,5,8];
-const STAR_BONUS = 0.08;
+const STAR_BONUS = 0.25;
 function starKey(it){ return it.slot + '|' + (it.bracketId || 'b1') + '|' + (it.tier || 'white'); }
 function starCopies(main){
   return (save.inventory || []).filter(i => i !== main && starKey(i) === starKey(main) && !i.stars && !i.enhance
@@ -8993,14 +8993,52 @@ function renderMyMounts(){
 }
 
 let _qswTab = 'skins';
+let qsw3d = null;
+function qswStage(){
+  let st = document.getElementById('qswStage');
+  if(!st){
+    st = document.createElement('div'); st.id = 'qswStage';
+    st.style.cssText = 'position:fixed;inset:0;z-index:9998;display:none;background:radial-gradient(circle at 22% 55%,#ffd98a 0,#7a5bc0 24%,#2b3f7a 55%,#121a38 100%)';
+    st.innerHTML = '<canvas width="520" height="520" style="position:absolute;left:0;top:50%;transform:translateY(-50%);width:min(44vw,96vh);height:min(44vw,96vh)"></canvas>';
+    document.body.appendChild(st);
+  }
+  st.style.display = 'block';
+  try {
+    if(!qsw3d){
+      const ren = new THREE.WebGLRenderer({ canvas: st.firstChild, alpha: true, antialias: true });
+      ren.setSize(520, 520, false);
+      const cam = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 50); cam.position.set(0, 3, 8); cam.lookAt(0, 1.1, 0);
+      const scene = new THREE.Scene(); scene.add(new THREE.HemisphereLight(0xffffff, 0x665577, 2.4));
+      const sun = new THREE.DirectionalLight(0xfff0d0, 1.8); sun.position.set(3, 8, 6); scene.add(sun);
+      const actor = createArcher({ characterClass: save.cls }); scene.add(actor.mesh);
+      qsw3d = { ren, cam, scene, actor };
+    }
+  } catch(e) { console.warn('qswStage:', e); return; }
+  let last = performance.now();
+  cancelAnimationFrame(qsw3d.raf);
+  const loop = (now) => {
+    if(st.style.display === 'none') return;
+    const { ren, cam, scene, actor } = qsw3d, dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const wing = window._lobbyPreviewWing !== undefined ? window._lobbyPreviewWing : save.equippedWing;
+    syncArcher3DAppearance(actor, save.gender || 'female', window._lobbyPreviewSkin || save.equippedSkin || 'default', wing || null, save.cls);
+    actor.mesh.traverse(n => { if(n.isSkinnedMesh && !n.userData.luz){ n.userData.luz = 1; for(const m of [].concat(n.material)){ m.metalness = 0; if(m.map){ m.emissive.set(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = 0.5; } m.needsUpdate = true; } } });
+    actor.mesh.rotation.y = Math.sin(now / 1800) * 0.9;
+    actor.update(dt, false, false, 0); ren.render(scene, cam);
+    qsw3d.raf = requestAnimationFrame(loop);
+  };
+  qsw3d.raf = requestAnimationFrame(loop);
+}
 function openQuickSkinWingModal(){
+  garantirClasse();
   window._lobbyPreviewSkin = null;
   window._lobbyPreviewWing = undefined;
   const el = document.getElementById('quickSkinWingModal');
   if(el){ el.style.display = 'flex'; el.style.zIndex = '9999'; el.classList.add('show'); }
   try { renderQuickSkinWing(); } catch(e) { console.error('renderQuickSkinWing:', e); }
+  qswStage();
 }
 function closeQuickSkinWingModal(){
+  const st = document.getElementById('qswStage'); if(st) st.style.display = 'none';
   window._lobbyPreviewSkin = null;
   window._lobbyPreviewWing = undefined;
   const el = document.getElementById('quickSkinWingModal');
@@ -10021,13 +10059,12 @@ function grantStarterKit6(){
 
 
 const CHECKIN_REWARDS = [
-  { day:1, desc:`200 Ouro • 10 Pedras Brancas`, give:()=>{ save.gold += 200; save.gems.white += 10; } },
-  { day:2, desc:`300 Ouro • 15 Pedras Brancas`, give:()=>{ save.gold += 300; save.gems.white += 15; } },
-  { day:3, desc:`10 Pedras Verdes • 30 Diamantes`, give:()=>{ save.gems.green += 10; save.diamonds += 30; } },
-  { day:4, desc:`500 Ouro • 2 Gemas Ataque Nv.1`, give:()=>{ save.gold += 500; addAttrGem('atk', 1, 2); } },
-  { day:5, desc:`8 Pedras Amarelas • 50 Diamantes`, give:()=>{ save.gems.yellow += 8; save.diamonds += 50; } },
-  { day:6, desc:`2 Gemas Vida • 2 Gemas Vel. • 70 Diamantes`, give:()=>{ addAttrGem('hp', 1, 2); addAttrGem('spd', 1, 2); save.diamonds += 70; } },
-  { day:7, desc:`👑 200 Diamantes • 5 Pedras Vermelhas`, give:()=>{ save.diamonds += 200; save.gems.red += 5; } },
+  { day:1, desc:`🎒 6 Equipamentos Iniciantes • 200 Ouro`, give:()=>{ save.gold += 200; } },
+  { day:2, desc:`400 Ouro • 20 Pedras Brancas`, give:()=>{ save.gold += 400; save.gems.white += 20; } },
+  { day:3, desc:`2 Gemas Ataque • 2 Gemas Defesa`, give:()=>{ addAttrGem('atk', 1, 2); addAttrGem('def', 1, 2); } },
+  { day:4, desc:`10 Pedras Verdes • 50 Diamantes`, give:()=>{ save.gems.green += 10; save.diamonds += 50; } },
+  { day:5, desc:`2 Gemas Vida • 2 Gemas Vel.`, give:()=>{ addAttrGem('hp', 1, 2); addAttrGem('spd', 1, 2); } },
+  { day:6, desc:`👑 150 Diamantes • 8 Pedras Amarelas • 1000 Ouro`, give:()=>{ save.diamonds += 150; save.gems.yellow += 8; save.gold += 1000; } },
 ];
 function getTodayStr(){
   const d = new Date();
@@ -10057,10 +10094,11 @@ function updateCheckinDot(){
 }
 function claimCheckin(dayIdx){
   if(!canClaimCheckinToday()){ toast('Você já resgatou o check-in de hoje!', '#ffd54f'); return; }
-  const currentDay = (save.checkin.streak % 7);
+  const currentDay = (save.checkin.streak % 6);
   if(dayIdx !== currentDay) return;
   CHECKIN_REWARDS[dayIdx].give();
-  save.checkin.streak = (save.checkin.streak + 1) % 7;
+  if(!save.starterKitGiven){ grantStarterKit6(); save.starterKitGiven = true; }
+  save.checkin.streak = (save.checkin.streak + 1) % 6;
   save.checkin.lastDate = getTodayStr();
   persist(); Audio.sfx.phaseComplete();
   toast(`Check-in Dia ${dayIdx + 1} resgatado!`, '#7ce8ff');
@@ -10071,14 +10109,14 @@ function renderCheckin(){
   if(!grid) return;
   grid.innerHTML = '';
   const canClaim = canClaimCheckinToday();
-  const currentIdx = save.checkin.streak % 7;
+  const currentIdx = save.checkin.streak % 6;
   CHECKIN_REWARDS.forEach((rw, idx) => {
     const isClaimed = idx < currentIdx;
     const isToday = idx === currentIdx && canClaim;
     const card = document.createElement('div');
-    card.className = 'checkin-card' + (rw.day===7?' day7':'') + (isClaimed?' claimed':'') + (isToday?' today':'');
+    card.className = 'checkin-card' + (rw.day===6?' day7':'') + (isClaimed?' claimed':'') + (isToday?' today':'');
     card.innerHTML = `
-      <div class="checkin-day">DIA ${rw.day}${rw.day===7?' 🏆':''}</div>
+      <div class="checkin-day">DIA ${rw.day}${rw.day===6?' 🏆':''}</div>
       <div class="checkin-rew">${rw.desc.replace(/\n/g,'<br>')}</div>
       <button class="${isToday?'btn-primary':'btn-secondary'}" style="padding:6px 10px;font-size:11px;border-radius:10px" ${isToday?'':'disabled'}>${isClaimed ? '✅ Resgatado' : isToday ? '🎁 Resgatar' : 'Bloqueado'}</button>`;
     if(isToday) card.querySelector('button').onclick = () => claimCheckin(idx);
