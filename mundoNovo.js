@@ -219,7 +219,7 @@ let lh=null,lm='',lx=0,potT=0,quadro=0;if(s.pot==null)s.pot=5;
 {const b=document.createElement('button');b.id='mw_pot';root.appendChild(b);b.onpointerdown=e=>{e.preventDefault();if(morto||s.pot<1||V.hp>=V.max||performance.now()<potT)return;potT=performance.now()+3000;s.pot--;V.hp=Math.min(V.max,V.hp+V.max*.35);lh=V.hp;quadro=0;numero(s.px,s.py-70,'+'+Math.round(V.max*.35),'#7dff9b');save()}}
 function vida(){const b=document.getElementById('mw_pot');if(morto){lh=null;return}
  if(lh!=null&&s.map===lm&&s.map!=='vila'&&V.max===lx&&V.hp>lh)V.hp=lh;lh=V.hp;lm=s.map;lx=V.max;
- if(quadro++%30===0){const r=document.getElementById('mw_ds').getBoundingClientRect();if(r.width){b.style.left=(r.left-62)+'px';b.style.top=(r.top+r.height/2-26)+'px'}b.innerHTML='🧪<small>'+s.pot+'</small>'}}
+ if(quadro++%30===0){const r=document.getElementById('mw_ds').getBoundingClientRect();if(r.width){b.style.left=(r.left-62)+'px';b.style.top=(r.top+r.height/2-26)+'px'}b.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v5l4 8a4 4 0 0 1-4 5H9a4 4 0 0 1-4-5l4-8z" fill="#cfe8ff" fill-opacity=".25" stroke="#fff" stroke-width="1.4"/><path d="M8 12h8l2 4.5a3 3 0 0 1-3 3.500H9a3 3 0 0 1-3-3.500z" fill="#e8202a"/><rect x="8" y="1.500" width="8" height="3" rx="1" fill="#a9713f"/></svg><small>'+s.pot+'</small>'}}
 function andar(){vida();if(morto)return;for(const a of mobs)if(dist(a)<230)a.bravo=1;if(jx||jy){auto=false;ir=alvo=null;dx=jx;dy=jy;return}if(auto)return;let d=ir;if(alvo){if(!mobs.includes(alvo))alvo=null;else d=alvo}
  if(!d){dx=dy=0;return}const l=Math.hypot(d.x-s.px,d.y-s.py),para=alvo?(cls=='warrior'?70:200):6;
  if(l>para){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l}else{dx=dy=0;if(alvo){mira(alvo);act()}else{if(d.npc)falar();ir=null}}}
@@ -276,7 +276,7 @@ function loop(t){
  if(document.getElementById('game').classList.contains('in-battle')){saiu=true;fechar();return}
  const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;cd-=dt;cdS-=dt;cdD-=dt;
  if(root.style.visibility=='hidden'){requestAnimationFrame(loop);return}
- if(!morto){V.mp=Math.min(V.mmax,V.mp+V.mmax*.05*dt);V.hp=Math.min(V.max,V.hp+V.max*.008*dt)}barras();
+ if(!morto){V.mp=Math.min(V.mmax,V.mp+V.mmax*.05*dt);V.hp=Math.min(V.max,V.hp+V.max*.008*dt);if(s.map=='vila'&&((s.px-CX)/230)**2+((s.py-CY)/160)**2<1)V.hp=Math.min(V.max,V.hp+V.max*.25*dt)}barras();
  guiar();andar();if(dx||dy)dir=Math.atan2(dx,dy);rede(t);
  for(let i=0;i<3;i++){sk[i]-=dt;const e=$('s'+i).querySelector('i');e.style.display=sk[i]>0?'flex':'none';e.textContent=Math.ceil(sk[i])}
  if(dash>0){dash-=dt;s.px+=Math.sin(dir)*12;s.py+=Math.cos(dir)*12}

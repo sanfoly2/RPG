@@ -9588,12 +9588,38 @@ function renderSlotCard(slot){
 function garantirClasse(){
   if(save && !CLASSES[save.cls]){ save.cls = 'archer'; save.gender = save.gender || 'female'; persist(); }
 }
+const POCAO_SVG = '<svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v5l4 8a4 4 0 0 1-4 5H9a4 4 0 0 1-4-5l4-8z" fill="#cfe8ff" fill-opacity=".25" stroke="#fff" stroke-width="1.4"/><path d="M8 12h8l2 4.5a3 3 0 0 1-3 3.500H9a3 3 0 0 1-3-3.500z" fill="#e8202a"/><rect x="8" y="1.500" width="8" height="3" rx="1" fill="#a9713f"/></svg>';
+function gruposMochila(){
+  const g = new Map();
+  for(const it of (save.inventory || [])){
+    if(!it || !it.slot) continue;
+    const k = [it.slot, it.bracketId, it.tier, getItemDisplayName(it), statsToStr(getItemTotalStats(it)), socketSummary(it)].join('|');
+    if(!g.has(k)) g.set(k, []);
+    g.get(k).push(it);
+  }
+  return [...g.values()];
+}
+function extrasMochila(lista){
+  const add = (icone, qtd, nome) => {
+    const d = document.createElement('div');
+    d.className = 'inv-extra'; d.title = nome; d.dataset.qtd = qtd; d.innerHTML = icone;
+    d.onclick = () => toast(nome + ': ' + qtd, '#ffe9a8');
+    lista.appendChild(d);
+  };
+  let pot = 5; try { pot = JSON.parse(localStorage.getItem('mundo4_s2')).pot ?? 5; } catch(e) {}
+  add(POCAO_SVG, 'x' + pot, 'Poção de cura');
+  let tem = false;
+  for(const t of ATTR_GEM_ORDER){
+    const bolsa = (save.attrGems || {})[t] || {};
+    for(const l of Object.keys(bolsa)) if(bolsa[l] > 0){ tem = true; add(attrGemSVG(t, 30), 'x' + bolsa[l], ATTR_GEMS[t].name + ' Nv.' + l); }
+  }
+  if(!tem) add(attrGemSVG('atk', 30), 'x0', 'Gemas');
+}
 function renderEquip(){
   garantirClasse();
   const banner = document.getElementById('equipPowerBanner');
   if(banner) {
-    let pot = 5; try { pot = JSON.parse(localStorage.getItem('mundo4_s2')).pot ?? 5; } catch(e) {}
-    banner.textContent = '⚡ Poder Total: ' + calcPlayerPower().toLocaleString('pt-BR') + '  •  🧪 Poções: ' + pot;
+        banner.textContent = '⚡ Poder Total: ' + calcPlayerPower().toLocaleString('pt-BR') + '';
   }
 
   const leftEl = document.getElementById('equipLeft');
@@ -9614,6 +9640,7 @@ function renderEquip(){
     <div style="font-size:13px;font-weight:900;color:#fff">${charName}</div>
     <div style="font-size:9.5px;color:#94a3b8;font-weight:700">ID: ${getPlayerUniqueId()}</div>
     <div style="font-size:10px;color:#8bd48b;font-weight:700">${CLASSES[cls].name} • Lv ${save.level}</div>
+    <div style="font-size:12px;font-weight:900;color:#7ce8ff">⚡ Poder ${calcPlayerPower().toLocaleString('pt-BR')}</div>
     <div style="font-size:9px;color:${sk.accent};margin-top:3px">Skin: ${sk.name}</div>
     ${save.equippedWing && WINGS[save.equippedWing] ? `<div style="font-size:9px;color:${WINGS[save.equippedWing].edge};margin-top:2px">🔥 ${WINGS[save.equippedWing].name}</div>` : ''}`;
 
@@ -9707,8 +9734,8 @@ function renderEquip(){
   setTimeout(() => {
     const listNow = document.getElementById('invList');
     if(!listNow) return;
-    const eqItems = (save.inventory || []).filter(x => x && x.slot);
-    Array.from(listNow.children).forEach((card, i) => {
+    const eqItems = gruposMochila().map(g => g[0]);
+    Array.from(listNow.querySelectorAll('.inv-item')).forEach((card, i) => {
       const it = eqItems[i];
       if(!it) return;
       if (typeof buildTierClassEquipSVG === 'function') {
@@ -9768,11 +9795,8 @@ function renderEquip(){
     chestWrap.innerHTML = chHtml;
     invList.appendChild(chestWrap);
   }
-  if(save.inventory.length === 0 && nChests === 0 && eChests === 0){
-    invList.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#666;padding:20px">Mochila vazia</div>';
-    return;
-  }
-  for(const it of save.inventory){
+  for(const grupo of gruposMochila()){
+    const it = grupo[0];
     const div = document.createElement('div');
     div.className = 'inv-item';
     const tot = getItemTotalStats(it);
@@ -9789,8 +9813,10 @@ function renderEquip(){
       <div class="inv-actions"><button class="equip-btn">Equipar</button><button class="sell-btn">Vender</button></div>`;
     div.querySelector('.equip-btn').onclick = () => equipItem(it);
     div.querySelector('.sell-btn').onclick = () => sellItem(it);
+    if(grupo.length > 1) div.dataset.qtd = 'x' + grupo.length;
     invList.appendChild(div);
   }
+  extrasMochila(invList);
 }
 function statsToStr(stats){
   const parts = [];
@@ -15102,8 +15128,8 @@ window.__wingsHook=true;setInterval(()=>{try{if(typeof state!=="undefined")windo
     });
     const inv = document.getElementById('invList');
     if (inv && typeof save !== 'undefined' && save && Array.isArray(save.inventory) && typeof buildTierClassEquipSVG === 'function') {
-      const items = save.inventory.filter(x => x && x.slot);
-      Array.from(inv.children).forEach((card, i) => {
+      const items = gruposMochila().map(g => g[0]);
+      Array.from(inv.querySelectorAll('.inv-item')).forEach((card, i) => {
         const it = items[i];
         if (!it) return;
         card.innerHTML = buildTierClassEquipSVG(it.slot, cls, it.bracketId, 32);
@@ -15586,4 +15612,9 @@ window.getEquippedSkin = () => save.equippedSkin;
   };
   if (document.readyState === 'complete') setTimeout(go, 400);
   else window.addEventListener('load', () => setTimeout(go, 400), { once: true });
+})();
+
+;(()=>{
+  if(!document.querySelector('link[href*="tema.css"]')){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = './tema.css?v=2'; document.head.appendChild(l); }
+  const s = document.createElement('style'); s.textContent = '#forgeModal .gf-pick{display:flex;gap:6px;overflow-x:auto;padding:4px}#forgeModal .gf-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#forgeModal .gf-col{background:linear-gradient(160deg,#24365c,#141d33);border:1px solid #f0c75e;border-radius:12px;padding:8px;color:#fff;font-size:12px}#forgeModal .gf-stats{font-size:10px;color:#ffe9a8;margin:3px 0 6px}#forgeModal .gf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}#forgeModal .gf-item,#forgeModal .gf-gem{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:4px;border-radius:10px;border:1.5px solid #5b76a8;background:#1b2845;color:#fff;font-size:9px}#forgeModal .gf-item{flex:0 0 60px}#forgeModal .gf-item img,#forgeModal .gf-item svg{width:30px;height:30px;object-fit:contain}#forgeModal .gf-item.on,#forgeModal .gf-gem.on{border-color:#ffd54f;box-shadow:0 0 10px #ffd54f99}#equipModal #invList>[data-qtd]{position:relative}#equipModal #invList>[data-qtd]::after{content:attr(data-qtd);position:absolute;right:2px;bottom:1px;padding:0 4px;border-radius:6px;background:#000c;color:#ffe9a8;font:900 11px/14px sans-serif!important}#epicos-skin-preview-box{display:none!important}'; document.head.appendChild(s);
 })();
