@@ -9621,7 +9621,7 @@ function gruposMochila(){
   return [...g.values()];
 }
 function extrasMochila(lista){
-  const add = (icone, qtd, nome) => {
+  const add = (icone, qtd, nome) => { if(qtd==='x0') return; 
     const d = document.createElement('div');
     d.className = 'inv-extra'; d.title = nome; d.dataset.qtd = qtd; d.innerHTML = icone;
     d.onclick = () => toast(nome + ': ' + qtd, '#ffe9a8');
