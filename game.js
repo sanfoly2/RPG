@@ -10302,7 +10302,7 @@ function grantPurchasedItem(itemCode){
   save.unlockedWings['hell_glb'] = true;
   save.diamonds = (Number(save.diamonds) || 0) + 5000;
   save.gold = (Number(save.gold) || 0) + 50000;
-    if(typeof addAttrGem === "function") addAttrGem("atk", 5, 6);
+    if(typeof addAttrGem === "function") addAttrGem("atk", 3, 6);
   if(typeof persist === 'function') persist();
   if(typeof updateHUD === 'function') updateHUD();
   closeModal('firstRechargeModal');
