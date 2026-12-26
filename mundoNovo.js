@@ -183,7 +183,7 @@ function skill(i){if(morto||sk[i]>0)return;if(V.mp<MP[i]){numero(s.px,s.py-90,'S
  else{const c=al[0]||{x:s.px+Math.sin(dir)*140,y:s.py+Math.cos(dir)*140},X=g&&i==1?s.px:c.x,Y=g&&i==1?s.py:c.y;
   if(i==1){zonas.push({x:X,y:Y,r:130,t:6,tipo:'trap',tick:.3});anel(X,Y,150,'#4ade80',.6);faisca(X,Y,'#86efac',30,200)}
   else{zonas.push({x:X,y:Y,r:175,t:2.4,tipo:'rain',tick:.25});anel(X,Y,200,'#ffb347',.7);treme=.5}}}
-function ferir(v){if(morto)return;V.hp-=v;numero(s.px,s.py-60,'-'+Math.round(v),'#ff5d5d');faisca(s.px,s.py-30,'#ff4d4d',8,110);treme=Math.max(treme,.15);
+function ferir(v){if(morto)return;V.hp-=v;numero(s.px,s.py-60,'-'+Math.round(v),'#ff5d5d');faisca(s.px,s.py-30,'#ff4d4d',8,110);
  if(V.hp<=0){V.hp=0;morto=1;auto=false;alvo=ir=null;dx=dy=0;say('Você caiu em combate. Voltando para a Vila Aurora...');setTimeout(()=>{V.hp=V.max;morto=0;V.hp=V.max;V.mp=V.mmax;if(s.map=='vale'){s.px=vPraca.x;s.py=vPraca.y}else{s.map='vila';s.px=CX;s.py=CY+80}moedas=[];fx=[];zonas=[];build()},2500)}}
 // missão com rota e caminhada automática
 let guia=false,auto=false,qa=-1;
@@ -195,8 +195,11 @@ let _cam=[],_alvoCam='',_tCam=0,_mini=null,_seta=null,_tMini=0,_grande=false;
 const _chao=new Map();
 function livreC(i,j){const k=i+','+j;let v=_chao.get(k);if(v===undefined){v=!!vale.livre(i,j);_chao.set(k,v)}return v}
 function rota(d){if(s.map!='vale'||!vale){_cam=[];return null}
+ const dd=Math.hypot(d.x-s.px,d.y-s.py),nn=Math.ceil(dd/(vS/2));let reto=true;
+ for(let q=1;q<nn-1&&reto;q++)reto=livreC(Math.round((s.px+(d.x-s.px)*q/nn-CX)/vS),Math.round((s.py+(d.y-s.py)*q/nn-CY)/vS));
+ if(reto){_cam=[];return null}
  const gi=Math.round((d.x-CX)/vS),gj=Math.round((d.y-CY)/vS),ag=performance.now(),k=gi+','+gj;
- if(k!=_alvoCam||ag-_tCam>600){_alvoCam=k;_tCam=ag;
+ if(ag-_tCam>600){_alvoCam=k;_tCam=ag;
   const ini={i:Math.round((s.px-CX)/vS),j:Math.round((s.py-CY)/vS),g:0,p:null};ini.h=Math.hypot(gi-ini.i,gj-ini.j);ini.f=ini.h;
   const ab=[ini],custo=new Map([[ini.i+','+ini.j,0]]);let perto_=ini;
   for(let n=0;n<5000&&ab.length;n++){let b=0;for(let q=1;q<ab.length;q++)if(ab[q].f<ab[b].f)b=q;
@@ -233,7 +236,7 @@ function guiar(){if(s.q!=qa){if(auto)dx=dy=0;auto=guia=false;qa=s.q;}
  if(!auto)return;const d=destino();if(!d){auto=false;dx=dy=0;return}
  if(d.porta&&!open(d.porta)){auto=false;dx=dy=0;say('🔒 '+M[d.porta].n+': chegue ao nível '+LOCK[d.porta][1]+' caçando antes.');return}
  const l=Math.hypot(d.x-s.px,d.y-s.py),para=d.mob?(cls=='warrior'?80:190):d.npc?20:0;
- if(l>para){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l;const w=rota(d);if(w){const n=Math.hypot(w.x-s.px,w.y-s.py)||1;dx=(w.x-s.px)/n;dy=(w.y-s.py)/n}}else{dx=dy=0;if(d.npc){auto=false;falar()}else if(d.mob){const i=[2,1,0].find(i=>sk[i]<=0&&V.mp>=MP[i]);if(i!=null&&cd<=0){skill(i);cd=.6}else act()}}}
+ if(l>(d.mob&&cd>0?para+60:para)){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l;const w=rota(d);if(w){const n=Math.hypot(w.x-s.px,w.y-s.py)||1;dx=(w.x-s.px)/n;dy=(w.y-s.py)/n}}else{dx=dy=0;if(d.npc){auto=false;falar()}else if(d.mob){const i=[2,1,0].find(i=>sk[i]<=0&&V.mp>=MP[i]);if(i!=null&&cd<=0){skill(i);cd=.6}else act()}}}
 function missao(){const q=Q[s.q];if(!q)return;const p=$('m');p.style.display='block';p.querySelector('span').textContent=q[2]}
 function bater(a,dano){if(s.map=='vale')dano=Math.min(dano,a.max/(a.chefe?120:11));const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
  faisca(a.x,a.y,'#b06cff',22,200,4);anel(a.x,a.y,60,'#d9b8ff',.35);if(alvo==a)alvo=null;
