@@ -62,6 +62,28 @@ const Q=[
 ['talk','anciao','Receba a bênção do Ancião','Leve meu cajado. Termine o que comecei.'],
 ['esqueleto',30,'Salve Lia nas Ruínas','Lia canta, o cristal se une e os mortos caem. Vorgan escapa por um portal...'],
 ['talk','mira','Leve Lia para casa','Obrigada, herói! Fim da primeira saga.']];
+Q.push(
+['talk','anciao','O portal ainda respira','O portal de Vorgan não fechou. Enquanto respirar, os mortos voltam.'],
+['esqueleto',15,'Cerque o portal','Entre os ossos há uma chave de pedra com o nome da mãe de Lia.'],
+['talk','mira','Mostre a chave à Mira','Mamãe selou esse portal. Deixou três selos: caverna, pântano e floresta.'],
+['morcego',18,'Primeiro selo: a Caverna','O selo acorda. Uma voz diz que o preço ainda não foi pago.'],
+['talk','bram','Relate ao Capitão Bram','Que preço? Minha guarda achou rastros novos no pântano.'],
+['sapo',18,'Segundo selo: o Pântano','No selo há o desenho de um homem ajoelhado: o Ancião.'],
+['talk','anciao','Pergunte ao Ancião','A mãe de Lia fechou o portal no meu lugar. Eu fugi e nunca contei.'],
+['aranha',25,'Terceiro selo: a Floresta','Os três selos brilham, mas falta a chama de um guardião.'],
+['talk','mira','Conte à Mira','Ele deixou minha mãe sozinha... Mas Lia precisa de nós. Vá.'],
+['morcego',22,'Recupere a chama antiga','Os morcegos guardavam a lanterna da guardiã.'],
+['talk','bram','Arme a vila','Vorgan vem esta noite. Segure a estrada.'],
+['sapo',22,'Segure a estrada','A primeira onda caiu.'],
+['aranha',30,'Proteja a floresta','As teias barram o exército por mais uma hora.'],
+['talk','anciao','A última lição','Desta vez eu vou com você até o portal.'],
+['esqueleto',25,'Abra caminho até o portal','Vorgan aparece, mais morto do que vivo.'],
+['talk','mira','Antes da batalha final','Volte. Nós duas esperamos você.'],
+['esqueleto',35,'Enfrente o exército de Vorgan','O Ancião fecha o portal por dentro e paga sua dívida. Vorgan cai.'],
+['talk','mira','Volte para casa','A Vila Aurora está salva. Além das montanhas, outro cristal começou a cantar...']);
+Q.forEach(q=>{if(q[0]!='talk'&&q[0]!='chefe')q[1]*=3});
+{const peso=q=>q[0]=='talk'?1:q[0]=='chefe'?5:1+q[1]/15;let soma=0,total=0;Q.forEach(q=>soma+=peso(q));for(let l=1;l<20;l++)total+=Math.round(100*Math.pow(l,1.6));Q.forEach(q=>q.xp=Math.ceil(total*peso(q)/soma));}
+for(let i=0;i<300;i++){const m=['aranha','morcego','sapo','esqueleto'][i%4],q=[m,40,'Caçada da guarda '+(i+1),'Caçada concluída. O XP fica guardado para o próximo mapa.'];q.xp=600;Q.push(q)}
 const F={0:'Ancião: Você acordou, enfim. Sentiu o tremor esta noite?|Você: Senti. O que aconteceu?',
 1:'Mira: O Ancião te mandou? Então é sério.|Você: Conte o que você viu.',
 3:'Bram: Um lenço? Deixe-me ver.|Você: Estava nas teias, na floresta.',
@@ -78,17 +100,17 @@ const F={0:'Ancião: Você acordou, enfim. Sentiu o tremor esta noite?|Você: Se
 26:'Mira: Seis fragmentos. Falta um.|Você: Onde a Lia o teria escondido?',
 29:'Você: Estou pronto.|Ancião: Ninguém está. Vá assim mesmo.',
 31:'Lia: Mira!|Mira: Você voltou para mim!'};
-const CAP=[[0,'O cristal partido'],[6,'Vozes na caverna'],[12,'O pântano'],[19,'As ruínas'],[25,'O sétimo fragmento']];
-const LOCK={floresta:[2,2],caverna:[6,5],pantano:[12,9],ruinas:[19,14]};
+const CAP=[[0,'O cristal partido'],[6,'Vozes na caverna'],[12,'O pântano'],[19,'As ruínas'],[25,'O sétimo fragmento'],[32,'O portal'],[38,'A dívida do Ancião'],[42,'A última noite'],[50,'Caçadas da guarda']];
+const LOCK={floresta:[2,1],caverna:[6,1],pantano:[12,1],ruinas:[19,1]};
 const XP={aranha:10,morcego:14,sapo:18,esqueleto:24};
 const need=l=>Math.round(100*Math.pow(l,1.6));
-function gain(v){s.xp+=v;while(s.xp>=need(s.l)){s.xp-=need(s.l);s.l++;up=150}}
+function gain(v){s.xp+=v;while(s.l<20&&s.xp>=need(s.l)){s.xp-=need(s.l);s.l++;up=150}}
 const open=id=>{const k=LOCK[id];return !k||(s.q>=k[0]&&s.l>=k[1])};
 let up=0,warn=0;
 const npc={anciao:{x:CX-170,y:CY-90,c:'#4d3a78',n:'Ancião Toren'},mira:{x:CX+200,y:CY-110,c:'#8a3b2c',n:'Mira'},bram:{x:CX-230,y:CY+120,c:'#3d5a4a',n:'Capitão Bram'}};
 let s={q:0,k:0,l:1,xp:0,map:'vila',px:CX,py:CY+80};
-try{Object.assign(s,JSON.parse(localStorage.getItem('mundo4_s1')))}catch(e){}
-const save=()=>{try{localStorage.setItem('mundo4_s1',JSON.stringify(s))}catch(e){}};
+try{Object.assign(s,JSON.parse(localStorage.getItem('mundo4_s2')))}catch(e){}
+const save=()=>{try{localStorage.setItem('mundo4_s2',JSON.stringify(s))}catch(e){}};
 let bg,trees=[],mobs=[],dx=0,dy=0,hit=0;
 let seed=1;const R=(a=0,b=1)=>(seed=seed*16807%2147483647,a+seed/2147483647*(b-a));
 const cv=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
@@ -119,7 +141,7 @@ const pos=d=>({N:[CX,0],S:[CX,H],E:[W,CY],W:[0,CY]})[d];
 function spawn(){let a,b;do{a=Math.random()*(W-200)+100;b=Math.random()*(H-200)+100}while(Math.hypot(a-s.px,b-s.py)<320);const h=vidaMob();return{x:a,y:b,hp:h,max:h,cd:1}}
 let fila=[];const show=()=>{const t=fila.shift();$('d').textContent=t?t+' ▸':'';$('d').style.display=t?'block':'none'};const say=t=>{fila=t.split('|');show()};$('d').onclick=show;
 function barras(){const set=(i,v)=>{const e=$(i);if(e.textContent!=v)e.textContent=v};
- $('hpb').style.width=100*V.hp/V.max+'%';$('mpb').style.width=100*V.mp/V.mmax+'%';$('xpb').style.width=100*s.xp/need(s.l)+'%';
+ $('hpb').style.width=100*V.hp/V.max+'%';$('mpb').style.width=100*V.mp/V.mmax+'%';$('xpb').style.width=Math.min(100,100*s.xp/need(s.l))+'%';
  set('hpt',Math.ceil(V.hp)+' / '+V.max);set('mpt',Math.floor(V.mp)+' / '+V.mmax);set('nv',s.l);
  const v=api&&api.getSave&&api.getSave();if(v){set('ouro',(v.gold||0).toLocaleString('pt-BR'));set('dia',(v.diamonds||0).toLocaleString('pt-BR'));set('nome',v.charName||v.playerName||'Herói')}
  [0,1,2].forEach(i=>$('s'+i).classList.toggle('sem',V.mp<MP[i]))}
@@ -128,13 +150,13 @@ function hud(){barras();const q=Q[s.q],cap=CAP.filter(c=>s.q>=c[0]).length;
  const alvo=q&&Object.keys(M).find(i=>M[i].mob==q[0]);
  if(alvo&&!open(alvo))t+=`<br>🔒 Chegue ao nível ${LOCK[alvo][1]} caçando monstros`;
  $('q').innerHTML=`<small>📍 ${M[s.map].n}</small><br>${t}`}
-function next(){const q=Q[s.q];say((F[s.q]?F[s.q]+'|':'')+(q[0]=='talk'?M.vila&&npc[q[1]].n+': ':'')+q[3]);gain(q[0]=='talk'?50:q[0]=='chefe'?200:q[1]*8);s.q++;s.k=0;hud();save()}
+function next(){const q=Q[s.q];say((F[s.q]?F[s.q]+'|':'')+(q[0]=='talk'?M.vila&&npc[q[1]].n+': ':'')+q[3]);gain(q.xp);s.q++;s.k=0;hud();save()}
 const dist=a=>Math.hypot(a.x-s.px,a.y-s.py),perto=r=>mobs.filter(a=>dist(a)<r).sort((a,b)=>dist(a)-dist(b));
 const sk=[0,0,0],CDS=[4,8,16],MP=[20,30,55];let zonas=[],parts=[],nums=[],aneis=[],treme=0,morto=0;
 let V={hp:1,max:1,mp:1,mmax:1,dmg:20},alvo=null,ir=null,segura=false,cam0={x:0,y:0,z:1};
 function stats(){const t=api&&api.stats?api.stats():{hpMax:200,mpMax:100,dmg:20},k=1+.04*(s.l-1),rh=V.max>1?V.hp/V.max:1,rm=V.mmax>1?V.mp/V.mmax:1;
  V.max=Math.round(t.hpMax*k);V.mmax=Math.max(100,Math.round(t.mpMax*k));V.dmg=Math.max(10,t.dmg*k);V.def=(t.def||0)*k;V.hp=V.max*rh;V.mp=V.mmax*rm}
-const FORCA={aranha:[60,12],morcego:[110,18],sapo:[220,30],esqueleto:[420,48]};
+const FORCA={aranha:[100,16],morcego:[190,26],sapo:[380,42],esqueleto:[720,66]};
 function vidaMob(){return (FORCA[M[s.map].mob]||FORCA.aranha)[0]}
 function faisca(X,Y,cor,n,v=160,r=3){for(let i=0;i<n;i++){const a=Math.random()*6.28,q=v*(.3+Math.random());parts.push({x:X,y:Y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-40,t:.3+Math.random()*.45,cor,r:r*(.5+Math.random())})}}
 const anel=(X,Y,r,cor,t=.45)=>aneis.push({x:X,y:Y,r,cor,t,T:t});
@@ -170,7 +192,7 @@ function bater(a,dano){const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;
  moedas.push({x:a.x,y:a.y,v:a.boss?100:Math.round(XP[M[s.map].mob]/4)});
  const item=api&&api.drop&&api.drop(!!a.boss,s.l);if(item){aviso='🎁 '+item;at=150}
  if(a.boss){mobs.splice(i,1);next();return}
- mobs[i]=spawn();gain(XP[M[s.map].mob]);hud();save();if(q&&q[0]==M[s.map].mob){if(++s.k>=q[1])next();else{hud();save()}}}
+ mobs[i]=spawn();hud();save();if(q&&q[0]==M[s.map].mob){if(++s.k>=q[1])next();else{hud();save()}}}
 $('a').onpointerdown=e=>{e.preventDefault();act()};[0,1,2].forEach(i=>$('s'+i).onpointerdown=e=>{e.preventDefault();skill(i)});
 $('q').onclick=missao;$('mok').onclick=()=>{$('m').style.display='none';guia=auto=true;qa=s.q};$('mno').onclick=()=>$('m').style.display='none';$('ds').onpointerdown=e=>{e.preventDefault();if(cdD<=0){cdD=3;dash=.18}};
 const mundo=e=>({x:e.clientX*dpr/cam0.z+cam0.x,y:e.clientY*dpr/cam0.z+cam0.y});
