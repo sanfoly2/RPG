@@ -191,11 +191,49 @@ function destino(){{const vd=valeDestino();if(vd!==undefined)return vd}const q=Q
  if(mapa!=s.map){const fila2=[[s.map,null]],visto={[s.map]:1};while(fila2.length){const [m,p]=fila2.shift();for(const d in M[m].ex){const n=M[m].ex[d];if(visto[n])continue;visto[n]=1;const primeiro=p||[d,n];if(n==mapa){const [ex,ey]=pos(primeiro[0]);return{x:ex,y:ey,porta:primeiro[1]}}fila2.push([n,primeiro])}}return null}
  if(q[0]=='talk')return{x:npc[q[1]].x,y:npc[q[1]].y+50,npc:1};
  const a=q[0]=='chefe'?mobs.find(m=>m.boss):perto(9999)[0];return a?{x:a.x,y:a.y,mob:a}:null}
+let _cam=[],_alvoCam='',_tCam=0,_mini=null,_seta=null,_tMini=0,_grande=false;
+const _chao=new Map();
+function livreC(i,j){const k=i+','+j;let v=_chao.get(k);if(v===undefined){v=!!vale.livre(i,j);_chao.set(k,v)}return v}
+function rota(d){if(s.map!='vale'||!vale){_cam=[];return null}
+ const gi=Math.round((d.x-CX)/vS),gj=Math.round((d.y-CY)/vS),ag=performance.now(),k=gi+','+gj;
+ if(k!=_alvoCam||ag-_tCam>600){_alvoCam=k;_tCam=ag;
+  const ini={i:Math.round((s.px-CX)/vS),j:Math.round((s.py-CY)/vS),g:0,p:null};ini.h=Math.hypot(gi-ini.i,gj-ini.j);ini.f=ini.h;
+  const ab=[ini],custo=new Map([[ini.i+','+ini.j,0]]);let perto_=ini;
+  for(let n=0;n<5000&&ab.length;n++){let b=0;for(let q=1;q<ab.length;q++)if(ab[q].f<ab[b].f)b=q;
+   const c=ab[b];ab[b]=ab[ab.length-1];ab.pop();if(c.h<perto_.h)perto_=c;if(c.h<1.5)break;
+   for(let a=-1;a<2;a++)for(let e=-1;e<2;e++){if(!a&&!e)continue;const i=c.i+a,j=c.j+e;
+    if(!livreC(i,j)||(a&&e&&(!livreC(c.i+a,c.j)||!livreC(c.i,c.j+e))))continue;
+    const g=c.g+(a&&e?1.414:1),kk=i+','+j;if(custo.has(kk)&&custo.get(kk)<=g)continue;custo.set(kk,g);
+    const h=Math.hypot(gi-i,gj-j);ab.push({i,j,g,h,f:g+h,p:c})}}
+  _cam=[];for(let c=perto_;c&&c.p;c=c.p)_cam.unshift({x:CX+c.i*vS,y:CY+c.j*vS})}
+ while(_cam.length&&Math.hypot(_cam[0].x-s.px,_cam[0].y-s.py)<22)_cam.shift();
+ return _cam[0]||null}
+function mini(){const ag=performance.now();if(ag-_tMini<150)return;_tMini=ag;
+ if(!_mini){_mini=cv(260,260);_mini.style.cssText='position:fixed;right:72px;top:68px;border:2px solid #d9a93f;border-radius:12px;background:#0b1020cc;z-index:3;touch-action:none';
+  _mini.onpointerdown=e=>{e.preventDefault();e.stopPropagation();_grande=!_grande;_tMini=0};root.appendChild(_mini);
+  _seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
+ _mini.style.width=_mini.style.height=_grande?'250px':'120px';
+ const g=_mini.getContext('2d'),R=_grande?1500:900,k=130/R,X=x=>130+(x-s.px)*k,Y=y=>130+(y-s.py)*k;
+ const bola=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ g.clearRect(0,0,260,260);
+ if(s.map=='vale'&&vale){const ci=Math.round((s.px-CX)/vS),cj=Math.round((s.py-CY)/vS),n=Math.ceil(R/vS),t=vS*k+1;g.fillStyle='#6b7280';
+  for(let i=ci-n;i<=ci+n;i++)for(let j=cj-n;j<=cj+n;j++)if(!livreC(i,j))g.fillRect(X(CX+i*vS)-t/2,Y(CY+j*vS)-t/2,t,t)}
+ g.textAlign='center';g.font='bold '+(_grande?11:17)+'px Georgia';const visto={};
+ for(const a of [...mobs].sort((p,q)=>dist(p)-dist(q))){const x=X(a.x),y=Y(a.y);if(x<0||x>260||y<0||y>260)continue;
+  const chefe=a.chefe||a.boss,nome=String(a.t||(M[s.map]||{}).mob||'').replace(/^v_/,'');
+  bola(x,y,chefe?8:4,chefe?'#ff9d2a':'#ff4d4d');
+  if(_grande||chefe||!visto[nome]){visto[nome]=1;g.fillStyle='#fff';g.fillText(nome,x,y-7)}}
+ const d=destino();
+ if(d){if(_cam.length){g.strokeStyle='#ffd54f';g.lineWidth=2;g.beginPath();g.moveTo(130,130);for(const p of _cam)g.lineTo(X(p.x),Y(p.y));g.stroke()}
+  g.fillStyle='#ffd54f';g.font='bold 24px Georgia';g.fillText('\u2605',Math.max(12,Math.min(248,X(d.x))),Math.max(20,Math.min(254,Y(d.y)+8)))}
+ bola(130,130,6,'#4fc3ff');
+ if(d&&Math.hypot(d.x-s.px,d.y-s.py)>150){const w=rota(d)||d,a=Math.atan2(w.y-s.py,w.x-s.px);_seta.style.display='block';
+  _seta.style.transform='translate(-50%,-50%) translate('+Math.cos(a)*85+'px,'+Math.sin(a)*65+'px) rotate('+a+'rad)'}else _seta.style.display='none'}
 function guiar(){if(s.q!=qa){if(auto)dx=dy=0;auto=guia=false;qa=s.q;}
  if(!auto)return;const d=destino();if(!d){auto=false;dx=dy=0;return}
  if(d.porta&&!open(d.porta)){auto=false;dx=dy=0;say('🔒 '+M[d.porta].n+': chegue ao nível '+LOCK[d.porta][1]+' caçando antes.');return}
  const l=Math.hypot(d.x-s.px,d.y-s.py),para=d.mob?(cls=='warrior'?80:190):d.npc?20:0;
- if(l>para){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l}else{dx=dy=0;if(d.npc){auto=false;falar()}else if(d.mob){const i=[2,1,0].find(i=>sk[i]<=0&&V.mp>=MP[i]);if(i!=null&&cd<=0){skill(i);cd=.6}else act()}}}
+ if(l>para){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l;const w=rota(d);if(w){const n=Math.hypot(w.x-s.px,w.y-s.py)||1;dx=(w.x-s.px)/n;dy=(w.y-s.py)/n}}else{dx=dy=0;if(d.npc){auto=false;falar()}else if(d.mob){const i=[2,1,0].find(i=>sk[i]<=0&&V.mp>=MP[i]);if(i!=null&&cd<=0){skill(i);cd=.6}else act()}}}
 function missao(){const q=Q[s.q];if(!q)return;const p=$('m');p.style.display='block';p.querySelector('span').textContent=q[2]}
 function bater(a,dano){if(s.map=='vale')dano=Math.min(dano,a.max/(a.chefe?120:11));const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
  faisca(a.x,a.y,'#b06cff',22,200,4);anel(a.x,a.y,60,'#d9b8ff',.35);if(alvo==a)alvo=null;
@@ -427,7 +465,7 @@ function loop(t){
  const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;cd-=dt;cdS-=dt;cdD-=dt;
  if(root.style.visibility=='hidden'){requestAnimationFrame(loop);return}
  if(!morto){V.mp=Math.min(V.mmax,V.mp+V.mmax*.05*dt);}barras();
- guiar();andar();if(dx||dy)dir=Math.atan2(dx,dy);rede(t);
+ guiar();andar();mini();if(dx||dy)dir=Math.atan2(dx,dy);rede(t);
  for(let i=0;i<3;i++){sk[i]-=dt;const e=$('s'+i).querySelector('i');e.style.display=sk[i]>0?'flex':'none';e.textContent=Math.ceil(sk[i])}
  if(dash>0){dash-=dt;s.px+=Math.sin(dir)*1000*dt;s.py+=Math.cos(dir)*1000*dt}
 $('ds').style.opacity=cdD>0?.4:1;
