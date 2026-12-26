@@ -8881,7 +8881,7 @@ function renderBuyDiamonds(){
     list.appendChild(card);
   }
 }
-async function buyDiamondPack(packId, isTest){
+async function buyDiamondPack(packId, isTest){ const _a=arguments,_t=this; if(!_simNao(()=>buyDiamondPack.apply(_t,_a))) return;
   const pk = DIAMOND_PACKS.find(p => p.id === packId);
   if(!pk) return;
   await startPixCheckout(pk.id, `${pk.amount.toLocaleString('pt-BR')} Diamantes • R$ ${pk.price.toFixed(2).replace('.', ',')}`);
@@ -10407,7 +10407,7 @@ function openFirstRecharge(){
   }
   openModal('firstRechargeModal');
 }
-async function buyFirstRecharge(isTest){
+async function buyFirstRecharge(isTest){ const _a=arguments,_t=this; if(!_simNao(()=>buyFirstRecharge.apply(_t,_a))) return;
   if(save.firstRechargeClaimed){ toast('Pacote já resgatado!', '#ffd54f'); return; }
   await startPixCheckout('first_recharge_f', '1ª Recarga • R$ 15,99');
 }
@@ -13069,7 +13069,7 @@ function isDungeonDailyRewardAvailable(){
 function isDungeonXpBoostActive(){
   return (save.dungeonXpBoostDate || null) === getTodayStr();
 }
-function buyDungeonXpBoost(){
+function buyDungeonXpBoost(){ const _a=arguments,_t=this; if(!_simNao(()=>buyDungeonXpBoost.apply(_t,_a))) return;
   if(isDungeonXpBoostActive()){
     toast('⚡ XP 200% já está ativo hoje!', '#8bd48b');
     return;
@@ -15865,3 +15865,17 @@ window.verPerfil = async id => { try { await refreshOnlineData(); } catch(e){} o
 
 window.getMeuId = getPlayerUniqueId; window.svgItem = buildTierClassEquipSVG;
 window.api2 = (rota, corpo) => fetch(ARENA_API_URL + '/online/' + rota, { method: corpo ? 'POST' : 'GET', headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + getSession() }, body: corpo ? JSON.stringify(corpo) : undefined }).then(r => r.json());
+
+function _simNao(f){
+  if(window._ok) return true;
+  if(document.getElementById('simnao')) return false;
+  const d=document.createElement('div'); d.id='simnao';
+  d.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#000c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#ffd54f;font:700 20px serif';
+  for(const ev of ['pointerdown','touchstart']) d.addEventListener(ev,e=>e.stopPropagation());
+  d.innerHTML='<div>Confirmar esta compra?</div><div style="display:flex;gap:16px"><div id="sn_s" style="padding:12px 34px;border-radius:10px;background:#1f7a3a;color:#fff">Sim</div><div id="sn_n" style="padding:12px 34px;border-radius:10px;background:#8a2424;color:#fff">N\u00E3o</div></div>';
+  document.body.appendChild(d);
+  d.querySelector('#sn_n').onclick=()=>d.remove();
+  d.querySelector('#sn_s').onclick=()=>{ d.remove(); window._ok=1; try{ f(); } finally{ window._ok=0; } };
+  return false;
+}
+window.abrirMasmorra=()=>{ openOnlineModal(); switchOnlineTab('dungeon'); };
