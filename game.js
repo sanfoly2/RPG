@@ -7504,38 +7504,33 @@ function renderClassCards(){
   const list = document.getElementById('classList');
   if(!list) return;
   list.innerHTML = '';
-  const titles = { archer:'Arqueira Élfica', warrior:'Guerreira Real' };
-  const desc = {
-    archer:'Atiradora ágil de longo alcance com precisão letal',
-    warrior:'Espadachim poderosa com escudo imune, atração e espada gigante',
-    mage:'Feiticeiro de fogo com ataques e magias devastadoras em área'
+  const info = {
+    archer:['Arqueira', 'arqueira', 'Ataca de longe, rápida e precisa'],
+    warrior:['Guerreira', 'guerreira', 'Luta de perto, mais vida e defesa']
   };
   for(const cls of ['archer', 'warrior']){
-    const c = CLASSES[cls];
+    const c = CLASSES[cls], [titulo, arte, desc] = info[cls];
     const card = document.createElement('div');
-    card.className = 'classCard' + (pendingClass === cls ? ' selected' : '');
-    card.innerHTML = `
-      <div class="sprite"><canvas id="classPickerCanvas_${cls}" width="140" height="140" style="width:92px;height:92px;display:block;margin:0 auto;transform:translateY(-6px)"></canvas></div>
-      <h3>${titles[cls] || c.name}</h3>
-      <p>${desc[cls] || ''}</p>
-      <div class="stats">❤️ ${Math.round(c.hp)} • ⚔️ ${Math.round(c.dmg)}<br>🛡️ ${c.def} • 🎯 ${c.range}</div>`;
+    card.className = 'cpCard' + (pendingClass === cls ? ' on' : '');
+    card.innerHTML = `<img src="./assets/social/classe_${arte}.webp" alt=""><div class="cpInfo"><b>${titulo}</b><span>${desc}</span><i>Vida ${Math.round(c.hp)} &nbsp; Ataque ${Math.round(c.dmg)} &nbsp; Defesa ${c.def}</i></div>`;
     card.onclick = () => {
       pendingClass = cls;
-      document.querySelectorAll('.classCard').forEach(x => x.classList.remove('selected'));
-      card.classList.add('selected');
+      list.querySelectorAll('.cpCard').forEach(x => x.classList.toggle('on', x === card));
       Audio.sfx.click();
       updateConfirmBtn();
     };
     list.appendChild(card);
   }
-  startClassPickerHeroAnim();
 }
+function avisoNome(t){ const m = document.getElementById('cpMsg'); if(m) m.textContent = t; }
 function showClassPicker(){
   closeVKB();
   closeModal('authModal'); stopAuthHeroesAnim(); closeModal('modePicker');
   if(save.cls){ showModePicker(); return; }
   try { preloadWarriorBase(); } catch (e) {}
 try { preloadMageBase(); } catch (e) {}
+  const cp = document.getElementById('classPicker'); if(cp.parentNode !== document.body) document.body.appendChild(cp);
+  avisoNome('');
   openModal('classPicker');
   const cpId = document.getElementById('classPickerId');
   if(cpId) cpId.style.display = 'none';
@@ -7544,41 +7539,27 @@ try { preloadMageBase(); } catch (e) {}
   if(mb) mb.classList.remove('active'); if(fb) fb.classList.add('active');
   const nameInput = document.getElementById('charName');
   nameInput.value = '';
-  nameInput.oninput = () => { pendingName = nameInput.value.trim(); updateConfirmBtn(); };
+  nameInput.oninput = () => { pendingName = nameInput.value.trim(); avisoNome(''); updateConfirmBtn(); };
+  for(const ev of ['keydown', 'keyup']) nameInput['on' + ev] = e => e.stopPropagation();
   renderClassCards();
   updateConfirmBtn();
-  setTimeout(() => { if(!isPortraitRotated()){ nameInput.removeAttribute('readonly'); nameInput.focus(); } else { nameInput.removeAttribute('readonly'); nameInput.removeAttribute('inputmode'); } }, 250);
+  setTimeout(() => { if(!isPortraitRotated()){ nameInput.removeAttribute('readonly'); } else { nameInput.removeAttribute('readonly'); nameInput.removeAttribute('inputmode'); } }, 250);
 }
 document.getElementById('confirmCharBtn').addEventListener('click', async () => {
-  if(!pendingClass){ toast('Escolha uma classe', '#ff6b6b'); return; }
+  if(!pendingClass){ avisoNome('Escolha a classe.'); return; }
   const cleanName = pendingName.replace(/\s+/g, ' ').trim();
-  if(cleanName.length < 3){ toast('Nome muito curto (mín. 3)', '#ff6b6b'); return; }
-  if(isCharNameTaken(cleanName, save.playerId || save.playerName)){
-    toast('Esse nome de personagem já está em uso!', '#ff6b6b');
-    return;
-  }
+  if(!/^[\p{L}\p{N} _.-]{3,16}$/u.test(cleanName)){ avisoNome('Use de 3 a 16 letras ou números.'); return; }
+  if(/^(her[oó]i|heroi)$/i.test(cleanName)){ avisoNome('Escolha outro nome.'); return; }
   const btn = document.getElementById('confirmCharBtn');
-  if(btn){ btn.disabled = true; btn.textContent = '⏳ Verificando nome...'; }
+  const solta = t => { avisoNome(t); btn.disabled = false; btn.textContent = 'CRIAR PERSONAGEM'; };
+  btn.disabled = true; btn.textContent = 'Verificando nome...';
   try {
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const tm = ctrl ? setTimeout(() => ctrl.abort(), 4500) : null;
-    const res = await fetch(PAYMENT_API_URL + '/online/register-name', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: getPlayerUniqueId() + '_' + (save.cls || 'tank'), name: cleanName }),
-      signal: ctrl ? ctrl.signal : undefined
-    });
-    if(tm) clearTimeout(tm);
-    const data = await res.json().catch(() => ({}));
-    if(res.status === 409 || data.ok === false){
-      toast(data.error || 'Esse nome já está em uso por outro jogador!', '#ff6b6b');
-      if(btn){ btn.disabled = false; btn.textContent = '✅ CONFIRMAR E ENTRAR'; }
-      return;
-    }
-  } catch(e) {
-    // Offline fallback: validação local já passou
-  }
-  if(btn){ btn.disabled = false; btn.textContent = '✅ CONFIRMAR E ENTRAR'; }
+    const r = await fetchJsonTimeout(ARENA_API_URL + '/online/ranking', undefined, 8000);
+    const eu = getPlayerUniqueId(), igual = cleanName.toLowerCase();
+    if((r.players || []).some(p => p.id !== eu && String(p.name || '').toLowerCase() === igual)) return solta('Esse nome já está em uso. Tente outro.');
+  } catch(e) { return solta('Sem conexão. Confira a internet e tente de novo.'); }
+  solta('');
+  window._srvAuto = 1; // servidor ja escolhido nesta tela
   closeVKB();
   save.charName = cleanName; save.cls = pendingClass; save.gender = pendingClass === 'mage' ? 'male' : 'female';
   save.profileIcon = (pendingClass === 'warrior') ? 'warrior_face' : (pendingClass === 'mage' ? 'mage_face' : 'archer_face');
@@ -14405,6 +14386,7 @@ vestirDe: (a, p) => { if(p.c !== 'mage') syncArcher3DAppearance(a, p.g || 'femal
 };
 
 function enterSanctuary(){
+  if(!save.cls) return;
   if(window.MundoNovo){ window.MundoNovo.abrir(typeof save!=='undefined'?save:null); return; }
   clearBattle3DScene();
   closeModal('onlineModal');
@@ -15634,6 +15616,7 @@ window.getEquippedSkin = () => save.equippedSkin;
 // __AUTO_WORLD_OPEN__
 (function(){
   const go = () => {
+    if (!save.cls) { setTimeout(go, 500); return; } // sem personagem nao entra no mundo
     const mw = document.getElementById('modeWelcome');
     if (mw) mw.style.display = 'none';
     if (window.MundoNovo && typeof enterSanctuary === 'function') {

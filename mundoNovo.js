@@ -212,7 +212,7 @@ function rota(d){if(s.map!='vale'||!vale){_cam=[];return null}
  while(_cam.length&&Math.hypot(_cam[0].x-s.px,_cam[0].y-s.py)<22)_cam.shift();
  return _cam[0]||null}
 function mini(){const ag=performance.now();if(ag-_tMini<150)return;_tMini=ag;
- if(!_seta){import('./chat.js?v=6').then(c=>c.iniciarChat(api,root));_seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
+ if(!_seta){import('./chat.js?v=7').then(c=>c.iniciarChat(api,root));_seta=document.createElement('div');_seta.textContent='\u27a4';_seta.style.cssText='position:fixed;left:50%;top:50%;z-index:3;pointer-events:none;color:#ffd54f;font-size:34px;text-shadow:0 0 4px #000,0 0 8px #000';root.appendChild(_seta)}
  const d=destino();
  if(d&&Math.hypot(d.x-s.px,d.y-s.py)>150){const w=rota(d)||d,a=Math.atan2(w.y-s.py,w.x-s.px);_seta.style.display='block';
   _seta.style.transform='translate(-50%,-50%) translate('+Math.cos(a)*85+'px,'+Math.sin(a)*65+'px) rotate('+a+'rad)'}else _seta.style.display='none'}
@@ -302,7 +302,7 @@ function outros(D,dt){const agora=performance.now();let n=0;for(const [id,p] of 
 function portal(){ligado=false;fecharRede();let p=$('srv');if(!p){p=document.createElement('div');p.id='mw_srv';root.appendChild(p)}
  p.style.cssText='position:absolute;inset:0;z-index:19;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:radial-gradient(ellipse at center,#24351f,#070a08 75%)';
  p.innerHTML='<img src="./assets/mundo/logo.png" style="width:min(240px,45%)"><div style="color:#f0b942;letter-spacing:3px;font-size:12px">ESCOLHA O SERVIDOR</div><div id="mw_s1card" style="width:260px;padding:12px;cursor:pointer;border:2px solid #555;border-radius:12px;background:#140e08f2;font-size:18px"><b>Servidor 1</b> <span id="mw_marca" style="font-size:12px">(toque para escolher)</span><div style="font-size:11px;color:#8bd48b">● Vila Aurora</div></div><button style="position:static;width:260px;padding:13px;border-radius:10px;border:2px solid #ffe2a0;background:linear-gradient(#e08a2a,#8a3a0a);font:900 15px Georgia;color:#fff">CONECTAR AO SERVIDOR</button><div style="font-size:12px;color:#ff8a8a;min-height:16px"></div>';
- const bt=p.querySelector('button'),msg=p.lastChild,card=p.querySelector('#mw_s1card');bt.disabled=true;bt.style.opacity=.5;
+ const bt=p.querySelector('button'),msg=p.lastChild,card=p.querySelector('#mw_s1card');bt.disabled=true;bt.style.opacity=.5;if(window._srvAuto){window._srvAuto=0;setTimeout(()=>{card.onclick();bt.onclick()},0)}
  card.onclick=()=>{card.style.borderColor='#ffd54f';p.querySelector('#mw_marca').textContent='✓';bt.disabled=false;bt.style.opacity=1};bt.onclick=()=>{bt.disabled=true;bt.textContent='Conectando...';msg.textContent='';s.map=s.vale?'vale':'vila';if(s.vale){s.px=vPraca.x;s.py=vPraca.y}else{s.px=CX+Math.round(Math.random()*160-80);s.py=CY+80}moedas=[];fx=[];ir=alvo=null;auto=false;dx=dy=0;build();
   ligar(()=>{ligado=true;p.style.display='none'},()=>{bt.disabled=false;bt.textContent='TENTAR DE NOVO';msg.textContent='Não foi possível conectar. Confira a internet.'})}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saiuEm=Date.now();else if(saiuEm&&Date.now()-saiuEm>60000)portal()});
@@ -513,8 +513,9 @@ zonas=zonas.filter(z=>{z.t-=dt;z.tick-=dt;const chuva=z.tipo=='rain',cor=chuva?'
   const aplica=()=>{const st=base+'display:'+(quer?'block':'none')+'!important';if(b.getAttribute('style')!==st)b.setAttribute('style',st);if(!b.isConnected)document.body.appendChild(b)};
   const atualiza=()=>{const t=s.map=='vale'?'🏡 Vila Aurora':(s.l<20&&!s.vale?'🔒 Vale (nível 20)':'🌋 Vale das Cinzas');if(t!==txt)b.textContent=txt=t;
     const p=document.getElementById('mw_srv'),e=p&&getComputedStyle(p),srv=e&&e.display!='none'&&e.visibility!='hidden'&&+e.opacity>.05;
-    quer=ativo&&root.style.display!='none'&&!srv;aplica()};
+    const pn=document.getElementById('mw_painel');quer=ativo&&root.style.display!='none'&&!srv&&!(pn&&pn.classList.contains('on'))&&!root.classList.contains('sem');aplica()};
   document.body.appendChild(b);atualiza();setInterval(atualiza,500);
+  for(const alvo of [root,document.getElementById('mw_painel')])if(alvo)new MutationObserver(atualiza).observe(alvo,{attributes:true,attributeFilter:['class']});
   new MutationObserver(aplica).observe(b,{attributes:true});new MutationObserver(aplica).observe(document.body,{childList:true});
   b.onclick=()=>{if(morto)return;if(s.map!='vale'&&s.l<20&&!s.vale){say('O Vale das Cinzas abre no nível 20.');return}
     moedas=[];fx=[];alvo=ir=null;auto=false;
@@ -754,12 +755,12 @@ setInterval(function(){
 ;/* hudFix */
 (function(){
 var st=document.createElement('style');
-st.textContent='#mnRoot #mw_pot,#mnRoot #hxSc{position:absolute!important;top:auto!important;left:auto!important;bottom:10px!important;width:52px!important;height:64px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;background:none!important;border:0!important;box-shadow:none!important;font:13px serif!important}#mnRoot #mw_pot{right:300px!important}#mnRoot #hxSc{right:362px!important}#mnRoot #hxSc b{font-size:30px!important;line-height:40px!important}#mnRoot #hxEv{display:none!important}#mnRoot #hxAg,#mnRoot #hxRc{top:64px!important;width:44px!important;height:38px!important;border-width:1px!important;border-radius:9px!important;box-sizing:border-box!important}#mnRoot #hxRc{right:8px!important;font:700 7px sans-serif!important;letter-spacing:-.2px;white-space:nowrap}#mnRoot #hxRc b{font-size:16px!important;line-height:19px!important}#mnRoot #hxAg{right:58px!important}#mnRoot #hxAg span{font-size:16px!important;line-height:19px!important}#hxAg::after{content:"Evento";font:700 8px sans-serif}';
+st.textContent='#mnRoot #mw_pot,#mnRoot #hxSc{position:absolute!important;top:auto!important;left:auto!important;bottom:10px!important;width:52px!important;height:64px!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;background:none!important;border:0!important;box-shadow:none!important;font:13px serif!important}#mnRoot #mw_pot{right:300px!important}#mnRoot #hxSc{right:362px!important}#mnRoot #hxSc b{font-size:30px!important;line-height:40px!important}#mnRoot #hxEv{display:none!important}#mnRoot #hxAg,#mnRoot #hxRc{top:64px!important;width:44px!important;height:38px!important;border-width:1px!important;border-radius:9px!important;box-sizing:border-box!important}#mnRoot #hxRc{right:8px!important;font:700 7px sans-serif!important;letter-spacing:-.2px;white-space:nowrap}#mnRoot #hxRc b{font-size:16px!important;line-height:19px!important}#mnRoot #hxAg{right:58px!important}#mnRoot #hxAg span{font-size:16px!important;line-height:19px!important}#mnRoot #mw_painel{z-index:1000002!important;background:radial-gradient(circle at 50% 30%,#1d2740,#070a14 78%)!important}#mnRoot #mw_painel>img{margin:3vh auto 5vh}#mnRoot #mw_grade{max-width:700px;gap:14px 8px}#mnRoot #mw_grade .mbt{font-size:13px}#mnRoot #mw_grade .mbt img{width:76px;height:76px}#hxAg::after{content:"Evento";font:700 8px sans-serif}';
 document.head.appendChild(st);
 var d=document.createElement('div');d.id='hxAg';
 d.style.cssText='position:absolute;right:8px;top:66px;width:52px;height:52px;box-sizing:border-box;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #d9a94a;border-radius:12px;background:#2a1c0c;color:#fff;text-shadow:0 1px 2px #000;touch-action:none';
 d.innerHTML='<span style="font-size:22px;line-height:26px">🎉</span>';
 d.onpointerdown=function(e){e.preventDefault();e.stopPropagation()};
 d.onclick=function(e){e.stopPropagation();var m=document.getElementById('eventsModal');if(m&&m.parentNode!==document.body)document.body.appendChild(m);if(window.openEventsFromLobby)window.openEventsFromLobby()};
-setInterval(function(){var r=document.getElementById('mnRoot');if(!r)return;if(d.parentNode!==r)r.appendChild(d);d.style.setProperty('display','flex','important');d.style.setProperty('visibility','visible','important');d.style.setProperty('opacity','1','important')},400);
+setInterval(function(){var r=document.getElementById('mnRoot');if(!r)return;if(d.parentNode!==r)r.appendChild(d);d.style.setProperty('display','flex','important');d.style.setProperty('visibility',r.style.visibility=='hidden'?'hidden':'visible','important');d.style.setProperty('opacity','1','important')},400);
 })();

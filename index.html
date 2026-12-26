@@ -676,18 +676,38 @@ window._ensurePhaseAssetsReady = function(){
     </div>
   </div>
 
+  <style>
+  #classPicker{position:fixed!important;inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;transform:none!important;z-index:1000001!important;padding:10px max(18px,env(safe-area-inset-right)) 10px max(18px,env(safe-area-inset-left))!important;border:0!important;border-radius:0!important;box-sizing:border-box;background:radial-gradient(circle at 30% 40%,#2a3a63,#0a0f1e 75%)!important;color:#f4ead0;font-family:Georgia,serif;overflow:auto}
+  #classPicker.show{display:flex!important;flex-direction:row;align-items:center;justify-content:center;gap:22px}
+  #classPicker #classList{display:flex!important;gap:14px;width:auto;margin:0;flex:0 1 auto}
+  .cpCard{position:relative;width:min(27vw,220px);height:min(84vh,330px);border:2px solid #6b5a35;border-radius:14px;overflow:hidden;background:linear-gradient(#33466f,#121a2f);filter:brightness(.6) saturate(.7)}
+  .cpCard.on{border-color:#ffd54f;box-shadow:0 0 20px #ffb30077;filter:none}
+  .cpCard img{position:absolute;left:50%;bottom:34px;height:92%;max-width:none;transform:translateX(-50%);pointer-events:none}
+  .cpInfo{position:absolute;left:0;right:0;bottom:0;padding:22px 8px 9px;text-align:center;background:linear-gradient(#0000,#0b1020 38%);display:flex;flex-direction:column;gap:3px}
+  .cpInfo b{font-size:19px;color:#ffd54f}.cpInfo span{font:12px sans-serif}.cpInfo i{font:700 10.5px sans-serif;color:#a9c6ef}
+  .cpForm{width:min(36vw,300px);display:flex;flex-direction:column;gap:7px;text-align:left}
+  .cpForm h1{margin:0 0 2px!important;font:900 23px Georgia,serif!important;color:#ffd54f!important;letter-spacing:1px}
+  .cpForm label{font:700 12px sans-serif;color:#c9b98f}
+  .cpForm #charName{width:100%!important;max-width:none!important;box-sizing:border-box;margin:0!important;padding:11px 12px!important;border:2px solid #d9a93f!important;border-radius:10px!important;background:#0a0f1e!important;color:#fff!important;font:700 16px sans-serif!important;text-align:left!important;user-select:text;-webkit-user-select:text}
+  .cpSrv{display:flex;align-items:center;gap:8px;padding:10px 12px;border:2px solid #d9a93f;border-radius:10px;background:#0a0f1e;font:700 14px sans-serif}
+  .cpSrv:before{content:"";width:9px;height:9px;border-radius:50%;background:#4be37d;box-shadow:0 0 7px #4be37d}.cpSrv small{margin-left:auto;color:#9fb0cf;font-weight:400}
+  #cpMsg{min-height:17px;font:700 12px sans-serif;color:#ff9b8a}
+  .cpForm #confirmCharBtn{width:100%;padding:13px;border:2px solid #ffe2a0;border-radius:10px;background:linear-gradient(#e08a2a,#8a3a0a);color:#fff;font:900 15px Georgia,serif}
+  .cpForm #confirmCharBtn:disabled{opacity:.45}.cpForm .link-btn{align-self:center;margin:0;padding:4px}
+  @media (orientation:portrait){#classPicker.show{flex-direction:column}.cpCard{width:42vw;height:46vh}.cpForm{width:min(88vw,360px)}}
+  </style>
   <div class="modal" id="classPicker">
-    <h1>CRIAR PERSONAGEM</h1>
-    <p>Escolha sua classe e o nome da sua heroína</p>
-    <div id="classPickerId" style="display:none"></div>
-    <input type="text" class="auth-input" id="charName" placeholder="Nome da personagem (obrigatório)" autocomplete="off" maxlength="16">
-    <div class="classes" id="classList"></div>
-    <div class="gender-row" id="genderRow" style="display:none">
-      <button type="button" class="gender-btn" id="genMaleBtn" onclick="setPendingGender('male')">👦 Masculino</button>
-      <button type="button" class="gender-btn active" id="genFemaleBtn" onclick="setPendingGender('female')">👧 Feminino</button>
+    <div id="classList"></div>
+    <div class="cpForm">
+      <h1>Criar personagem</h1>
+      <label for="charName">Nome do personagem</label>
+      <input type="text" id="charName" placeholder="Digite o nome" autocomplete="off" maxlength="16">
+      <label>Servidor</label>
+      <div class="cpSrv">Servidor 1<small>Vila Aurora</small></div>
+      <div id="cpMsg"></div>
+      <button class="btn-primary" id="confirmCharBtn" disabled>CRIAR PERSONAGEM</button>
+      <button class="link-btn" onclick="logout()">Sair da conta</button>
     </div>
-    <div class="action-row"><button class="btn-primary" id="confirmCharBtn" disabled>✅ CONFIRMAR E ENTRAR</button></div>
-    <button class="link-btn" onclick="logout()">Sair da conta</button>
   </div>
 
   <div class="modal" id="modePicker">
@@ -1439,11 +1459,11 @@ window._ensurePhaseAssetsReady = function(){
 <script src="./modules/arrows3d.js?v=6"></script>
 <script src="./gameKeyboard.js?v=7"></script>
 <script type="module">import "./src/systems/rpgGateBridge.js";</script>
-<script type="module" src="./game.js?v=1798271104"></script>
+<script type="module" src="./game.js?v=1798295252"></script>
 <script type="module" src="./modasWings3D.js?v=202612250634"></script>
 </html>
 <link rel="stylesheet" href="./tema.css?v=1">
-<script src="mundoNovo.js?v=1798291555"></script>
+<script src="mundoNovo.js?v=1798295252"></script>
 
 <style id="epicos-hud-clean">
 /* EPICOS_HUD_CLEAN_V1 */
@@ -1485,7 +1505,7 @@ body:not(.menu-open) .top-hud-actions .hud-btn:not([data-menu-toggle="1"]) { dis
     document.querySelectorAll('button, a, div, li').forEach(el => {
       const t = (el.textContent || '').trim();
       if (!t || t.length > 28) return;
-      if (HIDE.test(t) && el.children.length <= 2) el.style.setProperty('display', 'none', 'important');
+      if (HIDE.test(t) && el.children.length <= 2 && !el.closest('.ep,.cx,.semfiltro,#classPicker')) el.style.setProperty('display', 'none', 'important');
     });
     const topBtns = Array.from(document.querySelectorAll('header button, .hud button, [class*="top"] button, [class*="hud"] [role="button"]'));
     const ham = topBtns.find(b => /☰|≡|menu/i.test(b.textContent || '') || /ham|burger|toggle/i.test((b.id||'')+(b.className||'')));
