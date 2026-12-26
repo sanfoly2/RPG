@@ -166,7 +166,7 @@ const dist=a=>Math.hypot(a.x-s.px,a.y-s.py),perto=r=>mobs.filter(a=>dist(a)<r).s
 const sk=[0,0,0],CDS=[4,8,16],MP=[20,30,55];let zonas=[],parts=[],nums=[],aneis=[],treme=0,morto=0;
 let V={hp:1,max:1,mp:1,mmax:1,dmg:20},alvo=null,ir=null,segura=false,cam0={x:0,y:0,z:1};
 function stats(){const t=api&&api.stats?api.stats():{hpMax:200,mpMax:100,dmg:20},k=1+.04*(s.l-1),rh=V.max>1?V.hp/V.max:1,rm=V.mmax>1?V.mp/V.mmax:1;
- V.max=Math.round(t.hpMax*k);V.mmax=Math.max(100,Math.round(t.mpMax*k));V.dmg=Math.max(10,t.dmg*k);V.def=(t.def||0)*k;V.hp=V.max*rh;V.mp=V.mmax*rm}
+ V.max=Math.round(t.hpMax*k);V.mmax=Math.max(100,Math.round(t.mpMax*k));V.dmg=Math.max(10,t.dmg*k);V.def=(t.def||0)*k;V.vel=t.atkSpd||0;V.hp=V.max*rh;V.mp=V.mmax*rm}
 const FORCA={aranha:[320,40],morcego:[650,65],sapo:[1300,105],esqueleto:[2600,170]};
 function vidaMob(){return (FORCA[M[s.map].mob]||FORCA.aranha)[0]*1.35}
 function faisca(X,Y,cor,n,v=160,r=3){for(let i=0;i<n;i++){const a=Math.random()*6.28,q=v*(.3+Math.random());parts.push({x:X,y:Y,vx:Math.cos(a)*q,vy:Math.sin(a)*q-40,t:.3+Math.random()*.45,cor,r:r*(.5+Math.random())})}}
@@ -175,10 +175,13 @@ const numero=(X,Y,v,cor)=>nums.push({x:X+Math.random()*24-12,y:Y,v,cor,t:.9});
 function mira(a){if(a)dir=Math.atan2(a.x-s.px,a.y-s.py)}
 function flecha(a,n,dano,cor){const c=cor||(cls=='mage'?'#8fd0ff':'#ffe9a0');fx.push({ax:s.px,ay:s.py-30,bx:a.x,by:a.y,t:0,cor:c});if(s.map=='forja')FJ.flecha(a,cor?1:0);setTimeout(()=>{faisca(a.x,a.y-10,c,10);bater(a,dano)},n*.55)}
 function falar(){const q=Q[s.q];if(s.map=='vila')for(const id in npc){if(dist(npc[id])<90){q&&q[1]==id&&!s.ok?pronta():say(npc[id].n+': '+{anciao:'Paciência, herói. Termine sua tarefa.',mira:'Alguma notícia da minha irmã?',bram:'Fique de olho na estrada.'}[id]);return true}}return false}
-function act(){if(morto||cd>0||falar()||(s.map=='forja'&&FJ.parado()))return;const g=cls=='warrior',a=alvo&&mobs.includes(alvo)&&dist(alvo)<(g?110:260)?alvo:perto(g?95:240)[0];cd=.55;mira(a);ator&&ator.triggerAttack(()=>{},'basic');hit=8;atk++;
+// ATAQUE BASICO: alcance (35 = 1 metro) e velocidade. A velocidade vem dos equipamentos (atkSpd) e do nivel
+const ALC=()=>cls=='warrior'?95:400,CD_BASE=.5,CD_MIN=.16;
+const cdAtk=()=>Math.max(CD_MIN,CD_BASE/(1+(V.vel||0)/110+.005*(s.l-1)));
+function act(){if(morto||cd>0||falar()||(s.map=='forja'&&FJ.parado()))return;const g=cls=='warrior',a=alvo&&mobs.includes(alvo)&&dist(alvo)<ALC()+20?alvo:perto(ALC())[0];cd=cdAtk();mira(a);ator&&ator.triggerAttack(()=>{},'basic',Math.max(1,.62/cd));hit=8;atk++;
  if(g){anel(s.px+Math.sin(dir)*45,s.py+Math.cos(dir)*45,55,'#fff1c0',.22)}if(a){if(g)setTimeout(()=>{faisca(a.x,a.y,'#fff1c0',10);bater(a,V.dmg)},150);else flecha(a,380,V.dmg)}}
 function skill(i){if(morto||sk[i]>0||(s.map=='forja'&&FJ.parado()))return;if(V.mp<MP[i]){numero(s.px,s.py-90,'Sem mana','#7fc4ff');return}V.mp-=MP[i];
- const g=cls=='warrior',al=perto(320);mira(al[0]);sk[i]=CDS[i];ator&&ator.triggerAttack(()=>{},'multiShot');hit=16;atk++;const D=V.dmg;
+ const g=cls=='warrior',al=perto(g?320:420);mira(al[0]);sk[i]=CDS[i];ator&&ator.triggerAttack(()=>{},'multiShot');hit=16;atk++;const D=V.dmg;
  if(i==0){anel(s.px,s.py,g?150:80,g?'#ff8a50':'#7dffb0');faisca(s.px,s.py-30,g?'#ffb070':'#a8ffd0',26,220);
   if(g)perto(140).forEach(a=>setTimeout(()=>bater(a,D*2),150));else for(let k=0;k<3;k++){const a=al[k]||{x:s.px+Math.sin(dir+(k-1)*.3)*260,y:s.py+Math.cos(dir+(k-1)*.3)*260};flecha(a,420,D*1.5,'#7dffb0')}}
  else{const c=al[0]||{x:s.px+Math.sin(dir)*140,y:s.py+Math.cos(dir)*140},X=g&&i==1?s.px:c.x,Y=g&&i==1?s.py:c.y;if(s.map=='forja')FJ.skill(i,X,Y);
@@ -220,7 +223,7 @@ function mini(){const ag=performance.now();if(ag-_tMini<150)return;_tMini=ag;
 function guiar(){if(s.q!=qa){if(auto)dx=dy=0;auto=guia=false;qa=s.q;}
  if(!auto)return;const d=destino();if(!d){auto=false;dx=dy=0;return}
  if(d.porta&&!open(d.porta)){auto=false;dx=dy=0;say('🔒 '+M[d.porta].n+': chegue ao nível '+LOCK[d.porta][1]+' caçando antes.');return}
- const l=Math.hypot(d.x-s.px,d.y-s.py),para=d.mob?(cls=='warrior'?80:190):d.npc?20:0;
+ const l=Math.hypot(d.x-s.px,d.y-s.py),para=d.mob?(cls=='warrior'?80:330):d.npc?20:0;
  if(l>(d.mob&&cd>0?para+60:para)){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l;const w=rota(d);if(w){const n=Math.hypot(w.x-s.px,w.y-s.py)||1;dx=(w.x-s.px)/n;dy=(w.y-s.py)/n}}else{dx=dy=0;if(d.npc){auto=false;falar()}else if(d.mob){const i=[2,1,0].find(i=>sk[i]<=0&&V.mp>=MP[i]);if(i!=null&&cd<=0){skill(i);cd=.6}else act()}}}
 function missao(){const q=Q[s.q];if(!q)return;const p=$('m');p.style.display='block';p.querySelector('span').textContent=q[2]}
 function bater(a,dano){if(s.map=='forja'){FJ.bate(a,dano);return}if(s.map=='vale')dano=Math.min(dano,a.max/(a.chefe?120:11));const i=mobs.indexOf(a),q=Q[s.q];if(i<0)return;a.bravo=1;const crit=Math.random()<.15,v=dano*(.9+Math.random()*.2)*(crit?1.7:1);a.hp-=v;a.pisca=.12;numero(a.x,a.y-30,Math.round(v)+(crit?'!':''),crit?'#ffd23a':'#fff');if(a.hp>0)return;
@@ -230,7 +233,7 @@ function bater(a,dano){if(s.map=='forja'){FJ.bate(a,dano);return}if(s.map=='vale
  const item=api&&api.drop&&(api.drop(!!a.boss,s.l)||(Math.random()<.6&&api.drop(!!a.boss,s.l)));if(item){aviso='🎁 '+item;at=150}
  if(a.boss){mobs.splice(i,1);pronta();return}
  if(s.map=='vale'){vMorre(a);mobs.splice(i,1)}else mobs[i]=spawn();hud();save();if(q&&!s.ok&&q[0]==(s.map=='vale'?'v_'+a.t:M[s.map].mob)){if(++s.k>=q[1])pronta();else{hud();save()}}}
-$('a').onpointerdown=e=>{e.preventDefault();act()};[0,1,2].forEach(i=>$('s'+i).onpointerdown=e=>{e.preventDefault();skill(i)});
+let segA=false;$('a').onpointerdown=e=>{e.preventDefault();try{$('a').setPointerCapture(e.pointerId)}catch(_){}segA=true;act()};$('a').onpointerup=$('a').onpointercancel=()=>{segA=false};[0,1,2].forEach(i=>$('s'+i).onpointerdown=e=>{e.preventDefault();skill(i)});
 $('q').onclick=()=>s.ok?receber():missao();$('mok').onclick=()=>{$('m').style.display='none';guia=auto=true;qa=s.q};$('mno').onclick=()=>$('m').style.display='none';$('ds').onpointerdown=e=>{e.preventDefault();if(cdD<=0){cdD=3;dash=.18}};
 const mundo=e=>s.map=='forja'?FJ.toque(e):vilaOn?vilaToque(e):s.map=='vale'?valeToque(e):({x:e.clientX*dpr/cam0.z+cam0.x,y:e.clientY*dpr/cam0.z+cam0.y});
 function toque(e,novo){if(morto)return;const p=mundo(e);if(novo){const q=[...peers.values()].find(q=>q.d.u&&Math.hypot(p.x-q.x,p.y-(q.y-30))<80);if(q){menuJogador(q.d);return}}auto=false;
@@ -250,7 +253,7 @@ function vida(){{const x=+localStorage.getItem('mw_potBonus')||0;if(x){s.pot=(s.
  if(lh!=null&&s.map===lm&&s.map!=='vila'&&V.max===lx&&V.hp>lh)V.hp=lh;lh=V.hp;lm=s.map;lx=V.max;
  if(quadro++%30===0){const r=document.getElementById('mw_ds').getBoundingClientRect();if(r.width){b.style.left=(r.left-62)+'px';b.style.top=(r.top+r.height/2-26)+'px'}b.innerHTML='<svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 3h6v5l4 8a4 4 0 0 1-4 5H9a4 4 0 0 1-4-5l4-8z" fill="#cfe8ff" fill-opacity=".25" stroke="#fff" stroke-width="1.4"/><path d="M8 12h8l2 4.5a3 3 0 0 1-3 3.500H9a3 3 0 0 1-3-3.500z" fill="#e8202a"/><rect x="8" y="1.500" width="8" height="3" rx="1" fill="#a9713f"/></svg><small>'+s.pot+'</small>'}}
 function andar(){vida();if(morto)return;for(const a of mobs)if(dist(a)<230)a.bravo=1;if(jx||jy){auto=false;ir=alvo=null;dx=jx;dy=jy;return}if(auto)return;let d=ir;if(alvo){if(!mobs.includes(alvo))alvo=null;else d=alvo}
- if(!d){dx=dy=0;return}const l=Math.hypot(d.x-s.px,d.y-s.py),para=alvo?(cls=='warrior'?70:200):10;
+ if(!d){dx=dy=0;return}const l=Math.hypot(d.x-s.px,d.y-s.py),para=alvo?(cls=='warrior'?70:340):10;
  if(l>para){dx=(d.x-s.px)/l;dy=(d.y-s.py)/l}else{dx=dy=0;if(alvo){mira(alvo);act()}else{if(d.npc)falar();ir=null}}}
 const dpr=Math.min(2,devicePixelRatio||1),size=()=>{c.width=innerWidth*dpr;c.height=innerHeight*dpr;c.style.width=innerWidth+'px';c.style.height=innerHeight+'px'};addEventListener('resize',size);size();
 function hero(X,Y,col,w,warrior){const b=Math.sin(w)*2;el(x,X+5,Y+20,20,7,'#0007');
@@ -534,13 +537,13 @@ const JF={get s(){return s},get V(){return V},get mobs(){return mobs},get zonas(
  limpa(){mobs=[];zonas=[];parts=[];nums=[];aneis=[];fx=[];moedas=[];alvo=ir=null;auto=guia=false;dx=dy=jx=jy=0;morto=0;stats()},
  revive(p){V.hp=V.max*p;V.mp=Math.max(V.mp,V.mmax*.5);morto=0;lh=null},
  volta(m){morto=0;zonas=[];parts=[];nums=[];aneis=[];fx=[];moedas=[];alvo=ir=null;dx=dy=jx=jy=0;V.hp=V.max;lh=null;sala='';s.map=m;if(m=='vale'){s.px=vPraca.x;s.py=vPraca.y}else{s.px=CX;s.py=CY+80}build()}};
-import('./masmorra.js?v=1').then(m=>{FJ=m.iniciarMasmorra(JF)}).catch(e=>console.error(e));
+import('./masmorra.js?v=2').then(m=>{FJ=m.iniciarMasmorra(JF)}).catch(e=>console.error(e));
 function loop(t){
  if(document.getElementById('game').classList.contains('in-battle')){saiu=true;fechar();return}
  const dt=Math.min(.05,(t-ant)/1000||.016);ant=t;cd-=dt;cdS-=dt;cdD-=dt;
  if(root.style.visibility=='hidden'){requestAnimationFrame(loop);return}
  if(!morto){V.mp=Math.min(V.mmax,V.mp+V.mmax*.05*dt);}barras();
- guiar();andar();mini();if(dx||dy)dir=Math.atan2(dx,dy);rede(t);
+ if(segA&&cd<=0&&s.map!='vila')act();guiar();andar();mini();if(dx||dy)dir=Math.atan2(dx,dy);rede(t);
  for(let i=0;i<3;i++){sk[i]-=dt;const e=$('s'+i).querySelector('i');e.style.display=sk[i]>0?'flex':'none';e.textContent=Math.ceil(sk[i])}
  if(dash>0){dash-=dt;s.px+=Math.sin(dir)*1000*dt;s.py+=Math.cos(dir)*1000*dt}
 $('ds').style.opacity=cdD>0?.4:1;

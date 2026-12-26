@@ -2028,17 +2028,18 @@ function applyWing(wingObj) {
     return origin;
   }
 
-  function triggerAttack(onReleaseCallback, skillType = 'basic') {
+  function triggerAttack(onReleaseCallback, skillType = 'basic', vel = 1) {
     if (isDead) return;
     attackSkillType = skillType;
     const _isArc = (charClass !== 'warrior' && charClass !== 'mage');
-    const _atkScale = _isArc ? 1.8 : 2.2;
+    const _atkScale = (_isArc ? 1.8 : 2.2) * vel;
     attackDuration = _isArc
       ? (skillType === 'multiShot' ? 0.88 : 0.78)
       : (skillType === 'multiShot' ? 0.42 : 0.32);
     attackReleaseTime = _isArc
       ? (skillType === 'multiShot' ? 0.46 : 0.40)
       : (skillType === 'multiShot' ? 0.14 : 0.10);
+    attackDuration /= vel; attackReleaseTime /= vel;
     attackTimer = attackDuration;
     attackReleased = false;
     pendingReleaseCb = typeof onReleaseCallback === 'function' ? onReleaseCallback : null;
